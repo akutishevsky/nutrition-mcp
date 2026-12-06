@@ -1879,6 +1879,8 @@
                     "kcal",
                     "calories_kcal",
                     "kalorien",
+                    "kalorien_kcal",
+                    "energie_kcal",
                 ],
                 protein_g: ["protein_g", "protein", "eiweiss"],
                 carbs_g: [
@@ -2060,6 +2062,19 @@
                 // our own export writes exactly "timezone".
                 timezone: ["timezone"],
             };
+            // Energy columns stated in kilojoules. Kept out of ALIASES.calories
+            // because autoMap tries them only when no kcal column matched.
+            // "kj" is FDDB's diary export (kJ only, no kcal column);
+            // "kilojoules" is MyFitnessPal's column for a kJ account. Food
+            // composition tables (Open Food Facts, Ciqual: "energy-kj_100g")
+            // are left out on purpose: they are per 100 g, not meals eaten.
+            const ENERGY_KJ_ALIASES = [
+                "energy_kj",
+                "kj",
+                "kilojoules",
+                "calories_kj",
+                "energie_kj",
+            ];
 
             // Looser net for added-sugar headers no ALIASES spelling matched
             // ("Added Sugars, incl. syrups (g)"). Only consulted by autoMap
@@ -2295,6 +2310,16 @@
                               ALIASES[f.key] || [f.key],
                           );
                 }
+                // A kilojoule column only when no kcal column matched, so a
+                // file carrying both reads the kcal one, which needs no
+                // conversion. resniffEnergyUnit then reads the unit from this
+                // header (#80: kJ headers never mapped, so the sniffer's
+                // header branch written for them never ran).
+                if (S.mapping.calories === -1)
+                    S.mapping.calories = findColumn(
+                        S.table.headers,
+                        ENERGY_KJ_ALIASES,
+                    );
                 if (S.mapping.added_sugar_g === -1)
                     S.mapping.added_sugar_g = addedSugarColumn();
                 S.autoMapping = Object.assign({}, S.mapping);
