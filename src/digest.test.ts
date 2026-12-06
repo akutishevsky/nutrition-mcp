@@ -689,3 +689,277 @@ describe("payload size stays proportional", () => {
         expect(day.meals[0]!.name.length).toBe(200);
     });
 });
+
+// #270: credited activity counts against intake. Food is judged against the
+// calorie goal plus the day's credit; the goal itself is reported as set.
+describe("credited activity", () => {
+    const credit = (entries: Record<string, number>) =>
+        new Map(Object.entries(entries));
+
+    // Range days for the best/tough-day cards: one good day, two equally
+    // poor ones (sodium, sugar and added sugar over), and fillers.
+    const habitDays = (kcal: { best: number; x: number; y: number }) => [
+        meal("2026-10-17", "12:00", {
+            calories: kcal.best,
+            protein_g: 130,
+            fiber_g: 35,
+        }),
+        meal("2026-10-18", "12:00", { calories: 1950, fiber_g: 10 }),
+        meal("2026-10-19", "12:00", {
+            calories: kcal.x,
+            sodium_mg: 3000,
+            sugar_g: 60,
+            added_sugar_g: 40,
+        }),
+        meal("2026-10-20", "12:00", {
+            calories: kcal.y,
+            sodium_mg: 3000,
+            sugar_g: 60,
+            added_sugar_g: 40,
+        }),
+        meal("2026-10-21", "12:00", { calories: 1950, sodium_mg: 3000 }),
+    ];
+
+    test("the best day must reach 85% of its own goal + credit", () => {
+        const meals = habitDays({ best: 1800, x: 1950, y: 1950 });
+        const plain = run({ period: "last_7_days", meals });
+        expect(plain.meta.habits!.best!.date).toBe("2026-10-17");
+        // 1800 < 0.85 × (2000 + 600): no longer a best-day candidate.
+        const r = run({
+            period: "last_7_days",
+            meals,
+            credit: credit({ "2026-10-17": 600 }),
+        });
+        expect(r.meta.habits!.best!.date).toBe("2026-10-18");
+    });
+
+    test("a tough-day tie goes to the day furthest over its own goal + credit", () => {
+        // Equal scores: X ate 2500 with 600 credited (100 under), Y ate 2200
+        // with none (200 over).
+        const meals = habitDays({ best: 1950, x: 2500, y: 2200 });
+        const plain = run({ period: "last_7_days", meals });
+        expect(plain.meta.habits!.tough!.date).toBe("2026-10-19");
+        const r = run({
+            period: "last_7_days",
+            meals,
+            credit: credit({ "2026-10-19": 600 }),
+        });
+        expect(r.meta.habits!.tough!.date).toBe("2026-10-20");
+    });
+
+    test("a day: 2100 eaten with 400 credited is not over, and the goal stays as set", () => {
+        const meals = [meal("2026-10-23", "12:00", { calories: 2100 })];
+        const base = run({ period: "yesterday", meals });
+        const r = run({
+            period: "yesterday",
+            meals,
+            credit: credit({ "2026-10-23": 400 }),
+        });
+        expect(row(base, "calories")!.status).toBe("over");
+        expect(row(r, "calories")).toMatchObject({
+            value: 2100,
+            goal: 2000,
+            status: "togo",
+        });
+        expect(r.meta.calories).toMatchObject({
+            value: 2100,
+            goal: 2000,
+            credit: 400,
+            status: "togo",
+        });
+        // 2100 ≥ 0.85 × 2400 = 2040: just under, never over.
+        expect(r.meta.verdict![0]).toEqual({ c: "cal_just_under" });
+        expect(base.meta.verdict![0]).toEqual({ c: "cal_over" });
+        // structuredContent is the frozen intake and the goal as set.
+        expect(r.structured).toEqual(base.structured);
+    });
+
+    test("the day verdict's just-under line moves with the credit", () => {
+        const meals = [meal("2026-10-23", "12:00", { calories: 2000 })];
+        const v = (c: number) =>
+            run({
+                period: "yesterday",
+                meals,
+                credit: credit({ "2026-10-23": c }),
+            }).meta.verdict![0];
+        // 2000 < 0.85 × 2400 = 2040: under.
+        expect(v(400)).toEqual({ c: "cal_under" });
+        // 0.85 × 2300 = 1955 ≤ 2000 < 0.9 × 2300 = 2070: just under.
+        expect(v(300)).toEqual({ c: "cal_just_under" });
+        // 2000 within 0.9 × 2100 … 2100: on target.
+        expect(v(100)).toEqual({ c: "cal_on_target" });
+    });
+
+    test("today: what is left counts today's credit, and the food fits it", () => {
+        const shake = meal("2026-10-20", "16:00", {
+            description: "Protein shake",
+            protein_g: 40,
+            calories: 210,
+            sugar_g: 4,
+        });
+        const big = meal("2026-10-19", "16:00", {
+            description: "Steak plate",
+            protein_g: 150,
+            calories: 700,
+            sugar_g: 0,
+        });
+        const meals = [
+            shake,
+            big,
+            meal("2026-10-24", "12:00", { calories: 1500, protein_g: 50 }),
+        ];
+        const base = run({ period: "today", meals });
+        expect(base.meta.rest).toMatchObject({ kcal_left: 500 });
+        expect(base.meta.rest!.food!.name).toBe("Protein shake");
+        const r = run({
+            period: "today",
+            meals,
+            credit: credit({ "2026-10-24": 300 }),
+        });
+        // 2000 + 300 − 1500.
+        expect(r.meta.rest).toMatchObject({ kcal_left: 800, kcal_over: null });
+        expect(r.meta.calories).toMatchObject({ goal: 2000, credit: 300 });
+        // The 700 kcal plate now fits the 800 left (and is richer).
+        expect(r.meta.rest!.food).toMatchObject({
+            name: "Steak plate",
+            calories: 700,
+        });
+        // Over the goal alone, but not over goal + credit.
+        const over = run({
+            period: "today",
+            meals: [meal("2026-10-24", "12:00", { calories: 2200 })],
+            credit: credit({ "2026-10-24": 300 }),
+        });
+        expect(over.meta.rest).toMatchObject({
+            kcal_left: 100,
+            kcal_over: null,
+        });
+        const past = run({
+            period: "today",
+            meals: [meal("2026-10-24", "12:00", { calories: 2400 })],
+            credit: credit({ "2026-10-24": 300 }),
+        });
+        expect(past.meta.rest).toMatchObject({
+            kcal_left: null,
+            kcal_over: 100,
+        });
+    });
+
+    test("a range: each day against its own credit, averaged over logged days only", () => {
+        // 17–23 Oct; four days logged at 2100, three empty.
+        const meals = ["17", "18", "19", "20"].map((d) =>
+            meal(`2026-10-${d}`, "12:00", { calories: 2100 }),
+        );
+        const base = run({ period: "last_7_days", meals });
+        expect(base.meta.calories).toMatchObject({
+            met_days: 0,
+            over_days: 4,
+            under_days: 0,
+        });
+        expect(base.meta.calories).not.toHaveProperty("credit");
+        const r = run({
+            period: "last_7_days",
+            meals,
+            credit: credit({
+                // On target (2100 within 2160 × 0.9 … 2160).
+                "2026-10-17": 160,
+                // Under (2100 < 0.9 × 2600).
+                "2026-10-18": 600,
+                // An unlogged day's credit never enters the average.
+                "2026-10-22": 1000,
+            }),
+        });
+        expect(r.meta.calories).toMatchObject({
+            goal: 2000,
+            // (160 + 600 + 0 + 0) / 4 logged days.
+            credit: 190,
+            met_days: 1,
+            over_days: 2,
+            under_days: 1,
+        });
+        const days = new Map(r.meta.days.map((d) => [d.date, d]));
+        expect(days.get("2026-10-17")).toMatchObject({
+            status: "on",
+            credit: 160,
+        });
+        expect(days.get("2026-10-18")).toMatchObject({
+            status: "under",
+            credit: 600,
+        });
+        expect(days.get("2026-10-19")!.status).toBe("over");
+        expect(days.get("2026-10-19")).not.toHaveProperty("credit");
+        expect(days.get("2026-10-22")).toMatchObject({
+            status: "nr",
+            credit: 1000,
+        });
+        expect(row(r, "calories")).toMatchObject({
+            goal: 2000,
+            met_days: 1,
+            over_days: 2,
+        });
+        expect(r.structured).toEqual(base.structured);
+    });
+
+    test("the calorie streak counts a 2300 kcal day with 400 credited", () => {
+        const meals = [1, 2, 3, 4].map((i) =>
+            meal(`2026-10-${String(24 - i).padStart(2, "0")}`, "12:00", {
+                calories: i === 2 ? 2300 : 1900,
+                protein_g: 120,
+                fiber_g: 30,
+            }),
+        );
+        const base = run({ period: "yesterday", meals });
+        expect(base.meta.highlights).not.toContainEqual({
+            code: "streak",
+            days: 4,
+        });
+        const r = run({
+            period: "yesterday",
+            meals,
+            credit: credit({ "2026-10-22": 400 }),
+        });
+        expect(r.meta.highlights).toContainEqual({ code: "streak", days: 4 });
+    });
+
+    test("the text names the credit beside the goal as set", () => {
+        const meals = [meal("2026-10-23", "12:00", { calories: 2300 })];
+        const r = run({
+            period: "yesterday",
+            meals,
+            credit: credit({ "2026-10-23": 400 }),
+        });
+        expect(digestText(r)).toContain(
+            "- Calories: 2300 kcal / goal 2000 kcal + 400 kcal credited activity (met)",
+        );
+        const week = run({
+            period: "last_7_days",
+            meals,
+            credit: credit({ "2026-10-23": 400 }),
+        });
+        expect(digestText(week)).toContain(
+            "- Calories: 2300 kcal / goal 2000 kcal + 400 kcal credited activity (averaged over the logged days) (met on 1 of 1 days)",
+        );
+    });
+
+    test("without activity every figure is byte-identical", () => {
+        const meals = [
+            meal("2026-10-17", "12:00", { calories: 2100 }),
+            meal("2026-10-20", "09:00", { calories: 1500 }),
+            meal("2026-10-23", "12:00", { calories: 1900 }),
+            meal("2026-10-24", "12:00", { calories: 900 }),
+        ];
+        for (const period of [
+            "yesterday",
+            "today",
+            "last_7_days",
+            "last_30_days",
+        ] as const) {
+            const a = run({ period, meals });
+            for (const c of [new Map<string, number>(), credit({})]) {
+                const b = run({ period, meals, credit: c });
+                expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+                expect(digestText(b)).toBe(digestText(a));
+            }
+        }
+    });
+});

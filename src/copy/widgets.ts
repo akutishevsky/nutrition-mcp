@@ -262,8 +262,14 @@ export const DIGEST_STRINGS_EN = {
     collapseAll: "Collapse all",
     gauge: {
         ofGoal: "of {goal} kcal",
+        /** ofGoal when the day has credited activity (issue #270): the goal
+         * as set with the credit beside it; the gauge compares the sum. */
+        ofGoalActive: "of {goal} + {credit} active",
         kcal: "kcal",
         aria: "{kcal} of {goal} kcal {when}, {pct}% of goal.",
+        /** Appended to aria when the day has credited activity. */
+        ariaActive:
+            "That is the {goal} kcal goal plus {credit} kcal credited from activity.",
         ariaNoGoal: "{kcal} kcal {when}.",
         onDate: "on {date}",
         soFarToday: "so far today",
@@ -288,6 +294,13 @@ export const DIGEST_STRINGS_EN = {
         rightOn: "right on your {goal} kcal goal",
         overGoal: "{x} kcal over your {goal} kcal goal",
         underGoal: "{x} kcal under your {goal} kcal goal",
+        /** rightOn / overGoal / underGoal when the logged days average
+         * credited activity (issue #270): {goal} as set, {credit} the
+         * average credit a logged day. */
+        rightOnActive: "right on your {goal} kcal goal + {credit} active",
+        overGoalActive: "{x} kcal over your {goal} kcal goal + {credit} active",
+        underGoalActive:
+            "{x} kcal under your {goal} kcal goal + {credit} active",
         footMet: "{met} of {n}",
         footRest: "logged days on target",
         footOver: "{n} over",
@@ -296,6 +309,11 @@ export const DIGEST_STRINGS_EN = {
         legendUnder: "under",
         legendOver: "over",
         zone: "Target zone {lo}–{hi} kcal",
+        /** zone when some days carry credited activity: the band is the
+         * goal as set; each such day's bar has its own tick, raised by its
+         * credit. */
+        zoneActive:
+            "Target zone {lo}–{hi} kcal, raised by each day’s active credit",
         prev: "Previous {n} days: {avg} kcal/day",
         barNone: "{date}: nothing logged",
         barOver: "{date}: {kcal} kcal, over goal",

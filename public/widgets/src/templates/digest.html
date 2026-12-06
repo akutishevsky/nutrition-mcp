@@ -761,6 +761,19 @@
                 background: var(--ct);
                 box-shadow: 0 0 0 var(--hw) var(--ct);
             }
+            /* A day's own goal when it has credited activity (issue #270):
+               the goal as set plus that day's credit. The shared line stays
+               at the goal as set, so each bar's colour reads against its
+               own tick. */
+            .ccr {
+                position: absolute;
+                left: -3px;
+                right: -3px;
+                height: 0;
+                border-top: 2px solid var(--cg);
+                z-index: 2;
+                pointer-events: none;
+            }
             .ch.n30 .ctrk {
                 background: transparent;
                 box-shadow: none;
@@ -2641,8 +2654,16 @@
                 const D = T.digest;
                 const cal = O(c.d.calories);
                 const total = Math.max(N(cal.value) || 0, 0);
-                const goal =
+                // The goal as set; credited activity (issue #270) counts
+                // against intake, so every comparison uses goal + credit
+                // while the labels name the goal with the credit beside it.
+                const base =
                     N(cal.goal) && N(cal.goal) > 0 ? N(cal.goal) : null;
+                const credit =
+                    base != null && N(cal.credit) > 0
+                        ? Math.round(N(cal.credit))
+                        : 0;
+                const goal = base != null ? base + credit : null;
                 const meals = dayMeals(c);
                 const over = goal != null && total > goal + 0.5;
                 const gAll = goal
@@ -2723,6 +2744,13 @@
                           pct: nf0(pctNum),
                       })
                     : tpl(D.gauge.ariaNoGoal, { kcal: nf0(total), when });
+                if (credit > 0)
+                    aria +=
+                        " " +
+                        tpl(D.gauge.ariaActive, {
+                            goal: nf0(base),
+                            credit: nf0(credit),
+                        });
                 if (meals.length)
                     aria +=
                         " " +
@@ -2813,9 +2841,14 @@
                     reels(nf0(total), 0.5) +
                     '</span><span class="glab num">' +
                     esc(
-                        goal
-                            ? tpl(D.gauge.ofGoal, { goal: nf0(goal) })
-                            : D.gauge.kcal,
+                        !goal
+                            ? D.gauge.kcal
+                            : credit > 0
+                              ? tpl(D.gauge.ofGoalActive, {
+                                    goal: nf0(base),
+                                    credit: nf0(credit),
+                                })
+                              : tpl(D.gauge.ofGoal, { goal: nf0(goal) }),
                     ) +
                     "</span></div>";
                 const gw =
@@ -2919,14 +2952,24 @@
                                 : "nr",
                         water: N(x.water_ml),
                         meals: A(x.meals).map(O),
+                        // Credited activity that day (issue #270), 0 if none.
+                        credit: N(x.credit) > 0 ? Math.round(N(x.credit)) : 0,
                     }));
             }
             function rangeBlock(c) {
                 const D = T.digest;
                 const cal = O(c.d.calories);
                 const avg = N(cal.value);
-                const goal =
+                // The goal as set, plus the average credited activity over
+                // the logged days (issue #270): comparisons use the sum,
+                // the wording names the goal with the credit beside it.
+                const base =
                     N(cal.goal) && N(cal.goal) > 0 ? N(cal.goal) : null;
+                const credit =
+                    base != null && N(cal.credit) > 0
+                        ? Math.round(N(cal.credit))
+                        : 0;
+                const goal = base != null ? base + credit : null;
                 const days = rangeDays(c);
                 let out =
                     '<div class="chero"><span class="avgw">' +
@@ -2940,16 +2983,30 @@
                     "</span></div>";
                 if (goal && avg != null) {
                     const diff = avg - goal;
+                    const active = credit > 0;
                     const txt =
                         Math.abs(diff) < 0.5
-                            ? tpl(D.range.rightOn, { goal: nf0(goal) })
+                            ? tpl(
+                                  active
+                                      ? D.range.rightOnActive
+                                      : D.range.rightOn,
+                                  {
+                                      goal: nf0(base),
+                                      credit: nf0(credit),
+                                  },
+                              )
                             : tpl(
                                   diff > 0
-                                      ? D.range.overGoal
-                                      : D.range.underGoal,
+                                      ? active
+                                          ? D.range.overGoalActive
+                                          : D.range.overGoal
+                                      : active
+                                        ? D.range.underGoalActive
+                                        : D.range.underGoal,
                                   {
                                       x: nf0(Math.abs(diff)),
-                                      goal: nf0(goal),
+                                      goal: nf0(base),
+                                      credit: nf0(credit),
                                   },
                               );
                     out +=
@@ -2965,6 +3022,9 @@
                         Math.max(
                             ...vals.filter((x) => x != null),
                             goal || 0,
+                            ...(base != null
+                                ? days.map((x) => base + (x.credit || 0))
+                                : []),
                             1,
                         ) * 1.12;
                     const n = days.length;
@@ -3005,7 +3065,13 @@
                             (ST.bar === j) +
                             '" aria-label="' +
                             esc(aria) +
-                            '"><span class="ctrk"><span class="cfill" style="height:' +
+                            '"><span class="ctrk">' +
+                            (base != null && x.credit > 0
+                                ? '<i class="ccr" style="bottom:' +
+                                  (((base + x.credit) / mx) * 100).toFixed(2) +
+                                  '%"></i>'
+                                : "") +
+                            '<span class="cfill" style="height:' +
                             (miss ? 0 : Math.max((v / mx) * 100, 3)).toFixed(
                                 1,
                             ) +
@@ -3027,7 +3093,10 @@
                             );
                         })
                         .join("");
-                    const gB = goal ? ((goal / mx) * 100).toFixed(2) : null;
+                    // The shared line, band and label stay at the goal as
+                    // set: credit belongs to each day (its own .ccr tick),
+                    // not to the line, as in the summary card's strip.
+                    const gB = goal ? ((base / mx) * 100).toFixed(2) : null;
                     out +=
                         '<div class="ch ' +
                         (n > 7 ? "n30" : "n7") +
@@ -3037,15 +3106,15 @@
                             ? '<span class="num" style="bottom:' +
                               gB +
                               '%">' +
-                              esc(nf0(goal)) +
+                              esc(nf0(base)) +
                               "</span>"
                             : "") +
                         '</div><div class="cplot">' +
                         (goal
                             ? '<div class="cband" style="bottom:' +
-                              ((0.9 * goal * 100) / mx).toFixed(2) +
+                              ((0.9 * base * 100) / mx).toFixed(2) +
                               "%;height:" +
-                              ((0.1 * goal * 100) / mx).toFixed(2) +
+                              ((0.1 * base * 100) / mx).toFixed(2) +
                               '%"></div><div class="cgoal" style="bottom:' +
                               gB +
                               '%"></div>'
@@ -3073,10 +3142,15 @@
                             esc(D.range.legendOver) +
                             '</span><span><i class="lgz"></i>' +
                             esc(
-                                tpl(D.range.zone, {
-                                    lo: nf0(0.9 * goal),
-                                    hi: nf0(goal),
-                                }),
+                                tpl(
+                                    credit > 0
+                                        ? D.range.zoneActive
+                                        : D.range.zone,
+                                    {
+                                        lo: nf0(0.9 * base),
+                                        hi: nf0(base),
+                                    },
+                                ),
                             ) +
                             "</span></div>" +
                             '<div class="cfoot num"><b class="' +
@@ -3121,7 +3195,9 @@
                                   }),
                                   ov
                                       ? tpl(D.range.popOver, {
-                                            x: nf0(x.kcal - goal),
+                                            // Against that day's own goal +
+                                            // credit, not the range average.
+                                            x: nf0(x.kcal - (base + x.credit)),
                                         })
                                       : "",
                               ]
