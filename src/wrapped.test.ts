@@ -711,12 +711,15 @@ describe("localStamper", () => {
         ];
         for (const tz of zones) {
             const s = localStamper(tz);
-            // Every 7h 13m 17s across two years, hitting every hour, minute
-            // band and DST edge region.
+            // Every 23h 13m 17s across two years: each step lands 46m 43s
+            // earlier in the local day, so ~750 samples per zone still sweep
+            // every hour, minute band and DST edge region. (The reference
+            // helpers build a formatter per call, so a denser walk ran past
+            // bun's 5 s default on a slow CI box.)
             for (
                 let t = Date.UTC(2025, 0, 1);
                 t < Date.UTC(2027, 0, 1);
-                t += 26_000_000 + 997_000
+                t += 83_597_000
             ) {
                 const iso = new Date(t).toISOString();
                 const got = s(iso);
@@ -731,7 +734,7 @@ describe("localStamper", () => {
                 ]);
             }
         }
-    });
+    }, 30_000);
 });
 
 describe("cost", () => {

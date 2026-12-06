@@ -81,6 +81,31 @@ export const WRAPPED_SEASON_PREPAINT = `        <script>
             })();
         </script>`;
 
+// Landing-only, right after the theme pre-paint: puts `js` on <html> before
+// first paint, as gen-login.ts does for its card, rather than when the
+// deferred site.js lands. The landing page's html.js rules (the examples
+// carousel showing one panel, its tab bar, the hero's replay) then hold from
+// the first frame instead of reflowing the page late. Deliberately not in
+// the shared THEME_PREPAINT: on other pages html.js hides [data-reveal]
+// content until site.js reveals it. Must not mention #facts-live (see
+// WRAPPED_SEASON_PREPAINT).
+//
+// `lp-replay` hides the hero's turns after the first reply from first paint
+// (scripts/landing-css.ts), and only where the inline landing script can
+// replay them (it needs IntersectionObserver). It comes off at
+// DOMContentLoaded: by then that script has run and taken the turns out of
+// the thread itself, or it failed, or it chose not to replay (reduced
+// motion) — and in either of those last cases the turns must show.
+export const LANDING_JS_PREPAINT = `        <script>
+            document.documentElement.classList.add("js");
+            if ("IntersectionObserver" in window) {
+                document.documentElement.classList.add("lp-replay");
+                document.addEventListener("DOMContentLoaded", function () {
+                    document.documentElement.classList.remove("lp-replay");
+                });
+            }
+        </script>`;
+
 // The Claude connectors directory listing — the install tab's button.
 const CLAUDE_DIRECTORY_URL = "https://claude.ai/directory/nutrition-mcp";
 const SERVER_URL = "https://nutrition-mcp.com/mcp";
@@ -755,7 +780,7 @@ function renderStats(doc: IndexDoc): string {
                     </div>
                 </div>
                 <div class="lp-meta" id="stats-meta">
-                    <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--track)" stroke-width="2.5"></circle><circle id="stats-ring" cx="8" cy="8" r="6" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="37.7"></circle></svg><span>${esc(s.refreshBefore)}<b id="stats-next">5</b>${esc(s.refreshAfter)}</span><span class="vh" id="facts-live" role="status">${esc(s.liveLabel)}</span></span>
+                    <span><span class="lp-ring" id="stats-ring" aria-hidden="true"><span class="lp-ring-h lp-ring-r"><span></span></span><span class="lp-ring-h lp-ring-l"><span></span></span></span><span>${esc(s.refreshBefore)}<b id="stats-next">5</b>${esc(s.refreshAfter)}</span><span class="vh" id="facts-live" role="status">${esc(s.liveLabel)}</span></span>
                     <span class="lp-since"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i>${esc(s.sinceOpenLabel)} · <span id="stats-since">0:00</span></span>
                 </div>
                 <div class="lp-tiles" id="stat-row">
@@ -1024,6 +1049,7 @@ ${HEAD_ASSETS}
 ${generatedBanner("scripts/gen-index.ts")}
 ${EMAIL_OFF_OPEN}
 ${THEME_PREPAINT}
+${LANDING_JS_PREPAINT}
 ${WRAPPED_SEASON_PREPAINT}
 
 ${nav(locale, suffix)}

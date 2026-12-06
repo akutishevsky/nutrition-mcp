@@ -1,7 +1,9 @@
 import { test, expect } from "bun:test";
 import { HTML_LANG, SITE_LOCALES, type SiteLocale } from "./routes.js";
 import { INDEX } from "./copy/index.js";
-import { LANDING_SCRIPT } from "../scripts/gen-index.js";
+import { LANDING_JS_PREPAINT, LANDING_SCRIPT } from "../scripts/gen-index.js";
+import { LANDING_CSS } from "../scripts/landing-css.js";
+import { THEME_PREPAINT } from "../scripts/site-partials.js";
 
 // The landing page's inline JS lives as one hand-escaped string constant
 // (LANDING_SCRIPT in scripts/gen-index.ts) that is embedded verbatim into all
@@ -328,5 +330,157 @@ test("#patreon-updates renders hidden on every landing page", async () => {
             /<div class="patreon-updates" id="patreon-updates"( hidden)?>/,
         );
         expect(`${path}: ${m?.[1]}`).toBe(`${path}:  hidden`);
+    }
+});
+
+// ------------------------------------------------------------ performance
+//
+// A CDP trace of the production home page (mobile, 4x CPU throttle) had the
+// main thread about half busy forever, and the hero's chat blank for two to
+// three seconds after first paint. Each pin below is one of those causes; a
+// revert of any of them is silent in every other test.
+
+/** The body of `@keyframes name { ... }` in a stylesheet, or "". */
+function keyframes(css: string, name: string): string {
+    const at = css.indexOf(`@keyframes ${name} {`);
+    if (at === -1) return "";
+    let depth = 0;
+    for (let i = css.indexOf("{", at); i < css.length; i++) {
+        if (css[i] === "{") depth++;
+        else if (css[i] === "}" && --depth === 0) return css.slice(at, i + 1);
+    }
+    return "";
+}
+
+/** Every one-line rule in LANDING_CSS whose declarations name `needle`. */
+function rulesUsing(needle: string): string[] {
+    return LANDING_CSS.split("\n").filter(
+        (line) => line.includes("{") && line.includes(needle),
+    );
+}
+
+// The hero used to set thread.textContent = "" right after the server-rendered
+// conversation painted, then retype it at 24 ms a character: the most visible
+// thing above the fold went blank. The first exchange (through the first
+// reply) now stays exactly as rendered, and only the turns after it replay.
+test("the hero keeps its server-rendered first exchange", () => {
+    expect(LANDING_SCRIPT).not.toMatch(/thread\.textContent\s*=/);
+    expect(LANDING_SCRIPT).toContain('getAttribute("data-kind") === "ai"');
+    expect(LANDING_SCRIPT).toContain("thread.children.length > heroKeep");
+    // A replay held off screen (or paused, or in a hidden tab) parks with no
+    // timer, rather than waking every 200 ms for as long as the visitor stays
+    // below the hero.
+    expect(LANDING_SCRIPT).not.toContain("setTimeout(tick, 200)");
+    expect(LANDING_SCRIPT).toContain("held = tick;");
+    // The later turns are hidden from first paint only where they replay:
+    // with motion, under a class the pre-paint sets only when the replay can
+    // run (IntersectionObserver) and lifts at DOMContentLoaded, so a script
+    // that failed or chose not to replay leaves them showing.
+    expect(LANDING_JS_PREPAINT).toMatch(
+        /if \("IntersectionObserver" in window\) \{\s*document\.documentElement\.classList\.add\("lp-replay"\);\s*document\.addEventListener\("DOMContentLoaded", function \(\) \{\s*document\.documentElement\.classList\.remove\("lp-replay"\);/,
+    );
+    const hide = LANDING_CSS.indexOf(
+        'html.lp-replay #hero-thread > [data-kind="ai"] ~ :not(.lp-new)',
+    );
+    const media = LANDING_CSS.lastIndexOf(
+        "@media (prefers-reduced-motion: no-preference)",
+        hide,
+    );
+    expect(`hidden only with motion: ${hide !== -1 && media !== -1}`).toBe(
+        "hidden only with motion: true",
+    );
+    expect(LANDING_CSS.slice(media, hide)).not.toContain("}");
+});
+
+// Only nodes the replay adds animate in, and that entrance is compositor work.
+test("chat entrances animate opacity and transform only", async () => {
+    const css = await Bun.file("./public/styles.css").text();
+    const msg = keyframes(css, "nm-msg");
+    expect(msg).not.toBe("");
+    expect(msg).not.toContain("filter");
+    expect(msg).not.toContain("blur");
+    const props = [...msg.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+    expect([...new Set(props)].sort()).toEqual(["opacity", "transform"]);
+    expect(rulesUsing("nm-msg")).toEqual([
+        "html.js .lp-thread > .lp-new { animation: nm-msg .7s var(--ease-out) both; }",
+    ]);
+});
+
+// The map's halos pulsed scale and opacity on 74 circles inside the SVG that
+// also held ~1,300 land dots, repainting the whole map every frame, forever;
+// the refresh ring animated stroke-dashoffset and was rebuilt every poll.
+// Both now run only under .is-on (set while on screen), on compositor-only
+// properties.
+test("the map and ring animate only while on screen, and cheaply", async () => {
+    const css = await Bun.file("./public/styles.css").text();
+    for (const name of ["nm-tzpulse", "nm-ring-r", "nm-ring-l"]) {
+        const rules = rulesUsing(name);
+        expect(`${name}: ${rules.length > 0}`).toBe(`${name}: true`);
+        for (const rule of rules)
+            expect(`${name}: ${rule.split("{")[0]!.includes(".is-on")}`).toBe(
+                `${name}: true`,
+            );
+    }
+    expect(keyframes(css, "nm-tzpulse")).not.toContain("transform");
+    for (const name of ["nm-ring-r", "nm-ring-l"]) {
+        const k = keyframes(css, name);
+        expect(k).toContain("transform");
+        expect(k).not.toContain("stroke");
+    }
+    expect(css).not.toContain("@keyframes nm-ring {");
+    expect(LANDING_CSS).not.toContain("stroke-dashoffset");
+    expect(LANDING_SCRIPT).toContain('classList.toggle("is-on"');
+    expect(LANDING_SCRIPT).not.toContain("ringEl.cloneNode");
+    // One <path> for the land, not a circle per dot.
+    expect(LANDING_SCRIPT).toContain('createElementNS(SVGNS, "path")');
+    expect(LANDING_SCRIPT).not.toContain('c.setAttribute("class", "lp-land")');
+    // No infinite animation anywhere on the landing page outside .is-on.
+    const infinite = LANDING_CSS.split("\n").filter(
+        (l) =>
+            /animation:[^;]*infinite/.test(l) &&
+            !l.split("{")[0]!.includes(".is-on"),
+    );
+    expect(infinite.filter((l) => !l.includes(".lp-typing span"))).toEqual([]);
+});
+
+// The ring markup is HTML now; the old SVG circle is what the keyframes above
+// no longer know how to animate.
+test("every landing page renders the HTML refresh ring", async () => {
+    for (const { path, html } of await landingPages()) {
+        expect(
+            `${path}: ${html.includes('<span class="lp-ring" id="stats-ring"')}`,
+        ).toBe(`${path}: true`);
+        expect(`${path}: ${html.includes('<circle id="stats-ring"')}`).toBe(
+            `${path}: false`,
+        );
+    }
+});
+
+// Placing the examples ring reads layout. It used to run (with a strip
+// scroll) straight from the script while the 800 KB page was still parsing.
+test("the examples ring is not placed during load", () => {
+    expect(LANDING_SCRIPT).not.toContain("showExample(0");
+    expect(LANDING_SCRIPT).toContain('rootMargin: "200px 0px"');
+    expect(LANDING_SCRIPT).toMatch(
+        /ringFrame = requestAnimationFrame\(function \(\) \{[\s\S]*?var x = tab\.offsetLeft;/,
+    );
+});
+
+// html.js rules on the landing page (one example panel, the tab bar, the
+// hero replay) waited for the deferred site.js and reflowed the page late.
+// The class is now set inline before paint, on the landing pages only: in
+// the shared pre-paint it would hide /tools' [data-reveal] content until
+// site.js ran.
+test("the landing page sets html.js inline before paint, and only there", async () => {
+    const add = 'document.documentElement.classList.add("js")';
+    expect(LANDING_JS_PREPAINT).toContain(add);
+    expect(LANDING_JS_PREPAINT).not.toContain("facts-live");
+    expect(THEME_PREPAINT).not.toContain(add);
+    const pages = await landingPages();
+    expect(pages.length).toBeGreaterThan(0);
+    for (const { path, html } of pages) {
+        const at = html.indexOf(add);
+        const main = html.indexOf('<main id="main">');
+        expect(`${path}: ${at !== -1 && at < main}`).toBe(`${path}: true`);
     }
 });

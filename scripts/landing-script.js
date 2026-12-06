@@ -287,24 +287,57 @@
     // The design crops the poles: every y moves up by 20 into a 1000 x 440
     // box.
     var MAP_DY = 20;
+    // The halos breathe in this many staggered phases. Each phase is its own
+    // <svg> stacked over the map, so the pulse is one opacity animation per
+    // layer (the compositor's job) instead of a repaint of every dot on the
+    // map each frame.
+    var HALO_PHASES = 3;
+    var HALO_GROW = 1.2;
+    function mapLayer(svg, cls) {
+        var layer = document.createElementNS(SVGNS, "svg");
+        layer.setAttribute("viewBox", svg.getAttribute("viewBox"));
+        layer.setAttribute(
+            "preserveAspectRatio",
+            svg.getAttribute("preserveAspectRatio"),
+        );
+        layer.setAttribute("aria-hidden", "true");
+        layer.setAttribute("class", "lp-tz-layer " + cls);
+        return layer;
+    }
     function buildMap(mapData, tzLevels) {
         var svg = document.getElementById("world-svg");
         if (!svg || !mapData) return;
-        var landFrag = document.createDocumentFragment();
+        // Every land dot is one sub-path of a single <path>: one node for
+        // the browser to keep instead of a thousand-odd circles.
+        var d = "";
         mapData.land.forEach(function (p) {
-            var c = document.createElementNS(SVGNS, "circle");
-            c.setAttribute("cx", p[0]);
-            c.setAttribute("cy", p[1] - MAP_DY);
-            c.setAttribute("r", "1.9");
-            c.setAttribute("class", "lp-land");
-            landFrag.appendChild(c);
+            d +=
+                "M" +
+                +(p[0] - 1.9).toFixed(2) +
+                " " +
+                +(p[1] - MAP_DY).toFixed(2) +
+                "a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0";
         });
-        svg.appendChild(landFrag);
+        var land = document.createElementNS(SVGNS, "path");
+        land.setAttribute("d", d);
+        land.setAttribute("class", "lp-land");
+        svg.appendChild(land);
+        var wrap = svg.parentNode;
+        var halos = [];
+        for (var h = 0; h < HALO_PHASES; h++) {
+            var layer = mapLayer(svg, "lp-tz-halos");
+            // Negative, so every phase is mid-breath from its first frame.
+            layer.style.animationDelay = (-3 * h) / HALO_PHASES + "s";
+            halos.push(layer);
+            wrap.appendChild(layer);
+        }
+        var cores = mapLayer(svg, "lp-tz-cores");
+        wrap.appendChild(cores);
         var seen = {};
         var plotted = 0;
         function sizeDot(dot, level) {
             var r = TZ_RADII[level - 1];
-            dot.halo.setAttribute("r", r[0]);
+            dot.halo.setAttribute("r", r[0] * HALO_GROW);
             dot.core.setAttribute("r", r[1]);
             dot.level = level;
         }
@@ -323,7 +356,6 @@
                 if (level > seen[k].level) sizeDot(seen[k], level);
                 return;
             }
-            var g = document.createElementNS(SVGNS, "g");
             var halo = document.createElementNS(SVGNS, "circle");
             var core = document.createElementNS(SVGNS, "circle");
             [halo, core].forEach(function (c) {
@@ -332,19 +364,21 @@
             });
             halo.setAttribute("class", "lp-tz-halo");
             core.setAttribute("class", "lp-tz-core");
-            halo.style.animationDelay = (plotted % 6) * 0.45 + "s";
             var dot = { halo: halo, core: core, level: 0 };
             sizeDot(dot, level);
-            g.appendChild(halo);
-            g.appendChild(core);
+            halos[plotted % HALO_PHASES].appendChild(halo);
+            cores.appendChild(core);
             seen[k] = dot;
-            svg.appendChild(g);
             plotted++;
         });
     }
 
     // ---------- load data, then keep it live ----------
     var POLL_MS = 5000;
+    // While the stats section is off screen nothing on it is being read, so
+    // the poll drops to the cadence site.js keeps for the nav badge on every
+    // other page (the badge is fed from here on this one).
+    var IDLE_POLL_MS = 60000;
     var lastStats = null;
     var baseStats = null;
     var pollTimer = null;
@@ -358,12 +392,23 @@
     var countEl = document.getElementById("stats-next");
     var sinceEl = document.getElementById("stats-since");
     var ringEl = document.getElementById("stats-ring");
+    var statsSec = document.getElementById("stats");
+    var mapBlock = document.getElementById("map-block");
+    // Without IntersectionObserver everything counts as on screen, which is
+    // how the page behaved before any of this was gated.
+    var canWatch = "IntersectionObserver" in window;
+    var statsOn = !canWatch;
 
-    function restartRing() {
-        if (!ringEl || reduceMotion) return;
-        var fresh = ringEl.cloneNode(true);
-        ringEl.parentNode.replaceChild(fresh, ringEl);
-        ringEl = fresh;
+    // The ring's two halves are CSS animations on transform, and only run
+    // under #stats.is-on. A new cycle rewinds them in place (`ms` into the
+    // cycle) rather than rebuilding the element.
+    function restartRing(ms) {
+        if (!ringEl || reduceMotion || !statsOn) return;
+        if (!ringEl.getAnimations) return;
+        ringEl.getAnimations({ subtree: true }).forEach(function (a) {
+            a.currentTime = ms || 0;
+            a.play();
+        });
     }
     function elapsed(ms) {
         var s = Math.floor(ms / 1000);
@@ -372,14 +417,26 @@
         s = s % 60;
         return h ? h + "h " + m + "m" : m ? m + "m " + s + "s" : s + "s";
     }
-    setInterval(function () {
-        if (document.hidden) return;
+    function tick() {
         if (countEl && nextAt)
             countEl.textContent = fmtInt(
                 Math.max(1, Math.ceil((nextAt - Date.now()) / 1000)),
             );
         if (sinceEl) sinceEl.textContent = elapsed(Date.now() - openedAt);
-    }, 1000);
+    }
+    // The 1s countdown only runs while someone can see it.
+    var tickTimer = null;
+    function syncTicker() {
+        var want = statsOn && !document.hidden;
+        if (want && !tickTimer) {
+            tick();
+            tickTimer = setInterval(tick, 1000);
+        } else if (!want && tickTimer) {
+            clearInterval(tickTimer);
+            tickTimer = null;
+        }
+    }
+    syncTicker();
 
     // ---------- Metric / Imperial toggle ----------
     var unitBtns = [].slice.call(document.querySelectorAll("[data-unit]"));
@@ -433,12 +490,15 @@
     }
     function schedule() {
         if (pollTimer || document.hidden) return;
-        nextAt = Date.now() + POLL_MS;
-        restartRing();
-        pollTimer = setTimeout(poll, POLL_MS);
+        var ms = statsOn ? POLL_MS : IDLE_POLL_MS;
+        nextAt = Date.now() + ms;
+        restartRing(0);
+        pollTimer = setTimeout(poll, ms);
+        if (tickTimer) tick();
     }
     // A background tab stops polling; coming back refetches at once.
     document.addEventListener("visibilitychange", function () {
+        syncTicker();
         if (document.hidden) {
             clearTimeout(pollTimer);
             pollTimer = null;
@@ -446,6 +506,37 @@
             poll();
         }
     });
+    // The map's halos and the refresh ring animate only under .is-on, which
+    // is set while their block is on screen; the stats section also sets
+    // the poll's pace.
+    function setStatsOn(on) {
+        if (on === statsOn) return;
+        statsOn = on;
+        statsSec.classList.toggle("is-on", on);
+        var left = nextAt - Date.now();
+        if (on && pollTimer && left > POLL_MS) {
+            // Scrolled back in on the idle pace: refresh now.
+            clearTimeout(pollTimer);
+            nextAt = Date.now();
+            poll();
+        } else if (on && pollTimer) {
+            restartRing(POLL_MS - left);
+        }
+        syncTicker();
+    }
+    if (canWatch) {
+        var onScreen = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.target === statsSec) setStatsOn(e.isIntersecting);
+                else e.target.classList.toggle("is-on", e.isIntersecting);
+            });
+        });
+        if (statsSec) onScreen.observe(statsSec);
+        if (mapBlock) onScreen.observe(mapBlock);
+    } else {
+        if (statsSec) statsSec.classList.add("is-on");
+        if (mapBlock) mapBlock.classList.add("is-on");
+    }
     Promise.all([
         fetchStats(),
         fetch("/map-data.json").then(function (r) {
@@ -480,23 +571,60 @@
 
     // ---------- hero chat replay ----------
     // Every message is in the markup, so a reader without script (or with
-    // reduced motion) gets the whole conversation. With motion, the thread is
-    // emptied and replayed once it is on screen: typed user turns, a typing
-    // indicator, then the reply and its card.
+    // reduced motion) gets the whole conversation. With motion, the first
+    // exchange (up to and including the first reply) stays exactly as the
+    // server rendered it — it is the first thing anyone sees — and the turns
+    // after it are lifted out and replayed once the thread is on screen: each
+    // turn rising in, a typing indicator, then the reply and its card. Every
+    // entrance is opacity and transform only (nm-msg on .lp-new).
     var thread = document.getElementById("hero-thread");
     var pauseBtn = document.querySelector("[data-hero-pause]");
     var replayBtn = document.querySelector("[data-hero-replay]");
-    if (thread && !reduceMotion && "IntersectionObserver" in window) {
-        var script = [].slice.call(thread.children);
+    var heroItems = thread ? [].slice.call(thread.children) : [];
+    var heroKeep = heroItems.length;
+    for (var hk = 0; hk < heroItems.length; hk++) {
+        if (heroItems[hk].getAttribute("data-kind") === "ai") {
+            heroKeep = hk + 1;
+            break;
+        }
+    }
+    var script = heroItems.slice(heroKeep);
+    if (
+        thread &&
+        script.length &&
+        !reduceMotion &&
+        "IntersectionObserver" in window
+    ) {
+        script.forEach(function (n) {
+            n.remove();
+        });
         var run = 0;
         var paused = false;
+        var heroOn = false;
         var typing = null;
+        // While paused, off screen or in a hidden tab the replay holds with
+        // no timer running: the step that found it held parks itself here,
+        // and whatever lifts the hold (the pause button, the observer, the
+        // tab coming back) calls resume().
+        var held = null;
+        var holding = function () {
+            return paused || !heroOn || document.hidden;
+        };
+        var resume = function () {
+            if (!held || holding()) return;
+            var go = held;
+            held = null;
+            go();
+        };
         var wait = function (ms, id) {
             return new Promise(function (resolve, reject) {
                 var left = ms;
                 (function tick() {
                     if (id !== run) return reject(new Error("stale"));
-                    if (paused || document.hidden) return setTimeout(tick, 200);
+                    if (holding()) {
+                        held = tick;
+                        return;
+                    }
                     if (left <= 0) return resolve();
                     var step = Math.min(200, left);
                     left -= step;
@@ -512,12 +640,13 @@
                 typing.remove();
                 typing = null;
             }
+            node.classList.add("lp-new");
             thread.appendChild(node);
             follow();
         };
         var showTyping = function () {
             typing = document.createElement("div");
-            typing.className = "lp-typing";
+            typing.className = "lp-typing lp-new";
             typing.setAttribute("aria-hidden", "true");
             typing.innerHTML = "<span></span><span></span><span></span>";
             thread.appendChild(typing);
@@ -525,6 +654,7 @@
         };
         var setPaused = function (p) {
             paused = p;
+            resume();
             if (!pauseBtn) return;
             pauseBtn.setAttribute("aria-pressed", p ? "true" : "false");
             var icon = pauseBtn.querySelector("i");
@@ -533,7 +663,15 @@
         };
         var play = async function () {
             var id = ++run;
-            thread.textContent = "";
+            // A run parked mid-replay ends here (its step sees it is stale).
+            if (held) {
+                var stale = held;
+                held = null;
+                stale();
+            }
+            // Back to the first exchange as rendered; it is never removed.
+            while (thread.children.length > heroKeep)
+                thread.lastElementChild.remove();
             typing = null;
             thread.setAttribute("aria-busy", "true");
             setPaused(false);
@@ -546,20 +684,8 @@
                     var node = item.cloneNode(true);
                     if (kind === "user") {
                         await wait(500, id);
-                        var text = node.textContent;
-                        node.textContent = "";
-                        var words = document.createTextNode("");
-                        var caret = document.createElement("span");
-                        caret.className = "lp-caret";
-                        node.appendChild(words);
-                        node.appendChild(caret);
                         push(node);
-                        for (var c = 1; c <= text.length; c++) {
-                            await wait(24, id);
-                            words.nodeValue = text.slice(0, c);
-                        }
-                        caret.remove();
-                        await wait(350, id);
+                        await wait(900, id);
                         showTyping();
                         await wait(900, id);
                     } else if (kind === "photo") {
@@ -595,16 +721,22 @@
             replayBtn.addEventListener("click", function () {
                 play();
             });
-        thread.textContent = "";
-        var seenHero = new IntersectionObserver(
+        // Starts the first time the thread is on screen; after that, being
+        // scrolled away only holds the replay where it is.
+        var started = false;
+        new IntersectionObserver(
             function (entries) {
-                if (!entries[0].isIntersecting) return;
-                seenHero.disconnect();
+                var e = entries[entries.length - 1];
+                heroOn = e.isIntersecting;
+                thread.classList.toggle("lp-off", !heroOn);
+                resume();
+                if (started || e.intersectionRatio < 0.4) return;
+                started = true;
                 play();
             },
-            { threshold: 0.4 },
-        );
-        seenHero.observe(thread);
+            { threshold: [0, 0.4] },
+        ).observe(thread);
+        document.addEventListener("visibilitychange", resume);
     }
 
     // ---------- examples carousel ----------
@@ -617,13 +749,39 @@
     var exCount = document.getElementById("ex-count");
     var exBox = document.getElementById("try-carousel");
     var exIdx = 0;
-    function placeRing() {
-        var tab = exTabs[exIdx];
-        if (!exRing || !tab) return;
-        exRing.style.transform =
-            "translate(" + tab.offsetLeft + "px," + tab.offsetTop + "px)";
-        exRing.style.borderColor = tab.getAttribute("data-c");
-        exRing.style.opacity = "1";
+    // Placing the ring reads layout, so it never runs while the page is
+    // still loading: not until #try is near the screen, and then at most
+    // once a frame with every read done before any write.
+    var ringReady = false;
+    var ringFrame = 0;
+    var ringScroll = false;
+    function placeRing(scroll) {
+        if (scroll) ringScroll = true;
+        if (!ringReady || ringFrame) return;
+        ringFrame = requestAnimationFrame(function () {
+            ringFrame = 0;
+            var tab = exTabs[exIdx];
+            var doScroll = ringScroll;
+            ringScroll = false;
+            if (!tab) return;
+            // Reads.
+            var x = tab.offsetLeft;
+            var y = tab.offsetTop;
+            var w = tab.offsetWidth;
+            var stripW = exStrip ? exStrip.clientWidth : 0;
+            var overflows = exStrip && exStrip.scrollWidth > stripW;
+            // Writes.
+            if (exRing) {
+                exRing.style.transform = "translate(" + x + "px," + y + "px)";
+                exRing.style.borderColor = tab.getAttribute("data-c");
+                exRing.style.opacity = "1";
+            }
+            if (doScroll && overflows)
+                exStrip.scrollTo({
+                    left: x - (stripW - w) / 2,
+                    behavior: reduceMotion ? "auto" : "smooth",
+                });
+        });
     }
     function showExample(i, focus) {
         if (!exTabs.length) return;
@@ -642,14 +800,10 @@
             exBox.style.setProperty("--c-icon", tab.getAttribute("data-ci"));
         }
         if (exCount) exCount.textContent = pad2(exIdx + 1);
-        placeRing();
-        if (exStrip && exStrip.scrollWidth > exStrip.clientWidth)
-            exStrip.scrollTo({
-                left:
-                    tab.offsetLeft -
-                    (exStrip.clientWidth - tab.offsetWidth) / 2,
-                behavior: reduceMotion ? "auto" : "smooth",
-            });
+        // A click or key means the section is in use, whatever the observer
+        // has seen so far.
+        ringReady = true;
+        placeRing(true);
         if (focus) tab.focus();
     }
     exTabs.forEach(function (t, k) {
@@ -680,11 +834,36 @@
             );
         });
     });
+    // The first slide's state (selected tab, panel, colours, counter) is
+    // already in the markup, so loading only owes the ring its position.
     if (exTabs.length) {
-        showExample(0, false);
-        window.addEventListener("resize", placeRing);
+        var startRing = function () {
+            ringReady = true;
+            placeRing(false);
+        };
+        var exSec = document.getElementById("try");
+        if ("IntersectionObserver" in window && exSec) {
+            var nearTry = new IntersectionObserver(
+                function (entries) {
+                    if (!entries[entries.length - 1].isIntersecting) return;
+                    nearTry.disconnect();
+                    startRing();
+                },
+                { rootMargin: "200px 0px" },
+            );
+            nearTry.observe(exSec);
+        } else if (document.readyState === "complete") {
+            startRing();
+        } else {
+            window.addEventListener("load", startRing);
+        }
+        window.addEventListener("resize", function () {
+            placeRing(false);
+        });
         if (document.fonts && document.fonts.ready)
-            document.fonts.ready.then(placeRing);
+            document.fonts.ready.then(function () {
+                placeRing(false);
+            });
     }
 
     // ---------- recent Patreon posts ----------

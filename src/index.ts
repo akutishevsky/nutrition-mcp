@@ -51,6 +51,12 @@ import { createTtlCache } from "./ttl-cache.js";
 import { createStarCounter } from "./github-stars.js";
 import { isHttpsRequest } from "./url.js";
 import { readPublicText } from "./public-site.js";
+import {
+    VERSIONED_ASSETS,
+    createAssetHandler,
+    ifNoneMatchHits,
+    type VersionedAsset,
+} from "./asset-version.js";
 
 const app = new Hono();
 
@@ -373,7 +379,7 @@ app.all(
 // The landing page polls this every 5 s to show totals ticking up live, so the
 // server-side TTL is the same 5 s: one aggregate RPC per interval at most,
 // however many tabs are open. The RPC is a handful of sums over a small table.
-// Every other page polls it too, at 15 s, for the "Live stats" nav badge alone
+// Every other page polls it too, at 60 s, for the "Live stats" nav badge alone
 // (public/site.js) — more HTTP, but not more database: the cache is what they
 // all land on, and a caller arriving off-tick gets whatever is already there.
 const STATS_TTL_MS = 5 * 1000;
@@ -623,15 +629,6 @@ export interface AppPageDeps {
     readFile?: (path: string) => Promise<string>;
 }
 
-/** True when an If-None-Match header names `etag` (weak or strong, or `*`). */
-function ifNoneMatchHits(header: string | undefined, etag: string): boolean {
-    if (!header) return false;
-    return header
-        .split(",")
-        .map((t) => t.trim().replace(/^W\//, ""))
-        .some((t) => t === "*" || t === etag);
-}
-
 /** The handler behind one locale's app page; exported for its tests. */
 export function createAppPageHandler(
     locale: string,
@@ -701,38 +698,17 @@ for (const locale of SITE_LOCALES) {
     }
 }
 
-// CSS
-app.get("/styles.css", async (c) => {
-    const file = Bun.file("./public/styles.css");
-    return c.body(await file.text(), 200, { "Content-Type": "text/css" });
-});
-
-// Shared site script: theme toggle, header, mobile menu, scroll effects.
-// Every public page loads it, so it is served from one place like the CSS.
-app.get("/site.js", async (c) => {
-    const file = Bun.file("./public/site.js");
-    return c.body(await file.text(), 200, {
-        "Content-Type": "text/javascript; charset=utf-8",
-    });
-});
-
-// The dashboard's client app (scripts/gen-dashboard.ts loads it with defer),
-// served from one place like site.js.
-app.get("/dashboard.js", async (c) => {
-    const file = Bun.file("./public/dashboard.js");
-    return c.body(await file.text(), 200, {
-        "Content-Type": "text/javascript; charset=utf-8",
-    });
-});
-
-// The Wrapped page's client script (scripts/gen-wrapped.ts loads it with
-// defer), served like dashboard.js.
-app.get("/wrapped.js", async (c) => {
-    const file = Bun.file("./public/wrapped.js");
-    return c.body(await file.text(), 200, {
-        "Content-Type": "text/javascript; charset=utf-8",
-    });
-});
+// The shared CSS, the shared site script (theme toggle, header, mobile menu,
+// scroll effects), the dashboard's client app and the Wrapped page's script.
+// Every generated page links them as `/styles.css?v=<content hash>`
+// (src/asset-version.ts): served from memory with a strong ETag, and cached
+// for a year (immutable) only when `v` is the hash of the bytes served here
+// and the request came over https.
+// Without that, DigitalOcean marked them `private` and Cloudflare re-fetched
+// the render-blocking CSS on every navigation.
+for (const asset of Object.keys(VERSIONED_ASSETS) as VersionedAsset[]) {
+    app.get(asset, createAssetHandler(asset));
+}
 
 // Favicon endpoint
 app.get("/favicon.ico", async (c) => {
