@@ -400,7 +400,7 @@
         "before": {
             "title": "Prima di iniziare",
             "items": [
-                "Un iPhone con le app <strong>Comandi Rapidi</strong> e <strong>Salute</strong>. Sono entrambe incluse in iOS.",
+                "Un iPhone con <strong>iOS 27 o versioni successive</strong> e le app <strong>Comandi Rapidi</strong> e <strong>Salute</strong> (sono entrambe incluse in iOS). I comandi restano collegati tramite le azioni di archiviazione arrivate in Comandi Rapidi con iOS 27, quindi non funzionano su iOS 26 o versioni precedenti.",
                 "Un account Nutrition MCP già collegato alla tua app di IA, come Claude o ChatGPT. Entrambi i comandi rapidi accedono con lo stesso account.",
                 "Consigliato: il tuo fuso orario nel profilo, perché decide dove finisce ogni giorno. Basta dire <em>&ldquo;imposta il mio fuso orario&rdquo;</em> in chat. Se non ne imposti mai uno, viene usato il fuso orario che il tuo iPhone indica al momento del collegamento."
             ]

@@ -397,7 +397,7 @@
         "before": {
             "title": "Voordat je begint",
             "items": [
-                "Een iPhone met de apps <strong>Opdrachten</strong> en <strong>Gezondheid</strong>. Beide zitten standaard in iOS.",
+                "Een iPhone met <strong>iOS 27 of nieuwer</strong> en de apps <strong>Opdrachten</strong> en <strong>Gezondheid</strong> (beide zitten standaard in iOS). De opdrachten blijven verbonden via opslagacties die Opdrachten pas in iOS 27 kreeg, dus op iOS 26 of ouder werken ze niet.",
                 "Een Nutrition MCP-account dat al gekoppeld is aan je AI-app, zoals Claude of ChatGPT. Beide opdrachten loggen in met precies dat account.",
                 "Aanbevolen: je tijdzone in je profiel, want die bepaalt waar een dag eindigt. Zeg gewoon <em>&ldquo;stel mijn tijdzone in&rdquo;</em> in de chat. Heb je er nooit een ingesteld, dan geldt de tijdzone die je iPhone doorgeeft bij het verbinden."
             ]

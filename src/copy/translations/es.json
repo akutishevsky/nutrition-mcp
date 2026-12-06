@@ -410,7 +410,7 @@
         "before": {
             "title": "Antes de empezar",
             "items": [
-                "Un iPhone con las apps <strong>Atajos</strong> y <strong>Salud</strong>. Las dos vienen con iOS.",
+                "Un iPhone con <strong>iOS 27 o posterior</strong> y las apps <strong>Atajos</strong> y <strong>Salud</strong> (las dos vienen con iOS). Los atajos mantienen la conexión con acciones de almacenamiento que Atajos incorporó en iOS 27, así que no funcionan en iOS 26 ni en versiones anteriores.",
                 "Una cuenta de Nutrition MCP ya conectada a tu app de IA, como Claude o ChatGPT. Ambos atajos inician sesión con esa misma cuenta.",
                 "Recomendado: tu zona horaria en tu perfil, porque decide dónde termina cada día. Basta con decir <em>&ldquo;configura mi zona horaria&rdquo;</em> en el chat. Si nunca configuras una, se usa la zona horaria que indica tu iPhone al conectar."
             ]

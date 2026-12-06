@@ -418,7 +418,7 @@
         "before": {
             "title": "Zanim zaczniesz",
             "items": [
-                "Telefon iPhone z aplikacjami <strong>Skróty</strong> i <strong>Zdrowie</strong>. Obie są częścią systemu iOS.",
+                "Telefon iPhone z <strong>iOS 27 lub nowszym</strong> oraz aplikacjami <strong>Skróty</strong> i <strong>Zdrowie</strong> (obie są częścią systemu iOS). Skróty utrzymują połączenie dzięki akcjom przechowywania, które pojawiły się w Skrótach w iOS 27, więc nie działają w iOS 26 ani starszych.",
                 "Konto Nutrition MCP, które jest już połączone z Twoją aplikacją AI, np. Claude lub ChatGPT. Oba skróty logują się na to samo konto.",
                 "Zalecane: strefa czasowa w Twoim profilu, bo to ona decyduje, gdzie kończy się dzień. Wystarczy napisać w czacie <em>&bdquo;ustaw moją strefę czasową&rdquo;</em>. Jeśli nigdy jej nie ustawiono, używana jest strefa czasowa, którą telefon iPhone zgłosi przy łączeniu."
             ]

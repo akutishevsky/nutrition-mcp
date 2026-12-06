@@ -407,7 +407,7 @@
         "before": {
             "title": "Avant de commencer",
             "items": [
-                "Un iPhone avec les apps <strong>Raccourcis</strong> et <strong>Santé</strong>. Les deux sont fournies avec iOS.",
+                "Un iPhone sous <strong>iOS 27 ou version ultérieure</strong>, avec les apps <strong>Raccourcis</strong> et <strong>Santé</strong> (les deux sont fournies avec iOS). Les raccourcis restent connectés grâce aux actions de stockage arrivées dans Raccourcis avec iOS 27 ; ils ne fonctionnent donc pas sous iOS 26 ou antérieur.",
                 "Un compte Nutrition MCP déjà connecté à ton app d'IA, comme Claude ou ChatGPT. Les deux raccourcis se connectent avec ce même compte.",
                 "Recommandé : ton fuseau horaire dans ton profil, puisque c'est lui qui décide où se termine une journée. Dis simplement <em>&laquo;&nbsp;règle mon fuseau horaire&nbsp;&raquo;</em> dans le chat. Si tu n'en as jamais défini, c'est le fuseau horaire indiqué par ton iPhone au moment de la connexion qui est utilisé."
             ]
