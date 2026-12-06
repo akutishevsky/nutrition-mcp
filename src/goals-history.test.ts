@@ -2,6 +2,7 @@ import { test, expect, describe } from "bun:test";
 import {
     GOAL_COLUMNS,
     goalsOnDate,
+    goalsOnDateResolver,
     pickGoals,
     sameGoals,
     withCurrentGoals,
@@ -324,5 +325,78 @@ test("the saturated-fat migration adds the goal column to both goal tables", asy
         expect(sql).toContain(
             `alter table public.${table} add column if not exists daily_saturated_fat_g numeric(6, 2) check (daily_saturated_fat_g >= 0);`,
         );
+    }
+});
+
+describe("goalsOnDateResolver", () => {
+    function everyDay(year: number): string[] {
+        const out: string[] = [];
+        const d = new Date(Date.UTC(year, 0, 1));
+        while (d.getUTCFullYear() === year) {
+            out.push(d.toISOString().slice(0, 10));
+            d.setUTCDate(d.getUTCDate() + 1);
+        }
+        return out;
+    }
+
+    // 50 rows across 2025-2026, some on the same local day, some within an
+    // hour of UTC midnight so the zone moves them to another local day.
+    const MANY = Array.from({ length: 50 }, (_, i) =>
+        row(
+            new Date(
+                Date.UTC(2025, 11, 1) + i * 7.3 * 86400000 + (i % 4) * 3600000,
+            ).toISOString(),
+            { daily_calories: 1500 + i * 10, daily_protein_g: i },
+        ),
+    );
+    const SAME_DAY = [
+        row("2026-02-01T00:30:00.000Z", { daily_calories: 1000 }),
+        row("2026-02-01T12:00:00.000Z", { daily_calories: 1100 }),
+        row("2026-02-01T23:30:00.000Z", { daily_calories: 1200 }),
+    ];
+    // Out of order: goalsOnDate stops at the first row dated after the day,
+    // so the resolver must too.
+    const UNSORTED = [
+        row("2026-05-01T10:00:00.000Z", { daily_calories: 2000 }),
+        row("2026-03-01T10:00:00.000Z", { daily_calories: 1800 }),
+        row("2026-08-01T10:00:00.000Z", { daily_calories: 1600 }),
+    ];
+    const HISTORIES: [string, NutritionGoalsHistoryRow[]][] = [
+        ["empty", []],
+        ["two rows", HISTORY],
+        ["one row mid-year (assumed before it)", [HISTORY[1]!]],
+        ["fifty rows", MANY],
+        ["same local day", SAME_DAY],
+        ["unsorted", UNSORTED],
+    ];
+    const ZONES = [
+        "UTC",
+        "Europe/Kyiv",
+        "America/Los_Angeles",
+        "Pacific/Kiritimati",
+    ];
+
+    for (const [name, history] of HISTORIES) {
+        test(`equals goalsOnDate on every day of 2026: ${name}`, () => {
+            for (const tz of ZONES) {
+                const days = everyDay(2026);
+                const resolve = goalsOnDateResolver(history, tz);
+                for (const day of days)
+                    expect([tz, day, resolve(day)]).toEqual([
+                        tz,
+                        day,
+                        goalsOnDate(history, day, tz),
+                    ]);
+                // Any order: dates out of sequence restart the walk.
+                const shuffled = [...days].reverse();
+                const again = goalsOnDateResolver(history, tz);
+                for (const day of shuffled.filter((_, i) => i % 3 === 0))
+                    expect([tz, day, again(day)]).toEqual([
+                        tz,
+                        day,
+                        goalsOnDate(history, day, tz),
+                    ]);
+            }
+        });
     }
 });

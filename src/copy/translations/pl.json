@@ -867,6 +867,10 @@
                 ]
             }
         },
+        "wrappedSticker": {
+            "label": "Twój rok: Wrapped",
+            "sub": "Statystyki jak opowieść"
+        },
         "how": {
             "title": "Trzy kroki. Bez uczenia się nowej aplikacji.",
             "steps": [
@@ -3642,7 +3646,7 @@
         "tocLabel": "Na tej stronie",
         "metaDescription": "Jak Nutrition MCP przetwarza Twoje dane: co przechowujemy, do czego ich używamy, gdzie się znajdują i jak w każdej chwili usunąć konto ze wszystkimi danymi.",
         "ogDescription": "Jak Nutrition MCP przetwarza Twoje dane: co przechowujemy, do czego ich używamy, gdzie się znajdują i jak w każdej chwili usunąć konto ze wszystkimi danymi.",
-        "lastUpdated": "7 listopada 2026",
+        "lastUpdated": "6 grudnia 2026",
         "backToHome": "Wróć na stronę główną",
         "sections": [
             {
@@ -3669,7 +3673,7 @@
                             "<strong>Ustawienia profilu</strong> — Twoja strefa czasowa IANA, preferowana jednostka wagi, preferowana jednostka długości dla wymiarów ciała, procent aktywnych kalorii wliczany do spożycia, informacja, czy śledzenie alkoholu jest włączone i w jakich porcjach standardowych wyświetlany jest alkohol, czy widżety w czacie są włączone, czy otwierają się rozwinięte oraz w jakim języku się wyświetlają.",
                             "<strong>Synchronizacja z Apple Health</strong> — tylko jeśli połączysz ją ze skrótu Nutrition MCP Health w telefonie iPhone: samo połączenie (jakie sumy dzienne wysyła, czy obejmuje wodę, od jakiej daty działa, strefa czasowa podana przez telefon, używana tylko dopóty, dopóki Twój profil nie ma własnej, oraz kiedy połączenie utworzono, ostatnio użyto i ostatnio zsynchronizowano); dla każdego z ostatnich 8 dni sumy już wysłane do Apple Health i czas wysłania, aby każdy dzień był wysyłany raz, a potem tylko uzupełniany o to, co doszło; a w trakcie łączenia — oczekujące żądanie połączenia przez maksymalnie 30 minut. Alkohol nigdy nie jest wysyłany.",
                             "<strong>Synchronizacja aktywności z Apple Health</strong> — tylko jeśli połączysz opcjonalny skrót Nutrition MCP Activity w telefonie iPhone: dzienne sumy Aktywnej energii, które skrót odczytuje z Apple Health za dzisiaj i 2 dni wcześniej, zapisywane jako Twoje aktywne kalorie (jeden wpis na dzień, zastępowany przy każdej synchronizacji i oznaczony jako pochodzący z Apple Health); samo połączenie (strefa czasowa podana przez telefon, używana tylko dopóty, dopóki Twój profil nie ma własnej, oraz kiedy połączenie utworzono, ostatnio użyto i ostatnio zsynchronizowano); a w trakcie łączenia — oczekujące żądanie połączenia przez maksymalnie 30 minut. Nic innego nie jest odczytywane z Apple Health.",
-                            "<strong>Sesje panelu</strong> — tylko jeśli logujesz się do panelu internetowego pod adresem nutrition-mcp.com/dashboard: dla każdej przeglądarki, w której jesteś zalogowany, kiedy sesja się rozpoczęła, kiedy była ostatnio używana i kiedy wygasa. Przeglądarka przechowuje sesję w ściśle niezbędnym pliku cookie (<code>__Host-nm_dash</code>), który zawiera wyłącznie losową wartość; my przechowujemy tę wartość wyłącznie w postaci jednokierunkowego skrótu. Rozpoczęcie tam logowania zapisuje na maksymalnie 10 minut jeszcze jeden ściśle niezbędny plik cookie, zawierający wyłącznie losową wartość, język strony i czas jego wygaśnięcia; jest usuwany po zakończeniu logowania.",
+                            "<strong>Sesje panelu</strong> — tylko jeśli logujesz się do panelu internetowego pod adresem nutrition-mcp.com/dashboard: dla każdej przeglądarki, w której jesteś zalogowany, kiedy sesja się rozpoczęła, kiedy była ostatnio używana i kiedy wygasa. Przeglądarka przechowuje sesję w ściśle niezbędnym pliku cookie (<code>__Host-nm_dash</code>), który zawiera wyłącznie losową wartość; my przechowujemy tę wartość wyłącznie w postaci jednokierunkowego skrótu. Rozpoczęcie tam logowania zapisuje na maksymalnie 10 minut jeszcze jeden ściśle niezbędny plik cookie, zawierający wyłącznie losową wartość, język strony, informację, na którą stronę wrócić po zalogowaniu (panel lub roczne podsumowanie), oraz czas jego wygaśnięcia; jest usuwany po zakończeniu logowania.",
                             "<strong>Telemetria korzystania z narzędzi</strong> — dla każdego wywołania narzędzia MCP: które narzędzie zostało uruchomione, czy wywołanie się powiodło, ile trwało, ogólna kategoria błędu w razie niepowodzenia, długość w dniach każdego zakresu dat, o który prosisz, identyfikator sesji MCP, wersja protokołu MCP, z którą połączyła się Twoja aplikacja AI, a także nazwa i wersja, jakimi ta aplikacja się przedstawia (na przykład &bdquo;claude-ai/1.0&rdquo;), o ile je przesyła. Telemetria jest powiązana z identyfikatorem Twojego konta. Nigdy nie zawiera treści Twoich wpisów.",
                             "<strong>Dziennik zdarzeń serwera</strong> — dla każdego żądania do serwera: metoda, ścieżka, status i czas odpowiedzi, Twój adres IP z usuniętą ostatnią częścią, a w przypadku żądań MCP także wersja protokołu oraz nazwa i wersja, jakie podaje Twoja aplikacja AI. Przy każdym wywołaniu narzędzia dziennik zapisuje również nazwę narzędzia, informację, czy wywołanie się powiodło, i czas jego trwania, a w razie niepowodzenia krótki kod referencyjny i komunikat błędu, który może powtarzać wartość przesłaną przez Twoją aplikację AI, na przykład nieprawidłową datę. Gdy Twoja aplikacja AI loguje się lub odnawia połączenie, rejestrowane są: wynik tej operacji, losowy identyfikator, który aplikacja otrzymała przy rejestracji w naszej usłudze logowania, oraz witryna, na którą aplikacja chciała wrócić (na przykład claude.ai). Dziennik jest prowadzony u naszego dostawcy hostingu, nie zawiera identyfikatora Twojego konta ani adresu e-mail i jest przechowywany tylko przez krótki czas: to bufor cykliczny, w którym nowy ruch na bieżąco nadpisuje starsze wiersze."
                         ]
@@ -3717,7 +3721,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Panel pod adresem nutrition-mcp.com/dashboard pokazuje w przeglądarce Twoje własne wpisy, cele i trendy, gdy zalogujesz się na to samo konto, którego używa Twój asystent AI. Panel służy wyłącznie do odczytu: nie można w nim niczego zapisać, zmienić ani usunąć, więc każda zmiana nadal odbywa się przez asystenta AI. To, co wyświetla, jest przesyłane wyłącznie między naszym serwerem a Twoją przeglądarką; panel nie wczytuje ani Google Analytics, ani Microsoft Clarity, a przeglądanie w nim danych nie zapisuje telemetrii korzystania z narzędzi."
+                        "html": "Panel pod adresem nutrition-mcp.com/dashboard pokazuje w przeglądarce Twoje własne wpisy, cele i trendy, gdy zalogujesz się na to samo konto, którego używa Twój asystent AI. Panel służy wyłącznie do odczytu: nie można w nim niczego zapisać, zmienić ani usunąć, więc każda zmiana nadal odbywa się przez asystenta AI. Roczne podsumowanie pod adresem nutrition-mcp.com/wrapped korzysta z tego samego logowania i również służy wyłącznie do odczytu: jego liczby są obliczane z Twoich wpisów przy każdym otwarciu i nie są przechowywane, a obrazek do udostępnienia, który oferuje, powstaje w Twojej przeglądarce i nigdy nie jest do nas przesyłany. To, czy udostępnisz lub zapiszesz ten obrazek, zależy od Ciebie i odbywa się przez systemowe okno udostępniania Twojego urządzenia albo przez pobranie pliku; po udostępnieniu podlega on zasadom aplikacji, w której go udostępnisz, a nie naszym. To, co wyświetlają panel i podsumowanie, jest przesyłane wyłącznie między naszym serwerem a Twoją przeglądarką; żadne z nich nie wczytuje ani Google Analytics, ani Microsoft Clarity, a przeglądanie w nich danych nie zapisuje telemetrii korzystania z narzędzi."
                     },
                     {
                         "type": "p",
@@ -3726,7 +3730,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Analityka strony.</strong> Za Twoją zgodą te strony wczytują Google Analytics, który dostarcza nam zbiorczych statystyk ruchu (odsłony, strony odsyłające, przybliżona lokalizacja, typ urządzenia), oraz Microsoft Clarity, który rejestruje, jak odwiedzający korzystają z witryny (kliknięcia, dotknięcia, przewijanie, ruchy myszy), w postaci nagrań sesji i map cieplnych, dzięki czemu widzimy, w których miejscach odwiedzający się gubią. Żadne z tych narzędzi nie wczytuje się, dopóki nie wyrazisz zgody w banerze plików cookie; jeśli odmówisz, nie wczyta się żadne z nich, a jeśli Twoja przeglądarka wysyła sygnał Global Privacy Control, nie wczytają się, chyba że samodzielnie wyrazisz zgodę w stopce. Zgoda obejmuje wyłącznie przechowywanie danych analitycznych: przechowywanie danych reklamowych i Google Signals pozostają wyłączone. Google otrzymuje Twój adres IP przy każdym żądaniu, ale — jak deklaruje Google — w przypadku odwiedzających z UE, Szwajcarii i Wielkiej Brytanii nie zapisuje go w logach ani nie przechowuje, a wykorzystuje wyłącznie do ustalenia przybliżonej lokalizacji. Clarity maskuje to, co wpisujesz w formularzach, i również otrzymuje Twój adres IP oraz informacje o przeglądarce. Żadne z nich nie działa na stronie logowania ani w panelu. Zgodę możesz w każdej chwili wycofać przyciskiem &bdquo;Ustawienia plików cookie&rdquo; w stopce, co usuwa też analityczne pliki cookie zapisane przez tę witrynę; Twój wybór jest przechowywany w pamięci lokalnej przeglądarki przez maksymalnie 6 miesięcy.",
+                            "<strong>Analityka strony.</strong> Za Twoją zgodą te strony wczytują Google Analytics, który dostarcza nam zbiorczych statystyk ruchu (odsłony, strony odsyłające, przybliżona lokalizacja, typ urządzenia), oraz Microsoft Clarity, który rejestruje, jak odwiedzający korzystają z witryny (kliknięcia, dotknięcia, przewijanie, ruchy myszy), w postaci nagrań sesji i map cieplnych, dzięki czemu widzimy, w których miejscach odwiedzający się gubią. Żadne z tych narzędzi nie wczytuje się, dopóki nie wyrazisz zgody w banerze plików cookie; jeśli odmówisz, nie wczyta się żadne z nich, a jeśli Twoja przeglądarka wysyła sygnał Global Privacy Control, nie wczytają się, chyba że samodzielnie wyrazisz zgodę w stopce. Zgoda obejmuje wyłącznie przechowywanie danych analitycznych: przechowywanie danych reklamowych i Google Signals pozostają wyłączone. Google otrzymuje Twój adres IP przy każdym żądaniu, ale — jak deklaruje Google — w przypadku odwiedzających z UE, Szwajcarii i Wielkiej Brytanii nie zapisuje go w logach ani nie przechowuje, a wykorzystuje wyłącznie do ustalenia przybliżonej lokalizacji. Clarity maskuje to, co wpisujesz w formularzach, i również otrzymuje Twój adres IP oraz informacje o przeglądarce. Żadne z nich nie działa na stronie logowania, w panelu ani na stronie rocznego podsumowania (/wrapped). Zgodę możesz w każdej chwili wycofać przyciskiem &bdquo;Ustawienia plików cookie&rdquo; w stopce, co usuwa też analityczne pliki cookie zapisane przez tę witrynę; Twój wybór jest przechowywany w pamięci lokalnej przeglądarki przez maksymalnie 6 miesięcy.",
                             "<strong>Telemetria serwera.</strong> Każde wywołanie narzędzia MCP zapisuje jeden wiersz telemetrii użycia — które narzędzie zostało uruchomione, czy się powiodło, ile trwało oraz która wersja protokołu MCP i która aplikacja AI (według podawanej przez nią nazwy i wersji) wykonała wywołanie. Wiersz jest powiązany z identyfikatorem Twojego konta, ale nie z treścią Twoich wpisów. Te dane służą nam do wykrywania wolnych i niedziałających narzędzi. Nie udostępniamy ich nikomu, a gdy usuwasz konto, są usuwane razem z całą resztą."
                         ]
                     },
@@ -3840,7 +3844,7 @@
         "tocLabel": "Na tej stronie",
         "metaDescription": "Zasady korzystania z Nutrition MCP — darmowej aplikacji open source do śledzenia odżywiania i zdalnego serwera MCP dla Claude i ChatGPT. Regulamin prostym językiem: konto, dopuszczalne korzystanie, Twoje dane i odpowiedzialność.",
         "ogDescription": "Zasady korzystania z Nutrition MCP — darmowej aplikacji open source do śledzenia odżywiania i zdalnego serwera MCP dla Claude i ChatGPT.",
-        "lastUpdated": "7 listopada 2026",
+        "lastUpdated": "6 grudnia 2026",
         "backToHome": "Wróć na stronę główną",
         "sections": [
             {
@@ -3861,7 +3865,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP to darmowa aplikacja open source do śledzenia odżywiania, działająca jako serwer MCP: pozwala asystentom AI, takim jak Claude i ChatGPT, zapisywać w Twoim imieniu posiłki, wodę, masę i wymiary ciała oraz aktywne kalorie. Opcjonalnie skrót w telefonie iPhone może kopiować Twoje sumy dzienne do Apple Health, a drugi, odrębny skrót może przenosić Twoją dzienną Aktywną energię z Apple Health jako aktywne kalorie. Na tym samym koncie możesz też zalogować się do panelu internetowego tylko do odczytu pod adresem nutrition-mcp.com/dashboard, aby przeglądać swoje wpisy, cele i trendy; zmiany nadal wprowadzasz przez asystenta AI. Nie ma płatnego planu, reklam ani żadnych opłat za korzystanie z usługi. Przyjmujemy dobrowolne darowizny za pośrednictwem serwisu Patreon, które pomagają pokryć koszty hostingu i bazy danych; są one darowizną, a nie zakupem, i nie dają żadnych funkcji, planu ani jakiegokolwiek pierwszeństwa. Płacący wspierający otrzymują też dostęp do społeczności w serwisie Discord, która nie jest częścią usługi. Kod źródłowy jest opublikowany na licencji MIT w serwisie <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> i możesz go swobodnie hostować samodzielnie."
+                        "html": "Nutrition MCP to darmowa aplikacja open source do śledzenia odżywiania, działająca jako serwer MCP: pozwala asystentom AI, takim jak Claude i ChatGPT, zapisywać w Twoim imieniu posiłki, wodę, masę i wymiary ciała oraz aktywne kalorie. Opcjonalnie skrót w telefonie iPhone może kopiować Twoje sumy dzienne do Apple Health, a drugi, odrębny skrót może przenosić Twoją dzienną Aktywną energię z Apple Health jako aktywne kalorie. Na tym samym koncie możesz też zalogować się do panelu internetowego tylko do odczytu pod adresem nutrition-mcp.com/dashboard, aby przeglądać swoje wpisy, cele i trendy, a także ich roczne podsumowanie pod adresem nutrition-mcp.com/wrapped; zmiany nadal wprowadzasz przez asystenta AI. Nie ma płatnego planu, reklam ani żadnych opłat za korzystanie z usługi. Przyjmujemy dobrowolne darowizny za pośrednictwem serwisu Patreon, które pomagają pokryć koszty hostingu i bazy danych; są one darowizną, a nie zakupem, i nie dają żadnych funkcji, planu ani jakiegokolwiek pierwszeństwa. Płacący wspierający otrzymują też dostęp do społeczności w serwisie Discord, która nie jest częścią usługi. Kod źródłowy jest opublikowany na licencji MIT w serwisie <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> i możesz go swobodnie hostować samodzielnie."
                     }
                 ]
             },
@@ -4062,5 +4066,235 @@
                 ]
             }
         ]
+    },
+    "wrapped": {
+        "meta": {
+            "title": "Nutrition Wrapped — Twój rok na talerzu",
+            "description": "Nutrition Wrapped zamienia rok posiłków zapisanych w Nutrition MCP w krótką opowieść: dni z wpisami, serie, ulubione produkty, roczne sumy i obrazek do udostępnienia.",
+            "ogDescription": "Twój rok żywieniowy w pigułce: dni z wpisami, serie, ulubione produkty i obrazek do udostępnienia."
+        },
+        "noScript": "Nutrition Wrapped powstaje w Twojej przeglądarce, więc potrzebuje włączonego JavaScriptu.",
+        "teaser": {
+            "eyebrow": "Nutrition Wrapped",
+            "title": "Twój rok na talerzu w jednym podsumowaniu",
+            "lead": "Każdy posiłek zapisany z asystentem AI składa się na opowieść. Zaloguj się, aby zobaczyć dni z wpisami, najdłuższą serię, ulubione produkty i roczne sumy, a potem udostępnić to wszystko jako obrazek.",
+            "signIn": "Zaloguj się i zobacz swój rok",
+            "smallPrint": "Statystyki są obliczane, gdy otwierasz stronę, i nigdy nie są zapisywane. Obrazek powstaje w Twojej przeglądarce.",
+            "sampleLabel": "Przykład",
+            "sampleTitle": "Nutrition Wrapped",
+            "sampleDays": {
+                "one": "dzień z wpisami",
+                "few": "dni z wpisami",
+                "many": "dni z wpisami",
+                "other": "dnia z wpisami"
+            },
+            "sampleMeals": {
+                "one": "posiłek",
+                "few": "posiłki",
+                "many": "posiłków",
+                "other": "posiłku"
+            },
+            "sampleStreak": {
+                "one": "dzień z rzędu",
+                "few": "dni z rzędu",
+                "many": "dni z rzędu",
+                "other": "dnia z rzędu"
+            },
+            "sampleTopFood": "Najczęściej zapisywane",
+            "sampleTopFoodName": "Jogurt grecki z owocami leśnymi",
+            "featuresTitle": "Co znajdziesz w środku",
+            "features": [
+                "Liczbę dni z wpisami i Twoją najdłuższą serię",
+                "Najczęściej zapisywane produkty",
+                "Roczne sumy kalorii, białka i wody",
+                "Pory, o których zwykle jesz, i dzień tygodnia z największą liczbą posiłków",
+                "Dni zgodne z celem kalorycznym i trend wagi, jeśli je śledzisz"
+            ]
+        },
+        "inApp": {
+            "title": "Otwórz tę stronę w przeglądarce",
+            "text": "Przeglądarki wbudowane w aplikacje często blokują logowanie i zapisywanie obrazków.",
+            "howTo": "Stuknij menu (… lub ⋮) i wybierz Otwórz w przeglądarce."
+        },
+        "loading": "Składam Twój rok w całość…",
+        "error": {
+            "title": "Nie udało się wczytać Twojego Wrapped",
+            "unavailable": "Usługa jest teraz przeciążona. Spróbuj ponownie za chwilę.",
+            "rateLimited": "Zbyt wiele zapytań z rzędu. Odczekaj minutę i spróbuj ponownie.",
+            "generic": "Coś poszło nie tak podczas wczytywania statystyk.",
+            "retry": "Spróbuj ponownie"
+        },
+        "notEnough": {
+            "title": "Twoja historia wciąż się pisze",
+            "body": {
+                "one": "Na razie masz {days} dzień z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię.",
+                "few": "Na razie masz {days} dni z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię.",
+                "many": "Na razie masz {days} dni z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię.",
+                "other": "Na razie masz {days} dnia z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię."
+            },
+            "bodyClosed": {
+                "one": "W roku {year} był {days} dzień z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię.",
+                "few": "W roku {year} były {days} dni z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię.",
+                "many": "W roku {year} było {days} dni z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię.",
+                "other": "W roku {year} było {days} dnia z zapisanymi posiłkami. Wrapped potrzebuje co najmniej {min} dni, aby opowiedzieć historię."
+            },
+            "hint": "Zapisuj dalej posiłki z asystentem i zajrzyj tu wkrótce.",
+            "hintClosed": "Zapisuj dalej posiłki z asystentem. Twój Wrapped {nextYear} będzie dostępny w grudniu.",
+            "dashboard": "Otwórz swój panel"
+        },
+        "story": {
+            "ariaLabel": "Twój Nutrition Wrapped",
+            "close": "Zamknij",
+            "dotLabel": "Ekran {n} z {total}",
+            "advanceHint": "Stuknij lub przewiń",
+            "next": "Dalej"
+        },
+        "intro": {
+            "eyebrow": "Nutrition Wrapped",
+            "title": "Twój Wrapped {year}",
+            "titlePartial": "Twój rok {year} do tej pory",
+            "lead": "Spojrzenie wstecz na rok posiłków zapisywanych rozmowa po rozmowie.",
+            "leadPartial": "Rok jeszcze trwa, ale oto jak mija do tej pory."
+        },
+        "days": {
+            "eyebrow": "Regularność",
+            "label": {
+                "one": "dzień z wpisami",
+                "few": "dni z wpisami",
+                "many": "dni z wpisami",
+                "other": "dnia z wpisami"
+            },
+            "streak": {
+                "one": "Najdłuższa seria: {n} dzień",
+                "few": "Najdłuższa seria: {n} dni z rzędu",
+                "many": "Najdłuższa seria: {n} dni z rzędu",
+                "other": "Najdłuższa seria: {n} dnia z rzędu"
+            },
+            "bestMonth": "Twój najbardziej regularny miesiąc: {month}"
+        },
+        "meals": {
+            "eyebrow": "Posiłki",
+            "label": {
+                "one": "zapisany posiłek",
+                "few": "zapisane posiłki",
+                "many": "zapisanych posiłków",
+                "other": "zapisanego posiłku"
+            },
+            "first": "Wszystko zaczęło się {date}: {description}.",
+            "perDay": "Posiłki w dniu z wpisami: średnio {n}"
+        },
+        "totals": {
+            "eyebrow": "Wszystko razem",
+            "caloriesLabel": "zapisanych kalorii",
+            "protein": "białka",
+            "water": "wody",
+            "carbs": "węglowodanów",
+            "fat": "tłuszczu",
+            "caffeine": "kofeiny",
+            "fiber": "błonnika",
+            "coffee": {
+                "one": "około {n} filiżanki kawy",
+                "few": "około {n} filiżanek kawy",
+                "many": "około {n} filiżanek kawy",
+                "other": "około {n} filiżanki kawy"
+            },
+            "perDay": "To około {kcal} kcal i {protein} g białka w dniu z wpisami.",
+            "kcal": "kcal",
+            "kg": "kg",
+            "g": "g",
+            "liters": "l"
+        },
+        "topFoods": {
+            "eyebrow": "Stali bywalcy",
+            "title": "Najczęściej zapisywane produkty",
+            "times": {
+                "one": "{n} raz",
+                "few": "{n} razy",
+                "many": "{n} razy",
+                "other": "{n} razy"
+            }
+        },
+        "habits": {
+            "eyebrow": "Twój rytm",
+            "title": "Kiedy jesz",
+            "hourLabel": "Najwięcej posiłków około",
+            "weekdayLabel": "Najaktywniejszy dzień",
+            "note": "Na podstawie godzin, o których zapisano posiłki."
+        },
+        "goals": {
+            "eyebrow": "Cele",
+            "label": {
+                "one": "dzień zgodny z celem kalorycznym",
+                "few": "dni zgodne z celem kalorycznym",
+                "many": "dni zgodnych z celem kalorycznym",
+                "other": "dnia zgodnego z celem kalorycznym"
+            },
+            "share": "{pct}% dni z wpisami",
+            "chartLabel": "Dni z wpisami w poszczególnych miesiącach",
+            "best": "Najlepszy miesiąc: {month}"
+        },
+        "weight": {
+            "eyebrow": "Trend wagi",
+            "down": "Twój trend wagi spadł",
+            "up": "Twój trend wagi wzrósł",
+            "flat": "Twój trend wagi się utrzymał",
+            "fromTo": "Od {start} do {end}, wygładzone na podstawie codziennych pomiarów.",
+            "note": "Waga trendu wyrównuje codzienne wahania."
+        },
+        "share": {
+            "eyebrow": "To już wszystko",
+            "title": "Udostępnij swój rok",
+            "lead": "Oto Twój rok na jednym obrazku, gotowy do relacji albo na czat grupowy.",
+            "share": "Udostępnij",
+            "download": "Pobierz obrazek",
+            "saved": "Obrazek zapisany",
+            "shared": "Udostępniono",
+            "shareTitle": "Mój Nutrition Wrapped {year}",
+            "preparing": "Rysuję Twój obrazek…",
+            "cardError": "Nie udało się narysować obrazka w tej przeglądarce.",
+            "cardRetry": "Narysuj ponownie",
+            "iosHint": "Możesz też przytrzymać obrazek, aby zapisać go w Zdjęciach.",
+            "imageAlt": "Obrazek Twojego Nutrition Wrapped {year}",
+            "replay": "Obejrzyj ponownie",
+            "dashboard": "Otwórz panel"
+        },
+        "done": {
+            "title": "Twój Wrapped jest gotowy",
+            "lead": "Możesz obejrzeć go ponownie w dowolnym momencie w tym roku.",
+            "replay": "Obejrzyj ponownie",
+            "dashboard": "Otwórz panel"
+        },
+        "card": {
+            "title": "Nutrition Wrapped",
+            "soFar": "do tej pory",
+            "days": {
+                "one": "dzień z wpisami",
+                "few": "dni z wpisami",
+                "many": "dni z wpisami",
+                "other": "dnia z wpisami"
+            },
+            "meals": {
+                "one": "posiłek",
+                "few": "posiłki",
+                "many": "posiłków",
+                "other": "posiłku"
+            },
+            "streak": {
+                "one": "dzień z rzędu",
+                "few": "dni z rzędu",
+                "many": "dni z rzędu",
+                "other": "dnia z rzędu"
+            },
+            "calories": "kcal",
+            "protein": "kg białka",
+            "water": "l wody",
+            "goalDays": {
+                "one": "dzień z celem",
+                "few": "dni z celem",
+                "many": "dni z celem",
+                "other": "dnia z celem"
+            },
+            "topFood": "Najczęściej zapisywane"
+        }
     }
 }

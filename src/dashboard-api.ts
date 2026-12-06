@@ -6,7 +6,8 @@
 //   GET /api/dashboard/search?q=                meals and saved meals matching a query
 //   GET /api/dashboard/saved-meals              every saved meal, one serving each
 //   GET /api/dashboard/measurements             latest and first value per body site
-//   GET /dashboard/widget/:key                  a widget's assembled HTML (public, no auth)
+//   GET /api/dashboard/wrapped?year=            Nutrition Wrapped: a year's recap
+//   GET /dashboard/widget/:key                 a widget's assembled HTML (public, no auth)
 //
 // Widget payloads come from running the REAL registered read tool in-process:
 // buildMcpServer with surface "dashboard", a v2 Client over InMemoryTransport,
@@ -44,7 +45,11 @@ import { goalsOnDate } from "./goals-history.js";
 import { dateDiffDays } from "./insights.js";
 import { isCalendarDate } from "./health-sync.js";
 import { buildMcpServer, type RegistrationFilter } from "./mcp.js";
-import { checkDashboardRateLimit, type RateLimitResult } from "./rate-limit.js";
+import {
+    checkDashboardRateLimit,
+    checkWrappedRateLimit,
+    type RateLimitResult,
+} from "./rate-limit.js";
 import { tokenizeQuery, type SavedMealSummary } from "./search.js";
 import {
     getAllBodyMeasurements,
@@ -55,6 +60,7 @@ import {
     getProfile,
     getSavedMeals,
     getWaterInRange,
+    getWeightInRange,
     localeFromProfile,
     preferredLengthUnitFromProfile,
     preferredWeightUnitFromProfile,
@@ -67,6 +73,7 @@ import {
     type Profile,
     type SavedMealWithItems,
     type WaterEntry,
+    type WeightEntry,
 } from "./supabase.js";
 import type { NutritionGoalsHistoryRow } from "./goals-history.js";
 import type { MealItemValues } from "./meal-items.js";
@@ -80,6 +87,14 @@ import {
     type LengthUnit,
 } from "./units.js";
 import { getWidgetHtml } from "./widgets.js";
+import {
+    computeWrapped,
+    TREND_WARMUP_DAYS,
+    wrappedAllowedYears,
+    wrappedDefaultYear,
+    wrappedRange,
+} from "./wrapped.js";
+import { CALENDAR_BAND, calendarStatus } from "./calendar-status.js";
 
 // ---------- Constants ----------
 
@@ -127,8 +142,9 @@ export const SEARCH_MAX_CHARS = 100;
 export const SEARCH_MEAL_LIMIT = 50;
 /** Longest `args` query value the tool route accepts, before parsing. */
 export const TOOL_ARGS_MAX_CHARS = 2000;
-/** A day is "on" target within this share of the calorie goal. */
-export const CALENDAR_BAND = 0.05;
+// calendarStatus and CALENDAR_BAND live in src/calendar-status.ts (shared
+// with src/wrapped.ts); re-exported here for existing importers.
+export { CALENDAR_BAND, calendarStatus };
 
 /** The widget iframe's own CSP: everything inline, nothing fetched, and
  *  framable only by this site (the dashboard page). */
@@ -168,7 +184,13 @@ const SESSION_STATUS_RESULT: Record<number, DashboardErrorCode> = {
 const API_HEADERS = { "Cache-Control": "private, no-store" } as const;
 
 type Route =
-    "tool" | "status" | "calendar" | "search" | "saved-meals" | "measurements";
+    | "tool"
+    | "status"
+    | "calendar"
+    | "search"
+    | "saved-meals"
+    | "measurements"
+    | "wrapped";
 
 interface CallNote {
     result: string;
@@ -404,25 +426,6 @@ export interface CalendarDay {
 }
 
 /**
- * Where a day's calories sit against its goal. "none" when nothing was logged
- * or there is no positive calorie goal to judge against (the day's `goal` is
- * then null and `mealCount` tells the two apart). Within CALENDAR_BAND of the
- * goal is "on".
- */
-export function calendarStatus(
-    calories: number | null,
-    mealCount: number,
-    goal: number | null,
-): CalendarDay["status"] {
-    if (mealCount === 0 || calories === null) return "none";
-    if (goal === null || !(goal > 0)) return "none";
-    const band = goal * CALENDAR_BAND;
-    if (calories - goal > band) return "over";
-    if (goal - calories > band) return "under";
-    return "on";
-}
-
-/**
  * One entry per date from `from` to `to` inclusive. Meals and water are
  * bucketed by their local date in `tz`, as every tool buckets them. A past
  * date is judged against the calorie goal in effect that day (goals history,
@@ -642,6 +645,20 @@ export function parseDateRange(
     return { from: f, to: t };
 }
 
+/** The `year` query value: absent is the default year for `today`; otherwise
+ * it must be one of wrappedAllowedYears(today). */
+export function parseWrappedYear(
+    raw: string | undefined,
+    today: string,
+): number {
+    if (raw === undefined || raw === "") return wrappedDefaultYear(today);
+    const allowed = wrappedAllowedYears(today);
+    const year = /^\d{4}$/.test(raw) ? Number(raw) : NaN;
+    if (!allowed.includes(year))
+        throw new BadRequest(`year must be ${allowed.join(" or ")}.`);
+    return year;
+}
+
 export function parseSearchQuery(raw: string | undefined): string {
     const q = (raw ?? "").trim();
     if (q.length < SEARCH_MIN_CHARS || q.length > SEARCH_MAX_CHARS)
@@ -688,6 +705,12 @@ export interface DashboardReaders {
     ) => Promise<Map<string, MealItemValues[]>>;
     getSavedMeals: (userId: string) => Promise<SavedMealWithItems[]>;
     getAllBodyMeasurements: (userId: string) => Promise<BodyMeasurementEntry[]>;
+    getWeightInRange: (
+        userId: string,
+        from: string,
+        to: string,
+        tz: string,
+    ) => Promise<WeightEntry[]>;
 }
 
 const supabaseReaders: DashboardReaders = {
@@ -702,6 +725,7 @@ const supabaseReaders: DashboardReaders = {
     getMealItems,
     getSavedMeals: (userId) => getSavedMeals(userId),
     getAllBodyMeasurements,
+    getWeightInRange,
 };
 
 export interface DashboardApiDeps {
@@ -711,6 +735,9 @@ export interface DashboardApiDeps {
     readers?: Partial<DashboardReaders>;
     runTool?: ToolRunner;
     rateLimit?: (userId: string) => RateLimitResult;
+    /** The wrapped route's own limiter, checked after `rateLimit`. Defaults
+     * to checkWrappedRateLimit. */
+    wrappedRateLimit?: (userId: string) => RateLimitResult;
     /** Clock for "today"; the profile timezone decides the date. */
     now?: () => Date;
 }
@@ -733,6 +760,7 @@ export function createDashboardApiRouter(deps: DashboardApiDeps = {}) {
     const readers: DashboardReaders = { ...supabaseReaders, ...deps.readers };
     const runTool = deps.runTool ?? runDashboardTool;
     const rateLimit = deps.rateLimit ?? checkDashboardRateLimit;
+    const wrappedRateLimit = deps.wrappedRateLimit ?? checkWrappedRateLimit;
     const now = deps.now ?? (() => new Date());
 
     // One log line per call, written after the response is built. A throw
@@ -760,6 +788,13 @@ export function createDashboardApiRouter(deps: DashboardApiDeps = {}) {
         if (typeof userId !== "string" || userId.length === 0)
             return fail(c, "unauthenticated", "Sign in again.");
         const r = rateLimit(userId);
+        if (!r.allowed) return rateLimited(c, r);
+        await next();
+    };
+
+    // The year-long read's own, tighter bucket, after the dashboard's.
+    const wrappedLimited = async (c: Context<Env>, next: Next) => {
+        const r = wrappedRateLimit(c.get("dashboardUserId"));
         if (!r.allowed) return rateLimited(c, r);
         await next();
     };
@@ -1004,6 +1039,73 @@ export function createDashboardApiRouter(deps: DashboardApiDeps = {}) {
                     sites,
                     unmeasured,
                 });
+            } catch (err) {
+                return failFromError(c, err);
+            }
+        },
+    );
+
+    // Nutrition Wrapped (src/wrapped.ts): one year, January 1 through
+    // December 31 or today, in the profile's timezone. The year and the
+    // stats stay in the body; the log line carries the route and result only.
+    router.get(
+        "/api/dashboard/wrapped",
+        logged("wrapped"),
+        auth,
+        limited,
+        wrappedLimited,
+        async (c) => {
+            try {
+                const raw = c.req.query("year");
+                // The shape is checked before any read; the range needs the
+                // user's today, so it waits for the profile.
+                if (raw !== undefined && raw !== "" && !/^\d{4}$/.test(raw))
+                    throw new BadRequest("year must be a four-digit year.");
+                const userId = c.get("dashboardUserId");
+                const profile = await io(readers.getProfile(userId));
+                const tz = profileTz(profile);
+                const today = dateInTz(now(), tz);
+                const year = parseWrappedYear(raw, today);
+                const { start, end } = wrappedRange(year, today);
+                const [meals, water, goals, history, weights] = await io(
+                    Promise.all([
+                        readers.getMealsInRange(userId, start, end, tz),
+                        readers.getWaterInRange(userId, start, end, tz),
+                        // The current goals judge today, as the calendar does.
+                        readers.getNutritionGoals(userId),
+                        readers.getNutritionGoalsHistory(userId),
+                        // Weigh-ins from TREND_WARMUP_DAYS before the year
+                        // too, so the trend's January value is warmed up.
+                        readers.getWeightInRange(
+                            userId,
+                            shiftLocalDate(start, -TREND_WARMUP_DAYS),
+                            end,
+                            tz,
+                        ),
+                    ]),
+                );
+                const items =
+                    meals.length > 0
+                        ? await io(
+                              readers.getMealItems(
+                                  userId,
+                                  meals.map((m) => m.id),
+                              ),
+                          )
+                        : new Map<string, MealItemValues[]>();
+                const stats = computeWrapped({
+                    year,
+                    today,
+                    tz,
+                    meals,
+                    water,
+                    items,
+                    history,
+                    goals,
+                    weights,
+                    profile,
+                });
+                return ok(c, { year, timezone: tz, stats });
             } catch (err) {
                 return failFromError(c, err);
             }

@@ -35,6 +35,7 @@ import {
     HEALTH_SYNC_WINDOW_DAYS,
 } from "./health-sync.js";
 import { SITE_LOCALES, pathFor, type SiteLocale } from "./routes.js";
+import { WRAPPED } from "./copy/wrapped.js";
 import { esc } from "../scripts/site-partials.js";
 
 // The public pages are the only place the product describes ITSELF, and they
@@ -572,6 +573,81 @@ test("the live stats delta tag never shares the odometer's row", async () => {
     for (const f of figs) expect(f[1]).not.toContain("lp-delta");
 });
 
+// The hero's /wrapped sticker: two copies (desktop on the chat demo, phone
+// above the h1), shown only while a landing-only pre-paint script has put
+// html.yr-season (Dec 1 - Jan 15, the visitor's local date). The script is
+// evaluated here under fake dates, from the page itself, so what ships is
+// what is pinned.
+test("every landing page carries the /wrapped sticker and its season script", async () => {
+    const runSeason = (js: string, y: number, mo: number, day: number) => {
+        const added: string[] = [];
+        const FakeDate = function () {
+            return new Date(y, mo, day, 12);
+        } as unknown as DateConstructor;
+        const document = {
+            documentElement: {
+                classList: { add: (c: string) => added.push(c) },
+            },
+        };
+        new Function("Date", "document", js)(FakeDate, document);
+        return added;
+    };
+    for (const locale of SITE_LOCALES) {
+        const path =
+            locale === "en"
+                ? "./public/index.html"
+                : `./public/${locale}/index.html`;
+        const html = await Bun.file(path).text();
+        const href = pathFor(locale, "/wrapped");
+        for (const v of ["d", "m"]) {
+            const links = [
+                ...html.matchAll(
+                    new RegExp(
+                        `<a class="([^"]*\\blp-yr-${v}\\b[^"]*)"[^>]*>`,
+                        "g",
+                    ),
+                ),
+            ];
+            expect(links.length, `${path}: lp-yr-${v} links`).toBe(1);
+            expect(links[0]![0], `${path}: lp-yr-${v} href`).toContain(
+                `href="${href}"`,
+            );
+            for (const cls of links[0]![1]!.split(/\s+/))
+                expect(
+                    /promo|offer|banner|sponsor|(^|-)ads?(-|$)/i.test(cls),
+                    `${path}: ad-like sticker class ${cls}`,
+                ).toBe(false);
+        }
+        const doc = INDEX[locale]!;
+        expect(html).toContain(esc(doc.wrappedSticker.label));
+        expect(html).toContain(esc(doc.wrappedSticker.sub));
+        const scripts = [
+            ...html.matchAll(/<script>([\s\S]*?)<\/script>/g),
+        ].filter((m) => m[1]!.includes("yr-season"));
+        expect(scripts.length, `${path}: one season script`).toBe(1);
+        const js = scripts[0]![1]!;
+        expect(js).not.toContain('getElementById("facts-live")');
+        // Before <nav>, so it runs before the hero paints.
+        expect(scripts[0]!.index!).toBeLessThan(html.indexOf("<nav"));
+        expect(runSeason(js, 2026, 11, 1)).toEqual(["yr-season"]);
+        expect(runSeason(js, 2026, 11, 31)).toEqual(["yr-season"]);
+        expect(runSeason(js, 2027, 0, 1)).toEqual(["yr-season"]);
+        expect(runSeason(js, 2027, 0, 15)).toEqual(["yr-season"]);
+        expect(runSeason(js, 2027, 0, 16)).toEqual([]);
+        expect(runSeason(js, 2026, 10, 30)).toEqual([]);
+        expect(runSeason(js, 2026, 6, 15)).toEqual([]);
+    }
+    // Hidden by default; only html.yr-season shows one copy per breakpoint.
+    const style = [...index.matchAll(/<style>([\s\S]*?)<\/style>/g)]
+        .map((m) => m[1])
+        .join("\n");
+    expect(style).toMatch(/\.lp-yr\s*\{\s*display:\s*none;\s*\}/);
+    expect(style).toMatch(/html\.yr-season \.lp-yr-d\s*\{\s*display:\s*flex;/);
+    expect(style).toMatch(
+        /html\.yr-season \.lp-yr-m\s*\{\s*display:\s*inline-flex;/,
+    );
+});
+
 // scripts/gen-tools.ts renders `prose.params[p.name] ?? ""`, so a param added
 // to TOOLS but forgotten in one locale file renders as a bare name with no
 // description — silently, since ToolProse.params is a plain Record and no
@@ -825,18 +901,32 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["November 7, 2026", "November 7, 2026"],
-        de: ["7. November 2026", "7. November 2026"],
-        es: ["7 de noviembre de 2026", "7 de noviembre de 2026"],
-        fr: ["7 novembre 2026", "7 novembre 2026"],
-        nl: ["7 november 2026", "7 november 2026"],
-        pl: ["7 listopada 2026", "7 listopada 2026"],
-        it: ["7 novembre 2026", "7 novembre 2026"],
-        uk: ["7 листопада 2026 року", "7 листопада 2026 року"],
-        ja: ["2026年11月7日", "2026年11月7日"],
-        tr: ["7 Kasım 2026", "7 Kasım 2026"],
+        en: ["December 6, 2026", "December 6, 2026"],
+        de: ["6. Dezember 2026", "6. Dezember 2026"],
+        es: ["6 de diciembre de 2026", "6 de diciembre de 2026"],
+        fr: ["6 décembre 2026", "6 décembre 2026"],
+        nl: ["6 december 2026", "6 december 2026"],
+        pl: ["6 grudnia 2026", "6 grudnia 2026"],
+        it: ["6 dicembre 2026", "6 dicembre 2026"],
+        uk: ["6 грудня 2026 року", "6 грудня 2026 року"],
+        ja: ["2026年12月6日", "2026年12月6日"],
+        tr: ["6 Aralık 2026", "6 Aralık 2026"],
     };
     expect(dates).toEqual(expected);
+});
+
+// Nutrition Wrapped, the yearly recap, reads the same account as the
+// dashboard: the policy (what it computes and that the picture stays in the
+// browser) and the terms (that it exists) must name it in every locale.
+test("every locale's privacy policy and terms name the yearly recap", () => {
+    const missing: string[] = [];
+    for (const locale of SITE_LOCALES) {
+        if (!allText(PRIVACY[locale]!).includes("nutrition-mcp.com/wrapped"))
+            missing.push(`${locale} privacy`);
+        if (!allText(TERMS[locale]!).includes("nutrition-mcp.com/wrapped"))
+            missing.push(`${locale} terms`);
+    }
+    expect(missing).toEqual([]);
 });
 
 // Brief 13: the disclosures a directory review checks for, pinned per locale
@@ -1345,7 +1435,8 @@ test("every page's footer links to its locale's Troubleshooting section", async 
             doc.troubleshooting.title,
         );
     let pages = 0;
-    for await (const file of new Bun.Glob("public/**/*.html").scan(".")) {
+    for await (const scanned of new Bun.Glob("public/**/*.html").scan(".")) {
+        const file = scanned.replaceAll("\\", "/");
         if (file.startsWith("public/widgets/")) continue;
         const html = await Bun.file(file).text();
         if (!html.includes('<footer class="footer">')) continue;
@@ -1710,7 +1801,8 @@ test("every built Apple Health guide links its troubleshooting entries and polic
 
 test("every page's footer links the Apple Health guide in its locale", async () => {
     let pages = 0;
-    for await (const file of new Bun.Glob("public/**/*.html").scan(".")) {
+    for await (const scanned of new Bun.Glob("public/**/*.html").scan(".")) {
+        const file = scanned.replaceAll("\\", "/");
         if (file.startsWith("public/widgets/")) continue;
         const html = await Bun.file(file).text();
         if (!html.includes('<footer class="footer">')) continue;
@@ -2168,5 +2260,42 @@ test("every /tools card has a copy-link button for its own anchor, in every loca
                 `<article class="tool-card" id="${tool.name}"`,
             );
         }
+    }
+});
+
+// Nutrition Wrapped's copy is inlined as JSON and set with textContent or
+// drawn on a canvas by public/wrapped.js, which fills {tokens} itself. A
+// translation that drops or renames a token prints it literally; one that
+// adds markup prints the tags. Every locale keeps English's tokens, string
+// for string, and no string carries markup or entities.
+test("every locale's WrappedDoc keeps English's {tokens} and carries no markup", () => {
+    const tokens = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
+    const walk = (en: unknown, tr: unknown, at: string, locale: string) => {
+        if (typeof en === "string") {
+            expect(typeof tr, `${locale} ${at}`).toBe("string");
+            expect(`${locale} ${at}: ${tokens(tr as string)}`).toBe(
+                `${locale} ${at}: ${tokens(en)}`,
+            );
+            expect(
+                `${locale} ${at}: ${/<[a-z/]|&[a-z#]+;/i.test(tr as string)}`,
+            ).toBe(`${locale} ${at}: false`);
+            return;
+        }
+        if (en && typeof en === "object") {
+            for (const k of Object.keys(en as object)) {
+                const e = (en as Record<string, unknown>)[k];
+                const t = (tr as Record<string, unknown>)[k];
+                // Plural categories differ per language; check what exists.
+                if (t === undefined && ["one", "few", "many"].includes(k))
+                    continue;
+                walk(e, t, `${at}.${k}`, locale);
+            }
+        }
+    };
+    for (const locale of SITE_LOCALES) {
+        const doc = WRAPPED[locale];
+        expect(doc, locale).toBeTruthy();
+        walk(WRAPPED.en, doc, "wrapped", locale);
+        expect(doc.intro.title, locale).toContain("{year}");
     }
 });

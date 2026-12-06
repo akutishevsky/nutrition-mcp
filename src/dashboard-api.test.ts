@@ -119,6 +119,7 @@ function emptyReaders(): DashboardReaders {
         getMealItems: async () => new Map(),
         getSavedMeals: async () => [],
         getAllBodyMeasurements: async () => [],
+        getWeightInRange: async () => [],
     };
 }
 
@@ -131,6 +132,7 @@ function app(
         readers: emptyReaders(),
         runTool: notCalled("runTool"),
         rateLimit: () => ({ allowed: true, remaining: 100, limit: 120 }),
+        wrappedRateLimit: () => ({ allowed: true, remaining: 9, limit: 10 }),
         now: () => NOW,
         ...deps,
     });
@@ -860,6 +862,263 @@ describe("calendar", () => {
             goal: null,
             status: "none",
         });
+    });
+});
+
+describe("wrapped", () => {
+    test("signed out is 401 and reads nothing", async () => {
+        const { res, body } = await get(
+            app({
+                userId: null,
+                readers: {
+                    ...emptyReaders(),
+                    getProfile: notCalled("getProfile"),
+                },
+            }),
+            "/api/dashboard/wrapped",
+        );
+        expect(res.status).toBe(401);
+        expect(body.error).toBe("unauthenticated");
+        expect(logs).toEqual([
+            "[dashboard] route=wrapped result=unauthenticated",
+        ]);
+    });
+
+    test("refuses a year outside last year and this year", async () => {
+        // NOW is 2026-11-07: 2025 and 2026 are allowed.
+        for (const q of ["1999", "abc", "2024", "2027", "20260", "-2026"]) {
+            const { res, body } = await get(
+                app(),
+                `/api/dashboard/wrapped?year=${q}`,
+            );
+            expect({ q, status: res.status }).toEqual({ q, status: 400 });
+            expect(body.error).toBe("bad_request");
+            expect(res.headers.get("cache-control")).toBe("private, no-store");
+        }
+        expect(
+            logs.every(
+                (l) => l === "[dashboard] route=wrapped result=bad_request",
+            ),
+        ).toBe(true);
+        for (const year of [2025, 2026]) {
+            const { res, body } = await get(
+                app(),
+                `/api/dashboard/wrapped?year=${year}`,
+            );
+            expect(res.status).toBe(200);
+            expect(body.year).toBe(year);
+        }
+    });
+
+    test("the default year follows the user's local month", async () => {
+        for (const [now, year] of [
+            // Dec 6 2026 in Kyiv: this year.
+            ["2026-12-06T10:00:00Z", 2026],
+            ["2027-01-10T10:00:00Z", 2026],
+            ["2027-07-01T10:00:00Z", 2026],
+            // 23:30 UTC on Nov 30 is already Dec 1 in Kyiv.
+            ["2026-11-30T23:30:00Z", 2026],
+            ["2026-11-30T20:00:00Z", 2025],
+        ] as const) {
+            const { body } = await get(
+                app({ now: () => new Date(now) }),
+                "/api/dashboard/wrapped",
+            );
+            expect({ now, year: body.year }).toEqual({ now, year });
+        }
+    });
+
+    test("reads the year's range in the profile timezone and answers the stats", async () => {
+        const calls: string[] = [];
+        const m = meal({
+            logged_at: "2026-03-01T09:00:00Z",
+            description: "Porridge",
+        });
+        const { res, body } = await get(
+            app({
+                now: () => new Date("2026-12-06T10:00:00Z"),
+                readers: {
+                    ...emptyReaders(),
+                    getMealsInRange: async (_u, from, to, tz) => {
+                        calls.push(`meals ${from} ${to} ${tz}`);
+                        return [m];
+                    },
+                    getWaterInRange: async (_u, from, to) => {
+                        calls.push(`water ${from} ${to}`);
+                        return [];
+                    },
+                    getWeightInRange: async (_u, from, to) => {
+                        calls.push(`weight ${from} ${to}`);
+                        return [];
+                    },
+                    getMealItems: async (_u, ids) => {
+                        calls.push(`items ${ids.length}`);
+                        return new Map();
+                    },
+                },
+            }),
+            "/api/dashboard/wrapped",
+        );
+        expect(res.status).toBe(200);
+        expect(res.headers.get("cache-control")).toBe("private, no-store");
+        expect(calls.sort()).toEqual([
+            "items 1",
+            "meals 2026-01-01 2026-12-06 Europe/Kyiv",
+            "water 2026-01-01 2026-12-06",
+            // TREND_WARMUP_DAYS (60) before January 1 for the weight trend.
+            "weight 2025-11-02 2026-12-06",
+        ]);
+        expect(body.ok).toBe(true);
+        expect(body.year).toBe(2026);
+        expect(body.timezone).toBe("Europe/Kyiv");
+        expect(body.stats).toMatchObject({
+            v: 1,
+            year: 2026,
+            start: "2026-01-01",
+            end: "2026-12-06",
+            partial: true,
+            enough: false,
+            min_days: 14,
+            logged_days: 1,
+            meals: 1,
+            top_foods: [{ name: "Porridge", count: 1 }],
+            weight_unit: "kg",
+            first_meal: { date: "2026-03-01", description: "Porridge" },
+        });
+        expect(Object.keys(body).sort()).toEqual([
+            "ok",
+            "stats",
+            "timezone",
+            "year",
+        ]);
+        expect(logs).toEqual(["[dashboard] route=wrapped result=ok"]);
+    });
+
+    test("today is judged against the current goals row, as the calendar judges it", async () => {
+        // Dec 6 in Kyiv. History says 3000 all year; the current row says
+        // 2000. Today's 2000 kcal is a goal day only if the route passes the
+        // current row into computeWrapped.
+        const run = async (current: { daily_calories: number } | null) => {
+            const goalCalls: string[] = [];
+            const { res, body } = await get(
+                app({
+                    now: () => new Date("2026-12-06T10:00:00Z"),
+                    readers: {
+                        ...emptyReaders(),
+                        getMealsInRange: async () => [
+                            meal({
+                                logged_at: "2026-12-06T06:00:00Z",
+                                calories: 1200,
+                            }),
+                            meal({
+                                logged_at: "2026-12-06T09:00:00Z",
+                                calories: 800,
+                            }),
+                        ],
+                        getNutritionGoals: async (u) => {
+                            goalCalls.push(u);
+                            return current as never;
+                        },
+                        getNutritionGoalsHistory: async () =>
+                            [
+                                {
+                                    effective_at: "2026-01-01T00:00:00Z",
+                                    daily_calories: 3000,
+                                },
+                            ] as never,
+                    },
+                }),
+                "/api/dashboard/wrapped",
+            );
+            expect(res.status).toBe(200);
+            expect(goalCalls).toEqual([USER]);
+            const december = (
+                body.stats.months as { month: string; goal_days: number }[]
+            ).find((m) => m.month === "2026-12");
+            return { goal_days: body.stats.goal_days, december };
+        };
+
+        expect(await run({ daily_calories: 2000 })).toEqual({
+            goal_days: 1,
+            december: { month: "2026-12", logged_days: 1, goal_days: 1 },
+        } as never);
+        // Controls: a current row of 3000, or none, leaves today unmet.
+        for (const current of [{ daily_calories: 3000 }, null]) {
+            expect(await run(current)).toEqual({
+                goal_days: 0,
+                december: { month: "2026-12", logged_days: 1, goal_days: 0 },
+            } as never);
+        }
+    });
+
+    test("no meals: the items read is skipped", async () => {
+        const { res } = await get(
+            app({
+                readers: {
+                    ...emptyReaders(),
+                    getMealItems: notCalled("getMealItems"),
+                },
+            }),
+            "/api/dashboard/wrapped",
+        );
+        expect(res.status).toBe(200);
+    });
+
+    test("a failed read is 503 with a ref and Retry-After; nothing personal is logged", async () => {
+        const { res, body } = await get(
+            app({
+                readers: {
+                    ...emptyReaders(),
+                    getWeightInRange: async () => {
+                        throw new Error("Failed to get weight: boom");
+                    },
+                },
+            }),
+            "/api/dashboard/wrapped?year=2025",
+        );
+        expect(res.status).toBe(503);
+        expect(res.headers.get("retry-after")).toBe("30");
+        expect(body.error).toBe("unavailable");
+        expect(body.ref).toMatch(/^[0-9a-f]{8}$/);
+        expect(logs).toEqual([
+            `[dashboard] route=wrapped result=unavailable ref=${body.ref}: "Failed to get weight: boom"`,
+        ]);
+        expect(logs[0]).not.toContain(USER);
+        expect(logs[0]).not.toContain("2025");
+    });
+
+    test("the wrapped limiter answers 429 after the dashboard one passes", async () => {
+        const { res, body } = await get(
+            app({
+                readers: {
+                    ...emptyReaders(),
+                    getProfile: notCalled("getProfile"),
+                },
+                wrappedRateLimit: () => ({
+                    allowed: false,
+                    retryAfterSeconds: 42,
+                    remaining: 0,
+                    limit: 10,
+                }),
+            }),
+            "/api/dashboard/wrapped",
+        );
+        expect(res.status).toBe(429);
+        expect(res.headers.get("retry-after")).toBe("42");
+        expect(body.error).toBe("rate_limited");
+        expect(logs).toEqual(["[dashboard] route=wrapped result=rate_limited"]);
+    });
+
+    test("other routes never touch the wrapped limiter", async () => {
+        const { res } = await get(
+            app({
+                wrappedRateLimit: () => {
+                    throw new Error("wrapped limiter called");
+                },
+            }),
+            "/api/dashboard/status",
+        );
+        expect(res.status).toBe(200);
     });
 });
 

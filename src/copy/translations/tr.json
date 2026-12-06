@@ -859,6 +859,10 @@
                 ]
             }
         },
+        "wrappedSticker": {
+            "label": "Senin yılın: Wrapped",
+            "sub": "Verilerin hikâye oldu"
+        },
         "how": {
             "title": "Üç adım. Öğrenilecek bir uygulama yok.",
             "steps": [
@@ -3482,7 +3486,7 @@
         "lead": "Nutrition MCP verilerini nasıl işliyor: neleri saklıyoruz, nasıl kullanılıyor, nerede tutuluyor ve hesabını içindeki her şeyle birlikte dilediğin an nasıl silersin.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "7 Kasım 2026",
+        "lastUpdated": "6 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3509,7 +3513,7 @@
                             "<strong>Profil ayarları</strong> — IANA saat dilimin, tercih ettiğin kilo birimi, vücut ölçüleri için tercih ettiğin uzunluk birimi, alıma sayılan aktif kalori oranı, alkol takibinin açık olup olmadığı ve hangi standart içki üzerinden gösterildiği, sohbet içi widget'ların etkin olup olmadığı, genişletilmiş açılıp açılmadığı ve bu widget'ların hangi dilde gösterildiği.",
                             "<strong>Apple Health eşitlemesi</strong> — yalnızca iPhone cihazındaki Nutrition MCP Health kısayolu üzerinden bağlarsan: bağlantının kendisi (hangi günlük toplamları gönderdiği, suyun dahil olup olmadığı, hangi tarihten başladığı, telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); son 8 günün her biri için, Apple Health tarafına daha önce gönderilen toplamlar ve gönderim zamanı, böylece bir gün bir kez gönderilir ve sonrasında yalnızca eklenenlerle tamamlanır; ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Alkol hiçbir zaman gönderilmez.",
                             "<strong>Apple Health etkinlik eşitlemesi</strong> — yalnızca isteğe bağlı Nutrition MCP Activity kısayolunu iPhone cihazında bağlarsan: bugünün ve önceki 2 günün, Apple Health içinden okunan günlük Aktif Enerji toplamları; bunlar aktif kalori olarak saklanır (gün başına bir kayıt, her eşitlemenin yerini aldığı ve Apple Health kaynaklı olarak işaretlendiği); bağlantı (telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Apple Health içinden başka hiçbir şey okunmaz.",
-                            "<strong>Kontrol paneli oturumları</strong> — yalnızca nutrition-mcp.com/dashboard adresindeki web kontrol paneline giriş yaparsan: giriş yaptığın her tarayıcı için oturumun ne zaman başladığı, en son ne zaman kullanıldığı ve ne zaman sona ereceği. Tarayıcın oturumu yalnızca rastgele bir değer taşıyan, kesinlikle gerekli bir çerezde (<code>__Host-nm_dash</code>) tutar; biz bu değeri yalnızca tek yönlü hash olarak saklarız. Orada bir giriş başlatmak, en fazla 10 dakika geçerli olan ve yalnızca rastgele bir değer, sayfanın dili ile çerezin sona erme zamanını taşıyan kesinlikle gerekli bir çerez daha ayarlar; giriş tamamlanınca silinir.",
+                            "<strong>Kontrol paneli oturumları</strong> — yalnızca nutrition-mcp.com/dashboard adresindeki web kontrol paneline giriş yaparsan: giriş yaptığın her tarayıcı için oturumun ne zaman başladığı, en son ne zaman kullanıldığı ve ne zaman sona ereceği. Tarayıcın oturumu yalnızca rastgele bir değer taşıyan, kesinlikle gerekli bir çerezde (<code>__Host-nm_dash</code>) tutar; biz bu değeri yalnızca tek yönlü hash olarak saklarız. Orada bir giriş başlatmak, en fazla 10 dakika geçerli olan ve yalnızca rastgele bir değer, sayfanın dili, sonrasında hangi sayfaya dönüleceği (kontrol paneli ya da yıllık özet) ve çerezin sona erme zamanını taşıyan kesinlikle gerekli bir çerez daha ayarlar; giriş tamamlanınca silinir.",
                             "<strong>Araç kullanım telemetrisi</strong> — her MCP araç çağrısı için: hangi aracın çalıştığı, başarılı olup olmadığı, ne kadar sürdüğü, başarısız olduğunda kaba bir hata kategorisi, sorduğun tarih aralığının gün cinsinden uzunluğu, MCP oturum kimliği, yapay zekâ uygulamanın hangi MCP protokol revizyonuyla bağlandığı ve bu uygulamanın kendisi için bildirdiği ad ile sürüm (örneğin &ldquo;claude-ai/1.0&rdquo;), bunları gönderdiğinde. Hesap kimliğinle ilişkilendirilir. Kayıtlarının içeriğini asla içermez.",
                             "<strong>Sunucu çalışma kaydı</strong> — sunucuya gelen her istek için: yöntem, yol, yanıt durumu ve yanıt süresi, son bölümü çıkarılmış IP adresin ve MCP istekleri için protokol revizyonu ile yapay zekâ uygulamanın bildirdiği ad ve sürüm. Her araç çağrısı için ayrıca aracın adını, başarılı olup olmadığını, ne kadar sürdüğünü ve başarısız olduğunda kısa bir referans kodunu ve hata mesajını tutar — bu mesaj, yapay zekâ uygulamanın gönderdiği bir değeri, örneğin geçersiz bir tarihi, geri yansıtabilir. Yapay zekâ uygulaman giriş yaptığında ya da bağlantısını yenilediğinde sonucu, uygulamanın giriş servisimize kaydolurken aldığı rastgele tanımlayıcıyı ve geri gönderilmek istediği siteyi (örneğin claude.ai) kaydeder. Barındırma sağlayıcımızın çalışma kaydına yazılır, hesap kimliğini ya da e-posta adresini içermez ve yalnızca kısa süre tutulur: bu kayıt, yeni trafik geldikçe eski satırların üzerine yazan dönen bir tampondur."
                         ]
@@ -3557,7 +3561,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "nutrition-mcp.com/dashboard adresindeki kontrol paneli, yapay zekâ asistanının kullandığı hesapla giriş yaptığında kendi kayıtlarını, hedeflerini ve eğilimlerini tarayıcında gösterir. Yalnızca okur: oradan hiçbir şey kaydedilemez, değiştirilemez ya da silinemez, bu yüzden her değişiklik yine yapay zekâ asistanın üzerinden yapılır. Gösterdikleri yalnızca sunucumuzla tarayıcın arasında taşınır; kontrol paneli ne Google Analytics ne de Microsoft Clarity yükler ve verilerini orada görüntülemek araç kullanım telemetrisi yazmaz."
+                        "html": "nutrition-mcp.com/dashboard adresindeki kontrol paneli, yapay zekâ asistanının kullandığı hesapla giriş yaptığında kendi kayıtlarını, hedeflerini ve eğilimlerini tarayıcında gösterir. Yalnızca okur: oradan hiçbir şey kaydedilemez, değiştirilemez ya da silinemez, bu yüzden her değişiklik yine yapay zekâ asistanın üzerinden yapılır. nutrition-mcp.com/wrapped adresindeki yıllık özet aynı girişi kullanır ve o da yalnızca okur: rakamları her açtığında kayıtlarından yeniden hesaplanır ve saklanmaz; sunduğu paylaşılabilir görsel tarayıcında çizilir ve bize hiçbir zaman yüklenmez. Bu görseli paylaşmak ya da kaydetmek senin seçimindir ve cihazının kendi paylaşım penceresiyle ya da bir indirmeyle yapılır; paylaşıldıktan sonra bizim değil, paylaştığın uygulamanın koşullarına tabidir. Kontrol panelinin ve yıllık özetin gösterdikleri yalnızca sunucumuzla tarayıcın arasında taşınır; ikisi de Google Analytics ya da Microsoft Clarity yüklemez ve verilerini orada görüntülemek araç kullanım telemetrisi yazmaz."
                     },
                     {
                         "type": "p",
@@ -3566,7 +3570,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Web sitesi analizi.</strong> İzninle bu sayfalar Google Analytics yükler — bu bize toplu trafik istatistikleri verir: sayfa görüntülemeleri, yönlendiren siteler, kaba coğrafya, cihaz türü — ve Microsoft Clarity yükler; bu da ziyaretçilerin siteyi nasıl kullandığını (tıklamalar, dokunmalar, kaydırma, fare hareketi) oturum kayıtları ve ısı haritaları olarak kaydeder, böylece sayfaların insanları nerede şaşırttığını görebiliriz. Çerez bildiriminde kabul etmeden ikisi de yüklenmez; reddedersen ikisi de hiç yüklenmez ve tarayıcın bir Global Privacy Control sinyali gönderiyorsa, alt bilgiden kendin izin vermedikçe ikisi de yüklenmez. Kabul etmek yalnızca analiz depolamasına izin verir: reklam depolaması ve Google signals kapalı kalır. Google her istekte IP adresini alır ama Google tarafının beyanına göre AB, İsviçre ya da Birleşik Krallık ziyaretçileri için bunu kaydetmez ya da saklamaz ve yalnızca yaklaşık bir konum çıkarmak için kullanır. Clarity formlara yazdıklarını maskeler ve o da IP adresini ve tarayıcı bilgilerini alır. İkisi de giriş sayfasında ve kontrol panelinde çalışmaz. İzni dilediğin an alt bilgideki &ldquo;Çerez ayarları&rdquo; ile geri çekebilirsin; bu aynı zamanda bu sitede ayarlanmış analiz çerezlerini de siler. Seçimin tarayıcının yerel deposunda 6 aya kadar tutulur.",
+                            "<strong>Web sitesi analizi.</strong> İzninle bu sayfalar Google Analytics yükler — bu bize toplu trafik istatistikleri verir: sayfa görüntülemeleri, yönlendiren siteler, kaba coğrafya, cihaz türü — ve Microsoft Clarity yükler; bu da ziyaretçilerin siteyi nasıl kullandığını (tıklamalar, dokunmalar, kaydırma, fare hareketi) oturum kayıtları ve ısı haritaları olarak kaydeder, böylece sayfaların insanları nerede şaşırttığını görebiliriz. Çerez bildiriminde kabul etmeden ikisi de yüklenmez; reddedersen ikisi de hiç yüklenmez ve tarayıcın bir Global Privacy Control sinyali gönderiyorsa, alt bilgiden kendin izin vermedikçe ikisi de yüklenmez. Kabul etmek yalnızca analiz depolamasına izin verir: reklam depolaması ve Google signals kapalı kalır. Google her istekte IP adresini alır ama Google tarafının beyanına göre AB, İsviçre ya da Birleşik Krallık ziyaretçileri için bunu kaydetmez ya da saklamaz ve yalnızca yaklaşık bir konum çıkarmak için kullanır. Clarity formlara yazdıklarını maskeler ve o da IP adresini ve tarayıcı bilgilerini alır. İkisi de giriş sayfasında, kontrol panelinde ya da yıllık özette (/wrapped) çalışmaz. İzni dilediğin an alt bilgideki &ldquo;Çerez ayarları&rdquo; ile geri çekebilirsin; bu aynı zamanda bu sitede ayarlanmış analiz çerezlerini de siler. Seçimin tarayıcının yerel deposunda 6 aya kadar tutulur.",
                             "<strong>Sunucu telemetrisi.</strong> Her MCP araç çağrısı bir satır kullanım telemetrisi yazar — hangi aracın çalıştığı, başarılı olup olmadığı, ne kadar sürdüğü, hangi MCP protokol revizyonunun ve hangi yapay zekâ uygulamasının (bildirdiği ad ve sürümle) çağrıyı yaptığı — hesap kimliğinle ilişkili, ama kaydettiğin şeyle değil. Bunu yavaş ve bozuk araçları bulmak için kullanıyoruz. Kimseyle paylaşılmaz ve hesabını sildiğinde geri kalan her şeyle birlikte silinir."
                         ]
                     },
@@ -3680,7 +3684,7 @@
         "lead": "Nutrition MCP kullanımını düzenleyen koşullar — Claude ve ChatGPT için ücretsiz, açık kaynak beslenme takipçisi ve uzak MCP sunucusu.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "7 Kasım 2026",
+        "lastUpdated": "6 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3701,7 +3705,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP, MCP sunucusu olarak çalışan ücretsiz ve açık kaynak bir beslenme takipçisidir; Claude ve ChatGPT gibi yapay zekâ asistanlarının senin adına yemek, su, kilo, vücut ölçüsü ve aktif kalori kaydetmesine olanak tanır. İstersen, iPhone cihazındaki bir kısayol günlük toplamlarını Apple Health içine kopyalayabilir; ayrı bir ikinci kısayol da günlük Aktif Enerji değerini Apple Health içinden aktif kalori olarak getirebilir. Aynı hesapla, kayıtlarını, hedeflerini ve eğilimlerini görmek için nutrition-mcp.com/dashboard adresindeki salt okunur web kontrol paneline de giriş yapabilirsin; değişiklikler yine yapay zekâ asistanın üzerinden yapılır. Ücretli bir paket, reklam ve servisi kullanmak için herhangi bir ücret yok. Barındırma ve veritabanı masraflarını karşılamaya yardımcı olmak üzere Patreon üzerinden gönüllü bağışlar kabul ediyoruz; bunlar bir hediyedir, satın alma değildir ve hiçbir özellik, hiçbir paket ve hiçbir tür ayrıcalık satın almaz. Ücretli destekçiler ayrıca hizmetin parçası olmayan bir Discord topluluğuna erişim kazanır. Kaynak kodu MIT lisansıyla <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> üzerinde yayımlanmıştır ve onu kendi sunucunda barındırmakta özgürsün."
+                        "html": "Nutrition MCP, MCP sunucusu olarak çalışan ücretsiz ve açık kaynak bir beslenme takipçisidir; Claude ve ChatGPT gibi yapay zekâ asistanlarının senin adına yemek, su, kilo, vücut ölçüsü ve aktif kalori kaydetmesine olanak tanır. İstersen, iPhone cihazındaki bir kısayol günlük toplamlarını Apple Health içine kopyalayabilir; ayrı bir ikinci kısayol da günlük Aktif Enerji değerini Apple Health içinden aktif kalori olarak getirebilir. Aynı hesapla, kayıtlarını, hedeflerini ve eğilimlerini görmek için nutrition-mcp.com/dashboard adresindeki salt okunur web kontrol paneline, bunların yıllık özeti için de nutrition-mcp.com/wrapped adresine giriş yapabilirsin; değişiklikler yine yapay zekâ asistanın üzerinden yapılır. Ücretli bir paket, reklam ve servisi kullanmak için herhangi bir ücret yok. Barındırma ve veritabanı masraflarını karşılamaya yardımcı olmak üzere Patreon üzerinden gönüllü bağışlar kabul ediyoruz; bunlar bir hediyedir, satın alma değildir ve hiçbir özellik, hiçbir paket ve hiçbir tür ayrıcalık satın almaz. Ücretli destekçiler ayrıca hizmetin parçası olmayan bir Discord topluluğuna erişim kazanır. Kaynak kodu MIT lisansıyla <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> üzerinde yayımlanmıştır ve onu kendi sunucunda barındırmakta özgürsün."
                     }
                 ]
             },
@@ -3902,5 +3906,205 @@
                 ]
             }
         ]
+    },
+    "wrapped": {
+        "meta": {
+            "title": "Nutrition Wrapped — beslenmede yılın",
+            "description": "Nutrition Wrapped, Nutrition MCP ile bir yıl boyunca kaydettiğin öğünleri kısa bir hikâyeye dönüştürür: kayıt tuttuğun günler, seriler, favori yiyecekler, toplamlar ve paylaşılacak bir görsel.",
+            "ogDescription": "Beslenmede yılın, tek bir özette: kayıt tuttuğun günler, seriler, favori yiyecekler ve paylaşılacak bir görsel."
+        },
+        "noScript": "Nutrition Wrapped tarayıcında hazırlanır, bu yüzden JavaScript özelliğinin açık olması gerekir.",
+        "teaser": {
+            "eyebrow": "Nutrition Wrapped",
+            "title": "Beslenmede yılın, tek bir özette",
+            "lead": "Yapay zekâ asistanınla kaydettiğin her öğün bir hikâyeye dönüşür. Kayıt tuttuğun günleri, en uzun serini, favori yiyeceklerini ve yıllık toplamlarını görmek için giriş yap, sonra hepsini bir görsel olarak paylaş.",
+            "signIn": "Kendi özetini görmek için giriş yap",
+            "smallPrint": "İstatistiklerin sayfayı açtığında hesaplanır ve hiçbir zaman saklanmaz. Görsel tarayıcında hazırlanır.",
+            "sampleLabel": "Örnek",
+            "sampleTitle": "Nutrition Wrapped",
+            "sampleDays": {
+                "one": "kayıtlı gün",
+                "other": "kayıtlı gün"
+            },
+            "sampleMeals": {
+                "one": "öğün",
+                "other": "öğün"
+            },
+            "sampleStreak": {
+                "one": "günlük seri",
+                "other": "günlük seri"
+            },
+            "sampleTopFood": "En çok kaydedilen",
+            "sampleTopFoodName": "Meyveli Yunan yoğurdu",
+            "featuresTitle": "İçinde neler var",
+            "features": [
+                "Kaç gün kayıt tuttuğun ve en uzun serin",
+                "En çok kaydettiğin yiyecekler",
+                "Kalori, protein ve su için yıllık toplamlar",
+                "Genellikle ne zaman yemek yediğin ve haftanın en yoğun günü",
+                "Takip ediyorsan kalori hedefinde kaldığın günler ve kilo eğilimin"
+            ]
+        },
+        "inApp": {
+            "title": "Bunu tarayıcında aç",
+            "text": "Uygulama içi tarayıcılar çoğu zaman giriş yapmayı ve görsel kaydetmeyi engeller.",
+            "howTo": "Menüye (… ya da ⋮) dokun ve Tarayıcıda aç seçeneğini seç."
+        },
+        "loading": "Yılın hazırlanıyor…",
+        "error": {
+            "title": "Wrapped özetin yüklenemedi",
+            "unavailable": "Servis şu anda yoğun. Birazdan tekrar dene.",
+            "rateLimited": "Art arda çok fazla istek gönderildi. Bir dakika bekleyip tekrar dene.",
+            "generic": "İstatistiklerin yüklenirken bir sorun oluştu.",
+            "retry": "Tekrar dene"
+        },
+        "notEnough": {
+            "title": "Hikâyen hâlâ yazılıyor",
+            "body": {
+                "one": "Şimdiye kadar {days} gün öğün kaydettin. Wrapped bir hikâye anlatabilmek için en az {min} günlük kayıt ister.",
+                "other": "Şimdiye kadar {days} gün öğün kaydettin. Wrapped bir hikâye anlatabilmek için en az {min} günlük kayıt ister."
+            },
+            "bodyClosed": {
+                "one": "{year} yılında {days} gün öğün kaydettin. Wrapped bir hikâye anlatabilmek için en az {min} günlük kayıt ister.",
+                "other": "{year} yılında {days} gün öğün kaydettin. Wrapped bir hikâye anlatabilmek için en az {min} günlük kayıt ister."
+            },
+            "hint": "Asistanınla kayıt tutmaya devam et ve kısa süre sonra yine uğra.",
+            "hintClosed": "Asistanınla kayıt tutmaya devam et. {nextYear} Wrapped özetin aralıkta açılacak.",
+            "dashboard": "Panonu aç"
+        },
+        "story": {
+            "ariaLabel": "Nutrition Wrapped özetin",
+            "close": "Kapat",
+            "dotLabel": "Ekran {n} / {total}",
+            "advanceHint": "Dokun ya da kaydır",
+            "next": "İleri"
+        },
+        "intro": {
+            "eyebrow": "Nutrition Wrapped",
+            "title": "{year} Wrapped özetin",
+            "titlePartial": "{year}, şimdiye kadar",
+            "lead": "Sohbet sohbet kaydedilmiş bir yılın öğünlerine dönüp bakalım.",
+            "leadPartial": "Yıl henüz bitmedi ama şimdiye kadar nasıl gittiğine bir bakalım."
+        },
+        "days": {
+            "eyebrow": "Devamlılık",
+            "label": {
+                "one": "kayıtlı gün",
+                "other": "kayıtlı gün"
+            },
+            "streak": {
+                "one": "En uzun seri: {n} gün",
+                "other": "En uzun seri: art arda {n} gün"
+            },
+            "bestMonth": "En istikrarlı ayın: {month}"
+        },
+        "meals": {
+            "eyebrow": "Öğünler",
+            "label": {
+                "one": "kayıtlı öğün",
+                "other": "kayıtlı öğün"
+            },
+            "first": "Her şey {date} tarihinde {description} ile başladı.",
+            "perDay": "Kayıt tuttuğun bir günde ortalama {n} öğün"
+        },
+        "totals": {
+            "eyebrow": "Hepsini toplayınca",
+            "caloriesLabel": "kaydedilen kalori",
+            "protein": "protein",
+            "water": "su",
+            "carbs": "karbonhidrat",
+            "fat": "yağ",
+            "caffeine": "kafein",
+            "fiber": "lif",
+            "coffee": {
+                "one": "yaklaşık {n} fincan kahve",
+                "other": "yaklaşık {n} fincan kahve"
+            },
+            "perDay": "Bu, kayıt tuttuğun bir günde yaklaşık {kcal} kcal ve {protein} g protein demek.",
+            "kcal": "kcal",
+            "kg": "kg",
+            "g": "g",
+            "liters": "L"
+        },
+        "topFoods": {
+            "eyebrow": "Tekrar tekrar",
+            "title": "En çok kaydettiğin yiyecekler",
+            "times": {
+                "one": "{n} kez",
+                "other": "{n} kez"
+            }
+        },
+        "habits": {
+            "eyebrow": "Ritmin",
+            "title": "Ne zaman yiyorsun",
+            "hourLabel": "Öğünlerin çoğu şu saat civarında",
+            "weekdayLabel": "En yoğun gün",
+            "note": "Öğünlerinin kaydedildiği saatlere göre."
+        },
+        "goals": {
+            "eyebrow": "Hedefler",
+            "label": {
+                "one": "gün kalori hedefinde kaldın",
+                "other": "gün kalori hedefinde kaldın"
+            },
+            "share": "Kayıt tuttuğun günlerin %{pct} kadarı",
+            "chartLabel": "Aylara göre kayıtlı günler",
+            "best": "En iyi ay: {month}"
+        },
+        "weight": {
+            "eyebrow": "Kilo eğilimi",
+            "down": "Eğilimin aşağı yönlü",
+            "up": "Eğilimin yukarı yönlü",
+            "flat": "Eğilimin sabit kaldı",
+            "fromTo": "{start} değerinden {end} değerine, günlük tartımlar üzerinden yumuşatılmış.",
+            "note": "Eğilim kilosu, günden güne dalgalanmaları dengeler."
+        },
+        "share": {
+            "eyebrow": "Hepsi bu kadar",
+            "title": "Yılını paylaş",
+            "lead": "İşte yılın tek bir görselde; hikâyen ya da bir grup sohbeti için hazır.",
+            "share": "Paylaş",
+            "download": "Görseli indir",
+            "saved": "Görsel kaydedildi",
+            "shared": "Paylaşıldı",
+            "shareTitle": "Nutrition Wrapped {year} özetim",
+            "preparing": "Görselin hazırlanıyor…",
+            "cardError": "Görselin bu tarayıcıda oluşturulamadı.",
+            "cardRetry": "Yeniden oluştur",
+            "iosHint": "Görseli Fotoğraflar uygulamasına kaydetmek için üzerine basılı da tutabilirsin.",
+            "imageAlt": "Nutrition Wrapped {year} görselin",
+            "replay": "Yeniden izle",
+            "dashboard": "Panoyu aç"
+        },
+        "done": {
+            "title": "Wrapped özetin hazır",
+            "lead": "Bu yıl boyunca dilediğin zaman yeniden izleyebilirsin.",
+            "replay": "Yeniden izle",
+            "dashboard": "Panoyu aç"
+        },
+        "card": {
+            "title": "Nutrition Wrapped",
+            "soFar": "şimdiye kadar",
+            "days": {
+                "one": "kayıtlı gün",
+                "other": "kayıtlı gün"
+            },
+            "meals": {
+                "one": "öğün",
+                "other": "öğün"
+            },
+            "streak": {
+                "one": "günlük seri",
+                "other": "günlük seri"
+            },
+            "calories": "kcal",
+            "protein": "kg protein",
+            "water": "L su",
+            "goalDays": {
+                "one": "gün hedefte",
+                "other": "gün hedefte"
+            },
+            "topFood": "En çok kaydedilen"
+        }
     }
 }

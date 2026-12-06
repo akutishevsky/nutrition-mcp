@@ -193,8 +193,33 @@ export const PAGE_ROUTES: Record<string, string> = {
     "/terms": "terms.html",
     // The Apple Health sync setup guide (scripts/gen-apple-health.ts).
     "/apple-health": "apple-health.html",
+    // Nutrition Wrapped, the yearly recap (scripts/gen-wrapped.ts,
+    // public/wrapped.js). Indexable, but see ANALYTICS_FREE_PAGES.
+    "/wrapped": "wrapped.html",
     ...ALT_PAGES,
 };
+
+// PAGE_ROUTES suffixes whose pages load no analytics at all (no consent
+// banner, no settings button, no gtag/Clarity loader). /wrapped is one
+// static page whose signed-in view shows the visitor's own stats, and the
+// session cookie is HttpOnly, so the page cannot know before paint whether
+// to load analytics — it never does. The consent tests read this set.
+export const ANALYTICS_FREE_PAGES: ReadonlySet<string> = new Set(["/wrapped"]);
+
+// Where /dashboard/login may send a browser back to after sign-in: a fixed
+// allowlist, never a URL. The key travels as `?return=<key>` and is bound
+// into the start cookie's state hash (src/dashboard-auth.ts).
+export const RETURN_TARGETS = {
+    dashboard: "/dashboard",
+    wrapped: "/wrapped",
+} as const;
+export type ReturnTarget = keyof typeof RETURN_TARGETS;
+
+/** The site-relative path a sign-in returns to, e.g. ("de", "wrapped") ->
+ * "/de/wrapped". */
+export function returnPath(locale: SiteLocale, target: ReturnTarget): string {
+    return pathFor(locale, RETURN_TARGETS[target]);
+}
 
 // Signed-in app pages, same shape as PAGE_ROUTES (path suffix -> file under
 // public/ or public/{locale}/) and served in every locale the same way, but
