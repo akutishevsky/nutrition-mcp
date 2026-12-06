@@ -77,3 +77,37 @@ export function chunkRows<T extends { logged_at: unknown }>(
     if (cur.length) chunks.push(cur);
     return { chunks, splitDates };
 }
+
+/**
+ * How many source lines a chunk leaves out between its first and last row,
+ * counted as the server's per-call integrity check in checkBatch
+ * (src/import.ts) counts them: a step from line `a` to line `b > a + 1` adds
+ * `b - a - 1`; a missing, non-integer or out-of-order line adds nothing and
+ * is reported by the server's own per-row checks. The widget sends this as
+ * each call's `rows_skipped` (issue #81, was #73). Its line numbers always
+ * come from the CSV parser, so they are positive integers in file order.
+ *
+ * It used to send the file-wide skipped count with the first call and 0 with
+ * every other, but the server checks each call on its own, so a blank line or
+ * a totals row inside any later chunk raised "Some rows may have been
+ * dropped" on an import that dropped nothing. Every gap inside a chunk is
+ * either a row the widget skipped on purpose (blank, totals, deleted, no
+ * date) or a continuation line of a quoted multi-line cell; the widget sends
+ * every other parsed row, so none is a dropped row. The check exists for a
+ * caller that maps a file by hand; the widget's counts are code, and its
+ * preview already shows the user how many rows were skipped and why.
+ */
+export function skippedWithin(rows: { source_line: unknown }[]): number {
+    let skipped = 0;
+    let previous: number | null = null;
+    for (const row of rows) {
+        const line = row.source_line;
+        if (typeof line !== "number" || !Number.isInteger(line) || line < 1)
+            continue;
+        if (previous !== null && line > previous + 1) {
+            skipped += line - previous - 1;
+        }
+        previous = line;
+    }
+    return skipped;
+}

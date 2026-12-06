@@ -2617,7 +2617,9 @@
                     const args = {
                         meals: rows,
                         expected_row_count: rows.length,
-                        rows_skipped: i === 0 ? S.skipped : 0,
+                        // Per call: the server checks each call's line gaps on
+                        // their own (skippedWithin, src/chunk.ts; #81).
+                        rows_skipped: skippedWithin(rows),
                         source_app: S.sourceApp || undefined,
                         // Dry-run the FIRST chunk only. A full second pass would
                         // double the call count, and at 60 requests/min a large
