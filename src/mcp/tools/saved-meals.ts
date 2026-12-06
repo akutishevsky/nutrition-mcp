@@ -86,6 +86,7 @@ import {
     writeSavedMealTotals,
 } from "../helpers.js";
 import {
+    blankAsAbsent,
     FOOD_REF_DESCRIPTION,
     FOOD_REF_INPUT,
     LOGGED_AT_FORMS_PLAIN,
@@ -154,96 +155,120 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                     `${FOOD_REF_DESCRIPTION} Without items; with items, give food_ref on each item.`,
                 ),
                 user_stated: USER_STATED_INPUT,
-                calories: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CALORIES)
-                    .optional()
-                    .describe(
-                        "Calories per serving. Sent with the other totals when there are no items; calories is the one that must come with them.",
-                    ),
-                protein_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Protein per serving, in grams."),
-                carbs_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Carbohydrates per serving, in grams."),
-                fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Fat per serving, in grams."),
-                saturated_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Saturated fat per serving, in grams: the part of fat_g that is saturated, never more than it. Optional; not measured when not sent.",
-                    ),
-                trans_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Trans fat per serving, in grams, a separate fat type, stored as given and not checked against fat_g. Optional; not measured when not sent.",
-                    ),
-                fiber_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Fiber per serving, in grams, as log_meal's fiber_g.",
-                    ),
-                sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Total sugars per serving, in grams, as log_meal's sugar_g.",
-                    ),
-                added_sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Added sugars per serving, in grams, as log_meal's added_sugar_g. Never more than sugar_g.",
-                    ),
-                alcohol_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_ALCOHOL_G)
-                    .optional()
-                    .describe(
-                        "Grams of pure ethanol per serving, as log_meal's alcohol_g.",
-                    ),
-                caffeine_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CAFFEINE_MG)
-                    .optional()
-                    .describe(
-                        "Caffeine per serving, in milligrams, as log_meal's caffeine_mg.",
-                    ),
-                sodium_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_SODIUM_MG)
-                    .optional()
-                    .describe(
-                        "Sodium per serving, in milligrams (sodium, not salt), as log_meal's sodium_mg. Optional; not measured when not sent.",
-                    ),
+                calories: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CALORIES)
+                        .optional()
+                        .describe(
+                            "Calories per serving. Sent with the other totals when there are no items; calories is the one that must come with them.",
+                        ),
+                ),
+                protein_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Protein per serving, in grams."),
+                ),
+                carbs_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Carbohydrates per serving, in grams."),
+                ),
+                fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Fat per serving, in grams."),
+                ),
+                saturated_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Saturated fat per serving, in grams: the part of fat_g that is saturated, never more than it. Optional; not measured when not sent.",
+                        ),
+                ),
+                trans_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Trans fat per serving, in grams, a separate fat type, stored as given and not checked against fat_g. Optional; not measured when not sent.",
+                        ),
+                ),
+                fiber_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Fiber per serving, in grams, as log_meal's fiber_g.",
+                        ),
+                ),
+                sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Total sugars per serving, in grams, as log_meal's sugar_g.",
+                        ),
+                ),
+                added_sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Added sugars per serving, in grams, as log_meal's added_sugar_g. Never more than sugar_g.",
+                        ),
+                ),
+                alcohol_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_ALCOHOL_G)
+                        .optional()
+                        .describe(
+                            "Grams of pure ethanol per serving, as log_meal's alcohol_g.",
+                        ),
+                ),
+                caffeine_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CAFFEINE_MG)
+                        .optional()
+                        .describe(
+                            "Caffeine per serving, in milligrams, as log_meal's caffeine_mg.",
+                        ),
+                ),
+                sodium_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_SODIUM_MG)
+                        .optional()
+                        .describe(
+                            "Sodium per serving, in milligrams (sodium, not salt), as log_meal's sodium_mg. Optional; not measured when not sent.",
+                        ),
+                ),
             }),
         },
         async (args) => {
@@ -514,14 +539,16 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                     .describe(
                         "The saved meal's name, or its id from get_saved_meals or search_meals.",
                     ),
-                servings: z.coerce
-                    .number()
-                    .positive()
-                    .max(MAX_SERVINGS)
-                    .optional()
-                    .describe(
-                        `How many servings this entry covers, 1 by default and at most ${MAX_SERVINGS}. Scales every total and every item's amount and nutrients; item_amounts is applied after it.`,
-                    ),
+                servings: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .positive()
+                        .max(MAX_SERVINGS)
+                        .optional()
+                        .describe(
+                            `How many servings this entry covers, 1 by default and at most ${MAX_SERVINGS}. Scales every total and every item's amount and nutrients; item_amounts is applied after it.`,
+                        ),
+                ),
                 item_amounts: z
                     .array(
                         z.object({
@@ -747,86 +774,110 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                     `${FOOD_REF_DESCRIPTION} Without items, it describes the totals sent with it; the changed totals take its label and the rest keep theirs.`,
                 ),
                 user_stated: USER_STATED_INPUT,
-                calories: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CALORIES)
-                    .optional()
-                    .describe("Calories per serving."),
-                protein_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Protein per serving, in grams."),
-                carbs_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Carbohydrates per serving, in grams."),
-                fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Fat per serving, in grams."),
-                saturated_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Saturated fat per serving, in grams: the part of fat_g that is saturated, never more than it. Optional; not measured when not sent.",
-                    ),
-                trans_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Trans fat per serving, in grams, a separate fat type, stored as given and not checked against fat_g. Optional; not measured when not sent.",
-                    ),
-                fiber_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Fiber per serving, in grams."),
-                sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Total sugars per serving, in grams."),
-                added_sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Added sugars per serving, in grams. Never more than sugar_g.",
-                    ),
-                alcohol_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_ALCOHOL_G)
-                    .optional()
-                    .describe("Grams of pure ethanol per serving."),
-                caffeine_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CAFFEINE_MG)
-                    .optional()
-                    .describe("Caffeine per serving, in milligrams."),
-                sodium_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_SODIUM_MG)
-                    .optional()
-                    .describe(
-                        "Sodium per serving, in milligrams (sodium, not salt). Optional; not measured when not sent.",
-                    ),
+                calories: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CALORIES)
+                        .optional()
+                        .describe("Calories per serving."),
+                ),
+                protein_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Protein per serving, in grams."),
+                ),
+                carbs_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Carbohydrates per serving, in grams."),
+                ),
+                fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Fat per serving, in grams."),
+                ),
+                saturated_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Saturated fat per serving, in grams: the part of fat_g that is saturated, never more than it. Optional; not measured when not sent.",
+                        ),
+                ),
+                trans_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Trans fat per serving, in grams, a separate fat type, stored as given and not checked against fat_g. Optional; not measured when not sent.",
+                        ),
+                ),
+                fiber_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Fiber per serving, in grams."),
+                ),
+                sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Total sugars per serving, in grams."),
+                ),
+                added_sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Added sugars per serving, in grams. Never more than sugar_g.",
+                        ),
+                ),
+                alcohol_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_ALCOHOL_G)
+                        .optional()
+                        .describe("Grams of pure ethanol per serving."),
+                ),
+                caffeine_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CAFFEINE_MG)
+                        .optional()
+                        .describe("Caffeine per serving, in milligrams."),
+                ),
+                sodium_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_SODIUM_MG)
+                        .optional()
+                        .describe(
+                            "Sodium per serving, in milligrams (sodium, not salt). Optional; not measured when not sent.",
+                        ),
+                ),
             }),
         },
         async ({

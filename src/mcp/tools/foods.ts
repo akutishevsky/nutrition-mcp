@@ -20,6 +20,7 @@ import {
 } from "../../usda.js";
 import type { ToolContext } from "../context.js";
 import { offNotFoundText, offUnreachableText } from "../formatters.js";
+import { blankAsAbsent } from "../schemas.js";
 
 export function registerFoodsTools(ctx: ToolContext): void {
     const {
@@ -248,12 +249,14 @@ export function registerFoodsTools(ctx: ToolContext): void {
                     .describe(
                         "The FoodData Central id (fdcId) of the food, as search_foods returned it.",
                     ),
-                amount_g: z.coerce
-                    .number()
-                    .optional()
-                    .describe(
-                        "Grams to scale the values to, above 0 and at most 5000. Omit for the values per 100 g only.",
-                    ),
+                amount_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .optional()
+                        .describe(
+                            "Grams to scale the values to, above 0 and at most 5000. Omit for the values per 100 g only.",
+                        ),
+                ),
             }),
         },
         async ({ fdc_id, amount_g }) => {

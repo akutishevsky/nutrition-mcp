@@ -90,9 +90,11 @@ import {
     writePlainMealUpdate,
 } from "../helpers.js";
 import {
+    blankAsAbsent,
     FOOD_REF_DESCRIPTION,
     FOOD_REF_INPUT,
     IMPORT_ROW_SCHEMA,
+    importNumber,
     LOGGED_AT_FORMS,
     LOGGED_AT_OMIT_IF_NOW,
     LOG_MEAL_ITEMS_DESCRIPTION,
@@ -145,99 +147,123 @@ export function registerMealsTools(ctx: ToolContext): void {
                     ),
                 // Bounded in the schema, not the handler — see the MAX_*
                 // constants for why this tool differs from bulk_import_meals.
-                calories: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CALORIES)
-                    .optional()
-                    .describe("Total calories"),
-                protein_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Protein in grams"),
-                carbs_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Carbohydrates in grams"),
-                fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe("Fat in grams"),
+                calories: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CALORIES)
+                        .optional()
+                        .describe("Total calories"),
+                ),
+                protein_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Protein in grams"),
+                ),
+                carbs_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Carbohydrates in grams"),
+                ),
+                fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe("Fat in grams"),
+                ),
                 // Fiber and sugar carry reference anchors for the same reason
                 // caffeine_mg does: the field is optional in the schema but
                 // effectively mandatory in practice, so the model needs a last
                 // resort that is better than skipping the field. See
                 // NUTRIENT_COVERAGE for why an omission costs the whole day.
-                saturated_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Saturated fat in grams: the part of fat_g that is saturated, never more than it. Optional. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the saturated-fat average and limit. 0 is the correct value for a food with none.",
-                    ),
-                trans_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Trans fat in grams: a separate fat type, stored as given and not checked against fat_g. Optional, and it has no limit. On an itemized meal the meal's trans fat is the sum of the items that carry it, so it may be given on some items and not others. Not sent means not measured, not zero.",
-                    ),
-                fiber_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Dietary fiber in grams. Expected on every meal alongside protein, carbs and fat: a missing value is stored as not measured rather than as zero and leaves the whole day out of the user's fiber average and goal, while an estimate keeps the day in. Sources, most accurate first: a label, a barcode lookup, published per-item nutrition, an estimate. Reference values per 100 g: cooked lentils or beans 5-8 g, dry rolled oats 10 g, wholemeal bread 7 g, white bread 2.7 g, cooked wholewheat pasta 4 g (white 2 g), cooked brown rice 1.8 g (white 0.4 g), potato with skin 2 g, most vegetables 2-3 g, apple or pear with skin 2.4-3 g, banana 2.6 g, berries 5-7 g, almonds 12 g, chia 34 g. Meat, fish, eggs, dairy, oil and sugar contain none, so 0 is the correct value there rather than an omitted field.",
-                    ),
-                sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "TOTAL sugars in grams — the figure a nutrition label or database gives for 'Sugars', which includes sugar naturally present in fruit, milk and juice as well as added sugar. Expected on every meal: a missing value is stored as not measured rather than as zero and leaves the whole day out of the sugar average and limit, while an estimate keeps the day in. Reference values per 100 g: milk 5 g, plain yogurt 4.7 g, fruit yogurt 12 g, apple 10 g, banana 12 g, orange 9 g, berries 5-10 g, dried dates 63 g, cola 10.6 g, orange juice 8.4 g, ketchup 22 g, milk chocolate 52 g, bread 3-5 g. Meat, fish, eggs, cheese, oil, rice, pasta and most vegetables are ~0, so 0 is the correct value there rather than an omitted field.",
-                    ),
-                added_sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Added sugars in grams: sugars added during processing or preparation (table sugar, syrups, honey, sugar in sweetened drinks and foods). Part of sugar_g, never more than it. Sugar naturally present in whole fruit, vegetables and plain milk is not added, and neither is 100% fruit juice. Expected on every meal: a missing value is stored as not measured rather than as zero and leaves that day out of the added-sugar average and limit. Reference values: whole fruit, vegetables, plain milk, plain yogurt, meat, fish, eggs, rice, pasta and 100% fruit juice are 0; a soft drink's sugar is all added (cola 10.6 g per 100 g); fruit yogurt is about 7 g added per 100 g; milk chocolate about 47 g per 100 g; ketchup about 18 g per 100 g; sweetened cereal about 25 g per 100 g. A US label states it directly, in the line 'Includes Xg Added Sugars'. 0 is the correct value for a food with none rather than an omitted field. It accompanies sugar_g: a call that gives sugar_g without added_sugar_g may be refused, with nothing saved.",
-                    ),
-                alcohol_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_ALCOHOL_G)
-                    .optional()
-                    .describe(
-                        "Grams of pure ethanol — NOT the volume of the drink and NOT its ABV. Do not estimate this: compute it from the volume and strength, which the user can read off the bottle or the menu. grams = millilitres x (ABV% / 100) x 0.789. Worked examples: a 330 ml 5% beer = 330 x 0.05 x 0.789 = 13 g; a 150 ml glass of 13% wine = 15.4 g; a 44 ml (1.5 oz) shot of 40% spirit = 13.9 g. For US measures, 1 fl oz = 29.6 ml. Ask for the pour size and the ABV rather than guessing, and omit the field entirely for a non-alcoholic meal.",
-                    ),
-                caffeine_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CAFFEINE_MG)
-                    .optional()
-                    .describe(
-                        "Caffeine in MILLIGRAMS (mg) — this field is the one that is not in grams, and a value under 1 almost certainly means grams were sent by mistake. Typical amounts: a 240 ml brewed coffee 95 mg, a single espresso 63 mg, instant coffee 62 mg, black tea 47 mg, green tea 28 mg, a 355 ml cola 34 mg, a 250 ml energy drink 80 mg, decaf 2 mg. Scale them to what was actually drunk (a double espresso is 126 mg), and for a branded drink prefer the figure on the label or the chain's published nutrition. Caffeine adds no calories, so it never changes the kcal figure. Unlike fiber_g, sugar_g and added_sugar_g, this field is conditional, so decide it on every entry rather than skipping it by default: if the item is a caffeine source at all — coffee including decaf, tea, matcha, yerba mate, cola and other soft drinks, energy drinks, pre-workout, chocolate and cocoa, coffee ice cream, caffeine tablets — send a figure, from the label or published nutrition where available and otherwise from the amounts above. Omit the field for anything that is not a caffeine source rather than sending 0 — a 0 records 'measured, and it was none', and one on a sandwich puts a caffeine row on the dashboard of a user who never drinks any.",
-                    ),
-                sodium_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_SODIUM_MG)
-                    .optional()
-                    .describe(
-                        "Sodium in MILLIGRAMS: sodium, not salt (1 g of salt holds about 400 mg of sodium; a label giving salt in grams converts as salt g x 400). Optional, with a daily limit set in set_nutrition_goals. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the sodium average and limit. 0 is the correct value for a food with none.",
-                    ),
+                saturated_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Saturated fat in grams: the part of fat_g that is saturated, never more than it. Optional. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the saturated-fat average and limit. 0 is the correct value for a food with none.",
+                        ),
+                ),
+                trans_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Trans fat in grams: a separate fat type, stored as given and not checked against fat_g. Optional, and it has no limit. On an itemized meal the meal's trans fat is the sum of the items that carry it, so it may be given on some items and not others. Not sent means not measured, not zero.",
+                        ),
+                ),
+                fiber_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Dietary fiber in grams. Expected on every meal alongside protein, carbs and fat: a missing value is stored as not measured rather than as zero and leaves the whole day out of the user's fiber average and goal, while an estimate keeps the day in. Sources, most accurate first: a label, a barcode lookup, published per-item nutrition, an estimate. Reference values per 100 g: cooked lentils or beans 5-8 g, dry rolled oats 10 g, wholemeal bread 7 g, white bread 2.7 g, cooked wholewheat pasta 4 g (white 2 g), cooked brown rice 1.8 g (white 0.4 g), potato with skin 2 g, most vegetables 2-3 g, apple or pear with skin 2.4-3 g, banana 2.6 g, berries 5-7 g, almonds 12 g, chia 34 g. Meat, fish, eggs, dairy, oil and sugar contain none, so 0 is the correct value there rather than an omitted field.",
+                        ),
+                ),
+                sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "TOTAL sugars in grams — the figure a nutrition label or database gives for 'Sugars', which includes sugar naturally present in fruit, milk and juice as well as added sugar. Expected on every meal: a missing value is stored as not measured rather than as zero and leaves the whole day out of the sugar average and limit, while an estimate keeps the day in. Reference values per 100 g: milk 5 g, plain yogurt 4.7 g, fruit yogurt 12 g, apple 10 g, banana 12 g, orange 9 g, berries 5-10 g, dried dates 63 g, cola 10.6 g, orange juice 8.4 g, ketchup 22 g, milk chocolate 52 g, bread 3-5 g. Meat, fish, eggs, cheese, oil, rice, pasta and most vegetables are ~0, so 0 is the correct value there rather than an omitted field.",
+                        ),
+                ),
+                added_sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Added sugars in grams: sugars added during processing or preparation (table sugar, syrups, honey, sugar in sweetened drinks and foods). Part of sugar_g, never more than it. Sugar naturally present in whole fruit, vegetables and plain milk is not added, and neither is 100% fruit juice. Expected on every meal: a missing value is stored as not measured rather than as zero and leaves that day out of the added-sugar average and limit. Reference values: whole fruit, vegetables, plain milk, plain yogurt, meat, fish, eggs, rice, pasta and 100% fruit juice are 0; a soft drink's sugar is all added (cola 10.6 g per 100 g); fruit yogurt is about 7 g added per 100 g; milk chocolate about 47 g per 100 g; ketchup about 18 g per 100 g; sweetened cereal about 25 g per 100 g. A US label states it directly, in the line 'Includes Xg Added Sugars'. 0 is the correct value for a food with none rather than an omitted field. It accompanies sugar_g: a call that gives sugar_g without added_sugar_g may be refused, with nothing saved.",
+                        ),
+                ),
+                alcohol_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_ALCOHOL_G)
+                        .optional()
+                        .describe(
+                            "Grams of pure ethanol — NOT the volume of the drink and NOT its ABV. Do not estimate this: compute it from the volume and strength, which the user can read off the bottle or the menu. grams = millilitres x (ABV% / 100) x 0.789. Worked examples: a 330 ml 5% beer = 330 x 0.05 x 0.789 = 13 g; a 150 ml glass of 13% wine = 15.4 g; a 44 ml (1.5 oz) shot of 40% spirit = 13.9 g. For US measures, 1 fl oz = 29.6 ml. Ask for the pour size and the ABV rather than guessing, and omit the field entirely for a non-alcoholic meal.",
+                        ),
+                ),
+                caffeine_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CAFFEINE_MG)
+                        .optional()
+                        .describe(
+                            "Caffeine in MILLIGRAMS (mg) — this field is the one that is not in grams, and a value under 1 almost certainly means grams were sent by mistake. Typical amounts: a 240 ml brewed coffee 95 mg, a single espresso 63 mg, instant coffee 62 mg, black tea 47 mg, green tea 28 mg, a 355 ml cola 34 mg, a 250 ml energy drink 80 mg, decaf 2 mg. Scale them to what was actually drunk (a double espresso is 126 mg), and for a branded drink prefer the figure on the label or the chain's published nutrition. Caffeine adds no calories, so it never changes the kcal figure. Unlike fiber_g, sugar_g and added_sugar_g, this field is conditional, so decide it on every entry rather than skipping it by default: if the item is a caffeine source at all — coffee including decaf, tea, matcha, yerba mate, cola and other soft drinks, energy drinks, pre-workout, chocolate and cocoa, coffee ice cream, caffeine tablets — send a figure, from the label or published nutrition where available and otherwise from the amounts above. Omit the field for anything that is not a caffeine source rather than sending 0 — a 0 records 'measured, and it was none', and one on a sandwich puts a caffeine row on the dashboard of a user who never drinks any.",
+                        ),
+                ),
+                sodium_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_SODIUM_MG)
+                        .optional()
+                        .describe(
+                            "Sodium in MILLIGRAMS: sodium, not salt (1 g of salt holds about 400 mg of sodium; a label giving salt in grams converts as salt g x 400). Optional, with a daily limit set in set_nutrition_goals. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the sodium average and limit. 0 is the correct value for a food with none.",
+                        ),
+                ),
                 logged_at: z
                     .string()
                     .optional()
@@ -467,12 +493,9 @@ export function registerMealsTools(ctx: ToolContext): void {
                     .describe(
                         "How many rows THIS call carries, counted from the source file. The server rejects the batch if it disagrees, which is how a dropped or truncated row gets caught.",
                     ),
-                expected_total_kcal: z.coerce
-                    .number()
-                    .optional()
-                    .describe(
-                        "Sum of calories across this call's rows, from the source file. Supply it whenever every row has calories; the server reconciles it within 0.5%.",
-                    ),
+                expected_total_kcal: importNumber().describe(
+                    "Sum of calories across this call's rows, from the source file. Supply it whenever every row has calories; the server reconciles it within 0.5%.",
+                ),
                 dry_run: z
                     .boolean()
                     .default(false)
@@ -842,20 +865,28 @@ export function registerMealsTools(ctx: ToolContext): void {
                     .describe(
                         "Keyword alternatives, each a short food name like 'oatmeal' or 'chicken salad' (all words of one alternative must match; alternatives are OR'd). Include the food name in every language the user may have logged in — typically the conversation language plus English.",
                     ),
-                days: z.coerce
-                    .number()
-                    .int()
-                    .min(1)
-                    .max(3650)
-                    .optional()
-                    .describe("How far back to search, in days (default 365)."),
-                limit: z.coerce
-                    .number()
-                    .int()
-                    .min(1)
-                    .max(100)
-                    .optional()
-                    .describe("Max matching entries to analyze (default 50)."),
+                days: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .int()
+                        .min(1)
+                        .max(3650)
+                        .optional()
+                        .describe(
+                            "How far back to search, in days (default 365).",
+                        ),
+                ),
+                limit: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .int()
+                        .min(1)
+                        .max(100)
+                        .optional()
+                        .describe(
+                            "Max matching entries to analyze (default 50).",
+                        ),
+                ),
             }),
         },
         async ({ queries, days, limit }) => {
@@ -1011,74 +1042,98 @@ export function registerMealsTools(ctx: ToolContext): void {
                         "The meal's place in the user's own day, as the user names it: breakfast, second_breakfast (a mid-morning meal), lunch, afternoon_snack, dinner (the main evening meal), supper (a later, lighter meal after dinner, including late-night eating), pre_workout, post_workout, or snack. The same clock time is a different meal in different cultures. Omit to keep the stored type.",
                     ),
                 // Same bounds, and the same reasoning, as log_meal.
-                calories: z.coerce.number().min(0).max(MAX_CALORIES).optional(),
-                protein_g: z.coerce.number().min(0).max(MAX_MACRO_G).optional(),
-                carbs_g: z.coerce.number().min(0).max(MAX_MACRO_G).optional(),
-                fat_g: z.coerce.number().min(0).max(MAX_MACRO_G).optional(),
-                saturated_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Saturated fat in grams: the part of fat_g that is saturated, never more than it. Optional. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the saturated-fat average and limit. 0 is the correct value for a food with none.",
-                    ),
-                trans_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Trans fat in grams: a separate fat type, stored as given and not checked against fat_g. Optional, and it has no limit. On an itemized meal the meal's trans fat is the sum of the items that carry it, so it may be given on some items and not others. Not sent means not measured, not zero.",
-                    ),
-                fiber_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Dietary fiber in grams. Only the fields passed are written, so this fills in the figure for a meal logged without one; 0 is the correct value for a food that has none (meat, fish, eggs, dairy, oil).",
-                    ),
-                sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "TOTAL sugars in grams, including sugar naturally present in fruit and milk as well as added sugar. Only the fields passed are written, so this fills in the figure for a meal logged without one; 0 is the correct value for a food that has none.",
-                    ),
-                added_sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_MACRO_G)
-                    .optional()
-                    .describe(
-                        "Added sugars in grams: sugars added during processing or preparation (table sugar, syrups, honey, sugar in sweetened drinks and foods), part of sugar_g and never more than it. Sugar naturally present in whole fruit, vegetables and plain milk is not added, and neither is 100% fruit juice. Only the fields passed are written, so this fills in the figure for a meal logged without one, checked against the meal's stored sugar_g when sugar_g is not passed alongside it; 0 is the correct value for a food that has none (whole fruit, vegetables, plain milk, meat, rice), and a soft drink's sugar is all added. It accompanies sugar_g: a call that passes sugar_g without added_sugar_g, for a meal with no added sugar recorded, may be refused, leaving the meal unchanged.",
-                    ),
-                alcohol_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_ALCOHOL_G)
-                    .optional()
-                    .describe(
-                        "Grams of pure ethanol — NOT the drink's volume and NOT its ABV. Compute it rather than estimating: grams = millilitres x (ABV% / 100) x 0.789 (a 330 ml 5% beer = 13 g).",
-                    ),
-                caffeine_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CAFFEINE_MG)
-                    .optional()
-                    .describe(
-                        "Caffeine in MILLIGRAMS, not grams (a 240 ml brewed coffee is 95 mg, a single espresso 63 mg, black tea 47 mg, a 250 ml energy drink 80 mg). Adds no calories. Pass it only for a meal that is genuinely a caffeine source; a 0 here records 'measured, and it was none' and starts showing the user a caffeine row.",
-                    ),
-                sodium_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_SODIUM_MG)
-                    .optional()
-                    .describe(
-                        "Sodium in MILLIGRAMS: sodium, not salt (1 g of salt holds about 400 mg of sodium; a label giving salt in grams converts as salt g x 400). Optional, with a daily limit set in set_nutrition_goals. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the sodium average and limit. 0 is the correct value for a food with none.",
-                    ),
+                calories: blankAsAbsent(
+                    z.coerce.number().min(0).max(MAX_CALORIES).optional(),
+                ),
+                protein_g: blankAsAbsent(
+                    z.coerce.number().min(0).max(MAX_MACRO_G).optional(),
+                ),
+                carbs_g: blankAsAbsent(
+                    z.coerce.number().min(0).max(MAX_MACRO_G).optional(),
+                ),
+                fat_g: blankAsAbsent(
+                    z.coerce.number().min(0).max(MAX_MACRO_G).optional(),
+                ),
+                saturated_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Saturated fat in grams: the part of fat_g that is saturated, never more than it. Optional. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the saturated-fat average and limit. 0 is the correct value for a food with none.",
+                        ),
+                ),
+                trans_fat_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Trans fat in grams: a separate fat type, stored as given and not checked against fat_g. Optional, and it has no limit. On an itemized meal the meal's trans fat is the sum of the items that carry it, so it may be given on some items and not others. Not sent means not measured, not zero.",
+                        ),
+                ),
+                fiber_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Dietary fiber in grams. Only the fields passed are written, so this fills in the figure for a meal logged without one; 0 is the correct value for a food that has none (meat, fish, eggs, dairy, oil).",
+                        ),
+                ),
+                sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "TOTAL sugars in grams, including sugar naturally present in fruit and milk as well as added sugar. Only the fields passed are written, so this fills in the figure for a meal logged without one; 0 is the correct value for a food that has none.",
+                        ),
+                ),
+                added_sugar_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_MACRO_G)
+                        .optional()
+                        .describe(
+                            "Added sugars in grams: sugars added during processing or preparation (table sugar, syrups, honey, sugar in sweetened drinks and foods), part of sugar_g and never more than it. Sugar naturally present in whole fruit, vegetables and plain milk is not added, and neither is 100% fruit juice. Only the fields passed are written, so this fills in the figure for a meal logged without one, checked against the meal's stored sugar_g when sugar_g is not passed alongside it; 0 is the correct value for a food that has none (whole fruit, vegetables, plain milk, meat, rice), and a soft drink's sugar is all added. It accompanies sugar_g: a call that passes sugar_g without added_sugar_g, for a meal with no added sugar recorded, may be refused, leaving the meal unchanged.",
+                        ),
+                ),
+                alcohol_g: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_ALCOHOL_G)
+                        .optional()
+                        .describe(
+                            "Grams of pure ethanol — NOT the drink's volume and NOT its ABV. Compute it rather than estimating: grams = millilitres x (ABV% / 100) x 0.789 (a 330 ml 5% beer = 13 g).",
+                        ),
+                ),
+                caffeine_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CAFFEINE_MG)
+                        .optional()
+                        .describe(
+                            "Caffeine in MILLIGRAMS, not grams (a 240 ml brewed coffee is 95 mg, a single espresso 63 mg, black tea 47 mg, a 250 ml energy drink 80 mg). Adds no calories. Pass it only for a meal that is genuinely a caffeine source; a 0 here records 'measured, and it was none' and starts showing the user a caffeine row.",
+                        ),
+                ),
+                sodium_mg: blankAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_SODIUM_MG)
+                        .optional()
+                        .describe(
+                            "Sodium in MILLIGRAMS: sodium, not salt (1 g of salt holds about 400 mg of sodium; a label giving salt in grams converts as salt g x 400). Optional, with a daily limit set in set_nutrition_goals. On an itemized meal it is all-or-none across the items: a list that gives it on some items and not others is refused. A missing value is stored as not measured and leaves that day out of the sodium average and limit. 0 is the correct value for a food with none.",
+                        ),
+                ),
                 logged_at: z
                     .string()
                     .optional()

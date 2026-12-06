@@ -27,6 +27,7 @@ import {
     textOf,
     WATER_ID,
     WEIGHT_ID,
+    withAddedSugarGate,
     withTools,
 } from "../test-harness.js";
 
@@ -1470,6 +1471,207 @@ export function registerMealSuites(): void {
                 });
                 expect(r.isError).toBeFalsy();
                 expect(db.inserted[0]!.meal_type).toBe("post_workout");
+            });
+        });
+    });
+
+    // #74: an optional numeric input sent as null or a blank string used to
+    // coerce to 0 (Number(null) === 0), storing a measured zero on log_meal and
+    // overwriting a stored figure with 0 on update_meal. A blank now reads as an
+    // omitted field: not measured on a write, unchanged on an update.
+    describe("log_meal / update_meal read a null or blank nutrient as absent", () => {
+        const NUTRIENTS = [
+            "calories",
+            "protein_g",
+            "carbs_g",
+            "fat_g",
+            "saturated_fat_g",
+            "trans_fat_g",
+            "fiber_g",
+            "sugar_g",
+            "added_sugar_g",
+            "alcohol_g",
+            "caffeine_mg",
+            "sodium_mg",
+        ] as const;
+        const HEADLINE = ["calories", "protein_g", "carbs_g", "fat_g"];
+        const OPTIONAL = NUTRIENTS.filter((f) => !HEADLINE.includes(f));
+        const allBlank = (blank: unknown) =>
+            Object.fromEntries(NUTRIENTS.map((f) => [f, blank]));
+        const optionalBlank = (blank: unknown) =>
+            Object.fromEntries(OPTIONAL.map((f) => [f, blank]));
+        const stored = (i: number) =>
+            db.inserted[i] as unknown as Record<string, unknown>;
+
+        for (const blank of [null, "", "  "]) {
+            const label = JSON.stringify(blank);
+
+            // The gate is on: a blank sugar_g must read as no sugar figure at
+            // all, so the sugar-without-added-sugar refusal has nothing to fire
+            // on, exactly as when both are omitted.
+            test(`log_meal with ${label} in every nutrient stores none of them as 0`, async () => {
+                await withAddedSugarGate(true, async () => {
+                    await withTools(null, async (call) => {
+                        const r = await call("log_meal", {
+                            description: "Unlabelled leftovers",
+                            meal_type: "lunch",
+                            ...allBlank(blank),
+                        });
+                        expect(r.isError).toBeFalsy();
+                        expect(db.inserted).toHaveLength(1);
+                        for (const f of NUTRIENTS) {
+                            expect(stored(0)[f] ?? null, f).toBeNull();
+                        }
+                    });
+                });
+            });
+
+            // Items need the four headline figures, so those carry real values
+            // and every optional nutrient is blank on every item.
+            test(`log_meal items with ${label} optional nutrients store no 0 per item or in the totals`, async () => {
+                await withTools(null, async (call) => {
+                    const r = await call("log_meal", {
+                        description: "Sandwich",
+                        meal_type: "lunch",
+                        items: [
+                            {
+                                name: "Bread",
+                                amount: 2,
+                                unit: "pcs",
+                                ...optionalBlank(blank),
+                                calories: 160,
+                                protein_g: 6,
+                                carbs_g: 30,
+                                fat_g: 2,
+                            },
+                            {
+                                name: "Cheese",
+                                amount: 30,
+                                unit: "g",
+                                ...optionalBlank(blank),
+                                calories: 120,
+                                protein_g: 7,
+                                carbs_g: 0,
+                                fat_g: 10,
+                            },
+                        ],
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(db.inserted).toHaveLength(1);
+                    const items = stored(0).items as Record<string, unknown>[];
+                    expect(items).toHaveLength(2);
+                    for (const item of items) {
+                        for (const f of OPTIONAL) {
+                            expect(item[f] ?? null, `${item.name} ${f}`).toBe(
+                                null,
+                            );
+                        }
+                    }
+                    for (const f of OPTIONAL) {
+                        expect(stored(0)[f] ?? null, `total ${f}`).toBeNull();
+                    }
+                    expect(stored(0).calories).toBe(280);
+                    expect(stored(0).carbs_g).toBe(30);
+                });
+            });
+
+            // Before #74 a blank headline figure on an item became 0 and the
+            // item was accepted; now it reads as missing, which items refuse.
+            test(`log_meal items with ${label} headline figures are refused, not stored as 0`, async () => {
+                await withTools(null, async (call) => {
+                    const r = await call("log_meal", {
+                        description: "Sandwich",
+                        meal_type: "lunch",
+                        items: [
+                            {
+                                name: "Bread",
+                                amount: 2,
+                                unit: "pcs",
+                                ...allBlank(blank),
+                            },
+                        ],
+                    });
+                    expect(r.isError).toBe(true);
+                    expect(textOf(r)).toContain("needs calories");
+                    expect(db.inserted).toHaveLength(0);
+                });
+            });
+
+            test(`update_meal with ${label} nutrients leaves the stored figures unchanged`, async () => {
+                db.meals = [
+                    meal({
+                        saturated_fat_g: 8,
+                        trans_fat_g: 0.5,
+                        added_sugar_g: 4,
+                        caffeine_mg: 40,
+                        sodium_mg: 900,
+                    }),
+                ];
+                await withTools(null, async (call) => {
+                    const r = await call("update_meal", {
+                        id: MEAL_ID,
+                        description: "Pasta and a beer, renamed",
+                        ...allBlank(blank),
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(db.mealUpdates).toHaveLength(1);
+                    const fields = db.mealUpdates[0]!;
+                    expect(fields.description).toBe(
+                        "Pasta and a beer, renamed",
+                    );
+                    // Absent from the update means the column keeps its
+                    // stored figure; a 0 here would overwrite it.
+                    for (const f of NUTRIENTS) {
+                        expect(fields[f], f).toBeUndefined();
+                    }
+                });
+            });
+        }
+
+        test("update_meal changes only the nutrient sent with a figure beside blanks", async () => {
+            db.meals = [meal()];
+            await withTools(null, async (call) => {
+                const r = await call("update_meal", {
+                    id: MEAL_ID,
+                    calories: null,
+                    protein_g: "",
+                    fiber_g: 9,
+                });
+                expect(r.isError).toBeFalsy();
+                const fields = db.mealUpdates[0]!;
+                expect(fields.fiber_g).toBe(9);
+                expect(fields.calories).toBeUndefined();
+                expect(fields.protein_g).toBeUndefined();
+            });
+        });
+
+        test("a real 0, as a number or a string, still stores 0", async () => {
+            const zeros = Object.fromEntries(NUTRIENTS.map((f) => [f, 0]));
+            await withTools(null, async (call) => {
+                const r = await call("log_meal", {
+                    description: "Sparkling water",
+                    meal_type: "snack",
+                    ...zeros,
+                    calories: "0",
+                });
+                expect(r.isError).toBeFalsy();
+                for (const f of NUTRIENTS) {
+                    expect(stored(0)[f], f).toBe(0);
+                }
+            });
+            db.meals = [meal()];
+            await withTools(null, async (call) => {
+                const r = await call("update_meal", {
+                    id: MEAL_ID,
+                    fiber_g: 0,
+                    sugar_g: "0",
+                    added_sugar_g: 0,
+                });
+                expect(r.isError).toBeFalsy();
+                const fields = db.mealUpdates[0]!;
+                expect(fields.fiber_g).toBe(0);
+                expect(fields.sugar_g).toBe(0);
+                expect(fields.added_sugar_g).toBe(0);
             });
         });
     });

@@ -1050,6 +1050,51 @@ export function registerMetricSuites(): void {
             });
         });
 
+        // #74: a blank percent used to coerce to 0% (Number("") === 0). It is
+        // now refused: "" means neither 0 nor a reset, while null still resets.
+        describe("set_activity_credit with a blank percent", () => {
+            test("a blank or whitespace percent is refused and nothing is written", async () => {
+                await withTools(null, async (call) => {
+                    for (const percent of ["", "   "]) {
+                        const bad = await call("set_activity_credit", {
+                            percent,
+                        });
+                        expect(bad.isError).toBe(true);
+                        expect(db.profilePatches).toHaveLength(0);
+                    }
+                });
+            });
+
+            test("null still resets to the default and a number still sets it", async () => {
+                await withTools(null, async (call) => {
+                    const reset = await call("set_activity_credit", {
+                        percent: null,
+                    });
+                    expect(reset.isError).toBeFalsy();
+                    expect(
+                        db.profilePatches.at(-1)!.activity_credit_pct,
+                    ).toBeNull();
+
+                    const zero = await call("set_activity_credit", {
+                        percent: 0,
+                    });
+                    expect(zero.isError).toBeFalsy();
+                    expect(db.profilePatches.at(-1)!.activity_credit_pct).toBe(
+                        0,
+                    );
+
+                    const str = await call("set_activity_credit", {
+                        percent: "75",
+                    });
+                    expect(str.isError).toBeFalsy();
+                    expect(db.profilePatches.at(-1)!.activity_credit_pct).toBe(
+                        75,
+                    );
+                    expect(db.profilePatches).toHaveLength(3);
+                });
+            });
+        });
+
         test("get_profile reports the activity credit share in one line", async () => {
             db.profile = { ...PROFILE_BASE, activity_credit_pct: 60 };
             await withTools(null, async (call) => {

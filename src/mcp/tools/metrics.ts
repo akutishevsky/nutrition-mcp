@@ -99,6 +99,7 @@ import {
     resolveWriteWeightUnit,
 } from "../helpers.js";
 import {
+    blankStringAsAbsent,
     LOGGED_AT_FORMS,
     LOGGED_AT_FORMS_PLAIN,
     LOGGED_AT_OMITTED_PLAIN,
@@ -656,11 +657,13 @@ export function registerMetricsTools(ctx: ToolContext): void {
                 openWorldHint: false,
             },
             inputSchema: z.object({
-                percent: z
-                    .union([z.null(), z.coerce.number()])
-                    .describe(
-                        "Share of active calories that counts against intake, a whole number from 0 to 100; null resets it to the default of 100.",
-                    ),
+                // A blank string would coerce to 0%; it reads as absent and is
+                // refused instead, since "" means neither 0 nor a reset.
+                percent: blankStringAsAbsent(
+                    z.union([z.null(), z.coerce.number()]),
+                ).describe(
+                    "Share of active calories that counts against intake, a whole number from 0 to 100; null resets it to the default of 100.",
+                ),
             }),
         },
         async ({ percent }) => {

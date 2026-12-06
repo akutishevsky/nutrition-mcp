@@ -1223,4 +1223,236 @@ export function registerSavedMealSuites(): void {
             });
         });
     });
+
+    // #74: an explicit null or blank numeric reads as absent, never as 0.
+    describe("save_meal and update_saved_meal read a null or blank nutrient as absent", () => {
+        const OPTIONAL_FIELDS = [
+            "fiber_g",
+            "sugar_g",
+            "added_sugar_g",
+            "saturated_fat_g",
+            "trans_fat_g",
+            "alcohol_g",
+            "caffeine_mg",
+            "sodium_mg",
+        ] as const;
+
+        for (const blank of [null, "", "  "]) {
+            const label = JSON.stringify(blank);
+
+            test(`save_meal: ${label} in every optional total stores no figure`, async () => {
+                await withTools("us", async (call) => {
+                    const args: Record<string, unknown> = {
+                        name: "Leftovers",
+                        calories: 250,
+                        protein_g: 10,
+                        carbs_g: 30,
+                        fat_g: 8,
+                    };
+                    for (const f of OPTIONAL_FIELDS) args[f] = blank;
+                    const r = await call("save_meal", args);
+                    expect(r.isError).toBeFalsy();
+                    expect(db.savedMealWrites).toHaveLength(1);
+                    const input = db.savedMealWrites[0]!.input;
+                    expect(input.calories).toBe(250);
+                    for (const f of OPTIONAL_FIELDS) {
+                        expect(input[f] ?? null).toBeNull();
+                    }
+                });
+            });
+
+            test(`save_meal: ${label} calories is refused as missing, not saved as 0`, async () => {
+                await withTools(null, async (call) => {
+                    const r = await call("save_meal", {
+                        name: "Tea",
+                        calories: blank,
+                        protein_g: 0,
+                        carbs_g: 0,
+                        fat_g: 0,
+                    });
+                    expect(r.isError).toBe(true);
+                    expect(db.savedMealWrites).toHaveLength(0);
+                });
+            });
+
+            test(`save_meal: ${label} protein, carbs and fat are not saved as 0`, async () => {
+                await withTools(null, async (call) => {
+                    const r = await call("save_meal", {
+                        name: "Mystery soup",
+                        calories: 180,
+                        protein_g: blank,
+                        carbs_g: blank,
+                        fat_g: blank,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(db.savedMealWrites).toHaveLength(1);
+                    const input = db.savedMealWrites[0]!.input;
+                    expect(input.calories).toBe(180);
+                    expect(input.protein_g ?? null).toBeNull();
+                    expect(input.carbs_g ?? null).toBeNull();
+                    expect(input.fat_g ?? null).toBeNull();
+                });
+            });
+
+            test(`save_meal: ${label} in every item's optional nutrients stores no figure`, async () => {
+                await withTools("us", async (call) => {
+                    const items = [
+                        { name: "Rice", calories: 200, protein_g: 4 },
+                        { name: "Chicken", calories: 150, protein_g: 28 },
+                    ].map((i) => {
+                        const item: Record<string, unknown> = {
+                            ...i,
+                            carbs_g: 20,
+                            fat_g: 3,
+                        };
+                        for (const f of OPTIONAL_FIELDS) item[f] = blank;
+                        return item;
+                    });
+                    const r = await call("save_meal", {
+                        name: "Rice bowl",
+                        items,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    const write = db.savedMealWrites[0]!;
+                    expect(write.input.calories).toBe(350);
+                    for (const f of OPTIONAL_FIELDS) {
+                        expect(write.input[f] ?? null).toBeNull();
+                        for (const item of write.items) {
+                            expect(
+                                (item as unknown as Record<string, unknown>)[
+                                    f
+                                ] ?? null,
+                            ).toBeNull();
+                        }
+                    }
+                });
+            });
+
+            test(`update_saved_meal: ${label} totals leave the stored figures unchanged`, async () => {
+                db.savedMeals = [
+                    savedMealRow({
+                        calories: 300,
+                        protein_g: 12,
+                        carbs_g: 40,
+                        fat_g: 9,
+                        fiber_g: 4,
+                        sugar_g: 10,
+                        added_sugar_g: 5,
+                        saturated_fat_g: 3,
+                        trans_fat_g: 0.5,
+                        alcohol_g: 2,
+                        caffeine_mg: 80,
+                        sodium_mg: 600,
+                    }),
+                ];
+                await withTools(null, async (call) => {
+                    const r = await call("update_saved_meal", {
+                        id: SAVED_ID,
+                        calories: 320,
+                        protein_g: blank,
+                        carbs_g: blank,
+                        fat_g: blank,
+                        ...Object.fromEntries(
+                            OPTIONAL_FIELDS.map((f) => [f, blank]),
+                        ),
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(db.savedMealUpdates).toHaveLength(1);
+                    expect(db.savedMealUpdates[0]!.fields).toEqual({
+                        calories: 320,
+                        nutrient_sources: { calories: { s: "estimate" } },
+                        source_detail: null,
+                    });
+                    const stored = db.savedMeals[0]!;
+                    expect(stored.calories).toBe(320);
+                    expect(stored.protein_g).toBe(12);
+                    expect(stored.carbs_g).toBe(40);
+                    expect(stored.fat_g).toBe(9);
+                    expect(stored.fiber_g).toBe(4);
+                    expect(stored.sugar_g).toBe(10);
+                    expect(stored.added_sugar_g).toBe(5);
+                    expect(stored.saturated_fat_g).toBe(3);
+                    expect(stored.trans_fat_g).toBe(0.5);
+                    expect(stored.alcohol_g).toBe(2);
+                    expect(stored.caffeine_mg).toBe(80);
+                    expect(stored.sodium_mg).toBe(600);
+                });
+            });
+
+            test(`update_saved_meal: only ${label} totals is an empty change, with nothing written`, async () => {
+                db.savedMeals = [savedMealRow({ fiber_g: 4 })];
+                await withTools(null, async (call) => {
+                    const r = await call("update_saved_meal", {
+                        id: SAVED_ID,
+                        calories: blank,
+                        fiber_g: blank,
+                    });
+                    expect(r.isError).toBe(true);
+                    expect(textOf(r)).toContain("Nothing to change");
+                    expect(db.savedMealUpdates).toHaveLength(0);
+                    expect(db.savedMeals[0]!.calories).toBe(300);
+                    expect(db.savedMeals[0]!.fiber_g).toBe(4);
+                });
+            });
+
+            test(`update_saved_meal: ${label} in replacement items' optional nutrients stores no figure`, async () => {
+                db.savedMeals = [savedMealRow({ fiber_g: 4 })];
+                await withTools(null, async (call) => {
+                    const r = await call("update_saved_meal", {
+                        id: SAVED_ID,
+                        items: [
+                            {
+                                name: "Oats",
+                                calories: 150,
+                                protein_g: 5,
+                                carbs_g: 27,
+                                fat_g: 3,
+                                fiber_g: blank,
+                                sodium_mg: blank,
+                            },
+                        ],
+                    });
+                    expect(r.isError).toBeFalsy();
+                    const write = db.savedMealUpdates[0]!;
+                    expect(write.fields.calories).toBe(150);
+                    expect(write.fields.fiber_g ?? null).toBeNull();
+                    expect(write.fields.sodium_mg ?? null).toBeNull();
+                    expect(write.items![0]!.fiber_g ?? null).toBeNull();
+                    expect(write.items![0]!.sodium_mg ?? null).toBeNull();
+                });
+            });
+        }
+
+        test("a real 0 and a numeric string still save as numbers", async () => {
+            db.savedMeals = [savedMealRow({ fiber_g: 4 })];
+            await withTools(null, async (call) => {
+                const saved = await call("save_meal", {
+                    name: "Black coffee",
+                    calories: 0,
+                    protein_g: "0.3",
+                    carbs_g: 0,
+                    fat_g: 0,
+                    fiber_g: 0,
+                    sugar_g: 0,
+                    added_sugar_g: 0,
+                    caffeine_mg: "95",
+                });
+                expect(saved.isError).toBeFalsy();
+                const input = db.savedMealWrites[0]!.input;
+                expect(input.calories).toBe(0);
+                expect(input.protein_g).toBe(0.3);
+                expect(input.fiber_g).toBe(0);
+                expect(input.sugar_g).toBe(0);
+                expect(input.caffeine_mg).toBe(95);
+
+                const updated = await call("update_saved_meal", {
+                    id: SAVED_ID,
+                    fiber_g: 0,
+                });
+                expect(updated.isError).toBeFalsy();
+                expect(db.savedMealUpdates[0]!.fields.fiber_g).toBe(0);
+                expect(db.savedMeals[0]!.fiber_g).toBe(0);
+            });
+        });
+    });
 }
