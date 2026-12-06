@@ -47,6 +47,7 @@ import {
     localeFontLinks,
     nav,
     translationNotice,
+    versionedAssetUrl,
 } from "./site-partials.js";
 import {
     DASHBOARD,
@@ -1174,7 +1175,7 @@ ${footer(locale, undefined, { consent: false })}
 
         <script type="application/json" id="dash-strings">${clientConfig(locale)}</script>
 ${SITE_SCRIPT}
-        <script src="/dashboard.js" defer></script>
+        <script src="${versionedAssetUrl("/dashboard.js")}" defer></script>
 ${EMAIL_OFF_CLOSE}
     </body>
 </html>
