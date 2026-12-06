@@ -166,12 +166,15 @@ export const SODIUM_META_KEY = "nutrition-mcp.com/sodium";
 
 /**
  * `_meta` key for active calories (energy burned in exercise), on
- * get_nutrition_summary and get_trends: `{ v: 1, days: [{ date, burned_kcal,
- * credited_kcal }] }` built by activityMetaFromDays (src/activity.ts), only for
- * days in the tool's period that carry activity, ascending by date. Omitted
- * entirely when there is none. Same reason for `_meta`: output schemas are
- * frozen. The nutrition-summary and trends templates read it; each repeats
- * this literal, as any other widget that draws activity must.
+ * get_nutrition_summary, get_trends, get_goal_progress and the three
+ * meal-progress tools (log_meal, update_meal, log_saved_meal):
+ * `{ v: 1, days: [{ date, burned_kcal, credited_kcal }] }` built by
+ * activityMetaFromDays (src/activity.ts), only for days in the tool's period
+ * that carry activity, ascending by date. Omitted entirely when there is none.
+ * Same reason for `_meta`: output schemas are frozen. The trends template
+ * repeats this literal; nutrition-summary, meal-logged and goal-progress read
+ * it through shared/activity.js, and judge calories left against the goal
+ * plus the day's credit (#270).
  */
 export const ACTIVITY_META_KEY = "nutrition-mcp.com/activity";
 

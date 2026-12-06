@@ -418,3 +418,45 @@ describe("gpDayMetaOf", () => {
         expect(gpDayMetaOf({ v: 1 })!.foods).toBeNull();
     });
 });
+
+// #270: credited activity counts against intake, so the calorie row is judged
+// against the goal plus the day's credit; the goal as set and the credit ride
+// on the row for the card to show side by side.
+test("gpRows judges calories against the goal plus calCredit", () => {
+    const cal = (over: Partial<GpDay>) =>
+        gpRows(
+            day({
+                goals: { calories: 2000 },
+                totals: { calories: 1900 },
+                ...over,
+            }),
+        ).find((r) => r.key === "calories")!;
+    expect(cal({ calCredit: 400 })).toMatchObject({
+        t: 1900,
+        g: 2400,
+        base: 2000,
+        credit: 400,
+        st: "ok",
+    });
+    // Over the goal alone, under it with the credit: not flagged over.
+    expect(cal({ totals: { calories: 2300 }, calCredit: 400 }).st).not.toBe(
+        "over",
+    );
+    expect(cal({ totals: { calories: 2300 } }).st).toBe("over");
+    // No credit, or an unusable one, leaves the row as it was.
+    for (const calCredit of [undefined, 0, -50, Number.NaN]) {
+        const r = cal({ calCredit });
+        expect(r.g).toBe(2000);
+        expect(r.credit).toBeUndefined();
+    }
+    // Only calories take the credit.
+    const protein = gpRows(
+        day({
+            goals: { calories: 2000, protein: 120 },
+            totals: { calories: 1900, protein: 100 },
+            calCredit: 400,
+        }),
+    ).find((r) => r.key === "protein")!;
+    expect(protein.g).toBe(120);
+    expect(protein.credit).toBeUndefined();
+});

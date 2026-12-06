@@ -262,8 +262,14 @@ export const DIGEST_STRINGS_EN = {
     collapseAll: "Collapse all",
     gauge: {
         ofGoal: "of {goal} kcal",
+        /** ofGoal when the day has credited activity (issue #270): the goal
+         * as set with the credit beside it; the gauge compares the sum. */
+        ofGoalActive: "of {goal} + {credit} active",
         kcal: "kcal",
         aria: "{kcal} of {goal} kcal {when}, {pct}% of goal.",
+        /** Appended to aria when the day has credited activity. */
+        ariaActive:
+            "That is the {goal} kcal goal plus {credit} kcal credited from activity.",
         ariaNoGoal: "{kcal} kcal {when}.",
         onDate: "on {date}",
         soFarToday: "so far today",
@@ -288,6 +294,13 @@ export const DIGEST_STRINGS_EN = {
         rightOn: "right on your {goal} kcal goal",
         overGoal: "{x} kcal over your {goal} kcal goal",
         underGoal: "{x} kcal under your {goal} kcal goal",
+        /** rightOn / overGoal / underGoal when the logged days average
+         * credited activity (issue #270): {goal} as set, {credit} the
+         * average credit a logged day. */
+        rightOnActive: "right on your {goal} kcal goal + {credit} active",
+        overGoalActive: "{x} kcal over your {goal} kcal goal + {credit} active",
+        underGoalActive:
+            "{x} kcal under your {goal} kcal goal + {credit} active",
         footMet: "{met} of {n}",
         footRest: "logged days on target",
         footOver: "{n} over",
@@ -296,6 +309,11 @@ export const DIGEST_STRINGS_EN = {
         legendUnder: "under",
         legendOver: "over",
         zone: "Target zone {lo}–{hi} kcal",
+        /** zone when some days carry credited activity: the band is the
+         * goal as set; each such day's bar has its own tick, raised by its
+         * credit. */
+        zoneActive:
+            "Target zone {lo}–{hi} kcal, raised by each day’s active credit",
         prev: "Previous {n} days: {avg} kcal/day",
         barNone: "{date}: nothing logged",
         barOver: "{date}: {kcal} kcal, over goal",
@@ -679,6 +697,20 @@ export interface WidgetStrings {
         ofGoal: string;
         /** The same for a range's daily average. */
         avgOfGoal: string;
+        /** ofGoal when the day has credited activity, which counts against
+         * intake beside the unchanged goal (#270). Placeholders: {goal},
+         * {credit} (both pre-formatted kcal figures, no unit). */
+        ofGoalActive: string;
+        /** avgOfGoal with a range's average daily credit. Placeholders:
+         * {goal}, {credit}. */
+        avgOfGoalActive: string;
+        /** The goal and its credit as one figure, after "/" in a stat and as
+         * {goal} in the gauge's aria. Placeholders: {goal}, {credit}. */
+        goalPlusActive: string;
+        /** Appended to the gauge's aria when its goal figure includes credited
+         * activity. Placeholders: {goal} (the goal as set), {credit} (both
+         * pre-formatted kcal figures, no unit). */
+        gaugeAriaActive: string;
         /** Status of a ceiling (or calories) under its goal. Placeholder: {amount}, figure with unit. */
         left: string;
         /** Status past a ceiling. Placeholder: {amount}. */
@@ -909,6 +941,10 @@ export interface WidgetStrings {
         noDayTotal: string;
         /** Template. Placeholders: {value}, {goal} (both with units). */
         ofGoal: string;
+        /** The calorie goal with the day's credited activity beside it, used
+         * as {goal} wherever the calorie goal is shown (#270). Placeholders:
+         * {goal}, {credit} (both with units). */
+        goalPlusActive: string;
         /** Template for a goal row's aria-label. Placeholders: {label},
          * {kind}, {status}, {detail}. */
         rowAria: string;
@@ -1763,6 +1799,11 @@ export const WIDGET_STRINGS_EN: WidgetStrings = {
         collapseAll: "Collapse all",
         ofGoal: "of {goal} kcal",
         avgOfGoal: "avg/day of {goal} kcal",
+        ofGoalActive: "of {goal} + {credit} active",
+        avgOfGoalActive: "avg/day of {goal} + {credit} active",
+        goalPlusActive: "{goal} + {credit} active",
+        gaugeAriaActive:
+            "That is the {goal} kcal goal plus {credit} kcal credited from activity.",
         left: "{amount} left",
         over: "{amount} over",
         toGo: "{amount} to go",
@@ -2013,6 +2054,7 @@ export const WIDGET_STRINGS_EN: WidgetStrings = {
         notRecorded: "not recorded",
         noDayTotal: "no day total",
         ofGoal: "{value} of {goal}",
+        goalPlusActive: "{goal} + {credit} active",
         rowAria: "{label} {kind}: {status}, {detail}",
         restTitle: "For the rest of today",
         cellCaloriesLeft: "Calories left",

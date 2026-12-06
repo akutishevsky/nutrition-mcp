@@ -1,0 +1,630 @@
+// Issue #270: the calorie cards ignored credited activity. With a 2,000 kcal
+// goal, 500 kcal burned at 80% credit and 1,900 kcal eaten, the server's own
+// text says net intake 1,500, 500 under the goal; the meal card said 100 left.
+// The cards now compare the food with the goal plus the day's credit, and
+// name the credit beside the unchanged goal ("of 2,000 + 400 active").
+//
+// The real assembled widget scripts are run up to their bootstrap, with the
+// DOM mount swapped for a capture, so these check the view model each card
+// would draw rather than copies of its arithmetic.
+import { test, expect, describe, afterAll } from "bun:test";
+
+const ACTIVITY = "nutrition-mcp.com/activity";
+const DAY = "2026-07-26"; // a past day: no "today" wording, stable output
+const META = {
+    [ACTIVITY]: {
+        v: 1,
+        days: [{ date: DAY, burned_kcal: 500, credited_kcal: 400 }],
+    },
+};
+
+const fakeRoot = {
+    innerHTML: "",
+    classList: { add() {}, remove() {}, toggle() {} },
+    querySelector: () => null,
+    addEventListener() {},
+    contains: () => false,
+};
+// Just enough of a browser for the scripts to load and render() to run.
+const g = globalThis as { document?: unknown; window?: unknown };
+const previous = { document: g.document, window: g.window };
+g.document = {
+    getElementById: () => fakeRoot,
+    addEventListener() {},
+    querySelector: () => null,
+    activeElement: null,
+};
+g.window = {
+    addEventListener() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+};
+afterAll(() => {
+    g.document = previous.document;
+    g.window = previous.window;
+});
+
+async function script(key: string) {
+    const { getWidgetHtml } = await import("../../src/widgets");
+    const html = await getWidgetHtml(key);
+    const s = html.slice(
+        html.lastIndexOf("<script>") + "<script>".length,
+        html.lastIndexOf("</script>"),
+    );
+    const boot = s.indexOf("initWidget({");
+    if (boot === -1) throw new Error(`${key}: bootstrap not found`);
+    return s.slice(0, boot);
+}
+
+type View = {
+    hero: {
+        deltaHtml: string;
+        stats: {
+            label: string;
+            value: string;
+            small: string;
+            over?: boolean;
+        }[];
+        gauge: { glab: string; aria: string; over: boolean };
+    };
+};
+
+/** A card's render(), with nvMount capturing the view instead of drawing. */
+async function card(key: string) {
+    const head = await script(key);
+    const factory = new Function(
+        `${head}
+         let __view = null;
+         nvMount = (root, V) => { __view = V; };
+         return {
+             draw(data, meta) { __view = null; render(data, meta); return __view; },
+             // The opened calories panel's header (shared/nutrients.js).
+             panel(V) { return nvPanelHtml(V, { sel: "calories" }, false); },
+             SAMPLE,
+         };`,
+    );
+    return factory() as {
+        draw: (data: unknown, meta: unknown) => View;
+        panel: (V: View) => string;
+        SAMPLE: Record<string, unknown>;
+    };
+}
+
+// Markup stripped and no-break spaces (the cards' number/unit joiner) read
+// as plain ones.
+const plain = (html: string) =>
+    html.replace(/<[^>]+>/g, "").replace(/[\u00a0\u202f]/g, " ");
+
+describe("meal-logged card", async () => {
+    const { draw, panel, SAMPLE } = await card("meal-logged");
+    const data = {
+        ...SAMPLE,
+        date: DAY,
+        action: "updated",
+        locale: "en",
+        has_goals: true,
+        goals: { ...(SAMPLE.goals as object), calories: 2000 },
+        totals: { ...(SAMPLE.totals as object), calories: 1900 },
+        logged_meal: { ...(SAMPLE.logged_meal as object), calories: 600 },
+    };
+
+    test("counts the day's credited activity in what is left", () => {
+        const v = draw(data, META);
+        expect(plain(v.hero.deltaHtml)).toContain("500 kcal left that day");
+        expect(plain(v.hero.gauge.glab)).toBe("of 2,000 + 400 active");
+        expect(v.hero.gauge.over).toBe(false);
+        const left = v.hero.stats[2]!;
+        expect(plain(left.value)).toBe("500");
+        expect(plain(v.hero.stats[1]!.small)).toBe("/ 2,000 + 400 active");
+        // The aria states the figure compared with, then names its parts.
+        expect(plain(v.hero.gauge.aria)).toBe(
+            "1,900 of 2,400 kcal that day, 79% of goal, 500 kcal left. That is the 2,000 kcal goal plus 400 kcal credited from activity.",
+        );
+        // The opened calories panel shows the goal with its credit, never
+        // the sum as if it were the goal.
+        const head = plain(panel(v));
+        expect(head).toContain("1,900 / 2,000 + 400 active · 500 kcal left");
+        expect(head).not.toContain("2,400");
+    });
+
+    test("is unchanged without activity", () => {
+        const v = draw(data, {});
+        expect(plain(v.hero.deltaHtml)).toContain("100 kcal left that day");
+        expect(plain(v.hero.gauge.glab)).toBe("of 2,000 kcal");
+        expect(plain(v.hero.stats[2]!.value)).toBe("100");
+        expect(plain(v.hero.gauge.aria)).not.toContain("activity");
+        expect(plain(panel(v))).toContain("1,900 / 2,000 kcal · 100 kcal left");
+    });
+
+    test("activity on another day does not count", () => {
+        const v = draw(data, {
+            [ACTIVITY]: {
+                v: 1,
+                days: [
+                    {
+                        date: "2026-07-25",
+                        burned_kcal: 500,
+                        credited_kcal: 400,
+                    },
+                ],
+            },
+        });
+        expect(plain(v.hero.deltaHtml)).toContain("100 kcal left that day");
+    });
+
+    test("over the goal even with the credit is still over, by the net", () => {
+        const v = draw(
+            { ...data, totals: { ...data.totals, calories: 2600 } },
+            META,
+        );
+        expect(v.hero.gauge.over).toBe(true);
+        expect(plain(v.hero.deltaHtml)).toContain("200 kcal over that day");
+    });
+
+    test("a malformed payload is ignored", () => {
+        for (const bad of [
+            { v: 2, days: META[ACTIVITY].days },
+            {
+                v: 1,
+                days: [{ date: DAY, burned_kcal: 500, credited_kcal: -4 }],
+            },
+            {
+                v: 1,
+                days: [
+                    { date: "26/07/2026", burned_kcal: 5, credited_kcal: 4 },
+                ],
+            },
+            "x",
+        ]) {
+            const v = draw(data, { [ACTIVITY]: bad });
+            expect(plain(v.hero.deltaHtml)).toContain("100 kcal left that day");
+        }
+    });
+});
+
+describe("nutrition-summary card, one day", async () => {
+    const { draw, panel, SAMPLE } = await card("nutrition-summary");
+    const day = {
+        ...(SAMPLE.days as Record<string, unknown>[])[0],
+        date: DAY,
+        calories: 1900,
+    };
+    const data = {
+        ...SAMPLE,
+        start_date: DAY,
+        end_date: DAY,
+        days_in_range: 1,
+        logged_days: 1,
+        goals: { ...(SAMPLE.goals as object), calories: 2000 },
+        averages: { ...(SAMPLE.averages as object), calories: 1900 },
+        days: [day],
+    };
+
+    test("counts the day's credited activity in what is left", () => {
+        const v = draw(data, META);
+        expect(plain(v.hero.deltaHtml)).toContain("500 kcal left that day");
+        expect(plain(v.hero.gauge.glab)).toBe("of 2,000 + 400 active");
+        expect(plain(v.hero.stats[0]!.small)).toBe("/ 2,000 + 400 active");
+        expect(plain(v.hero.stats[1]!.value)).toBe("500");
+        expect(plain(panel(v))).toContain(
+            "1,900 / 2,000 + 400 active · 500 kcal left",
+        );
+    });
+
+    // A range averages intake over its logged days (get_nutrition_summary's
+    // averages), so the credit is averaged the same way: only logged days'
+    // own credit, over the logged days. Activity on a day with nothing
+    // logged cannot offset food eaten on another day.
+    const range = (calories: number) => ({
+        ...data,
+        start_date: "2026-07-20",
+        end_date: DAY,
+        days_in_range: 7,
+        logged_days: 1,
+        averages: { ...(SAMPLE.averages as object), calories },
+        days: [{ ...day, calories }],
+    });
+    const act = (days: [string, number][]) => ({
+        [ACTIVITY]: {
+            v: 1,
+            days: days.map(([date, c]) => ({
+                date,
+                burned_kcal: c,
+                credited_kcal: c,
+            })),
+        },
+    });
+
+    test("a range counts the logged days' own credit, averaged over them", () => {
+        const v = draw(
+            range(1900),
+            act([
+                ["2026-07-22", 300],
+                [DAY, 400],
+            ]),
+        );
+        expect(plain(v.hero.gauge.glab)).toBe("avg/day of 2,000 + 400 active");
+        expect(plain(v.hero.deltaHtml)).toContain("500 kcal under goal");
+    });
+
+    test("a range is not let off by activity on days with nothing logged", () => {
+        const v = draw(
+            range(2200),
+            act([
+                ["2026-07-20", 400],
+                ["2026-07-21", 400],
+                ["2026-07-22", 400],
+            ]),
+        );
+        expect(v.hero.gauge.over).toBe(true);
+        expect(plain(v.hero.gauge.glab)).toBe("avg/day of 2,000 kcal");
+        expect(plain(v.hero.deltaHtml)).toContain("200 kcal over goal");
+    });
+
+    test("is unchanged without activity", () => {
+        const v = draw(data, {});
+        expect(plain(v.hero.deltaHtml)).toContain("100 kcal left that day");
+        expect(plain(v.hero.gauge.glab)).toBe("of 2,000 kcal");
+    });
+});
+
+describe("goal-progress card", async () => {
+    const head = await script("goal-progress");
+    const gp = new Function(
+        `${head}
+         return { buildDay, gpRows, rowText, goalsList, SAMPLE };`,
+    )() as {
+        buildDay: (data: unknown, meta: unknown) => unknown;
+        gpRows: (day: unknown) => {
+            key: string;
+            t: number;
+            g: number;
+            st: string;
+            base?: number;
+            credit?: number;
+        }[];
+        rowText: (
+            r: unknown,
+            today: boolean,
+        ) => { pv: string; pw: string; sec: string };
+        goalsList: (rows: unknown[]) => string;
+        SAMPLE: Record<string, unknown>;
+    };
+    const data = {
+        ...gp.SAMPLE,
+        date: DAY,
+        goals: { ...(gp.SAMPLE.goals as object), calories: 2000 },
+        totals: { ...(gp.SAMPLE.totals as object), calories: 1900 },
+    };
+    const cal = (meta: unknown) =>
+        gp.gpRows(gp.buildDay(data, meta)).find((r) => r.key === "calories")!;
+
+    test("judges calories against the goal plus the day's credit", () => {
+        const r = cal(META);
+        expect(r).toMatchObject({ t: 1900, g: 2400, base: 2000, credit: 400 });
+        expect(r.st).toBe("ok");
+        const txt = gp.rowText(r, false);
+        expect(plain(txt.pv)).toBe("500 kcal");
+        expect(plain(txt.sec)).toBe("1,900 of 2,000 kcal + 400 kcal active");
+        expect(plain(gp.goalsList([r]))).toBe("2,000 kcal + 400 kcal active");
+    });
+
+    test("is unchanged without activity", () => {
+        const r = cal({});
+        expect(r).toMatchObject({ t: 1900, g: 2000 });
+        expect(r.credit).toBeUndefined();
+        expect(plain(gp.rowText(r, false).pv)).toBe("100 kcal");
+        expect(plain(gp.rowText(r, false).sec)).toBe("1,900 of 2,000 kcal");
+    });
+});
+
+describe("digest card", async () => {
+    const head = await script("digest");
+    const dg = new Function(
+        `${head}
+         return {
+             // One calories block (day gauge or range bars) for a payload,
+             // with an optional selected bar.
+             block(data, meta, bar) {
+                 setLocale("en");
+                 ST = freshState(data, readMeta(meta, data));
+                 ST.bar = bar == null ? null : bar;
+                 const c = ctx();
+                 return c.isDay ? gaugeBlock(c) : rangeBlock(c);
+             },
+             page(data, meta) {
+                 setLocale("en");
+                 ST = freshState(data, readMeta(meta, data));
+                 return html();
+             },
+             SAMPLE,
+             SAMPLE_META,
+         };`,
+    )() as {
+        block: (data: unknown, meta: unknown, bar?: number) => string;
+        page: (data: unknown, meta: unknown) => string;
+        SAMPLE: Record<string, unknown>;
+        SAMPLE_META: Record<string, Record<string, unknown>>;
+    };
+    const KEY = "nutrition-mcp.com/digest";
+    const base = dg.SAMPLE_META[KEY]!;
+    const baseCal = base.calories as Record<string, unknown>;
+    // The sample day: 2,310 kcal eaten against a 2,200 kcal goal.
+    const day = (credit?: number) => ({
+        [KEY]: {
+            ...base,
+            calories:
+                credit == null
+                    ? baseCal
+                    : { ...baseCal, credit, status: "ok", over_days: 0 },
+        },
+    });
+    const aria = (out: string) =>
+        plain(
+            /class="gw[^"]*" role="group" aria-label="([^"]*)"/.exec(out)![1]!,
+        );
+    const glab = (out: string) =>
+        plain(/<span class="glab num">(.*?)<\/span>/.exec(out)![1]!);
+    const delta = (out: string) =>
+        plain(/<div class="gdelta num">(.*?)<\/div>/.exec(out)![1]!);
+
+    test("day: compares the food with the goal plus the day's credit", () => {
+        const out = dg.block(dg.SAMPLE, day(400));
+        expect(glab(out)).toBe("of 2,200 + 400 active");
+        expect(delta(out)).toBe("You finished 290 kcal under your goal");
+        expect(out).not.toMatch(/class="gw[^"]* over/);
+        const a = aria(out);
+        expect(a).toContain("2,310 of 2,600 kcal");
+        expect(a).toContain("89% of goal.");
+        expect(a).toContain(
+            "That is the 2,200 kcal goal plus 400 kcal credited from activity.",
+        );
+    });
+
+    test("day: unchanged without activity", () => {
+        for (const meta of [day(), day(0)]) {
+            const out = dg.block(dg.SAMPLE, meta);
+            expect(glab(out)).toBe("of 2,200 kcal");
+            expect(delta(out)).toBe("You finished 110 kcal over your goal");
+            expect(out).toMatch(/class="gw[^"]* over/);
+            const a = aria(out);
+            expect(a).toContain("2,310 of 2,200 kcal");
+            expect(a).not.toContain("credited from activity");
+        }
+    });
+
+    // Three logged days, 2,000 kcal goal: 2,800 (600 credited), 2,600 (no
+    // activity), 1,600 (600 credited). Average credit over the logged days:
+    // 400 a day.
+    const rangeMeta = (value: number, credit?: number) => ({
+        [KEY]: {
+            ...base,
+            period: "last_3_days",
+            mode: "range",
+            start_date: "2026-10-21",
+            end_date: "2026-10-23",
+            days_in_range: 3,
+            logged_days: 3,
+            meals: [],
+            calories: {
+                value,
+                goal: 2000,
+                ...(credit == null ? {} : { credit }),
+                status: "ok",
+                met_days: 1,
+                over_days: 2,
+                under_days: 0,
+                prev_avg: null,
+                prev_days: 3,
+            },
+            days: [
+                ["2026-10-21", 2800, 600, "over"],
+                ["2026-10-22", 2600, 0, "over"],
+                ["2026-10-23", 1600, 600, "under"],
+            ].map(([date, calories, c, status]) => ({
+                date,
+                logged: true,
+                calories,
+                meal_count: 2,
+                status,
+                water_ml: null,
+                meals: [],
+                ...(credit == null || !c ? {} : { credit: c }),
+            })),
+        },
+    });
+    const rangeData = { ...dg.SAMPLE, period: "last_3_days" };
+    const csub = (out: string) =>
+        plain(/<div class="csub num"><b[^>]*>(.*?)<\/b>/.exec(out)![1]!);
+    const zone = (out: string) =>
+        plain(/<i class="lgz"><\/i>(.*?)<\/span>/.exec(out)![1]!);
+    const popSub = (out: string) =>
+        plain(
+            /<div class="pop bpop[^"]*">.*?<span class="num">(.*?)<\/span>/.exec(
+                out,
+            )![1]!,
+        );
+
+    const ylabel = (out: string) => {
+        const m =
+            /<div class="cyl"[^>]*><span class="num" style="bottom:([\d.]+)%">(.*?)<\/span>/.exec(
+                out,
+            )!;
+        return { at: m[1], text: plain(m[2]!) };
+    };
+    const ticks = (out: string) =>
+        [
+            ...out.matchAll(
+                /<span class="ctrk">(<i class="ccr" style="bottom:([\d.]+)%">)?/g,
+            ),
+        ].map((m) => m[2] ?? null);
+
+    test("range: the average is read against the goal plus the average credit", () => {
+        const under = dg.block(rangeData, rangeMeta(2333, 400));
+        expect(csub(under)).toBe(
+            "67 kcal under your 2,000 kcal goal + 400 active",
+        );
+        // The band is the goal as set; each credited day has its own tick.
+        expect(zone(under)).toBe(
+            "Target zone 1,800–2,000 kcal, raised by each day’s active credit",
+        );
+        // Line, band and y-label stay at the goal as set, as without
+        // activity (scale: 2,800 × 1.12 = 3,136).
+        expect(ylabel(under)).toEqual({ at: "63.78", text: "2,000" });
+        expect(under).toContain('<div class="cgoal" style="bottom:63.78%">');
+        expect(ylabel(dg.block(rangeData, rangeMeta(2333)))).toEqual(
+            ylabel(under),
+        );
+        // Ticks at 2,000 + 600 on the two credited days only, so the 2,800
+        // bar reads over its own goal and the 1,600 bar under it.
+        expect(ticks(under)).toEqual(["82.91", null, "82.91"]);
+        expect(ticks(dg.block(rangeData, rangeMeta(2333)))).toEqual([
+            null,
+            null,
+            null,
+        ]);
+        const over = dg.block(rangeData, rangeMeta(2500, 400));
+        expect(csub(over)).toBe(
+            "100 kcal over your 2,000 kcal goal + 400 active",
+        );
+        const on = dg.block(rangeData, rangeMeta(2400, 400));
+        expect(csub(on)).toBe("right on your 2,000 kcal goal + 400 active");
+    });
+
+    test("range: a day's popover is over that day's own goal + credit", () => {
+        const meta = rangeMeta(2333, 400);
+        expect(popSub(dg.block(rangeData, meta, 0))).toBe(
+            "2,800 kcal · 2 meals · 200 over",
+        );
+        expect(popSub(dg.block(rangeData, meta, 1))).toBe(
+            "2,600 kcal · 2 meals · 600 over",
+        );
+    });
+
+    test("range: unchanged without activity", () => {
+        const out = dg.block(rangeData, rangeMeta(2333));
+        expect(csub(out)).toBe("333 kcal over your 2,000 kcal goal");
+        expect(zone(out)).toBe("Target zone 1,800–2,000 kcal");
+        expect(popSub(dg.block(rangeData, rangeMeta(2333), 0))).toBe(
+            "2,800 kcal · 2 meals · 800 over",
+        );
+    });
+
+    test("fallback (no _meta) renders as before", () => {
+        const data = {
+            ...dg.SAMPLE,
+            averages: { calories: 2310 },
+            goals: { calories: 2200 },
+        };
+        const out = dg.block(data, {});
+        expect(glab(out)).toBe("of 2,200 kcal");
+        expect(aria(out)).not.toContain("credited from activity");
+        expect(plain(dg.page(data, {}))).toContain("of 2,200 kcal");
+        const range = dg.block(
+            {
+                ...data,
+                period: "last_7_days",
+                days_in_range: 7,
+                logged_days: 3,
+            },
+            {},
+        );
+        expect(csub(range)).toBe("110 kcal over your 2,200 kcal goal");
+    });
+
+    // End to end: the server's real computeDigest output, credit and all,
+    // drawn by the real card, so the two halves cannot drift apart on the
+    // DigestMeta contract (calories.credit, days[].credit).
+    describe("fed by computeDigest", async () => {
+        const { computeDigest } = await import("../../src/digest");
+        const NOW = new Date("2026-10-24T14:40:00Z");
+        let seq = 0;
+        const eaten = (date: string, calories: number) => ({
+            id: `m${++seq}`,
+            user_id: "u",
+            logged_at: `${date}T12:00:00.000Z`,
+            meal_type: "lunch",
+            description: "Soup",
+            calories,
+            protein_g: 30,
+            carbs_g: 60,
+            fat_g: 15,
+            fiber_g: 8,
+            sugar_g: 5,
+            added_sugar_g: 0,
+            saturated_fat_g: 2,
+            trans_fat_g: 0,
+            sodium_mg: 600,
+            alcohol_g: null,
+            caffeine_mg: null,
+            notes: null,
+            idempotency_key: null,
+            saved_meal_id: null,
+        });
+        const goals = {
+            user_id: "u",
+            daily_calories: 2000,
+            daily_protein_g: 120,
+            updated_at: "",
+        };
+        const digest = (
+            period: "yesterday" | "last_7_days",
+            meals: ReturnType<typeof eaten>[],
+            credit?: Map<string, number>,
+        ) => {
+            const r = computeDigest({
+                period,
+                now: NOW,
+                tz: "UTC",
+                meals: meals as never,
+                water: [],
+                weights: [],
+                latestWeight: null,
+                items: new Map(),
+                goals: goals as never,
+                alcohol: null,
+                weightUnit: "kg",
+                locale: "en",
+                ...(credit ? { credit } : {}),
+            });
+            return { data: r.structured, meta: { [KEY]: r.meta } };
+        };
+
+        test("a day: 2,100 eaten, 400 credited → under the goal plus credit", () => {
+            const d = digest(
+                "yesterday",
+                [eaten("2026-10-23", 2100)],
+                new Map([["2026-10-23", 400]]),
+            );
+            const out = dg.block(d.data, d.meta);
+            expect(glab(out)).toBe("of 2,000 + 400 active");
+            expect(delta(out)).toBe("You finished 300 kcal under your goal");
+            // The frozen structuredContent still carries intake and the goal as set.
+            expect(d.data.averages.calories).toBe(2100);
+            expect(d.data.goals.calories).toBe(2000);
+        });
+
+        test("the same day without activity is over, as before", () => {
+            const d = digest("yesterday", [eaten("2026-10-23", 2100)]);
+            const out = dg.block(d.data, d.meta);
+            expect(glab(out)).toBe("of 2,000 kcal");
+            expect(delta(out)).toBe("You finished 100 kcal over your goal");
+        });
+
+        test("a range averages only the logged days' own credit", () => {
+            // Logged: 2,300 with 400 credited, 1,900 with none. 600 credited on
+            // a day with nothing logged is left out: (400 + 0) / 2 = 200.
+            const d = digest(
+                "last_7_days",
+                [eaten("2026-10-20", 2300), eaten("2026-10-21", 1900)],
+                new Map([
+                    ["2026-10-20", 400],
+                    ["2026-10-22", 600],
+                ]),
+            );
+            const out = dg.block(d.data, d.meta);
+            expect(csub(out)).toBe(
+                "100 kcal under your 2,000 kcal goal + 200 active",
+            );
+        });
+    });
+});

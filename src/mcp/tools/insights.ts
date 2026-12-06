@@ -130,14 +130,38 @@ export function registerInsightsTools(ctx: ToolContext): void {
                     const tz = timezoneFromProfile(profile) ?? "UTC";
                     const today = dateInTz(now, tz);
                     const start = shiftLocalDate(today, -DIGEST_HISTORY_DAYS);
-                    const [meals, water, weights, goals, latestWeight] =
-                        await Promise.all([
-                            getMealsInRange(userId, start, today, tz),
-                            getWaterInRange(userId, start, today, tz),
-                            getWeightInRange(userId, start, today, tz),
-                            getNutritionGoals(userId),
-                            getLatestWeight(userId),
-                        ]);
+                    const [
+                        meals,
+                        water,
+                        weights,
+                        goals,
+                        latestWeight,
+                        activity,
+                    ] = await Promise.all([
+                        getMealsInRange(userId, start, today, tz),
+                        getWaterInRange(userId, start, today, tz),
+                        getWeightInRange(userId, start, today, tz),
+                        getNutritionGoals(userId),
+                        getLatestWeight(userId),
+                        // Active calories over the same window, counted the
+                        // way get_goal_progress counts them: each day's credit
+                        // counts against that day's intake (#270). A failed
+                        // read drops the credit (the digest then judges food
+                        // against the goal alone), never the tool.
+                        getActivityInRange(userId, start, today, tz)
+                            .then((rows) => countedActivity(rows, tz))
+                            .catch((err) => {
+                                const ref = newErrorRef();
+                                console.warn(
+                                    `[widget] digest activity read error ref=${ref}: ${JSON.stringify(err instanceof Error ? err.message : String(err))}`,
+                                );
+                                return [];
+                            }),
+                    ]);
+                    const credit = new Map<string, number>();
+                    for (const [date, t] of activityByDate(activity, tz))
+                        if (t.credited_kcal > 0)
+                            credit.set(date, t.credited_kcal);
                     // Ingredients for the reported day's meals only (the
                     // meal list); a failed read drops them, never the tool.
                     let items = new Map<string, MealItemValues[]>();
@@ -174,6 +198,7 @@ export function registerInsightsTools(ctx: ToolContext): void {
                         weightUnit:
                             preferredWeightUnitFromProfile(profile) ?? "kg",
                         locale: localeFromProfile(profile) ?? "en",
+                        credit,
                     });
                     return {
                         content: [{ type: "text", text: digestText(result) }],

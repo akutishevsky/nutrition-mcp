@@ -109,12 +109,20 @@ export interface GpDay {
     hasLog: boolean;
     /** The user's own logged foods (today only), or null. */
     foods: GpFood[] | null;
+    /** kcal of the day's activity credited against intake; absent or 0 when
+     * none. Added to the calorie goal for every comparison (#270). */
+    calCredit?: number;
 }
 
 export interface GpRow extends GpMetric {
     t: number | null;
+    /** The figure compared with: for calories, the goal plus calCredit. */
     g: number | null;
     st: GpStatus;
+    /** Calories with credited activity only: the goal as set, and the
+     * credit that `g` adds to it. */
+    base?: number;
+    credit?: number;
 }
 
 /** The tolerance a total is compared with, per unit: within it a target
@@ -168,14 +176,25 @@ export function gpRows(day: GpDay): GpRow[] {
             }
             continue;
         }
-        const g = day.goals[m.key];
-        if (!gpActive(m.kind, g)) continue;
+        const set = day.goals[m.key];
+        if (!gpActive(m.kind, set)) continue;
         if (t === undefined) continue;
+        // Credited activity counts against intake (src/activity.ts), so the
+        // calorie row is judged against the goal plus the day's credit, the
+        // same verdict as the tool's own "net intake" line (#270).
+        const credit =
+            m.key === "calories" &&
+            Number.isFinite(day.calCredit) &&
+            (day.calCredit ?? 0) > 0
+                ? Math.round(day.calCredit!)
+                : 0;
+        const g = set + credit;
+        const extra = credit > 0 ? { base: set, credit } : {};
         if (t === null) {
-            rows.push({ ...m, t: null, g, st: "nr" });
+            rows.push({ ...m, t: null, g, st: "nr", ...extra });
             continue;
         }
-        rows.push({ ...m, t, g, st: gpStatus(m.kind, m.unit, t, g) });
+        rows.push({ ...m, t, g, st: gpStatus(m.kind, m.unit, t, g), ...extra });
     }
     return rows;
 }
