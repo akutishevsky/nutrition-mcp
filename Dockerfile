@@ -13,6 +13,13 @@ ARG HEALTH_SYNC_SHORTCUT_URL
 # And the optional activity shortcut's link (Nutrition MCP Activity).
 ARG HEALTH_ACTIVITY_SHORTCUT_URL
 RUN bun run gen:all
+# The public image (.github/workflows/publish-image.yml) sets DEPERSONALIZE=1:
+# scripts/depersonalize.ts then strips the maintainer's analytics, links,
+# contact address and domain from the generated pages (the domain becomes a
+# placeholder that PUBLIC_BASE_URL rewrites at runtime). Unset means empty:
+# the production deploy keeps them.
+ARG DEPERSONALIZE
+RUN if [ -n "$DEPERSONALIZE" ]; then bun run depersonalize; fi
 USER bun
 EXPOSE 8080
 # --smol runs Bun's GC more aggressively and grows the heap more slowly,

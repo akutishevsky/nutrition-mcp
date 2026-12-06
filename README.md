@@ -363,6 +363,20 @@ The project includes a `Dockerfile` for container-based deployment.
 3. The app auto-detects the Dockerfile and deploys on port `8080`
 4. Point your domain to the deployed URL
 
+### Prebuilt image
+
+Each release is also published as a multi-arch (amd64/arm64) image to GitHub Packages, built from the same `Dockerfile` with `DEPERSONALIZE=1`, so `bun run depersonalize` (see [Making it yours](#0-get-the-code)) has already stripped the maintainer's analytics, links, contact address and domain:
+
+```bash
+docker run -p 8080:8080 --env-file .env \
+    -e PUBLIC_BASE_URL=https://your-domain.example \
+    ghcr.io/akutishevsky/nutrition-mcp:latest
+```
+
+The Supabase project, schema and environment variables are still yours to set up (steps 1 onwards above); the image does not apply migrations. `PUBLIC_BASE_URL` rewrites the `your-domain.com` placeholder in the served pages to your origin. Tags are the release version (`1.32.0`), its minor line (`1.32`) and `latest`.
+
+What a prebuilt image cannot change, since the pages are generated at build time: the privacy policy and terms say `[YOUR NAME]` and `your@email.com` (and the terms `[YOUR DONATION PAGE]`) and still name Google Analytics and Microsoft Clarity, the Claude install button points at a `claude.ai/directory/your-listing` placeholder (add the server as a custom connector instead), and the favicon, icons and `og.png` are the project's own. To change those, build your own image from a fork as described in [Making it yours](#0-get-the-code).
+
 ## Support & security
 
 - **Help, bugs, feature requests:** open a [GitHub issue](https://github.com/akutishevsky/nutrition-mcp/issues) or email anton@nutrition-mcp.com.
