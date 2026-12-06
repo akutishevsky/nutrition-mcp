@@ -409,7 +409,7 @@
         "before": {
             "title": "始める前に",
             "items": [
-                "<strong>ショートカット</strong>アプリと<strong>ヘルスケア</strong>アプリが入ったiPhone。どちらもiOSに標準で入っています。",
+                "<strong>iOS 27以降</strong>で、<strong>ショートカット</strong>アプリと<strong>ヘルスケア</strong>アプリが入ったiPhone（どちらもiOSに標準で入っています）。ショートカットはiOS 27で追加された保存アクションで接続を保つため、iOS 26以前では動作しません。",
                 "ClaudeやChatGPTなどのAIアプリにすでに接続済みのNutrition MCPアカウント。ショートカットも同じアカウントでサインインします。",
                 "推奨：プロフィールにタイムゾーンを設定しておくこと。1日の区切りはタイムゾーンで決まります。チャットで<em>&ldquo;タイムゾーンを設定して&rdquo;</em>と伝えるだけです。一度も設定していない場合は、接続時にiPhoneが伝えたタイムゾーンが使われます。"
             ]
@@ -2224,6 +2224,10 @@
             "collapseAll": "すべて折りたたむ",
             "ofGoal": "/ {goal} kcal",
             "avgOfGoal": "1日平均 / {goal} kcal",
+            "ofGoalActive": "/ {goal} + 活動 {credit}",
+            "avgOfGoalActive": "1日平均 / {goal} + 活動 {credit}",
+            "goalPlusActive": "{goal} + 活動 {credit}",
+            "gaugeAriaActive": "目標 {goal} kcal に、活動で相殺した {credit} kcal を加えた値です。",
             "left": "残り{amount}",
             "over": "{amount}超過",
             "toGo": "あと{amount}",
@@ -2487,6 +2491,7 @@
             "notRecorded": "未記録",
             "noDayTotal": "1日の合計なし",
             "ofGoal": "{value} / {goal}",
+            "goalPlusActive": "{goal} + 活動 {credit}",
             "rowAria": "{label}（{kind}）：{status}、{detail}",
             "restTitle": "今日の残り",
             "cellCaloriesLeft": "残りカロリー",
@@ -3238,7 +3243,9 @@
             "collapseAll": "すべて折りたたむ",
             "gauge": {
                 "ofGoal": "/ {goal} kcal",
+                "ofGoalActive": "/ {goal} + 活動 {credit}",
                 "aria": "{when}：{kcal} / {goal} kcal、目標の{pct}%。",
+                "ariaActive": "目標 {goal} kcal に、活動で相殺した {credit} kcal を加えた値です。",
                 "ariaNoGoal": "{when}：{kcal} kcal。",
                 "onDate": "{date}",
                 "soFarToday": "今日のここまで",
@@ -3260,6 +3267,9 @@
                 "rightOn": "目標{goal} kcalちょうど",
                 "overGoal": "目標{goal} kcalより{x} kcal多い",
                 "underGoal": "目標{goal} kcalより{x} kcal少ない",
+                "rightOnActive": "目標{goal} kcal + 活動 {credit}ちょうど",
+                "overGoalActive": "目標{goal} kcal + 活動 {credit}より{x} kcal多い",
+                "underGoalActive": "目標{goal} kcal + 活動 {credit}より{x} kcal少ない",
                 "footMet": "{n}日中{met}日",
                 "footRest": "記録日のうち目標内",
                 "footOver": "超過{n}日",
@@ -3268,6 +3278,7 @@
                 "legendUnder": "未満",
                 "legendOver": "超過",
                 "zone": "目標範囲 {lo}–{hi} kcal",
+                "zoneActive": "目標範囲 {lo}–{hi} kcal（日ごとの活動クレジット分だけ上がります）",
                 "prev": "前の{n}日間：{avg} kcal/日",
                 "barNone": "{date}：記録なし",
                 "barOver": "{date}：{kcal} kcal、目標超過",

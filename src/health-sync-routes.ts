@@ -89,6 +89,7 @@ import { issuerFor } from "./discovery.js";
 import { getBaseUrl } from "./url.js";
 import { newOpaqueToken } from "./token-hash.js";
 import { newErrorRef } from "./errors.js";
+import { ACTIVE_KCAL_MAX } from "./activity.js";
 import { getClientIp, recordAuthFailure } from "./middleware.js";
 import {
     checkAuthRateLimit,
@@ -244,6 +245,7 @@ export type HealthSyncErrorCode =
     | "rate_limited"
     | "unavailable"
     | "bad_request"
+    | "implausible_kcal"
     | "server_error";
 
 type Route =
@@ -319,7 +321,10 @@ const ACTIVITY_INVALID_TOKEN =
     "This shortcut is no longer connected to Nutrition MCP. Run the Nutrition MCP Activity shortcut again to reconnect.";
 
 const MESSAGES: Record<
-    Exclude<HealthSyncErrorCode, "bad_request" | "rate_limited">,
+    Exclude<
+        HealthSyncErrorCode,
+        "bad_request" | "rate_limited" | "implausible_kcal"
+    >,
     string
 > = {
     invalid_token:
@@ -1445,6 +1450,34 @@ export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
                 );
                 const note = c.get("hsNote");
                 note.entries = plan.writes.length;
+                // A day over the cap is almost never a real day: it is the
+                // shortcut's sum read in a number format whose thousands
+                // separator is a dot (Italian, German, Spanish, Dutch,
+                // Turkish…), where Health's 18.384 kcal becomes 18384 (#273).
+                // The other days are written as usual, but the reply is not
+                // a success, so a manual run shows this message instead of
+                // "sent". Raw digits, no grouping: any separator here would
+                // be read differently on the very phones this is about.
+                const tooHigh = implausibleDays(parsed.value.days, plan);
+                if (tooHigh.length) {
+                    note.result = "implausible_kcal";
+                    return c.json(
+                        {
+                            ok: false,
+                            error: "implausible_kcal",
+                            message: implausibleMessage(tooHigh),
+                            version: 1,
+                            timezone: tz,
+                            timezone_source: source,
+                            written: plan.writes.length,
+                            changed,
+                            skipped: plan.skipped,
+                            status: { through: plan.through },
+                        },
+                        200,
+                        API_HEADERS,
+                    );
+                }
                 return ok(c, {
                     version: 1,
                     timezone: tz,
@@ -1481,6 +1514,31 @@ export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
     router.all(`${API}/*`, logged("unknown"), unknownApi);
 
     return router;
+}
+
+/** The days skipped as too high, with the value sent (the last one sent
+ * for a date, as planActivityWrites keeps), in date order. */
+function implausibleDays(
+    days: readonly { date: string; kcal: number }[],
+    plan: { skipped: { date: string; reason: string }[] },
+): { date: string; kcal: number }[] {
+    const sent = new Map<string, number>();
+    for (const d of days) sent.set(d.date, d.kcal);
+    return plan.skipped
+        .filter((s) => s.reason === "too_high")
+        .map((s) => ({ date: s.date, kcal: sent.get(s.date)! }));
+}
+
+function implausibleMessage(days: { date: string; kcal: number }[]): string {
+    const list = days.map((d) => `${d.kcal} kcal on ${d.date}`).join(", ");
+    const one = days.length === 1;
+    return (
+        `Apple Health's Active Energy came through as ${list}, ` +
+        `more than the ${ACTIVE_KCAL_MAX} kcal a day Nutrition MCP accepts, ` +
+        `so ${one ? "that day was" : "those days were"} not saved. ` +
+        "This usually means the iPhone's number format reads Health's decimal point as a thousands separator. " +
+        "Reinstalling the Nutrition MCP Activity shortcut from the Apple Health setup page fixes it."
+    );
 }
 
 /** Each API path's one method, for the catch-all's 405. */

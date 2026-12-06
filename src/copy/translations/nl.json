@@ -397,7 +397,7 @@
         "before": {
             "title": "Voordat je begint",
             "items": [
-                "Een iPhone met de apps <strong>Opdrachten</strong> en <strong>Gezondheid</strong>. Beide zitten standaard in iOS.",
+                "Een iPhone met <strong>iOS 27 of nieuwer</strong> en de apps <strong>Opdrachten</strong> en <strong>Gezondheid</strong> (beide zitten standaard in iOS). De opdrachten blijven verbonden via opslagacties die Opdrachten pas in iOS 27 kreeg, dus op iOS 26 of ouder werken ze niet.",
                 "Een Nutrition MCP-account dat al gekoppeld is aan je AI-app, zoals Claude of ChatGPT. Beide opdrachten loggen in met precies dat account.",
                 "Aanbevolen: je tijdzone in je profiel, want die bepaalt waar een dag eindigt. Zeg gewoon <em>&ldquo;stel mijn tijdzone in&rdquo;</em> in de chat. Heb je er nooit een ingesteld, dan geldt de tijdzone die je iPhone doorgeeft bij het verbinden."
             ]
@@ -2192,6 +2192,10 @@
             "collapseAll": "Alles inklappen",
             "ofGoal": "van {goal} kcal",
             "avgOfGoal": "gem./dag van {goal} kcal",
+            "ofGoalActive": "van {goal} + {credit} actief",
+            "avgOfGoalActive": "gem./dag van {goal} + {credit} actief",
+            "goalPlusActive": "{goal} + {credit} actief",
+            "gaugeAriaActive": "Dat is het doel van {goal} kcal plus {credit} kcal verrekend uit activiteit.",
             "left": "nog {amount}",
             "over": "{amount} te veel",
             "toGo": "nog {amount} te gaan",
@@ -2443,6 +2447,7 @@
             "notRecorded": "niet vastgelegd",
             "noDayTotal": "geen dagtotaal",
             "ofGoal": "{value} van {goal}",
+            "goalPlusActive": "{goal} + {credit} actief",
             "rowAria": "{label} ({kind}): {status}, {detail}",
             "restTitle": "Voor de rest van vandaag",
             "cellCaloriesLeft": "Calorieën over",
@@ -3159,7 +3164,9 @@
             "collapseAll": "Alles inklappen",
             "gauge": {
                 "ofGoal": "van {goal} kcal",
+                "ofGoalActive": "van {goal} + {credit} actief",
                 "aria": "{kcal} van {goal} kcal {when}, {pct}% van het doel.",
+                "ariaActive": "Dat is het doel van {goal} kcal plus {credit} kcal verrekend uit activiteit.",
                 "onDate": "op {date}",
                 "soFarToday": "vandaag tot nu",
                 "ariaMeals": "Maaltijden: {list}",
@@ -3179,6 +3186,9 @@
                 "rightOn": "precies op je doel van {goal} kcal",
                 "overGoal": "{x} kcal boven je doel van {goal} kcal",
                 "underGoal": "{x} kcal onder je doel van {goal} kcal",
+                "rightOnActive": "precies op je doel van {goal} kcal + {credit} actief",
+                "overGoalActive": "{x} kcal boven je doel van {goal} kcal + {credit} actief",
+                "underGoalActive": "{x} kcal onder je doel van {goal} kcal + {credit} actief",
                 "footMet": "{met} van {n}",
                 "footRest": "gelogde dagen op doel",
                 "footOver": "{n} erboven",
@@ -3187,6 +3197,7 @@
                 "legendUnder": "eronder",
                 "legendOver": "erboven",
                 "zone": "Doelzone {lo}–{hi} kcal",
+                "zoneActive": "Doelzone {lo}–{hi} kcal, per dag verhoogd met het activiteitstegoed",
                 "prev": "Vorige {n} dagen: {avg} kcal/dag",
                 "barNone": "{date}: niets gelogd",
                 "barOver": "{date}: {kcal} kcal, boven doel",

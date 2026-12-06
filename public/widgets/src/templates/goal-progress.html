@@ -1302,6 +1302,8 @@
             // validators) are used here; this view draws no strip.
             /*@include shared/macros.js@*/
 
+            /*@include shared/activity.js@*/
+
             // The `_meta` keys this view reads. A template cannot import, so
             // each must equal its constant in src/widgets.ts (src/mcp.test.ts
             // checks the assembled widget contains them).
@@ -1620,6 +1622,12 @@
                         finiteOr(data.meal_count, 0) > 0 ||
                         finiteOr(data.water_entries, 0) > 0,
                     foods: dm ? dm.foods : null,
+                    // The day's credited activity (shared/activity.js); the
+                    // model adds it to the calorie goal (#270).
+                    calCredit: activityCreditOn(
+                        activityPayload(m(ACTIVITY_META_KEY)),
+                        date,
+                    ),
                     weight:
                         data.weight && typeof data.weight === "object"
                             ? data.weight
@@ -1682,6 +1690,18 @@
             // A goal row's values: the line under its label, and the figure
             // on its right (value + word). A limit is stated as a share of it,
             // never as an allowance left.
+            // A goal as shown: for calories with credited activity, the goal
+            // as set with the credit beside it ("2,000 kcal + 400 kcal
+            // active"), since `g` is their sum (src/goal-progress-model.ts).
+            function goalOf(r) {
+                if (r.credit > 0 && Number.isFinite(r.base))
+                    return tpl(T.goalProgress.goalPlusActive, {
+                        goal: wu(r.unit, r.base),
+                        credit: wu(r.unit, r.credit),
+                    });
+                return wu(r.unit, r.g);
+            }
+
             function rowText(r, today) {
                 const G = T.goalProgress;
                 let pv;
@@ -1710,7 +1730,7 @@
                         ? G.noDayTotal
                         : tpl(G.ofGoal, {
                               value: num(shown(r.unit), r.t),
-                              goal: wu(r.unit, r.g),
+                              goal: goalOf(r),
                           });
                 if (r.key === "alcohol" && r.t > 0)
                     sec += " · " + drinksText(r.t);
@@ -1894,7 +1914,7 @@
                     k = G.hintOverK;
                     const vars = {
                         over: wu("kcal", h.cal.t - h.cal.g),
-                        goal: wu("kcal", h.cal.g),
+                        goal: goalOf(h.cal),
                     };
                     txt = h.water
                         ? tpl(G.hintOverWater, {
@@ -2020,7 +2040,7 @@
                     const miss = day.meals.filter((m) => m.v[r.key] == null);
                     const vars = {
                         label: labelOf(r),
-                        goal: wu(r.unit, r.g),
+                        goal: goalOf(r),
                         kind: G.kinds[r.kind],
                     };
                     out.push(
@@ -2206,13 +2226,13 @@
                     .filter((r) => r.st !== "none")
                     .map((r) =>
                         r.key === "calories"
-                            ? wu(r.unit, r.g)
+                            ? goalOf(r)
                             : tpl(
                                   r.kind === "limit"
                                       ? G.goalLimitItem
                                       : G.goalItem,
                                   {
-                                      value: wu(r.unit, r.g),
+                                      value: goalOf(r),
                                       name: nameOf(r),
                                   },
                               ),

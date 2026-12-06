@@ -16,7 +16,7 @@ import {
     trendsDayPayloadOf,
 } from "../../mcp.js";
 import { PERIOD_ROW_COUNTS } from "../../periods.js";
-import type { Meal } from "../../supabase.js";
+import type { ActiveCaloriesEntry, Meal } from "../../supabase.js";
 import { shiftLocalDate } from "../../tz.js";
 import { DIGEST_META_KEY, getWidgetHtml } from "../../widgets.js";
 import {
@@ -586,6 +586,104 @@ export function registerInsightSuites(): void {
             } finally {
                 warn.mockRestore();
             }
+        });
+
+        // #270: credited activity counts against intake; the goal stays as set.
+        describe("counts credited activity against intake (#270)", () => {
+            // No profile: the day is UTC, so yesterday's noon is yesterday.
+            const yesterday = () =>
+                new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+            const activeRow = (date: string): ActiveCaloriesEntry => ({
+                id: "a1",
+                user_id: "u1",
+                kcal: 500,
+                credit_pct: 80,
+                logged_at: `${date}T18:00:00.000Z`,
+                notes: null,
+                created_at: `${date}T18:00:00.000Z`,
+                idempotency_key: null,
+            });
+            type CalMeta = {
+                calories: {
+                    goal: number | null;
+                    credit?: number;
+                    status: string;
+                };
+            };
+            const setUp = () => {
+                db.goals = goals();
+                db.meals = [
+                    meal({
+                        logged_at: `${yesterday()}T12:00:00.000Z`,
+                        calories: 2100,
+                    }),
+                ];
+            };
+
+            test("500 kcal at 80 % credits 400: not over, goal as set", async () => {
+                setUp();
+                let plain: unknown;
+                await withTools(null, async (call) => {
+                    const r = await call("get_digest", { period: "yesterday" });
+                    plain = r.structuredContent;
+                    const meta = r._meta![DIGEST_META_KEY] as CalMeta;
+                    expect(meta.calories.status).toBe("over");
+                    expect(meta.calories).not.toHaveProperty("credit");
+                    expect(textOf(r)).toContain(
+                        "- Calories: 2100 kcal / goal 2000 kcal (over)",
+                    );
+                });
+                db.activeEntries = [activeRow(yesterday())];
+                await withTools(null, async (call) => {
+                    const r = await call("get_digest", { period: "yesterday" });
+                    expect(r.isError).toBeFalsy();
+                    const meta = r._meta![DIGEST_META_KEY] as CalMeta;
+                    expect(meta.calories.goal).toBe(2000);
+                    expect(meta.calories.credit).toBe(400);
+                    expect(meta.calories.status).not.toBe("over");
+                    expect(textOf(r)).toContain(
+                        "- Calories: 2100 kcal / goal 2000 kcal + 400 kcal credited activity (under)",
+                    );
+                    // The frozen structuredContent: intake and goal as set.
+                    expect(r.structuredContent).toEqual(plain as never);
+                    const sc = r.structuredContent as {
+                        averages: { calories: number };
+                        goals: { calories: number };
+                    };
+                    expect(sc.averages.calories).toBe(2100);
+                    expect(sc.goals.calories).toBe(2000);
+                });
+            });
+
+            test("a failed activity read drops the credit, never the digest", async () => {
+                setUp();
+                db.activeEntries = [activeRow(yesterday())];
+                db.activityReadError = new Error("connection reset");
+                const warn = spyOn(console, "warn").mockImplementation(
+                    () => {},
+                );
+                try {
+                    await withTools(null, async (call) => {
+                        const r = await call("get_digest", {
+                            period: "yesterday",
+                        });
+                        expect(r.isError).toBeFalsy();
+                        expect(r.structuredContent?.logged_days).toBe(1);
+                        const meta = r._meta![DIGEST_META_KEY] as CalMeta;
+                        expect(meta.calories).not.toHaveProperty("credit");
+                        expect(meta.calories.status).toBe("over");
+                    });
+                    expect(
+                        warn.mock.calls.some((c) =>
+                            String(c[0]).startsWith(
+                                "[widget] digest activity read error ref=",
+                            ),
+                        ),
+                    ).toBe(true);
+                } finally {
+                    warn.mockRestore();
+                }
+            });
         });
 
         test("an unknown period is refused by the schema", async () => {

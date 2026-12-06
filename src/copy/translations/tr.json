@@ -410,7 +410,7 @@
         "before": {
             "title": "Başlamadan önce",
             "items": [
-                "<strong>Kısayollar</strong> ve <strong>Sağlık</strong> uygulamalarının bulunduğu bir iPhone. İkisi de iOS ile birlikte gelir.",
+                "<strong>iOS 27 veya sonrası</strong> yüklü, <strong>Kısayollar</strong> ve <strong>Sağlık</strong> uygulamalarının bulunduğu bir iPhone (ikisi de iOS ile birlikte gelir). Kısayollar bağlantıyı Kısayollar'a iOS 27 ile gelen depolama eylemleriyle korur; bu yüzden iOS 26 veya öncesinde çalışmaz.",
                 "Claude ya da ChatGPT gibi yapay zekâ uygulamana zaten bağlı bir Nutrition MCP hesabı. İki kısayol da tam olarak o hesapla giriş yapar.",
                 "Önerilir: profilinde saat dilimini ayarla, çünkü bir günün nerede bittiğini o belirler. Sohbette <em>&ldquo;saat dilimimi ayarla&rdquo;</em> demen yeterli. Hiç ayarlamazsan, bağlanırken iPhone cihazının bildirdiği saat dilimi kullanılır."
             ]
@@ -2217,6 +2217,10 @@
             "collapseAll": "Tümünü daralt",
             "ofGoal": "hedef {goal} kcal",
             "avgOfGoal": "günlük ort. · hedef {goal} kcal",
+            "ofGoalActive": "hedef {goal} + {credit} aktivite",
+            "avgOfGoalActive": "günlük ort. · hedef {goal} + {credit} aktivite",
+            "goalPlusActive": "{goal} + {credit} aktivite",
+            "gaugeAriaActive": "Bu, {goal} kcal hedefe aktiviteden düşülen {credit} kcal eklenmiş hâlidir.",
             "left": "{amount} kaldı",
             "over": "{amount} fazla",
             "toGo": "{amount} kaldı",
@@ -2472,6 +2476,7 @@
             "notRecorded": "kaydedilmedi",
             "noDayTotal": "gün toplamı yok",
             "ofGoal": "{value} / {goal}",
+            "goalPlusActive": "{goal} + {credit} aktivite",
             "rowAria": "{label} ({kind}): {status}, {detail}",
             "restTitle": "Günün geri kalanı için",
             "cellCaloriesLeft": "Kalan kalori",
@@ -3208,7 +3213,9 @@
             "collapseAll": "Tümünü daralt",
             "gauge": {
                 "ofGoal": "hedef {goal} kcal",
+                "ofGoalActive": "hedef {goal} + {credit} aktivite",
                 "aria": "{when} {kcal} / {goal} kcal, hedefin %{pct} kadarı.",
+                "ariaActive": "Bu, {goal} kcal hedefe aktiviteden düşülen {credit} kcal eklenmiş hâlidir.",
                 "ariaNoGoal": "{when} {kcal} kcal.",
                 "onDate": "{date} tarihinde",
                 "soFarToday": "bugün şu ana kadar",
@@ -3229,6 +3236,9 @@
                 "rightOn": "tam {goal} kcal hedefinde",
                 "overGoal": "{goal} kcal hedefinin {x} kcal üstünde",
                 "underGoal": "{goal} kcal hedefinin {x} kcal altında",
+                "rightOnActive": "tam {goal} kcal + {credit} aktivite hedefinde",
+                "overGoalActive": "{goal} kcal + {credit} aktivite hedefinin {x} kcal üstünde",
+                "underGoalActive": "{goal} kcal + {credit} aktivite hedefinin {x} kcal altında",
                 "footMet": "{n} günün {met} günü",
                 "footRest": "kayıtlı gün hedefte",
                 "footOver": "{n} fazla",
@@ -3237,6 +3247,7 @@
                 "legendUnder": "altında",
                 "legendOver": "fazla",
                 "zone": "Hedef aralığı {lo}–{hi} kcal",
+                "zoneActive": "Hedef aralığı {lo}–{hi} kcal, her gün o günün aktivite kredisi kadar yükselir",
                 "prev": "Önceki {n} gün: {avg} kcal/gün",
                 "barNone": "{date}: kayıt yok",
                 "barOver": "{date}: {kcal} kcal, hedefin üstünde",

@@ -425,7 +425,7 @@
         "before": {
             "title": "Перш ніж почати",
             "items": [
-                "iPhone із програмами <strong>«Швидкі команди»</strong> і <strong>«Здоров’я»</strong>. Обидві входять до iOS.",
+                "iPhone з <strong>iOS 27 або новішою</strong> та програмами <strong>«Швидкі команди»</strong> і <strong>«Здоров’я»</strong> (обидві входять до iOS). Команди зберігають підключення за допомогою дій зі сховищем, які з’явилися у «Швидких командах» в iOS 27, тож на iOS 26 і старіших вони не працюють.",
                 "Акаунт Nutrition MCP, уже підключений до твого ШІ-застосунку, як-от Claude чи ChatGPT. Обидві швидкі команди входять через той самий акаунт.",
                 "Бажано: часовий пояс у твоєму профілі, бо саме він визначає, де закінчується день. Просто скажи в чаті <em>&ldquo;встанови мій часовий пояс&rdquo;</em>. Якщо ти його ніколи не встановлював, використовується часовий пояс, який повідомить твій iPhone під час підключення."
             ]
@@ -2257,6 +2257,10 @@
             "collapseAll": "Згорнути все",
             "ofGoal": "з {goal} ккал",
             "avgOfGoal": "сер./день з {goal} ккал",
+            "ofGoalActive": "з {goal} + {credit} активності",
+            "avgOfGoalActive": "сер./день з {goal} + {credit} активності",
+            "goalPlusActive": "{goal} + {credit} активності",
+            "gaugeAriaActive": "Це ціль {goal} ккал плюс {credit} ккал, зараховані з активності.",
             "left": "лишилося {amount}",
             "over": "перевищено на {amount}",
             "toGo": "бракує {amount}",
@@ -2562,6 +2566,7 @@
             "notRecorded": "не записано",
             "noDayTotal": "немає денного підсумку",
             "ofGoal": "{value} з {goal}",
+            "goalPlusActive": "{goal} + {credit} активності",
             "rowAria": "{label}, {kind}: {status}, {detail}",
             "restTitle": "До кінця дня",
             "cellCaloriesLeft": "Лишилося калорій",
@@ -3399,8 +3404,10 @@
             "collapseAll": "Згорнути все",
             "gauge": {
                 "ofGoal": "з {goal} ккал",
+                "ofGoalActive": "з {goal} + {credit} активності",
                 "kcal": "ккал",
                 "aria": "{kcal} з {goal} ккал {when}, {pct}% цілі.",
+                "ariaActive": "Це ціль {goal} ккал плюс {credit} ккал, зараховані з активності.",
                 "ariaNoGoal": "{kcal} ккал {when}.",
                 "onDate": "за {date}",
                 "soFarToday": "сьогодні поки що",
@@ -3423,6 +3430,9 @@
                 "rightOn": "точно на рівні цілі {goal} ккал",
                 "overGoal": "на {x} ккал понад ціль {goal} ккал",
                 "underGoal": "на {x} ккал менше за ціль {goal} ккал",
+                "rightOnActive": "точно на рівні цілі {goal} ккал + {credit} активності",
+                "overGoalActive": "на {x} ккал понад ціль {goal} ккал + {credit} активності",
+                "underGoalActive": "на {x} ккал менше за ціль {goal} ккал + {credit} активності",
                 "footMet": "{met} з {n}",
                 "footRest": "днів із записами в цілі",
                 "footOver": "{n} понад",
@@ -3431,6 +3441,7 @@
                 "legendUnder": "нижче",
                 "legendOver": "понад",
                 "zone": "Цільова зона {lo}–{hi} ккал",
+                "zoneActive": "Цільова зона {lo}–{hi} ккал, щодня піднята на зараховану активність",
                 "prev": "Попередні {n} днів: {avg} ккал/день",
                 "barNone": "{date}: нічого не записано",
                 "barOver": "{date}: {kcal} ккал, понад ціль",

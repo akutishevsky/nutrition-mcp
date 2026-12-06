@@ -294,7 +294,10 @@ mock.module("./supabase.js", () => ({
             deduplicated: db.dedupe,
         };
     },
-    getActivityInRange: async () => db.activeEntries,
+    getActivityInRange: async () => {
+        if (db.activityReadError) throw db.activityReadError;
+        return db.activeEntries;
+    },
     getAllActiveCalories: async () => db.activeEntries,
     deleteActiveCalories: async (_userId: string, id: string) => {
         db.deleteCalls += 1;
@@ -576,6 +579,7 @@ beforeEach(() => {
     db.mealUpdates = [];
     db.waterInserted = [];
     db.activeEntries = [];
+    db.activityReadError = null;
     db.activeInserted = [];
     db.weightInserted = [];
     db.weightUpdates = [];

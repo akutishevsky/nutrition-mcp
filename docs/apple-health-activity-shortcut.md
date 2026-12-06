@@ -8,6 +8,7 @@ How the server treats what the shortcut sends:
 - **0 is ignored.** It writes nothing and removes nothing, because a shortcut can't tell "no data" from "Health refused the read".
 - **Today and the 6 days before** are accepted, in the account's timezone (the phone's when the account has none). Other dates are skipped.
 - On a day with a Health total, **that total counts and entries logged by hand don't**: the watch's Active Energy already includes those workouts. They are still listed, marked as not added.
+- **A day over 10,000 kcal is not a success.** It is skipped and the reply is `"ok":false` with `error` `implausible_kcal` and a `message` naming the day and value (the other days are still written, and `written` / `skipped` are in the reply as usual). Such a value is almost always a sum read in the wrong number format (#273), so a manual run shows the message instead of "sent".
 - `active_kcal` must be a plain number such as `1234`. A thousands separator (`1,234`) is refused with a message, so check the Part 8 number on a day over 1,000 kcal.
 
 ## What you are building
@@ -80,6 +81,15 @@ Everything up to A6 goes **inside** this **If**.
 
 ### A4. Read three days from Health
 
+First, learn the phone's decimal mark (#273). **Calculate Statistics** reads Health's values in the phone's number format, and in a format that groups thousands with a dot (Italian, German, Spanish, Dutch, Turkish: `1.234.567,89`) Health's `18.384` kcal is read as 18384. Each value's dot is therefore swapped for the phone's own decimal mark before it is summed; on a phone whose decimal mark is a dot, the swap changes nothing.
+
+1. **Calculate**. `3` **÷** `2`.
+2. **Text**. Insert **Calculation Result**. Then **Set Variable** `DecimalProbe`. It reads `1.5` or `1,5`, as this phone writes numbers.
+3. **Text**. Type `.` → **Set Variable** `DecimalMark`.
+4. **If** `DecimalProbe` **contains** `,` → **Text**. Type `,` → **Set Variable** `DecimalMark` → **End If**.
+
+Then the three days:
+
 1. **Repeat**. Set it to **3** times.
 
 Inside the **Repeat**:
@@ -102,9 +112,13 @@ Inside the **Repeat**:
 9. **Number**. Type `0` → **Set Variable** `Kcal`. This is the value for a day with nothing recorded.
 10. **If** `Samples` **has any value**:
     1. **Get Details of Health Sample**. Choose **Value**, input `Samples`.
-    2. **Calculate Statistics**. **Sum** of **Details of Health Sample**.
-    3. **Round Number**. Tap **Number** and choose **Statistics** (the sum above; left as the grey placeholder, nothing is rounded), then round to **Integer** (older iOS calls it **Ones Place**).
-    4. **Set Variable** `Kcal` = **Rounded Number**
+    2. **Repeat with Each**, input **Details of Health Sample**. Inside it:
+        1. **Replace Text**. Find `.`, replace with `DecimalMark`, input **Repeat Item**. **Regular Expression** off, **Case Sensitive** on.
+        2. **Get Numbers from Input**, input **Updated Text**.
+    3. **End Repeat** (already there).
+    4. **Calculate Statistics**. **Sum** of **Repeat Results**. Not **Details of Health Sample**: summing those directly is the #273 bug.
+    5. **Round Number**. Tap **Number** and choose **Statistics** (the sum above; left as the grey placeholder, nothing is rounded), then round to **Integer** (older iOS calls it **Ones Place**).
+    6. **Set Variable** `Kcal` = **Rounded Number**
 11. **End If**
 12. **If** `DaysBack` **is** `0` → **Set Variable** `TodayKcal` = `Kcal` → **End If**. This keeps today's number for the notification in A6.
 13. **Format Date**. Input `DayStart`, **›** → **Custom** `yyyy-MM-dd` → **Set Variable** `DayText`
@@ -256,6 +270,16 @@ Send me the answers. They decide the server's rules, especially what a 0 means.
 6. Run the shortcut again → the menu appears, not the alert, so the token was kept.
 7. **Status** → "Sent through <today>".
 8. **Disconnect** → the alert. The next run asks to connect again. If the Nutrition MCP Health shortcut is connected, it still works.
+
+### The number-format test (#273)
+
+Do this before publishing any change to A4. **Settings → General → Language & Region → Number Format** → `1.234.567,89` (the Italian / German format), then back to your own format at the end.
+
+1. **Sync now** with the Italian format. The notification's kcal for today and `get_active_calories` both match **Health → Active Energy**, rounded, not about 1,000 times higher.
+2. The same on a day **over 1,000 kcal** (a long walk, or yesterday's total if it was one). This checks that Health's value never arrives with a thousands separator, which `Get Numbers` would split.
+3. The same with your own format and with `1,234,567.89` (English). Nothing changes there.
+4. The **Nutrition MCP Health** shortcut once with the Italian format: Health's Dietary Energy and protein for the day it sends match `get_nutrition_summary`.
+5. A reply the server refuses: with the old A4 (summing **Details of Health Sample** directly) and the Italian format, **Sync now** shows "Apple Health's Active Energy came through as … kcal …, so … not saved." rather than "Active calories sent".
 
 ## Part 10. Publishing
 

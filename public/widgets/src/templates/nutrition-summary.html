@@ -250,10 +250,8 @@
             // Sodium (SodiumMeta, src/sodium.ts), milligrams with an optional
             // daily ceiling. Must equal SODIUM_META_KEY.
             const SODIUM_META_KEY = "nutrition-mcp.com/sodium";
-            // Active calories per day (ActivityMeta, src/activity.ts): kcal
-            // burned in exercise and the share credited against intake. Must
-            // equal ACTIVITY_META_KEY in src/widgets.ts.
-            const ACTIVITY_META_KEY = "nutrition-mcp.com/activity";
+            // Active calories per day: ACTIVITY_META_KEY and activityPayload
+            // live in shared/activity.js, included below.
             // Each listed meal's ingredients ({ v: 1, meals: [items | null, …] },
             // aligned with data.meals by position). Must equal
             // MEAL_ITEMS_META_KEY in src/widgets.ts.
@@ -291,6 +289,8 @@
             /*@include shared/macros.js@*/
 
             /*@include shared/gauge.js@*/
+
+            /*@include shared/activity.js@*/
 
             /*@include shared/nutrients.js@*/
 
@@ -403,25 +403,6 @@
                 };
             }
 
-            // The activity `_meta` payload, untrusted: { v: 1, days: [{ date,
-            // burned_kcal, credited_kcal }] }. Each day is rebuilt from its own
-            // fields and kept only with a real date and finite, non-negative
-            // figures. Null when nothing usable is left.
-            function activityPayload(raw) {
-                if (!raw || typeof raw !== "object" || raw.v !== 1) return null;
-                if (!Array.isArray(raw.days)) return null;
-                const out = [];
-                for (const d of raw.days) {
-                    if (!d || typeof d !== "object" || !ymd(d.date)) continue;
-                    const b = d.burned_kcal;
-                    const c = d.credited_kcal;
-                    if (!Number.isFinite(b) || b < 0) continue;
-                    if (!Number.isFinite(c) || c < 0) continue;
-                    out.push({ date: d.date, burned: b, credited: c });
-                }
-                return out.length ? out : null;
-            }
-
             // "Burned 400 · credited 320 · net 1,780". Credited is left out when
             // it equals burned, and net when there is no intake to net against
             // (no meal logged that day).
@@ -451,7 +432,9 @@
                         0,
                     );
                     const avgC = credited / ctx.span;
-                    const net = ctx.hasIntake ? ctx.t - avgC : null;
+                    const net = ctx.hasIntake
+                        ? ctx.t - (ctx.loggedCredit ?? avgC)
+                        : null;
                     return tpl(S.activityAvg, {
                         line: activityText(S, burned / ctx.span, avgC, net),
                     });
@@ -605,7 +588,38 @@
 
                 const goal = na.goal || {};
                 const t = Number(base.calories) || 0;
-                const g = Number(goal.calories) || 0;
+                // The day's credited activity counts against intake, so the
+                // calories left, the gauge and over/under compare the food with
+                // the goal plus that credit (#270). The goal itself is
+                // unchanged, and every label that shows it names the credit
+                // beside it. A range averages the credit exactly as `t`
+                // averages intake: over the logged days, counting only their
+                // own credit, so a day with activity and no log cannot offset
+                // food eaten on another day (activityTrendsLine's rule).
+                const act = activityPayload(m[ACTIVITY_META_KEY]);
+                const span =
+                    Number(data.days_in_range) ||
+                    datesBetween(data.start_date, data.end_date).length ||
+                    nLogged;
+                const credit = !act
+                    ? 0
+                    : isRange
+                      ? dates.reduce(
+                            (a, d) => a + activityCreditOn(act, d),
+                            0,
+                        ) / Math.max(nLogged, 1)
+                      : activityCreditOn(act, theDay);
+                const gBase = Number(goal.calories) || 0;
+                const credited = gBase > 0 ? Math.round(credit) : 0;
+                const g = gBase > 0 ? gBase + credited : 0;
+                // "2,000 + 400 active", or "2,000" with no credit.
+                const goalTxt =
+                    credited > 0
+                        ? tpl(S.goalPlusActive, {
+                              goal: nvFmt("kcal", gBase),
+                              credit: nvFmt("kcal", credited),
+                          })
+                        : nvFmt("kcal", g);
                 const over = g > 0 && t > g;
                 const leftN = Math.abs(g - t);
                 const kcalTxt = (n) => nvWithUnit("kcal", n);
@@ -678,6 +692,14 @@
                               },
                           )
                         : tpl(S.gaugeAriaNoGoal, { eaten: nvFmt("kcal", t) });
+                // The figure above is the goal plus the credit; say which.
+                if (credited > 0)
+                    aria +=
+                        " " +
+                        tpl(S.gaugeAriaActive, {
+                            goal: nvFmt("kcal", gBase),
+                            credit: nvFmt("kcal", credited),
+                        });
                 if (single && meals.length)
                     aria +=
                         " " +
@@ -725,7 +747,7 @@
                           {
                               label: S.statAvgDay,
                               value: nvFmt("kcal", t),
-                              small: g > 0 ? `/ ${nvFmt("kcal", g)}` : "",
+                              small: g > 0 ? `/ ${goalTxt}` : "",
                               over,
                           },
                           {
@@ -755,7 +777,7 @@
                           {
                               label: today ? S.statEatenSoFar : S.statEaten,
                               value: nvFmt("kcal", t),
-                              small: g > 0 ? `/ ${nvFmt("kcal", g)}` : "",
+                              small: g > 0 ? `/ ${goalTxt}` : "",
                               over,
                           },
                           ...(g > 0
@@ -798,7 +820,13 @@
                     rec: recCount,
                     nLogged,
                     zeroMeansUnknown: [],
-                    cal: { t, g, peak: peakKcal },
+                    cal: {
+                        t,
+                        g,
+                        peak: peakKcal,
+                        base: gBase,
+                        credit: credited,
+                    },
                     meals,
                     // Added sugar's, the fats' and sodium's own top meals that
                     // the kept rows miss; each joins only its nutrient's list.
@@ -846,9 +874,23 @@
                             numTxt: nvFmt("kcal", t),
                             glab:
                                 g > 0
-                                    ? tpl(isRange ? S.avgOfGoal : S.ofGoal, {
-                                          goal: nvFmt("kcal", g),
-                                      })
+                                    ? credited > 0
+                                        ? tpl(
+                                              isRange
+                                                  ? S.avgOfGoalActive
+                                                  : S.ofGoalActive,
+                                              {
+                                                  goal: nvFmt("kcal", gBase),
+                                                  credit: nvFmt(
+                                                      "kcal",
+                                                      credited,
+                                                  ),
+                                              },
+                                          )
+                                        : tpl(
+                                              isRange ? S.avgOfGoal : S.ofGoal,
+                                              { goal: nvFmt("kcal", g) },
+                                          )
                                     : nvUnitLabel("kcal"),
                             aria,
                             btnLabel: isRange
@@ -862,23 +904,18 @@
                 nvMount(root, V, startExpanded(resultMeta));
                 // The activity line sits directly under the gauge (the grid
                 // areas above place it). Text is set, never HTML.
-                const actText = activityRowText(
-                    S,
-                    activityPayload(m[ACTIVITY_META_KEY]),
-                    {
-                        isRange,
-                        start: data.start_date,
-                        end: data.end_date,
-                        theDay,
-                        span:
-                            Number(data.days_in_range) ||
-                            datesBetween(data.start_date, data.end_date)
-                                .length ||
-                            nLogged,
-                        t,
-                        hasIntake: mealCount != null ? mealCount > 0 : t > 0,
-                    },
-                );
+                const actText = activityRowText(S, act, {
+                    isRange,
+                    start: data.start_date,
+                    end: data.end_date,
+                    theDay,
+                    span,
+                    t,
+                    // A range's net, against the same logged-day average
+                    // credit the gauge uses.
+                    loggedCredit: isRange ? credit : null,
+                    hasIntake: mealCount != null ? mealCount > 0 : t > 0,
+                });
                 const gw = root.querySelector(".ghero .gw");
                 root.classList.toggle("with-act", !!(actText && gw));
                 if (actText && gw) {

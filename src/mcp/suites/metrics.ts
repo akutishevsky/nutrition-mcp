@@ -25,6 +25,7 @@ import {
     goals,
     historyRow,
     meal,
+    MEAL_ID,
     MEASUREMENT_ID,
     measurementRow,
     OTHER_ACTIVE_ID,
@@ -1185,6 +1186,117 @@ export function registerMetricSuites(): void {
                 expect(r._meta?.[ACTIVITY_META_KEY]).toEqual({
                     v: 1,
                     days: [{ date: DAY, burned_kcal: 400, credited_kcal: 320 }],
+                });
+            });
+        });
+
+        // #270: the progress card after a meal and get_goal_progress's card
+        // read the day's credit from _meta; without it they said 100 left
+        // where the text said 500 under. The meal tools' text carries the
+        // same activity line get_goal_progress already did.
+        describe("activity on the meal-progress and goal-progress results", () => {
+            const LINE =
+                "Active calories: burned 400 kcal, credited 320 (80%). Net intake 1,580 kcal (420 under the 2,000 goal).";
+            const DAY_META = {
+                v: 1,
+                days: [{ date: DAY, burned_kcal: 400, credited_kcal: 320 }],
+            };
+
+            test("log_meal carries the day's activity line and _meta", async () => {
+                db.meals = [];
+                db.goals = goals({ daily_calories: 2000 });
+                db.activeEntries = [ACTIVE_ROW()];
+                await withTools(null, async (call) => {
+                    const r = await call("log_meal", {
+                        description: "Pasta",
+                        meal_type: "dinner",
+                        calories: 1900,
+                        protein_g: 60,
+                        carbs_g: 250,
+                        fat_g: 60,
+                        fiber_g: 10,
+                        sugar_g: 8,
+                        added_sugar_g: 0,
+                        logged_at: `${DAY}T12:00:00Z`,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(textOf(r)).toContain(LINE);
+                    expect(r._meta?.[ACTIVITY_META_KEY]).toEqual(DAY_META);
+                });
+            });
+
+            test("update_meal carries them too", async () => {
+                db.meals = [meal({ calories: 700 })];
+                db.goals = goals({ daily_calories: 2000 });
+                db.activeEntries = [ACTIVE_ROW()];
+                await withTools(null, async (call) => {
+                    const r = await call("update_meal", {
+                        id: MEAL_ID,
+                        calories: 1900,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(textOf(r)).toContain(LINE);
+                    expect(r._meta?.[ACTIVITY_META_KEY]).toEqual(DAY_META);
+                });
+            });
+
+            // (The day filter itself is the database's: this mock returns
+            // every entry, so "no activity" is an empty list here.)
+            test("a meal on a day without activity adds neither", async () => {
+                db.meals = [];
+                db.goals = goals({ daily_calories: 2000 });
+                db.activeEntries = [];
+                await withTools(null, async (call) => {
+                    const r = await call("log_meal", {
+                        description: "Pasta",
+                        meal_type: "dinner",
+                        calories: 1900,
+                        protein_g: 60,
+                        carbs_g: 250,
+                        fat_g: 60,
+                        fiber_g: 10,
+                        sugar_g: 8,
+                        added_sugar_g: 0,
+                        logged_at: `${DAY}T12:00:00Z`,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(textOf(r)).not.toContain("Active calories");
+                    expect(r._meta ?? {}).not.toHaveProperty(ACTIVITY_META_KEY);
+                });
+            });
+
+            test("a failed activity read leaves the saved meal's result intact", async () => {
+                db.meals = [];
+                db.goals = goals({ daily_calories: 2000 });
+                db.activityReadError = new Error("connection reset");
+                await withTools(null, async (call) => {
+                    const r = await call("log_meal", {
+                        description: "Pasta",
+                        meal_type: "dinner",
+                        calories: 1900,
+                        protein_g: 60,
+                        carbs_g: 250,
+                        fat_g: 60,
+                        fiber_g: 10,
+                        sugar_g: 8,
+                        added_sugar_g: 0,
+                        logged_at: `${DAY}T12:00:00Z`,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(textOf(r)).toContain("Meal logged");
+                    expect(textOf(r)).not.toContain("Active calories");
+                    expect(r._meta ?? {}).not.toHaveProperty(ACTIVITY_META_KEY);
+                });
+            });
+
+            test("get_goal_progress carries the day's _meta", async () => {
+                db.meals = [meal({ calories: 1900 })];
+                db.goals = goals({ daily_calories: 2000 });
+                db.activeEntries = [ACTIVE_ROW()];
+                await withTools(null, async (call) => {
+                    const r = await call("get_goal_progress", { date: DAY });
+                    expect(textOf(r)).toContain(LINE);
+                    expect(r._meta?.[ACTIVITY_META_KEY]).toEqual(DAY_META);
                 });
             });
         });

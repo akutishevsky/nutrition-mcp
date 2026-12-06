@@ -201,6 +201,8 @@
 
             /*@include shared/gauge.js@*/
 
+            /*@include shared/activity.js@*/
+
             /*@include shared/nutrients.js@*/
 
             let __widgetApi = null;
@@ -344,7 +346,29 @@
 
                 const t = Number(totals.calories) || 0;
                 const a = Number(lm.calories) || 0;
-                const g = Number(goal.calories) || 0;
+                // The day's credited activity counts against intake, so what
+                // is left, the gauge and "over" compare the food with the goal
+                // plus that credit (#270: the card said 100 left where the
+                // tool's text said 500 under). The goal is unchanged, and the
+                // labels name the credit beside it ("of 2,000 + 400 active").
+                const gBase = Number(goal.calories) || 0;
+                const credited =
+                    gBase > 0
+                        ? Math.round(
+                              activityCreditOn(
+                                  activityPayload(m[ACTIVITY_META_KEY]),
+                                  data.date,
+                              ),
+                          )
+                        : 0;
+                const g = gBase > 0 ? gBase + credited : 0;
+                const goalTxt =
+                    credited > 0
+                        ? tpl(S.goalPlusActive, {
+                              goal: nvFmt("kcal", gBase),
+                              credit: nvFmt("kcal", credited),
+                          })
+                        : nvFmt("kcal", g);
                 const over = g > 0 && t > g;
                 const leftN = Math.abs(g - t);
                 const leftAmt = nvWithUnit("kcal", leftN);
@@ -361,7 +385,7 @@
                     g > 0
                         ? tpl(over ? S.over : S.left, { amount: leftAmt })
                         : "";
-                const aria =
+                let aria =
                     g > 0
                         ? tpl(today ? S.gaugeAriaToday : S.gaugeAriaThatDay, {
                               eaten: nvFmt("kcal", t),
@@ -370,6 +394,14 @@
                               status,
                           })
                         : tpl(S.gaugeAriaNoGoal, { eaten: nvFmt("kcal", t) });
+                // The figure above is the goal plus the credit; say which.
+                if (credited > 0)
+                    aria +=
+                        " " +
+                        tpl(S.gaugeAriaActive, {
+                            goal: nvFmt("kcal", gBase),
+                            credit: nvFmt("kcal", credited),
+                        });
 
                 const eyebrow = capFirst(
                     [
@@ -403,7 +435,10 @@
                     {
                         label: today ? L.statToday : shortDate(data.date),
                         value: nvFmt("kcal", t),
-                        small: g > 0 ? `/ ${kcalTxt(g)}` : nvUnitLabel("kcal"),
+                        small:
+                            g > 0
+                                ? `/ ${credited > 0 ? goalTxt : kcalTxt(g)}`
+                                : nvUnitLabel("kcal"),
                         over,
                     },
                 ];
@@ -439,7 +474,7 @@
                     goal,
                     delta,
                     zeroMeansUnknown: ["fiber_g", "sugar_g"],
-                    cal: { t, g },
+                    cal: { t, g, base: gBase, credit: credited },
                     meals,
                     hero: {
                         eyebrow,
@@ -456,7 +491,14 @@
                             numTxt: nvFmt("kcal", t),
                             glab:
                                 g > 0
-                                    ? tpl(S.ofGoal, { goal: nvFmt("kcal", g) })
+                                    ? credited > 0
+                                        ? tpl(S.ofGoalActive, {
+                                              goal: nvFmt("kcal", gBase),
+                                              credit: nvFmt("kcal", credited),
+                                          })
+                                        : tpl(S.ofGoal, {
+                                              goal: nvFmt("kcal", g),
+                                          })
                                     : nvUnitLabel("kcal"),
                             aria,
                             btnLabel: tpl(T.macros.byMealTitle, {

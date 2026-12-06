@@ -2197,7 +2197,7 @@ describe("activity shortcut", () => {
         );
     });
 
-    test("future, too old and implausible days are skipped, not refused", async () => {
+    test("future, too old and implausible days are skipped; the rest are written", async () => {
         const ctx = setup();
         const token = seedActivityLink(ctx);
         const r = await ctx.req("/api/v1/health-sync/activity", {
@@ -2215,10 +2215,16 @@ describe("activity shortcut", () => {
         });
         expect(r.status).toBe(200);
         const b = (await r.json()) as {
+            ok: boolean;
+            error: string;
             skipped: unknown;
             written: number;
             status: unknown;
         };
+        // The day over the cap makes the reply a failure (#273), but the
+        // valid day is still written.
+        expect(b.ok).toBe(false);
+        expect(b.error).toBe("implausible_kcal");
         expect(b.written).toBe(1);
         expect(ctx.writes[0]!.days.map((d) => d.date)).toEqual(["2026-09-27"]);
         expect(b.skipped).toEqual([
@@ -2227,6 +2233,64 @@ describe("activity shortcut", () => {
             { date: "2026-10-04", reason: "outside_window" },
         ]);
         expect(b.status).toEqual({ through: "2026-10-03" });
+    });
+
+    // #273: on an iPhone whose number format groups thousands with a dot
+    // (Italian here), the shortcut's sum read Health's 18.384 kcal as 18384.
+    // The day was skipped as too high while the reply said ok, so the
+    // shortcut announced "sent" and nothing was saved.
+    test("a day over the cap is not a success, and the message says why", async () => {
+        const ctx = setup();
+        const token = seedActivityLink(ctx);
+        const r = await ctx.req("/api/v1/health-sync/activity", {
+            method: "POST",
+            token,
+            body: {
+                tz: KYIV,
+                days: [
+                    { date: "2026-10-01", active_kcal: 412 },
+                    { date: "2026-10-02", active_kcal: 922774 },
+                    { date: "2026-10-03", active_kcal: 18384 },
+                ],
+            },
+        });
+        expect(r.status).toBe(200);
+        const text = await r.text();
+        // What the shortcut checks: a reply without "ok":true is a failure,
+        // and its message is shown as is.
+        expect(text).not.toContain('"ok":true');
+        const b = JSON.parse(text) as {
+            error: string;
+            message: string;
+            written: number;
+        };
+        expect(b.error).toBe("implausible_kcal");
+        expect(b.written).toBe(1);
+        expect(ctx.writes[0]!.days.map((d) => [d.date, d.kcal])).toEqual([
+            ["2026-10-01", 412],
+        ]);
+        expect(b.message).toBe(
+            "Apple Health's Active Energy came through as 922774 kcal on 2026-10-02, 18384 kcal on 2026-10-03, " +
+                "more than the 10000 kcal a day Nutrition MCP accepts, so those days were not saved. " +
+                "This usually means the iPhone's number format reads Health's decimal point as a thousands separator. " +
+                "Reinstalling the Nutrition MCP Activity shortcut from the Apple Health setup page fixes it.",
+        );
+    });
+
+    test("without a day over the cap the reply is ok, as before", async () => {
+        const ctx = setup();
+        const token = seedActivityLink(ctx);
+        const r = await ctx.req("/api/v1/health-sync/activity", {
+            method: "POST",
+            token,
+            body: {
+                tz: KYIV,
+                days: [{ date: "2026-10-03", active_kcal: 10000 }],
+            },
+        });
+        const b = (await r.json()) as { ok: boolean; written: number };
+        expect(b.ok).toBe(true);
+        expect(b.written).toBe(1);
     });
 
     test("a malformed body is a 400 with a message the shortcut can show", async () => {

@@ -45,6 +45,7 @@ import {
     countMealItems,
     createSavedMeal,
     findSavedMealsByName,
+    getActivityInRange,
     getCachedFoodRecord,
     getMealById,
     getMealItems,
@@ -112,11 +113,18 @@ import {
     type MealItemArg,
 } from "./schemas.js";
 import {
+    activityMetaEntry,
     mealBreakdown,
     nutrientPresence,
     sumMeals,
     sumWater,
 } from "./totals.js";
+import {
+    activityByDate,
+    activityDayLine,
+    countedActivity,
+    sumActivity,
+} from "../activity.js";
 
 // failed read never fails the tool — the rows are the product, the items only
 // their detail — so it logs one ref line (no user id, no user text) and the
@@ -246,17 +254,41 @@ export async function buildMealProgress(
     const tz = timezoneFromProfile(profile) ?? "UTC";
     const locale = localeFromProfile(profile) ?? "en";
     const mealDate = dateInTz(meal.logged_at, tz);
-    const [meals, waterEntries, goals] = await Promise.all([
+    const [meals, waterEntries, goals, activity] = await Promise.all([
         getMealsByDate(userId, mealDate, tz),
         getWaterByDate(userId, mealDate, tz),
         getNutritionGoals(userId),
+        // The day's active calories, counted the way get_goal_progress counts
+        // them, so this card and that tool agree on what is left (#270). The
+        // meal is already written when this runs, so a failed read only
+        // drops the activity line and _meta (the card then shows the goal
+        // alone, as before #270) rather than reporting the write as failed.
+        getActivityInRange(userId, mealDate, mealDate, tz)
+            .then((rows) => countedActivity(rows, tz))
+            .catch((err) => {
+                const ref = newErrorRef();
+                console.warn(
+                    `[widget] meal-progress activity read error ref=${ref}: ${JSON.stringify(err instanceof Error ? err.message : String(err))}`,
+                );
+                return [];
+            }),
     ]);
     const totals = sumMeals(meals);
     totals.water_ml = sumWater(waterEntries);
     const present = nutrientPresence(meals);
+    // Same line as get_goal_progress: burned, credited and net intake against
+    // the unchanged calorie goal; absent when the day has no activity.
+    const activityText =
+        activity.length > 0
+            ? `\n${activityDayLine({
+                  totals: sumActivity(activity),
+                  intakeKcal: meals.length > 0 ? totals.calories : null,
+                  goalKcal: goals?.daily_calories ?? null,
+              })}`
+            : "";
 
     const progressSection = goals
-        ? `\n\nDaily progress (${mealDate}):\n${formatProgress(totals, goals, alcohol, present)}`
+        ? `\n\nDaily progress (${mealDate}):\n${formatProgress(totals, goals, alcohol, present)}${activityText}`
         : "\n\nNo nutrition goals set — use the set_nutrition_goals tool to track progress against daily targets.";
 
     const structuredContent = {
@@ -310,6 +342,9 @@ export async function buildMealProgress(
         // (a backdated or edited meal is not necessarily the last one).
         [MEAL_TIMES_META_KEY]: buildMealTimesMeta(meals, tz, meal.id),
         ...(await mealItemsMetaEntry(userId, meals, alcohol)),
+        // The day's burned and credited kcal (ACTIVITY_META_KEY), so the card's
+        // "left" counts the credit as the text above does; absent without any.
+        ...activityMetaEntry(activityByDate(activity, tz)),
     };
 
     // tz goes back to the caller so its confirmation prints the meal's time
