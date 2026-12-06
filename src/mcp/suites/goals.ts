@@ -366,7 +366,7 @@ export function registerGoalSuites(): void {
                     /uiMeta\(\w+_WIDGET_URI\)/.test(b) &&
                     !b.includes("uiMeta(IMPORT_MEALS_WIDGET_URI)"),
             );
-            expect(linked.length).toBe(8);
+            expect(linked.length).toBe(9);
             for (const b of linked) {
                 const name = /^\s*"(\w+)"/.exec(b)![1];
                 expect({

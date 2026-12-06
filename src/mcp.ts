@@ -34,6 +34,7 @@ import { registerInsightsTools } from "./mcp/tools/insights.js";
 import { registerMealsTools } from "./mcp/tools/meals.js";
 import { registerMetricsTools } from "./mcp/tools/metrics.js";
 import { registerProfileTools } from "./mcp/tools/profile.js";
+import { registerPlannedMealsTools } from "./mcp/tools/planned-meals.js";
 import { registerSavedMealsTools } from "./mcp/tools/saved-meals.js";
 import { gateAlcohol } from "./mcp/totals.js";
 import { type AlcoholDisplay } from "./meal-listing.js";
@@ -110,6 +111,7 @@ export function registerTools(
     registerFoodsTools(ctx);
     registerGoalsTools(ctx);
     registerSavedMealsTools(ctx);
+    registerPlannedMealsTools(ctx);
     registerMetricsTools(ctx);
     registerInsightsTools(ctx);
     registerProfileTools(ctx);

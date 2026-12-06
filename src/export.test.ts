@@ -18,6 +18,8 @@ import {
     buildHealthSyncCsv,
     buildMealItemsCsv,
     buildMealsCsv,
+    buildPlannedMealItemsCsv,
+    buildPlannedMealsCsv,
     buildProfileCsv,
     buildSavedMealItemsCsv,
     buildSavedMealsCsv,
@@ -27,6 +29,8 @@ import {
     EXPORT_ARCHIVE_FILES,
     exportAllData,
     type MealItemExportRow,
+    type PlannedMealExportRow,
+    type PlannedMealItemExportRow,
     type SavedMealExportRow,
     type SavedMealItemExportRow,
 } from "./export.js";
@@ -551,6 +555,92 @@ test("every saved meal ingredient value lands under its own header name", () => 
         nutrient_sources: "",
         source_detail: "",
     });
+});
+
+function plannedMeal(
+    overrides: Partial<PlannedMealExportRow> = {},
+): PlannedMealExportRow {
+    return {
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        planned_for: "2026-06-22T10:30:00.000Z",
+        meal_type: "lunch",
+        description: "Chicken, rice and greens",
+        calories: 600,
+        protein_g: 45,
+        carbs_g: 70,
+        fat_g: 12,
+        saturated_fat_g: 3,
+        trans_fat_g: null,
+        fiber_g: 6,
+        sugar_g: 4,
+        added_sugar_g: 0,
+        alcohol_g: null,
+        caffeine_mg: null,
+        sodium_mg: 700,
+        notes: null,
+        saved_meal_id: SAVED_ID,
+        created_at: "2026-06-20T14:30:00.000Z",
+        updated_at: "2026-06-21T09:00:00.000Z",
+        ...overrides,
+    };
+}
+
+function plannedMealItem(
+    overrides: Partial<PlannedMealItemExportRow> = {},
+): PlannedMealItemExportRow {
+    return {
+        planned_meal_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        position: 1,
+        name: "Rice",
+        amount: 150,
+        unit: "g",
+        calories: 195,
+        protein_g: 4,
+        carbs_g: 43,
+        fat_g: 0.4,
+        saturated_fat_g: 0.1,
+        trans_fat_g: null,
+        fiber_g: 0.6,
+        sugar_g: 0,
+        added_sugar_g: 0,
+        alcohol_g: null,
+        caffeine_mg: null,
+        sodium_mg: 2,
+        ...overrides,
+    };
+}
+
+const PLANNED_MEALS_HEADER =
+    "id,planned_for,timezone,meal_type,description,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,notes,saved_meal_id,created_at,updated_at,provenance_version,nutrient_sources,source_detail";
+const PLANNED_MEAL_ITEMS_HEADER =
+    "planned_meal_id,position,name,amount,unit,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,provenance_version,nutrient_sources,source_detail";
+
+test("planned_meals.csv and planned_meal_items.csv are header-only when empty", () => {
+    expect(buildPlannedMealsCsv([], "UTC")).toBe(PLANNED_MEALS_HEADER);
+    expect(buildPlannedMealItemsCsv([])).toBe(PLANNED_MEAL_ITEMS_HEADER);
+});
+
+test("every planned meal value lands under its own header name, in local time", () => {
+    const f = fieldsByName(
+        buildPlannedMealsCsv(
+            [plannedMeal({ notes: 'Cook, then "rest"' })],
+            "Europe/Berlin",
+        ),
+    );
+    expect(f.planned_for).toBe("2026-06-22 12:30:00");
+    expect(f.timezone).toBe("Europe/Berlin");
+    expect(f.meal_type).toBe("lunch");
+    expect(f.calories).toBe("600");
+    expect(f.sodium_mg).toBe("700");
+    expect(f.trans_fat_g).toBe("");
+    expect(f.notes).toBe('Cook, then "rest"');
+    expect(f.saved_meal_id).toBe(SAVED_ID);
+    expect(f.updated_at).toBe("2026-06-21 11:00:00");
+    const item = fieldsByName(buildPlannedMealItemsCsv([plannedMealItem()]));
+    expect(item.planned_meal_id).toBe("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
+    expect(item.amount).toBe("150");
+    expect(item.fat_g).toBe("0.4");
+    expect(item.alcohol_g).toBe("");
 });
 
 test("header column order is stable and importer-compatible", () => {
@@ -1286,6 +1376,8 @@ const README_OPTS = {
         mealItems: 31,
         savedMeals: 9,
         savedMealItems: 14,
+        plannedMeals: 8,
+        plannedMealItems: 5,
         water: 45,
         activeCalories: 5,
         weight: 12,
@@ -1362,6 +1454,9 @@ test("the README counts and joins the meal ingredient and saved meal files", () 
     expect(readme).toContain("meal_items.csv 31 rows");
     expect(readme).toContain("saved_meals.csv 9 rows");
     expect(readme).toContain("saved_meal_items.csv 14 rows");
+    expect(readme).toContain("planned_meals.csv 8 rows");
+    expect(readme).toContain("planned_meal_items.csv 5 rows");
+    expect(readme).toContain("joined to planned_meals.csv by planned_meal_id");
     // Each join key is named, so the files can be read together.
     expect(readme).toContain("Joined to meals.csv by meal_id");
     expect(readme).toContain("joined to saved_meals.csv by saved_meal_id");
@@ -2071,6 +2166,8 @@ test("EXPORT_ARCHIVE_FILES is the archive's real, ordered file list", () => {
         "meal_items.csv",
         "saved_meals.csv",
         "saved_meal_items.csv",
+        "planned_meals.csv",
+        "planned_meal_items.csv",
         "water.csv",
         "active_calories.csv",
         "weight.csv",
@@ -2096,6 +2193,8 @@ test("an archive assembled from the builders reads back file for file", () => {
         "meal_items.csv": buildMealItemsCsv([mealItem()]),
         "saved_meals.csv": buildSavedMealsCsv([savedMeal()], tz),
         "saved_meal_items.csv": buildSavedMealItemsCsv([savedMealItem()]),
+        "planned_meals.csv": buildPlannedMealsCsv([plannedMeal()], tz),
+        "planned_meal_items.csv": buildPlannedMealItemsCsv([plannedMealItem()]),
         "water.csv": buildWaterCsv([water()], tz),
         "active_calories.csv": buildActiveCaloriesCsv([activeCalories()], tz),
         "weight.csv": buildWeightCsv([weight()], tz, "kg"),
@@ -2132,6 +2231,8 @@ test("an archive assembled from the builders reads back file for file", () => {
         "meal_items.csv",
         "saved_meals.csv",
         "saved_meal_items.csv",
+        "planned_meals.csv",
+        "planned_meal_items.csv",
         "water.csv",
         "active_calories.csv",
         "weight.csv",

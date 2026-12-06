@@ -6,6 +6,7 @@ import { registerInsightSuites } from "./mcp/suites/insights.js";
 import { registerMealSuites } from "./mcp/suites/meals.js";
 import { registerMetricSuites } from "./mcp/suites/metrics.js";
 import { registerNutrientSuites } from "./mcp/suites/nutrients.js";
+import { registerPlannedMealSuites } from "./mcp/suites/planned-meals.js";
 import { registerProtocolSuites } from "./mcp/suites/protocol.js";
 import { registerSavedMealSuites } from "./mcp/suites/saved-meals.js";
 import {
@@ -16,6 +17,7 @@ import {
     db,
     goals,
     measurementRow,
+    plannedMealRow,
     savedMealId,
     savedMealRow,
     storedMeal,
@@ -24,6 +26,7 @@ import { MEAL_NUTRIENT_KEYS, type MealItemValues } from "./meal-items.js";
 import type {
     BodyMeasurementEntry,
     NutritionGoals,
+    PlannedMealWithItems,
     SavedMealWithItems,
     WaterEntry,
     WeightEntry,
@@ -528,6 +531,82 @@ mock.module("./supabase.js", () => ({
             throw new realSupabase.SnapshotConflictError(id);
         return fakeUpdateSavedMeal(id, fields, null);
     },
+    // Planned meals: the store behind the meal-plan tools. A confirm moves the
+    // plan into the meals the other stubs read, as the rpc does.
+    createPlannedMeal: async (
+        userId: string,
+        input: Record<string, unknown>,
+        items: MealItemValues[],
+    ) => {
+        const row = plannedMealRow({
+            id: savedMealId(0xc00 + db.plannedMeals.length + 1),
+            user_id: userId,
+            planned_for: input.planned_for as string,
+            meal_type: input.meal_type as PlannedMealWithItems["meal_type"],
+            description: input.description as string,
+            notes: (input.notes as string | undefined) ?? null,
+            saved_meal_id: (input.saved_meal_id as string | undefined) ?? null,
+            ...Object.fromEntries(
+                MEAL_NUTRIENT_KEYS.map((k) => [
+                    k,
+                    (input[k] as number | null | undefined) ?? null,
+                ]),
+            ),
+            nutrient_sources:
+                (input.nutrient_sources as PlannedMealWithItems["nutrient_sources"]) ??
+                null,
+            source_detail:
+                (input.source_detail as PlannedMealWithItems["source_detail"]) ??
+                null,
+            items,
+        });
+        db.plannedMeals.push(row);
+        return row;
+    },
+    getPlannedMealsInRange: async (_userId: string, s: string, e: string) => {
+        db.plannedRangeArgs.push([s, e]);
+        return db.plannedMeals;
+    },
+    getPlannedMeal: async (_userId: string, id: string) =>
+        db.plannedMeals.find((p) => p.id === id) ?? null,
+    countPlannedMeals: async () => db.plannedMeals.length,
+    updatePlannedMeal: async (
+        _userId: string,
+        id: string,
+        fields: Record<string, unknown>,
+    ) => {
+        const current = db.plannedMeals.find((p) => p.id === id);
+        if (!current) return null;
+        const next = {
+            ...current,
+            ...Object.fromEntries(
+                Object.entries(fields).filter(([, v]) => v !== undefined),
+            ),
+        };
+        db.plannedMeals = db.plannedMeals.map((p) => (p.id === id ? next : p));
+        return next;
+    },
+    deletePlannedMeal: async (_userId: string, id: string) => {
+        const current = db.plannedMeals.find((p) => p.id === id);
+        if (!current) return null;
+        db.plannedMeals = db.plannedMeals.filter((p) => p.id !== id);
+        return current;
+    },
+    confirmPlannedMeal: async (
+        _userId: string,
+        id: string,
+        input: Record<string, unknown>,
+    ) => {
+        if (!db.plannedMeals.some((p) => p.id === id)) return null;
+        db.plannedMeals = db.plannedMeals.filter((p) => p.id !== id);
+        db.confirmed.push(input);
+        const { items, ...row } = input;
+        const saved = storedMeal(row);
+        if (Array.isArray(items) && items.length > 0)
+            db.mealItems.set(saved.id, items as MealItemValues[]);
+        db.meals = [saved];
+        return { meal: saved, deduplicated: db.dedupe };
+    },
     deleteSavedMeal: async (_userId: string, id: string) => {
         const current = db.savedMeals.find((s) => s.id === id);
         if (!current) return null;
@@ -562,6 +641,9 @@ beforeEach(() => {
     db.savedMeals = [];
     db.savedMealWrites = [];
     db.savedMealUpdates = [];
+    db.plannedMeals = [];
+    db.plannedRangeArgs = [];
+    db.confirmed = [];
     db.searchResults = [];
     db.foodRecords = new Map();
     db.foodCacheReads = [];
@@ -601,6 +683,7 @@ beforeEach(() => {
 registerMealSuites();
 registerNutrientSuites();
 registerSavedMealSuites();
+registerPlannedMealSuites();
 registerGoalSuites();
 registerMetricSuites();
 registerInsightSuites();

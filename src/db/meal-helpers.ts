@@ -173,8 +173,8 @@ const ITEM_PARENT_CHUNK = 100;
  *  Scoped to the user; non-uuid parent ids are dropped before any query (a
  *  cast error would fail the whole lookup, see isUuid). */
 export async function selectItemsByParent(
-    table: "meal_items" | "saved_meal_items",
-    parentColumn: "meal_id" | "saved_meal_id",
+    table: "meal_items" | "saved_meal_items" | "planned_meal_items",
+    parentColumn: "meal_id" | "saved_meal_id" | "planned_meal_id",
     userId: string,
     parentIds: string[],
 ): Promise<Map<string, MealItemValues[]>> {

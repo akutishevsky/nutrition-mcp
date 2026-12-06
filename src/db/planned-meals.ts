@@ -1,0 +1,311 @@
+import { ToolError } from "../errors.js";
+import type { MealItemValues, NutrientValues } from "../meal-items.js";
+import { isMealType, type MealType } from "../meal-types.js";
+import { decodeEscapeSequences } from "../normalize.js";
+import type { NutrientSources, SourceDetail } from "../provenance.js";
+import { zonedDayStartUtc, zonedNextDayStartUtc } from "../tz.js";
+import { toStoredInteger } from "../units.js";
+import {
+    assertWindowComplete,
+    fetchAllPages,
+    getSupabase,
+    isUuid,
+    selectAllForUser,
+} from "./client.js";
+import {
+    NUTRIENT_KEYS,
+    itemPayload,
+    nutrientsFromRow,
+    provenanceFromRow,
+    selectItemsByParent,
+    withProvenance,
+} from "./meal-helpers.js";
+import {
+    mealIdempotencyKey,
+    mealRpcPayload,
+    type MealInput,
+    type MealInsertResult,
+} from "./meals.js";
+
+/** A meal put on the calendar ahead of time. It is not a meal: nothing that
+ *  reads meals sees it until confirmPlannedMeal moves it there. */
+export interface PlannedMeal extends NutrientValues {
+    id: string;
+    user_id: string;
+    planned_for: string;
+    meal_type: MealType;
+    description: string;
+    notes: string | null;
+    saved_meal_id: string | null;
+    created_at: string;
+    updated_at: string;
+    nutrient_sources?: NutrientSources | null;
+    source_detail?: SourceDetail | null;
+}
+
+export interface PlannedMealWithItems extends PlannedMeal {
+    items: MealItemValues[];
+}
+
+export interface PlannedMealInput extends Partial<NutrientValues> {
+    planned_for: string;
+    meal_type: MealType;
+    description: string;
+    notes?: string;
+    saved_meal_id?: string;
+    nutrient_sources?: NutrientSources | null;
+    source_detail?: SourceDetail | null;
+}
+
+export interface PlannedMealUpdate {
+    planned_for?: string;
+    meal_type?: MealType;
+    description?: string;
+    notes?: string;
+}
+
+function plannedMealFromRow(row: Record<string, unknown>): PlannedMeal {
+    // The column's check constraint lists exactly MEAL_TYPES.
+    if (!isMealType(row.meal_type))
+        throw new Error("planned meal row has a meal_type outside MEAL_TYPES");
+    return {
+        id: String(row.id),
+        user_id: String(row.user_id),
+        planned_for: String(row.planned_for),
+        meal_type: row.meal_type,
+        description: String(row.description),
+        notes: row.notes == null ? null : String(row.notes),
+        saved_meal_id:
+            row.saved_meal_id == null ? null : String(row.saved_meal_id),
+        created_at: String(row.created_at),
+        updated_at: String(row.updated_at),
+        ...nutrientsFromRow(row),
+        ...provenanceFromRow(row),
+    };
+}
+
+async function withItems(
+    userId: string,
+    planned: PlannedMeal[],
+): Promise<PlannedMealWithItems[]> {
+    const items = await selectItemsByParent(
+        "planned_meal_items",
+        "planned_meal_id",
+        userId,
+        planned.map((p) => p.id),
+    );
+    return planned.map((p) => ({ ...p, items: items.get(p.id) ?? [] }));
+}
+
+export async function createPlannedMeal(
+    userId: string,
+    input: PlannedMealInput,
+    items: MealItemValues[],
+): Promise<PlannedMealWithItems> {
+    const meal: Record<string, unknown> = {
+        planned_for: input.planned_for,
+        meal_type: input.meal_type,
+        description: decodeEscapeSequences(input.description),
+        notes: input.notes != null ? decodeEscapeSequences(input.notes) : null,
+        saved_meal_id: input.saved_meal_id ?? null,
+        nutrient_sources: input.nutrient_sources ?? null,
+        source_detail: input.source_detail ?? null,
+    };
+    for (const key of NUTRIENT_KEYS) {
+        const value = input[key];
+        meal[key] =
+            value == null
+                ? null
+                : key === "calories"
+                  ? toStoredInteger(value)
+                  : value;
+    }
+    const { data, error } = await getSupabase().rpc("insert_planned_meal", {
+        p_user_id: userId,
+        p_meal: meal,
+        p_items: items.map(itemPayload),
+    });
+    if (error) throw new Error(`Failed to plan meal: ${error.message}`);
+    return {
+        ...plannedMealFromRow(data as Record<string, unknown>),
+        items,
+    };
+}
+
+export async function getPlannedMealsInRange(
+    userId: string,
+    startDate: string,
+    endDate: string,
+    tz: string,
+): Promise<PlannedMealWithItems[]> {
+    const startUtc = zonedDayStartUtc(startDate, tz).toISOString();
+    const endUtc = zonedNextDayStartUtc(endDate, tz).toISOString();
+    let expected: number | null = null;
+    const rows = await fetchAllPages<Record<string, unknown>>(
+        async (from, to) => {
+            const { data, error, count } = await getSupabase()
+                .from("planned_meals")
+                .select("*", from === 0 ? { count: "exact" } : undefined)
+                .eq("user_id", userId)
+                .gte("planned_for", startUtc)
+                .lt("planned_for", endUtc)
+                .order("planned_for", { ascending: true })
+                .order("id", { ascending: true })
+                .range(from, to);
+            if (error)
+                throw new Error(
+                    `Failed to get planned meals: ${error.message}`,
+                );
+            if (from === 0) expected = count ?? null;
+            return (data as Record<string, unknown>[]) ?? [];
+        },
+    );
+    assertWindowComplete("planned meals", rows.length, expected);
+    return withItems(userId, rows.map(plannedMealFromRow));
+}
+
+export async function getPlannedMeal(
+    userId: string,
+    id: string,
+): Promise<PlannedMealWithItems | null> {
+    if (!isUuid(id)) return null;
+    const { data, error } = await getSupabase()
+        .from("planned_meals")
+        .select("*")
+        .eq("id", id)
+        .eq("user_id", userId)
+        .maybeSingle();
+    if (error) throw new Error(`Failed to get planned meal: ${error.message}`);
+    if (!data) return null;
+    const [planned] = await withItems(userId, [
+        plannedMealFromRow(data as Record<string, unknown>),
+    ]);
+    return planned ?? null;
+}
+
+export async function countPlannedMeals(userId: string): Promise<number> {
+    const { count, error } = await getSupabase()
+        .from("planned_meals")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId);
+    if (error)
+        throw new Error(`Failed to count planned meals: ${error.message}`);
+    return count ?? 0;
+}
+
+export async function updatePlannedMeal(
+    userId: string,
+    id: string,
+    fields: PlannedMealUpdate,
+): Promise<PlannedMealWithItems | null> {
+    if (!isUuid(id)) return null;
+    const update: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+    };
+    if (fields.planned_for !== undefined)
+        update.planned_for = fields.planned_for;
+    if (fields.meal_type !== undefined) update.meal_type = fields.meal_type;
+    if (fields.description !== undefined)
+        update.description = decodeEscapeSequences(fields.description);
+    if (fields.notes !== undefined)
+        update.notes = decodeEscapeSequences(fields.notes);
+    const { data, error } = await getSupabase()
+        .from("planned_meals")
+        .update(update)
+        .eq("id", id)
+        .eq("user_id", userId)
+        .select("*");
+    if (error)
+        throw new Error(`Failed to update planned meal: ${error.message}`);
+    const row = (data as Record<string, unknown>[] | null)?.[0];
+    if (!row) return null;
+    const [planned] = await withItems(userId, [plannedMealFromRow(row)]);
+    return planned ?? null;
+}
+
+export async function deletePlannedMeal(
+    userId: string,
+    id: string,
+): Promise<PlannedMeal | null> {
+    if (!isUuid(id)) return null;
+    const { data, error } = await getSupabase()
+        .from("planned_meals")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", userId)
+        .select();
+    if (error)
+        throw new Error(`Failed to delete planned meal: ${error.message}`);
+    const row = (data as Record<string, unknown>[] | null)?.[0];
+    return row ? plannedMealFromRow(row) : null;
+}
+
+/** The idempotency key is derived as insertMeal derives it, so a meal already
+ *  logged with the same content and time comes back deduplicated instead of
+ *  being written twice. Null when the plan is gone, including when a
+ *  concurrent call confirmed it first. */
+export async function confirmPlannedMeal(
+    userId: string,
+    plannedId: string,
+    input: MealInput,
+): Promise<MealInsertResult | null> {
+    if (!isUuid(plannedId)) return null;
+    const meal: MealInput =
+        input.calories == null
+            ? input
+            : { ...input, calories: toStoredInteger(input.calories) };
+    const loggedAt = meal.logged_at ?? new Date().toISOString();
+    const { data, error } = await getSupabase().rpc("confirm_planned_meal", {
+        p_user_id: userId,
+        p_planned_id: plannedId,
+        p_meal: mealRpcPayload(
+            meal,
+            loggedAt,
+            mealIdempotencyKey(userId, meal, loggedAt),
+        ),
+        p_items: (meal.items ?? []).map(itemPayload),
+    });
+    if (error) {
+        // The saved meal the plan came from was deleted after the plan was
+        // read. The transaction rolled back, and the plan's own link is now
+        // null (on delete set null), so the same call succeeds again.
+        if (error.code === "23503" && meal.saved_meal_id)
+            throw new ToolError(
+                "The saved meal this plan was made from was just deleted, so nothing was logged; confirming the plan again logs it without that link.",
+            );
+        throw new Error(`Failed to confirm planned meal: ${error.message}`);
+    }
+    return (data as MealInsertResult | null) ?? null;
+}
+
+// ---------- Export readers (see src/export.ts) ----------
+
+export function getAllPlannedMeals(userId: string): Promise<PlannedMeal[]> {
+    return selectAllForUser<Record<string, unknown>>(
+        "planned_meals",
+        "*",
+        "planned meals",
+        userId,
+        ["planned_for", "id"],
+        "id",
+    ).then((rows) => rows.map(plannedMealFromRow));
+}
+
+export interface PlannedMealItemRow extends MealItemValues {
+    id: string;
+    planned_meal_id: string;
+    user_id: string;
+}
+
+export function getAllPlannedMealItems(
+    userId: string,
+): Promise<PlannedMealItemRow[]> {
+    return selectAllForUser<PlannedMealItemRow>(
+        "planned_meal_items",
+        "*",
+        "planned meal items",
+        userId,
+        ["planned_meal_id", "position", "id"],
+        "id",
+    ).then((rows) => rows.map(withProvenance));
+}

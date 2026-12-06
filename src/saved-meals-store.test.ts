@@ -30,6 +30,12 @@ import {
     SavedMealNameTaken,
     SnapshotConflictError,
     snapshotGuardOf,
+    confirmPlannedMeal,
+    createPlannedMeal,
+    deletePlannedMeal,
+    getPlannedMeal,
+    getPlannedMealsInRange,
+    updatePlannedMeal,
     updateMeal,
     updateSavedMealIfUnchanged,
     type Meal,
@@ -38,11 +44,12 @@ import {
 import type { MealItemValues, NutrientValues } from "./meal-items.js";
 import { ToolError } from "./errors.js";
 
-// The write, read and search paths of the saved-meals store, run against an
-// in-memory PostgREST stand-in on a stubbed global fetch (no mock.module; see
-// CLAUDE.md). The stand-in implements just the query shapes these functions
-// send, and it answers the rpc calls with the same effects the SQL in
-// supabase/migrations/20261010120000_saved_meals.sql has.
+// The write, read and search paths of the saved-meals and planned-meals
+// stores, run against an in-memory PostgREST stand-in on a stubbed global
+// fetch (no mock.module; see CLAUDE.md). The stand-in implements just the
+// query shapes these functions send, and it answers the rpc calls with the
+// same effects the SQL in supabase/migrations/20261010120000_saved_meals.sql
+// and 20261206120000_planned_meals.sql has.
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -234,6 +241,12 @@ function filtered(table: string, params: URLSearchParams): Row[] {
 }
 
 function cascadeDelete(table: string, removed: Row[]) {
+    if (table === "planned_meals") {
+        const ids = new Set(removed.map((r) => r.id));
+        tables.planned_meal_items = (tables.planned_meal_items ?? []).filter(
+            (r) => !ids.has(String(r.planned_meal_id)),
+        );
+    }
     if (table === "saved_meals") {
         const ids = new Set(removed.map((r) => r.id));
         tables.saved_meal_items = (tables.saved_meal_items ?? []).filter(
@@ -270,8 +283,8 @@ function conflict(): Response {
 function rpc(name: string, a: Record<string, unknown>): Response {
     const now = new Date().toISOString();
     const writeItems = (
-        table: "meal_items" | "saved_meal_items",
-        parentKey: "meal_id" | "saved_meal_id",
+        table: "meal_items" | "saved_meal_items" | "planned_meal_items",
+        parentKey: "meal_id" | "saved_meal_id" | "planned_meal_id",
         parentId: string,
         items: Record<string, unknown>[],
     ) => {
@@ -392,6 +405,47 @@ function rpc(name: string, a: Record<string, unknown>): Response {
             );
         }
         return json(row);
+    }
+
+    if (name === "insert_planned_meal") {
+        const row: Row = {
+            id: freshId(),
+            user_id: a.p_user_id as string,
+            created_at: now,
+            updated_at: now,
+            ...(a.p_meal as Record<string, unknown>),
+        };
+        (tables.planned_meals ??= []).push(row);
+        writeItems(
+            "planned_meal_items",
+            "planned_meal_id",
+            row.id,
+            a.p_items as Record<string, unknown>[],
+        );
+        return json(row);
+    }
+
+    if (name === "confirm_planned_meal") {
+        const removed = (tables.planned_meals ?? []).filter(
+            (r) => r.id === a.p_planned_id && r.user_id === a.p_user_id,
+        );
+        if (removed.length === 0) return json(null);
+        // One transaction: a failed meal insert puts the plan back.
+        const before = {
+            planned_meals: tables.planned_meals!,
+            planned_meal_items: tables.planned_meal_items ?? [],
+        };
+        tables.planned_meals = tables.planned_meals!.filter(
+            (r) => !removed.includes(r),
+        );
+        cascadeDelete("planned_meals", removed);
+        const inserted = rpc("insert_meal_with_items", {
+            p_user_id: a.p_user_id,
+            p_meal: a.p_meal,
+            p_items: a.p_items,
+        });
+        if (!inserted.ok) Object.assign(tables, before);
+        return inserted;
     }
 
     return refuse(`rpc ${name}`);
@@ -1476,5 +1530,146 @@ describe("snapshot-guarded writes", () => {
             { sugar_g: 10 },
         );
         expect(ok.sugar_g).toBe(20);
+    });
+});
+
+describe("planned meals", () => {
+    const TOMORROW = "2026-03-15";
+
+    function planned(overrides: Record<string, unknown> = {}) {
+        return {
+            planned_for: `${TOMORROW}T12:30:00.000Z`,
+            meal_type: "lunch" as const,
+            description: "Rice and chicken",
+            ...nutrients({ calories: 388.54, protein_g: 30 }),
+            ...overrides,
+        };
+    }
+
+    test("a plan and its items are written in one rpc, and read back together", async () => {
+        const created = await createPlannedMeal(USER, planned(), [
+            item(1, { name: "rice", amount: 200, unit: "g" }),
+            item(2, { name: "chicken" }),
+        ]);
+
+        expect(rpcCalls.map((c) => c.name)).toEqual(["insert_planned_meal"]);
+        const p_meal = rpcCalls[0]!.args.p_meal as Record<string, unknown>;
+        // calories is an integer column, as on meals.
+        expect(p_meal.calories).toBe(389);
+        expect(p_meal.fat_g).toBeNull();
+        expect(tables.meals ?? []).toHaveLength(0);
+
+        const read = await getPlannedMeal(USER, created.id);
+        expect(read?.description).toBe("Rice and chicken");
+        expect(read?.items.map((i) => i.name)).toEqual(["rice", "chicken"]);
+        expect(await getPlannedMeal(OTHER, created.id)).toBeNull();
+        expect(await getPlannedMeal(USER, "not-a-uuid")).toBeNull();
+    });
+
+    test("the range reader keeps to the user's local days, earliest first", async () => {
+        seed("planned_meals", [
+            {
+                user_id: USER,
+                ...planned({ planned_for: "2026-03-15T19:00:00.000Z" }),
+            },
+            {
+                user_id: USER,
+                ...planned({ planned_for: "2026-03-15T07:00:00.000Z" }),
+            },
+            // 23:30 UTC on the 14th is already the 15th in Berlin.
+            {
+                user_id: USER,
+                ...planned({ planned_for: "2026-03-14T23:30:00.000Z" }),
+            },
+            {
+                user_id: USER,
+                ...planned({ planned_for: "2026-03-16T07:00:00.000Z" }),
+            },
+            {
+                user_id: OTHER,
+                ...planned({ planned_for: "2026-03-15T08:00:00.000Z" }),
+            },
+        ]);
+        const rows = await getPlannedMealsInRange(
+            USER,
+            TOMORROW,
+            TOMORROW,
+            "Europe/Berlin",
+        );
+        expect(rows.map((r) => r.planned_for)).toEqual([
+            "2026-03-14T23:30:00.000Z",
+            "2026-03-15T07:00:00.000Z",
+            "2026-03-15T19:00:00.000Z",
+        ]);
+        expect(rows.every((r) => r.items.length === 0)).toBe(true);
+    });
+
+    test("confirming writes the meal as insertMeal would and removes the plan once", async () => {
+        const created = await createPlannedMeal(USER, planned(), [item(1)]);
+        const input = mealInput({ items: [item(1)] });
+
+        const result = await confirmPlannedMeal(USER, created.id, input);
+        expect(result?.deduplicated).toBe(false);
+        const call = rpcCalls.at(-1)!;
+        expect(call.name).toBe("confirm_planned_meal");
+        expect(call.args.p_planned_id).toBe(created.id);
+        const p_meal = call.args.p_meal as Record<string, unknown>;
+        expect(p_meal.calories).toBe(389);
+        expect(p_meal.idempotency_key).toBe(
+            mealIdempotencyKey(USER, mealInput({ calories: 389 }), LOGGED_AT),
+        );
+        expect(tables.meals).toHaveLength(1);
+        expect(tables.meal_items).toHaveLength(1);
+        expect(tables.planned_meals).toHaveLength(0);
+        expect(tables.planned_meal_items).toHaveLength(0);
+
+        // Gone now, so a second confirm writes nothing.
+        expect(await confirmPlannedMeal(USER, created.id, input)).toBeNull();
+        expect(tables.meals).toHaveLength(1);
+    });
+
+    test("a plan matching a meal already logged is removed without a second meal", async () => {
+        await insertMeal(USER, mealInput());
+        const created = await createPlannedMeal(USER, planned(), []);
+
+        const result = await confirmPlannedMeal(USER, created.id, mealInput());
+        expect(result?.deduplicated).toBe(true);
+        expect(tables.meals).toHaveLength(1);
+        expect(tables.planned_meals).toHaveLength(0);
+    });
+
+    test("a plan whose saved meal was just deleted is kept, with a message saying so", async () => {
+        const created = await createPlannedMeal(USER, planned(), [item(1)]);
+        const missingSaved = mealInput({ saved_meal_id: MISSING });
+
+        await expect(
+            confirmPlannedMeal(USER, created.id, missingSaved),
+        ).rejects.toThrow(
+            "confirming the plan again logs it without that link",
+        );
+        expect(tables.meals ?? []).toHaveLength(0);
+        expect(tables.planned_meals).toHaveLength(1);
+        expect(tables.planned_meal_items).toHaveLength(1);
+    });
+
+    test("another user's plan is neither changed, deleted nor confirmed", async () => {
+        const created = await createPlannedMeal(USER, planned(), []);
+        expect(
+            await updatePlannedMeal(OTHER, created.id, { notes: "x" }),
+        ).toBeNull();
+        expect(await deletePlannedMeal(OTHER, created.id)).toBeNull();
+        expect(
+            await confirmPlannedMeal(OTHER, created.id, mealInput()),
+        ).toBeNull();
+        expect(tables.planned_meals).toHaveLength(1);
+
+        const moved = await updatePlannedMeal(USER, created.id, {
+            meal_type: "dinner",
+        });
+        expect(moved?.meal_type).toBe("dinner");
+        expect((await deletePlannedMeal(USER, created.id))?.id).toBe(
+            created.id,
+        );
+        expect(await deletePlannedMeal(USER, created.id)).toBeNull();
     });
 });

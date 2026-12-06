@@ -5,6 +5,8 @@ import {
     getAllMealItems,
     getAllSavedMeals,
     getAllSavedMealItems,
+    getAllPlannedMeals,
+    getAllPlannedMealItems,
     getAllWater,
     getAllActiveCalories,
     getAllWeight,
@@ -415,6 +417,110 @@ export function buildSavedMealItemsCsv(
         rows.push(
             [
                 csvEscape(i.saved_meal_id),
+                csvEscape(i.position),
+                csvEscape(i.name),
+                csvEscape(i.amount),
+                csvEscape(i.unit),
+                ...nutrientCells(i),
+                ...provenanceCells(i.nutrient_sources, i.source_detail),
+            ].join(","),
+        );
+    }
+    return rows.join("\n");
+}
+
+/** A planned meal, as getAllPlannedMeals returns it. */
+export interface PlannedMealExportRow extends ExportNutrients {
+    id: string;
+    planned_for: string;
+    meal_type: string;
+    description: string;
+    notes: string | null;
+    saved_meal_id: string | null;
+    created_at: string;
+    updated_at: string;
+    nutrient_sources?: NutrientSources | null;
+    source_detail?: SourceDetail | null;
+}
+
+/** A planned meal's ingredient row, as getAllPlannedMealItems returns it. */
+export interface PlannedMealItemExportRow extends ExportNutrients {
+    planned_meal_id: string;
+    position: number;
+    name: string;
+    amount: number | null;
+    unit: string | null;
+    nutrient_sources?: NutrientSources | null;
+    source_detail?: SourceDetail | null;
+}
+
+/**
+ * Column order for planned_meals.csv. Parallel array with the row builder
+ * below. planned_for is a wall clock in `tz`, like logged_at in meals.csv.
+ */
+const PLANNED_MEALS_CSV_COLUMNS = [
+    "id",
+    "planned_for",
+    "timezone",
+    "meal_type",
+    "description",
+    ...NUTRIENT_CSV_COLUMNS,
+    "notes",
+    "saved_meal_id",
+    "created_at",
+    "updated_at",
+    ...PROVENANCE_CSV_COLUMNS,
+] as const;
+
+/** Build planned_meals.csv, timestamps in `tz`. Header-only when there are none. */
+export function buildPlannedMealsCsv(
+    planned: PlannedMealExportRow[],
+    tz: string,
+): string {
+    const rows = [PLANNED_MEALS_CSV_COLUMNS.join(",")];
+    for (const p of planned) {
+        rows.push(
+            [
+                csvEscape(p.id),
+                csvEscape(formatLocalDateTime(p.planned_for, tz)),
+                csvEscape(tz),
+                csvEscape(p.meal_type),
+                csvEscape(p.description),
+                ...nutrientCells(p),
+                csvEscape(p.notes),
+                csvEscape(p.saved_meal_id),
+                csvEscape(formatLocalDateTime(p.created_at, tz)),
+                csvEscape(formatLocalDateTime(p.updated_at, tz)),
+                ...provenanceCells(p.nutrient_sources, p.source_detail),
+            ].join(","),
+        );
+    }
+    return rows.join("\n");
+}
+
+/**
+ * Column order for planned_meal_items.csv. Same shape as meal_items.csv,
+ * joined to planned_meals.csv by `planned_meal_id`.
+ */
+const PLANNED_MEAL_ITEMS_CSV_COLUMNS = [
+    "planned_meal_id",
+    "position",
+    "name",
+    "amount",
+    "unit",
+    ...NUTRIENT_CSV_COLUMNS,
+    ...PROVENANCE_CSV_COLUMNS,
+] as const;
+
+/** Build planned_meal_items.csv. Header-only when no planned meal has items. */
+export function buildPlannedMealItemsCsv(
+    items: PlannedMealItemExportRow[],
+): string {
+    const rows = [PLANNED_MEAL_ITEMS_CSV_COLUMNS.join(",")];
+    for (const i of items) {
+        rows.push(
+            [
+                csvEscape(i.planned_meal_id),
                 csvEscape(i.position),
                 csvEscape(i.name),
                 csvEscape(i.amount),
@@ -1153,6 +1259,8 @@ export const EXPORT_ARCHIVE_FILES = [
     "meal_items.csv",
     "saved_meals.csv",
     "saved_meal_items.csv",
+    "planned_meals.csv",
+    "planned_meal_items.csv",
     "water.csv",
     "active_calories.csv",
     "weight.csv",
@@ -1207,6 +1315,8 @@ export function buildExportReadme(opts: {
         `meal_items.csv ${rows(counts.mealItems)} — the ingredients of meals you logged with an itemised list: one row per ingredient with its amount, unit and nutrients. Joined to meals.csv by meal_id; position orders the ingredients within a meal. A meal's totals in meals.csv are the sum of its ingredients, with calories rounded to a whole number and the other values to two decimals, so a calorie total can differ from the sum of the ingredients' calories by up to half a calorie.`,
         `saved_meals.csv ${rows(counts.savedMeals)} — your saved meals: name, description, default meal type and the values for one serving, when each was created and last changed (in its "timezone" column's zone). Editing or deleting a saved meal does not change meals you already logged from it.`,
         `saved_meal_items.csv ${rows(counts.savedMealItems)} — the ingredients of saved meals, one row per ingredient, joined to saved_meals.csv by saved_meal_id. When a saved meal has ingredients, its values in saved_meals.csv are their sum, rounded the same way: calories to a whole number, the other values to two decimals. Each ingredient carries its own nutrient_sources and source_detail, as described under "Where the values came from".`,
+        `planned_meals.csv ${rows(counts.plannedMeals)} — your meal plan: meals put on the calendar ahead of time and not yet logged as eaten, with the time each is planned for (planned_for, a wall clock in its "timezone" column's zone), its values, notes, the saved meal it was planned from (saved_meal_id, empty when none) and when it was created and last changed. A planned meal is in none of your totals; once you confirm it, it moves to meals.csv and leaves this file.`,
+        `planned_meal_items.csv ${rows(counts.plannedMealItems)} — the ingredients of planned meals, one row per ingredient, joined to planned_meals.csv by planned_meal_id. When a planned meal has ingredients, its values in planned_meals.csv are their sum.`,
         `water.csv    ${rows(counts.water)} — every water entry, in millilitres.`,
         `active_calories.csv ${rows(counts.activeCalories)} — every entry of energy burned in exercise (active calories) as logged: the kilocalories burned, the credit_pct share that counted against intake at the time it was logged, and credited_kcal (that share of the burn, rounded). Burned energy is kept beside your intake and never changed your calorie goal. A row with source "apple_health" is a whole day's Active Energy total that the Nutrition MCP Activity shortcut read from Apple Health and sent, for the date in source_date; it is replaced on every sync, and on that date it is the day's total in place of any entries logged by hand. Both columns are empty for an entry logged by hand.`,
         `weight.csv   ${rows(counts.weight)} — every weigh-in, as stored grams and as ${weightUnit}.`,
@@ -1222,7 +1332,7 @@ export function buildExportReadme(opts: {
         "",
         "Where the values came from",
         "--------------------------",
-        "nutrient_sources (in meals.csv, meal_items.csv, saved_meals.csv and saved_meal_items.csv) is JSON that labels each nutrient value with its source: usda or openfoodfacts when the value matches that food record for the amount given (ref is the record's FoodData Central id or barcode); user when you gave the value yourself; estimate when nothing matched, which is also what a value logged by name or by hand gets. A meal-level value built from several items can read mixed, with each source's share in whole percent. A match means the number agrees with the food record for the amount given; it does not check that the amount itself was right.",
+        "nutrient_sources (in meals.csv, meal_items.csv, saved_meals.csv, saved_meal_items.csv, planned_meals.csv and planned_meal_items.csv) is JSON that labels each nutrient value with its source: usda or openfoodfacts when the value matches that food record for the amount given (ref is the record's FoodData Central id or barcode); user when you gave the value yourself; estimate when nothing matched, which is also what a value logged by name or by hand gets. A meal-level value built from several items can read mixed, with each source's share in whole percent. A match means the number agrees with the food record for the amount given; it does not check that the amount itself was right.",
         "source_detail is JSON keyed usda:<id> or openfoodfacts:<barcode>, one entry per record the labels point at: the food's name, its data type when the record has one, the grams or servings the values were scaled to, and when the record was fetched. Names come from the food database, and a leading apostrophe is added where a spreadsheet would otherwise read the name as a formula.",
         "A cell is empty where the value was recorded before these labels were kept; an empty cell is never a source. provenance_version is 1 on every row of this export and marks the file as one that carries these columns.",
         "",
@@ -1244,7 +1354,7 @@ export function buildExportReadme(opts: {
         "Re-importing",
         "------------",
         "Only meals.csv can be read back in. Hand it to start_meal_import (which parses it in your browser) or to bulk_import_meals; its column names are exactly the ones the importer expects, and re-importing the same file twice is a no-op rather than a set of duplicates.",
-        "Every other file is export-only — there is no import path for meal ingredients, saved meals, water, active calories, weight, body measurements, goals, profile, account, telemetry, connections or Apple Health sync, so keep this archive if you want that history back.",
+        "Every other file is export-only — there is no import path for meal ingredients, saved meals, planned meals, water, active calories, weight, body measurements, goals, profile, account, telemetry, connections or Apple Health sync, so keep this archive if you want that history back.",
         "",
         "Not in this archive",
         "-------------------",
@@ -1267,6 +1377,10 @@ export interface ExportCounts {
     savedMeals: number;
     /** Rows in saved_meal_items.csv: ingredients of saved meals. */
     savedMealItems: number;
+    /** Rows in planned_meals.csv. */
+    plannedMeals: number;
+    /** Rows in planned_meal_items.csv: ingredients of planned meals. */
+    plannedMealItems: number;
     water: number;
     /** Rows in active_calories.csv. */
     activeCalories: number;
@@ -1332,6 +1446,8 @@ export async function exportAllData(
         mealItems,
         savedMeals,
         savedMealItems,
+        plannedMeals,
+        plannedMealItems,
         water,
         activeCalories,
         weight,
@@ -1351,6 +1467,8 @@ export async function exportAllData(
         getAllMealItems(userId),
         getAllSavedMeals(userId),
         getAllSavedMealItems(userId),
+        getAllPlannedMeals(userId),
+        getAllPlannedMealItems(userId),
         getAllWater(userId),
         getAllActiveCalories(userId),
         getAllWeight(userId),
@@ -1372,6 +1490,8 @@ export async function exportAllData(
         mealItems: mealItems.length,
         savedMeals: savedMeals.length,
         savedMealItems: savedMealItems.length,
+        plannedMeals: plannedMeals.length,
+        plannedMealItems: plannedMealItems.length,
         water: water.length,
         activeCalories: activeCalories.length,
         weight: weight.length,
@@ -1426,6 +1546,8 @@ export async function exportAllData(
         "meal_items.csv": buildMealItemsCsv(mealItems),
         "saved_meals.csv": buildSavedMealsCsv(savedMeals, tz),
         "saved_meal_items.csv": buildSavedMealItemsCsv(savedMealItems),
+        "planned_meals.csv": buildPlannedMealsCsv(plannedMeals, tz),
+        "planned_meal_items.csv": buildPlannedMealItemsCsv(plannedMealItems),
         "water.csv": buildWaterCsv(water, tz),
         "active_calories.csv": buildActiveCaloriesCsv(activeCalories, tz),
         "weight.csv": buildWeightCsv(weight, tz, weightUnit),

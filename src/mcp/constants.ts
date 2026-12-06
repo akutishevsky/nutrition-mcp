@@ -82,6 +82,11 @@ Ingredients and saved meals:
 - log_saved_meal writes a saved meal as an ordinary meal entry carrying a copy of its values, optionally scaled by servings, or with single items' amounts changed or left out. The entry is then a meal like any other.
 - Editing or deleting a saved meal (update_saved_meal, delete_saved_meal) leaves meals already logged from it unchanged.
 
+Meal plans:
+- plan_meal puts a meal on the calendar ahead of time, from a saved meal or described like a log_meal entry. A planned meal is kept apart from logged meals: it counts toward no total, goal, trend or meal listing until confirm_planned_meal logs it as eaten.
+- get_meal_plan lists the planned meals by day, each day with its projection: the meals already logged that day plus the planned ones, against the goals.
+- update_planned_meal changes a planned meal's time, type, description or notes, and delete_planned_meal removes one.
+
 Meals from photos:
 - A packaged product with a visible barcode: the digits printed under the barcode go to lookup_barcode.
 - For a plated or prepared meal, whether it came from a restaurant/takeout or was made at home changes the evidence available. When the user names the restaurant, the name matters: chains usually publish per-item nutrition, and an independent restaurant's menu or ingredient list — when the user shares it or it is otherwise available — reveals butter, cream, oil and sugar a photo hides. Restaurant cooking is usually richer than the same dish made at home. Where the user ate is not needed for an estimate; do not infer a location the user did not state.
@@ -112,6 +117,15 @@ export const SNAPSHOT_WRITE_ATTEMPTS = 3;
 export const SAVED_MEAL_ID_SOURCES = "get_saved_meals or search_meals";
 export const MAX_SAVED_MEAL_DESCRIPTION_CHARS = 2000;
 export const MEALS_RANGE_MAX_DAYS = 31;
+
+// Planned meals: a month of six meals a day fits, and a whole plan stays one
+// get_meal_plan listing within MEAL_LISTING_MAX_CHARS.
+export const MAX_PLANNED_MEALS_PER_USER = 200;
+// Plans are for the coming days and weeks; a date further out is far more
+// likely a mistyped year than a real plan.
+export const PLAN_AHEAD_MAX_DAYS = 92;
+export const MEAL_PLAN_DEFAULT_DAYS = 7;
+export const PLANNED_MEAL_ID_SOURCES = "get_meal_plan or plan_meal";
 
 // get_nutrition_summary: one text section per day plus each metric's top meals
 // in structuredContent (topMealBreakdown), so a quarter is the most one call should carry; longer

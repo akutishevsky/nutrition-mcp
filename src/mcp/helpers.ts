@@ -1,6 +1,8 @@
 import {
     ADDED_SUGAR_REQUIRED_FROM_ENV,
     addedSugarError,
+    addedSugarMissing,
+    addedSugarMissingError,
     addedSugarRequiredAt,
     buildAddedSugarMeta,
     parseAddedSugarRequiredFrom,
@@ -14,9 +16,16 @@ import {
 } from "../goal-day.js";
 import { dateDiffDays } from "../insights.js";
 import {
+    applyItemChanges,
+    assertMealTotals,
     buildMealItemsMeta,
     MEAL_NUTRIENT_KEYS,
     normalizeNameRef,
+    scaleItems,
+    scaleTotals,
+    sumItems,
+    totalsSentWithItems,
+    totalsWithItemsError,
     validateItems,
     type MealItemsMeta,
     type MealItemValues,
@@ -34,6 +43,7 @@ import {
     parseNutrientSources,
     parseSourceDetail,
     resolveNutrientSources,
+    scaleSourceDetail,
     type LoggedValues,
     type NutrientSources,
     type NutrientSourcesMeta,
@@ -74,9 +84,13 @@ import {
 } from "../supabase.js";
 import {
     dateInTz,
+    LOGGED_AT_FIX,
     LoggedAtError,
+    loggedAtFailureReason,
+    parseLoggedAt,
     resolveWriteLoggedAt,
     shiftLocalDate,
+    todayInTz,
 } from "../tz.js";
 import {
     formatWeight,
@@ -97,7 +111,7 @@ import {
     SATURATED_FAT_META_KEY,
     SODIUM_META_KEY,
 } from "../widgets.js";
-import { SNAPSHOT_WRITE_ATTEMPTS } from "./constants.js";
+import { PLAN_AHEAD_MAX_DAYS, SNAPSHOT_WRITE_ATTEMPTS } from "./constants.js";
 import {
     formatProgress,
     missingNutrientNote,
@@ -797,6 +811,140 @@ export async function resolveSavedMeal(
         `More than one saved meal has the name given (${matches.length} matches).`,
         "meal_items_invalid",
     );
+}
+
+/** The nutrients, items and labels of a meal described by its own totals or
+ *  items, checked the way log_meal checks them. Shared by log_meal and
+ *  plan_meal so a planned meal is refused for exactly what a logged one is. */
+export async function describedMealValues(
+    fields: Partial<Record<MealNutrientKey, number>>,
+    rawItems: MealItemArg[] | undefined,
+    foodRef: FoodRefArg | undefined,
+    userStated: MealNutrientKey[] | undefined,
+) {
+    if (rawItems !== undefined) {
+        const sent = totalsSentWithItems(fields);
+        if (sent.length > 0) throw totalsWithItemsError(sent);
+        refuseMealLevelRefsWithItems(foodRef, userStated);
+        const checked = await checkedItemsWithSources(rawItems);
+        return {
+            nutrients: totalsAsInput(checked.totals),
+            items: checked.items,
+            labels: { sources: checked.sources, detail: checked.detail },
+        };
+    }
+    // Sugar without added sugar first: the pair check below cannot fire when
+    // added_sugar_g is absent, so the two never compete.
+    if (addedSugarRequiredNow() && addedSugarMissing(fields))
+        throw addedSugarMissingError();
+    // A mismatch is the caller's to resolve, never clamped (addedSugarError).
+    const sugarError = addedSugarError(fields.added_sugar_g, fields.sugar_g);
+    if (sugarError) throw new ToolError(sugarError);
+    return {
+        nutrients: totalsAsInput(nutrientsFrom(fields)),
+        items: undefined,
+        labels: await labelRow(foodRef, loggedValuesOf(fields), userStated),
+    };
+}
+
+/** A saved meal's values for one entry: scaled by servings, then items set to
+ *  the amounts actually eaten or left out. Shared by log_saved_meal and
+ *  plan_meal. */
+export async function savedMealEntryValues(
+    userId: string,
+    args: {
+        saved_meal: string;
+        servings?: number;
+        item_amounts?: { item: string; amount: number }[];
+        leave_out?: string[];
+    },
+) {
+    const saved = await resolveSavedMeal(userId, args.saved_meal);
+    const servings = args.servings ?? 1;
+    let items: MealItemValues[] | undefined;
+    let totals: NutrientValues;
+    let labels: {
+        sources: NutrientSources | null;
+        detail: SourceDetail | null;
+    };
+    if (saved.items.length > 0) {
+        // Servings first, then the item changes, so an item_amounts value is
+        // the amount in this entry rather than one servings multiplies again.
+        items = applyItemChanges(scaleItems(saved.items, servings), {
+            item_amounts: args.item_amounts,
+            leave_out: args.leave_out,
+        });
+        totals = sumItems(items);
+        // Item labels are kept per item; the meal's are re-derived from the
+        // items actually eaten.
+        labels = deriveFromItems(items);
+    } else {
+        if (
+            (args.item_amounts?.length ?? 0) > 0 ||
+            (args.leave_out?.length ?? 0) > 0
+        )
+            throw new ToolError(
+                "This saved meal has no items, so item_amounts and leave_out do not apply; servings scales the whole meal.",
+                { category: "meal_items_invalid" },
+            );
+        totals = scaleTotals(nutrientsFrom(saved), servings);
+        // Servings scale the values, so a record-backed label stays true with
+        // its amount scaled too (scaleSourceDetail).
+        labels = {
+            sources: saved.nutrient_sources ?? null,
+            detail: scaleSourceDetail(saved.source_detail ?? null, servings),
+        };
+    }
+    // A servings multiplier or a changed amount can take the meal past what
+    // log_meal accepts (and calories past the integer column); refused before
+    // anything is written.
+    assertMealTotals(totals);
+    return {
+        saved,
+        items,
+        totals,
+        labels,
+        description:
+            saved.description +
+            (servings !== 1 ? ` (${servings} servings)` : ""),
+    };
+}
+
+/** Resolves plan_meal's and update_planned_meal's planned_for like a
+ *  logged_at, except that it is meant to be in the future: any time from the
+ *  start of today (local) to PLAN_AHEAD_MAX_DAYS ahead. */
+export async function resolvePlannedFor(
+    userId: string,
+    raw: string,
+): Promise<{ iso: string; note: string; tz: string }> {
+    const tz = timezoneFromProfile(await getProfile(userId));
+    const zone = tz ?? "UTC";
+    const unsetTzNote = `${JSON.stringify(raw)} carries no UTC offset and this account has no timezone set, so it was read as UTC. The user can set one with set_timezone.`;
+    const parsed = parseLoggedAt(raw, zone);
+    if (!parsed.ok)
+        throw new ToolError(
+            `planned_for is invalid (${JSON.stringify(raw)}): ${loggedAtFailureReason(parsed.reason, zone)}. ${LOGGED_AT_FIX}`,
+        );
+    const date = dateInTz(parsed.value.instant, zone);
+    const today = todayInTz(zone);
+    const last = shiftLocalDate(today, PLAN_AHEAD_MAX_DAYS);
+    if (date < today || date > last) {
+        const unset =
+            parsed.value.usedProfileTimezone && tz === null
+                ? ` ${unsetTzNote}`
+                : "";
+        throw new ToolError(
+            `planned_for falls on ${date}, and a meal can be planned from today (${today}) to ${last}.${unset}`,
+        );
+    }
+    return {
+        iso: parsed.value.instant.toISOString(),
+        note:
+            parsed.value.usedProfileTimezone && tz === null
+                ? `\n\nNote: ${unsetTzNote}`
+                : "",
+        tz: zone,
+    };
 }
 
 export const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

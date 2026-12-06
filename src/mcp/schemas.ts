@@ -11,6 +11,7 @@ import { dayCarries, type DailyBucket } from "../insights.js";
 import {
     MAX_ITEMS_PER_MEAL,
     MAX_ITEM_AMOUNT,
+    MAX_SERVINGS,
     MEAL_NUTRIENT_KEYS,
 } from "../meal-items.js";
 import { type AlcoholDisplay } from "../meal-listing.js";
@@ -581,6 +582,46 @@ export const USER_STATED_INPUT = z
 
 // One ingredient. Every nutrient is optional in the schema; the handler names
 // the item that lacks one (validateItems), so the caller sees which item to fix.
+// log_saved_meal and plan_meal adjust a saved meal the same way.
+export const SERVINGS_INPUT = blankAsAbsent(
+    z.coerce
+        .number()
+        .positive()
+        .max(MAX_SERVINGS)
+        .optional()
+        .describe(
+            `How many servings this entry covers, 1 by default and at most ${MAX_SERVINGS}. Scales every total and every item's amount and nutrients; item_amounts is applied after it.`,
+        ),
+);
+
+export const ITEM_AMOUNTS_INPUT = z
+    .array(
+        z.object({
+            item: z
+                .string()
+                .min(1)
+                .describe("The item's position number or its exact name."),
+            amount: z.coerce
+                .number()
+                .positive()
+                .max(MAX_ITEM_AMOUNT)
+                .describe(
+                    "The amount of the item eaten in this entry, in the item's own unit. servings does not scale it further.",
+                ),
+        }),
+    )
+    .optional()
+    .describe(
+        "Items whose amount in this entry differs from the saved amount times servings: each amount is what this entry holds of the item, and the item's nutrients scale to it. An item saved without an amount can only be left out, and a saved meal without items cannot take this.",
+    );
+
+export const LEAVE_OUT_INPUT = z
+    .array(z.string().min(1))
+    .optional()
+    .describe(
+        "Items not eaten this time, by position number or exact name. At least one item stays in.",
+    );
+
 export const MEAL_ITEM_INPUT = z.object({
     name: z
         .string()

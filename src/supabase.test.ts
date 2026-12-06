@@ -685,6 +685,22 @@ describe("deleteAllUserData saved meals", () => {
         expect(body).toContain("Failed to delete saved meal items");
         expect(body).toContain("Failed to delete saved meals");
     });
+
+    test("deletes planned meal items and planned meals, each reporting its own failure", async () => {
+        const src = await Bun.file("./src/db/account.ts").text();
+        const body = src.slice(
+            src.indexOf("export async function deleteAllUserData"),
+        );
+        const fromCalls = [...body.matchAll(/\.from\("([a-z_]+)"\)/g)].map(
+            (m) => m[1],
+        );
+        const at = (table: string) => fromCalls.indexOf(table);
+        expect(at("planned_meal_items")).toBeGreaterThan(-1);
+        expect(at("planned_meal_items")).toBeLessThan(at("planned_meals"));
+        expect(at("planned_meals")).toBeLessThan(at("meals"));
+        expect(body).toContain("Failed to delete planned meal items");
+        expect(body).toContain("Failed to delete planned meals");
+    });
 });
 
 // ---------- fetchAllPages (issue #66: the meal export silently truncated at

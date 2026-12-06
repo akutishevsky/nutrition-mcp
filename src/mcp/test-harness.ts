@@ -14,6 +14,7 @@ import type {
     BodyMeasurementEntry,
     Meal,
     NutritionGoals,
+    PlannedMealWithItems,
     SavedMealWithItems,
     WaterEntry,
     WeightEntry,
@@ -260,6 +261,11 @@ export const db = {
         fields: Record<string, unknown>;
         items: MealItemValues[] | null;
     }[],
+    // Planned meals as the store holds them, and the inputs confirmPlannedMeal
+    // was handed (the meal each confirm wrote).
+    plannedMeals: [] as PlannedMealWithItems[],
+    plannedRangeArgs: [] as [string, string][],
+    confirmed: [] as Record<string, unknown>[],
     // searchMeals' rows, staged by the test.
     searchResults: [] as Meal[],
     // food_cache rows the provenance reader finds, keyed "source:id", and the
@@ -552,6 +558,36 @@ export function savedMealRow(
         added_sugar_g: null,
         alcohol_g: null,
         caffeine_mg: null,
+        created_at: "2026-10-01T00:00:00.000Z",
+        updated_at: "2026-10-01T00:00:00.000Z",
+        items: [],
+        ...over,
+    };
+}
+
+export const PLANNED_ID = savedMealId(0xb1);
+
+/** A planned meal as the store returns it: a 600 kcal lunch unless overridden. */
+export function plannedMealRow(
+    over: Partial<PlannedMealWithItems> = {},
+): PlannedMealWithItems {
+    return {
+        id: PLANNED_ID,
+        user_id: "u1",
+        planned_for: "2026-10-01T12:30:00.000Z",
+        meal_type: "lunch",
+        description: "Chicken and rice",
+        calories: 600,
+        protein_g: 45,
+        carbs_g: 70,
+        fat_g: 12,
+        fiber_g: 4,
+        sugar_g: 2,
+        added_sugar_g: 0,
+        alcohol_g: null,
+        caffeine_mg: null,
+        notes: null,
+        saved_meal_id: null,
         created_at: "2026-10-01T00:00:00.000Z",
         updated_at: "2026-10-01T00:00:00.000Z",
         items: [],

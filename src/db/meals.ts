@@ -707,6 +707,36 @@ export async function replaceMealItems(
     return data as Meal;
 }
 
+/** The p_meal jsonb insert_meal_with_items reads. */
+export function mealRpcPayload(
+    meal: MealInput,
+    loggedAt: string,
+    idempotencyKey: string,
+): Record<string, unknown> {
+    return {
+        description: decodeEscapeSequences(meal.description),
+        meal_type: meal.meal_type,
+        calories: meal.calories ?? null,
+        protein_g: meal.protein_g ?? null,
+        carbs_g: meal.carbs_g ?? null,
+        fat_g: meal.fat_g ?? null,
+        saturated_fat_g: meal.saturated_fat_g ?? null,
+        trans_fat_g: meal.trans_fat_g ?? null,
+        fiber_g: meal.fiber_g ?? null,
+        sugar_g: meal.sugar_g ?? null,
+        added_sugar_g: meal.added_sugar_g ?? null,
+        alcohol_g: meal.alcohol_g ?? null,
+        caffeine_mg: meal.caffeine_mg ?? null,
+        sodium_mg: meal.sodium_mg ?? null,
+        nutrient_sources: meal.nutrient_sources ?? null,
+        source_detail: meal.source_detail ?? null,
+        logged_at: loggedAt,
+        notes: meal.notes != null ? decodeEscapeSequences(meal.notes) : null,
+        idempotency_key: idempotencyKey,
+        saved_meal_id: meal.saved_meal_id ?? null,
+    };
+}
+
 /** Logs a meal with ingredients and/or from a saved meal: one rpc writes the
  *  meal and its item rows, and does the idempotency lookup itself. */
 async function insertMealWithItems(
@@ -717,29 +747,7 @@ async function insertMealWithItems(
 ): Promise<MealInsertResult> {
     const { data, error } = await getSupabase().rpc("insert_meal_with_items", {
         p_user_id: userId,
-        p_meal: {
-            description: decodeEscapeSequences(meal.description),
-            meal_type: meal.meal_type,
-            calories: meal.calories ?? null,
-            protein_g: meal.protein_g ?? null,
-            carbs_g: meal.carbs_g ?? null,
-            fat_g: meal.fat_g ?? null,
-            saturated_fat_g: meal.saturated_fat_g ?? null,
-            trans_fat_g: meal.trans_fat_g ?? null,
-            fiber_g: meal.fiber_g ?? null,
-            sugar_g: meal.sugar_g ?? null,
-            added_sugar_g: meal.added_sugar_g ?? null,
-            alcohol_g: meal.alcohol_g ?? null,
-            caffeine_mg: meal.caffeine_mg ?? null,
-            sodium_mg: meal.sodium_mg ?? null,
-            nutrient_sources: meal.nutrient_sources ?? null,
-            source_detail: meal.source_detail ?? null,
-            logged_at: loggedAt,
-            notes:
-                meal.notes != null ? decodeEscapeSequences(meal.notes) : null,
-            idempotency_key: idempotencyKey,
-            saved_meal_id: meal.saved_meal_id ?? null,
-        },
+        p_meal: mealRpcPayload(meal, loggedAt, idempotencyKey),
         p_items: (meal.items ?? []).map(itemPayload),
     });
     if (error) {
