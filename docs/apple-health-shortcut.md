@@ -15,7 +15,7 @@ This is the step-by-step build guide for the iOS Shortcut that copies daily tota
 
 ## The protocol in one page
 
-Every response is JSON with a top-level `ok`, because a shortcut can't read the HTTP status. A reply is a success only when it **contains** `"ok":true` (the server always sends compact JSON); anything else, including a proxy's HTML error page, is a failure. Failures carry `error` (`invalid_token`, `invalid_code`, `expired`, `busy`, `rate_limited`, `unavailable`, `bad_request`, `server_error`) and `message`, text meant to be shown as is.
+Every response is JSON with a top-level `ok`, because a shortcut can't read the HTTP status. A reply is a success only when it **contains** `"ok":true` (the server always sends compact JSON); anything else, including a proxy's HTML error page, is a failure. Failures carry `error` (`invalid_token`, `invalid_code`, `expired`, `busy`, `rate_limited`, `unavailable`, `bad_request`, `implausible_kcal` (Activity only, below), `server_error`) and `message`, text meant to be shown as is.
 
 | Call                                     | Auth   | Body                                                                                                  | Success                                                                |
 | ---------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
