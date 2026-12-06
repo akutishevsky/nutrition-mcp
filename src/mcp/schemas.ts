@@ -229,6 +229,33 @@ export function trendsDayPayloadOf(
 // without this there is no bound on table growth. Set far above any real user:
 // 200k rows is ~180 years at three meals a day.
 
+/** An absent cell as a caller may send it: `null` (the JSON habit for a blank
+ *  cell) or a blank string. */
+function blankToUndefined(value: unknown): unknown {
+    return value === null || (typeof value === "string" && value.trim() === "")
+        ? undefined
+        : value;
+}
+
+/**
+ * An optional numeric row field. `.optional()` alone passes only `undefined`,
+ * so `null` and `""` reached `z.coerce.number()` and became a stored 0
+ * (`Number(null) === 0`, `Number("") === 0`) — a blank calories cell imported
+ * as a real 0 kcal (#74). Mapping them to `undefined` first keeps them "not
+ * measured", like an omitted field. The published JSON Schema is unchanged
+ * (`{ type: "number" }`, not required).
+ *
+ * Dedup note: rowContentDigest hashes calories and the three macros, `null`
+ * and `undefined` both as "". A row that sent `null` before this fix hashed
+ * as "0", so replaying that exact payload now gets a new key for such rows.
+ * Accepted: those rows were stored with a false 0, and the same blank cell
+ * already hashed differently depending on whether it was sent as `null` or
+ * omitted.
+ */
+export function importNumber() {
+    return z.preprocess(blankToUndefined, z.coerce.number().optional());
+}
+
 export const IMPORT_ROW_SCHEMA = z.object({
     source_line: z.coerce
         .number()
@@ -259,53 +286,32 @@ export const IMPORT_ROW_SCHEMA = z.object({
         .describe(
             "One of breakfast, second_breakfast, lunch, afternoon_snack, dinner, supper, pre_workout, post_workout or snack. Case-insensitive; unrecognized values become snack. Omit when the source has no meal column and it will be inferred from the time.",
         ),
-    calories: z.coerce.number().optional(),
-    protein_g: z.coerce.number().optional(),
-    carbs_g: z.coerce.number().optional(),
-    fat_g: z.coerce.number().optional(),
-    fiber_g: z.coerce.number().optional().describe("Dietary fiber in grams."),
-    sugar_g: z.coerce
-        .number()
-        .optional()
-        .describe(
-            "TOTAL sugars in grams, including sugar naturally present in fruit and milk as well as added sugar — the figure an export's 'Sugars' column carries.",
-        ),
-    added_sugar_g: z.coerce
-        .number()
-        .optional()
-        .describe(
-            "Added sugars in grams — the figure an export's 'Added sugars' column carries. Part of sugar_g and never more than it; a row where it is more is reported as a per-row error.",
-        ),
-    saturated_fat_g: z.coerce
-        .number()
-        .optional()
-        .describe(
-            "Saturated fat in grams, the part of fat_g that is saturated. Stored as given and not checked against fat_g: a row where it is more imports with both figures as sent. Omit when the source has no such column; a missing value is not measured, not zero.",
-        ),
-    trans_fat_g: z.coerce
-        .number()
-        .optional()
-        .describe(
-            "Trans fat in grams, a separate fat type, stored as given and not checked against fat_g. Omit when the source has no such column; a missing value is not measured, not zero.",
-        ),
-    alcohol_g: z.coerce
-        .number()
-        .optional()
-        .describe(
-            "Grams of pure ethanol (NOT the volume of the drink and NOT its ABV). If the export gives a drink volume and strength instead, compute it: grams = millilitres x (ABV% / 100) x 0.789. Omit when the source has no alcohol column.",
-        ),
-    caffeine_mg: z.coerce
-        .number()
-        .optional()
-        .describe(
-            "Caffeine in MILLIGRAMS, not grams. Every export, label and guideline states caffeine in mg (a brewed coffee is about 95 mg, i.e. 0.095 g), so map an mg column straight across — and multiply by 1000 first if the source header says grams, or the whole history imports a thousand times too small. Omit when the source has no caffeine column.",
-        ),
-    sodium_mg: z.coerce
-        .number()
-        .optional()
-        .describe(
-            "Sodium in MILLIGRAMS — sodium, not salt. Cronometer's 'Sodium (mg)' and MyFitnessPal's 'Sodium' columns are both mg and map straight across. A column of salt in grams is a different figure (sodium mg = salt g x 400). Omit when the source has no sodium column; a missing value is not measured, not zero.",
-        ),
+    calories: importNumber(),
+    protein_g: importNumber(),
+    carbs_g: importNumber(),
+    fat_g: importNumber(),
+    fiber_g: importNumber().describe("Dietary fiber in grams."),
+    sugar_g: importNumber().describe(
+        "TOTAL sugars in grams, including sugar naturally present in fruit and milk as well as added sugar — the figure an export's 'Sugars' column carries.",
+    ),
+    added_sugar_g: importNumber().describe(
+        "Added sugars in grams — the figure an export's 'Added sugars' column carries. Part of sugar_g and never more than it; a row where it is more is reported as a per-row error.",
+    ),
+    saturated_fat_g: importNumber().describe(
+        "Saturated fat in grams, the part of fat_g that is saturated. Stored as given and not checked against fat_g: a row where it is more imports with both figures as sent. Omit when the source has no such column; a missing value is not measured, not zero.",
+    ),
+    trans_fat_g: importNumber().describe(
+        "Trans fat in grams, a separate fat type, stored as given and not checked against fat_g. Omit when the source has no such column; a missing value is not measured, not zero.",
+    ),
+    alcohol_g: importNumber().describe(
+        "Grams of pure ethanol (NOT the volume of the drink and NOT its ABV). If the export gives a drink volume and strength instead, compute it: grams = millilitres x (ABV% / 100) x 0.789. Omit when the source has no alcohol column.",
+    ),
+    caffeine_mg: importNumber().describe(
+        "Caffeine in MILLIGRAMS, not grams. Every export, label and guideline states caffeine in mg (a brewed coffee is about 95 mg, i.e. 0.095 g), so map an mg column straight across — and multiply by 1000 first if the source header says grams, or the whole history imports a thousand times too small. Omit when the source has no caffeine column.",
+    ),
+    sodium_mg: importNumber().describe(
+        "Sodium in MILLIGRAMS — sodium, not salt. Cronometer's 'Sodium (mg)' and MyFitnessPal's 'Sodium' columns are both mg and map straight across. A column of salt in grams is a different figure (sodium mg = salt g x 400). Omit when the source has no sodium column; a missing value is not measured, not zero.",
+    ),
     notes: z
         .string()
         .optional()

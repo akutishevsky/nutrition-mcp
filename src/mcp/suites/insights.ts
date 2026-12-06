@@ -157,6 +157,129 @@ export function registerInsightSuites(): void {
         });
     });
 
+    // Issue #74. `.optional()` passes only undefined, so a null or "" numeric
+    // cell used to reach z.coerce.number() and store a real 0. A blank cell is
+    // "not measured", exactly like an omitted field.
+    describe("bulk_import_meals reads a null or blank numeric cell as absent", () => {
+        const NUMERIC_FIELDS = [
+            "calories",
+            "protein_g",
+            "carbs_g",
+            "fat_g",
+            "fiber_g",
+            "sugar_g",
+            "added_sugar_g",
+            "saturated_fat_g",
+            "trans_fat_g",
+            "alcohol_g",
+            "caffeine_mg",
+            "sodium_mg",
+        ] as const;
+        const call = (c: CallTool, meals: Record<string, unknown>[]) =>
+            c("bulk_import_meals", {
+                meals,
+                expected_row_count: meals.length,
+                dry_run: false,
+            });
+        const summaryOf = (r: { structuredContent?: unknown }) =>
+            (
+                r.structuredContent as unknown as {
+                    summary: { rows_without_calories: number };
+                }
+            ).summary;
+
+        for (const blank of [null, "", "  "]) {
+            test(`${JSON.stringify(blank)} in every numeric field stores no figure`, async () => {
+                await withTools(null, async (c) => {
+                    const row: Record<string, unknown> = {
+                        source_line: 2,
+                        description: "Unlabelled leftovers",
+                        logged_at: "2026-07-20",
+                    };
+                    for (const f of NUMERIC_FIELDS) row[f] = blank;
+                    const r = await call(c, [row]);
+                    expect(r.isError).toBeFalsy();
+                    expect(db.inserted).toHaveLength(1);
+                    const stored = db.inserted[0] as unknown as Record<
+                        string,
+                        unknown
+                    >;
+                    for (const f of NUMERIC_FIELDS) {
+                        expect(stored[f] ?? null).toBeNull();
+                    }
+                    expect(summaryOf(r).rows_without_calories).toBe(1);
+                });
+            });
+        }
+
+        test("a real 0 and a numeric string still import as numbers", async () => {
+            await withTools(null, async (c) => {
+                const r = await call(c, [
+                    {
+                        source_line: 2,
+                        description: "Black coffee",
+                        logged_at: "2026-07-20",
+                        calories: 0,
+                        protein_g: "0.3",
+                        caffeine_mg: "95",
+                    },
+                ]);
+                expect(r.isError).toBeFalsy();
+                expect(db.inserted[0]!.calories).toBe(0);
+                expect(db.inserted[0]!.protein_g).toBe(0.3);
+                expect(db.inserted[0]!.caffeine_mg).toBe(95);
+                expect(summaryOf(r).rows_without_calories).toBe(0);
+            });
+        });
+
+        // The same coercion on the call-level control total: null read as 0
+        // and failed reconciliation against rows that do carry calories.
+        for (const blank of [null, ""]) {
+            test(`${JSON.stringify(blank)} expected_total_kcal counts as not supplied`, async () => {
+                await withTools(null, async (c) => {
+                    const r = await c("bulk_import_meals", {
+                        meals: [
+                            {
+                                source_line: 2,
+                                description: "Oatmeal",
+                                logged_at: "2026-07-20",
+                                calories: 300,
+                            },
+                        ],
+                        expected_row_count: 1,
+                        expected_total_kcal: blank,
+                        dry_run: false,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(db.inserted).toHaveLength(1);
+                    const sc = r.structuredContent as unknown as {
+                        warnings: string[];
+                    };
+                    expect(sc.warnings.join(" ")).toContain(
+                        "No expected_total_kcal was supplied",
+                    );
+                });
+            });
+        }
+
+        // Not a fix target, pinned so the blank mapping never widens into
+        // swallowing garbage: a non-numeric string is still rejected.
+        test("a non-numeric string is still rejected", async () => {
+            await withTools(null, async (c) => {
+                const r = await call(c, [
+                    {
+                        source_line: 2,
+                        description: "Toast",
+                        logged_at: "2026-07-20",
+                        calories: "abc",
+                    },
+                ]);
+                expect(r.isError).toBe(true);
+                expect(db.inserted).toHaveLength(0);
+            });
+        });
+    });
+
     describe("bulk_import_meals surfaces hidden alcohol", () => {
         const oatmeal = {
             source_line: 1,

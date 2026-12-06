@@ -93,6 +93,7 @@ import {
     FOOD_REF_DESCRIPTION,
     FOOD_REF_INPUT,
     IMPORT_ROW_SCHEMA,
+    importNumber,
     LOGGED_AT_FORMS,
     LOGGED_AT_OMIT_IF_NOW,
     LOG_MEAL_ITEMS_DESCRIPTION,
@@ -467,12 +468,9 @@ export function registerMealsTools(ctx: ToolContext): void {
                     .describe(
                         "How many rows THIS call carries, counted from the source file. The server rejects the batch if it disagrees, which is how a dropped or truncated row gets caught.",
                     ),
-                expected_total_kcal: z.coerce
-                    .number()
-                    .optional()
-                    .describe(
-                        "Sum of calories across this call's rows, from the source file. Supply it whenever every row has calories; the server reconciles it within 0.5%.",
-                    ),
+                expected_total_kcal: importNumber().describe(
+                    "Sum of calories across this call's rows, from the source file. Supply it whenever every row has calories; the server reconciles it within 0.5%.",
+                ),
                 dry_run: z
                     .boolean()
                     .default(false)
