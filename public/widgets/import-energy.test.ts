@@ -1,4 +1,4 @@
-// Issue #80: an export whose energy column is headed in kilojoules
+// Issue #80 and the auto-mapping gaps found alongside it. An export whose energy column is headed in kilojoules
 // ("Energy (kJ)") never auto-mapped, because no kJ spelling was among the
 // calories aliases. Calories showed "(not in this file)" and, unless the user
 // mapped the column by hand, every row imported without calories — while
@@ -25,7 +25,7 @@ interface Widget {
         table: { headers: string[] } | null;
         mapping: Record<string, number>;
         energyUnit: string;
-        rows: { calories: number | undefined }[];
+        rows: { calories?: number }[];
         errors: string[];
     };
     loadFile: (file: {
@@ -61,6 +61,15 @@ async function load(csv: string): Promise<Widget> {
     });
     expect(w.S.errors).toEqual([]);
     return w;
+}
+
+/** Every field the widget auto-mapped, by the header it mapped it to. */
+function mapped(w: Widget): Record<string, string> {
+    return Object.fromEntries(
+        Object.entries(w.S.mapping)
+            .filter(([, i]) => i >= 0)
+            .map(([k, i]) => [k, w.S.table!.headers[i]!]),
+    );
 }
 
 /** The header the widget mapped calories to, or null when it mapped none. */
@@ -149,11 +158,81 @@ test("a file with no energy column still maps none", async () => {
 // FDDB's German diary export: semicolon-delimited, energy only as "kj", next to
 // a "kj_aktivitaeten" (activity) column that must not be taken for it. Column
 // names as read by github.com/itobey/fddb-calories-exporter.
-test("an FDDB-shaped export maps its kj column, not kj_aktivitaeten", async () => {
+test("an FDDB-shaped export maps every column and converts its kJ", async () => {
     const w = await load(
-        "datum_tag_monat_jahr_stunde_minute;bezeichnung;interne_id;kj_aktivitaeten;kj;fett_g;kh_g;protein_g\n" +
-            "15.01.2026 08:30;Haferflocken;123;0;1046;5;40;10\n",
+        "datum_tag_monat_jahr_stunde_minute;bezeichnung;interne_id;kj_aktivitaeten;kj;fett_g;kh_g;protein_g;\n" +
+            "15.01.2026 08:30;Haferflocken;123;0;1046;5;40;10;\n",
     );
-    expect(caloriesHeader(w)).toBe("kj");
+    expect(mapped(w)).toEqual({
+        logged_at: "datum_tag_monat_jahr_stunde_minute",
+        description: "bezeichnung",
+        calories: "kj",
+        protein_g: "protein_g",
+        carbs_g: "kh_g",
+        fat_g: "fett_g",
+    });
     expect(w.S.energyUnit).toBe("kj");
+    w.buildRows();
+    expect(w.S.rows).toEqual([
+        {
+            source_line: 2,
+            logged_at: "2026-01-15 08:30",
+            description: "Haferflocken",
+            calories: 250,
+            protein_g: 10,
+            carbs_g: 40,
+            fat_g: 5,
+        },
+    ]);
+});
+
+// FatSecret's Russian export (header row from a FatSecret CSV adapter's
+// fixtures). Every one of these normalized to "" before, so none mapped.
+test("FatSecret's Russian headers map, energy as kcal", async () => {
+    const w = await load(
+        "Метка,Калории (ккал),Жир (г),Н/жир (г),Углеводы (г),Клетчатка (г),Сахар (г),Белок (г),Натрий (мг),Холестерин (мг),Калий (мг)\n" +
+            "15.01.2026,250,10,3,30,5,8,12,400,0,300\n",
+    );
+    expect(mapped(w)).toEqual({
+        calories: "Калории (ккал)",
+        fat_g: "Жир (г)",
+        saturated_fat_g: "Н/жир (г)",
+        carbs_g: "Углеводы (г)",
+        fiber_g: "Клетчатка (г)",
+        sugar_g: "Сахар (г)",
+        protein_g: "Белок (г)",
+        sodium_mg: "Натрий (мг)",
+    });
+    expect(w.S.energyUnit).toBe("kcal");
+});
+
+test("FatSecret's short-report headers map too", async () => {
+    const w = await load(
+        "Метка,Кал ( ккал),Жир( г),Углев( г),Белк( г)\n15.01.2026,250,10,30,12\n",
+    );
+    expect(mapped(w)).toEqual({
+        calories: "Кал ( ккал)",
+        fat_g: "Жир( г)",
+        carbs_g: "Углев( г)",
+        protein_g: "Белк( г)",
+    });
+});
+
+// Fitbit's legacy export: Body, Foods and Activities tables in one file, each
+// under a one-cell title. The title used to become the header, leaving one
+// column. Now the Foods table is read: its "Calories In" outscores Body's
+// weight columns, and Activities' "Calories Burned" (energy out) maps nothing.
+test("a Fitbit export reads its Foods table, not Body or Activities", async () => {
+    const w = await load(
+        "Body,,,\nDate,Weight,BMI,Fat\n13/06/2018,80,24,20\n\n" +
+            'Foods,,,\nDate,Calories In,,\n13/06/2018,100,,\n27/06/2018,"1,644",,\n\n' +
+            "Activities,,,\nDate,Calories Burned,Steps,Distance\n13/06/2018,2500,9000,7\n",
+    );
+    expect(mapped(w)).toEqual({ logged_at: "Date", calories: "Calories In" });
+    expect(w.S.energyUnit).toBe("kcal");
+    w.buildRows();
+    expect(w.S.rows).toEqual([
+        { source_line: 7, logged_at: "2018-06-13", calories: 100 },
+        { source_line: 8, logged_at: "2018-06-27", calories: 1644 },
+    ]);
 });

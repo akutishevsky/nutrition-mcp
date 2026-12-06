@@ -1861,7 +1861,16 @@
             // Header aliases for the exports surveyed. Matched with
             // normalizeHeader from csv.ts, so "Fat (g)" and "fat_g" both hit.
             const ALIASES = {
-                logged_at: ["date", "day", "logged_at", "datum", "timestamp"],
+                logged_at: [
+                    "date",
+                    "day",
+                    "logged_at",
+                    "datum",
+                    "timestamp",
+                    // FDDB's diary export: "15.01.2026 08:30".
+                    "datum_tag_monat_jahr_stunde_minute",
+                    "дата",
+                ],
                 time: ["time", "uhrzeit"],
                 description: [
                     "food_name",
@@ -1870,6 +1879,8 @@
                     "food",
                     "item",
                     "lebensmittel",
+                    // FDDB's diary export.
+                    "bezeichnung",
                 ],
                 meal_type: ["meal", "meal_type", "type", "group", "mahlzeit"],
                 calories: [
@@ -1881,8 +1892,28 @@
                     "kalorien",
                     "kalorien_kcal",
                     "energie_kcal",
+                    // Fitbit's legacy export, its "Foods" table (daily totals).
+                    "calories_in",
+                    // FatSecret's Russian export, full and short report.
+                    "калории_ккал",
+                    "кал_ккал",
+                    "калории",
+                    "калорії",
+                    "калорії_ккал",
+                    "ккал",
                 ],
-                protein_g: ["protein_g", "protein", "eiweiss"],
+                protein_g: [
+                    "protein_g",
+                    "protein",
+                    "eiweiss",
+                    "eiweiss_g",
+                    "белок_г",
+                    "белк_г",
+                    "белок",
+                    "білки_г",
+                    "білки",
+                    "білок_г",
+                ],
                 carbs_g: [
                     "carbs_g",
                     "carbohydrates_g",
@@ -1890,8 +1921,26 @@
                     "carbohydrates",
                     "net_carbs_g",
                     "kohlenhydrate",
+                    "kohlenhydrate_g",
+                    // FDDB writes carbohydrates as "kh_g".
+                    "kh_g",
+                    "углеводы_г",
+                    "углев_г",
+                    "углеводы",
+                    "вуглеводи_г",
+                    "вуглеводи",
                 ],
-                fat_g: ["fat_g", "fat", "total_fat", "fett"],
+                fat_g: [
+                    "fat_g",
+                    "fat",
+                    "total_fat",
+                    "fett",
+                    "fett_g",
+                    "жир_г",
+                    "жир",
+                    "жири_г",
+                    "жири",
+                ],
                 // SATURATED and TRANS fat are parts of fat_g. Cronometer writes
                 // "Saturated (g)" and "Trans-Fats (g)"; MyFitnessPal writes
                 // "Saturated Fat" and "Trans Fat". Matched exactly per
@@ -1903,6 +1952,8 @@
                     "saturated_fats_g",
                     "saturated_fats",
                     "saturates_g",
+                    // FatSecret's Russian "Н/жир (г)".
+                    "н_жир_г",
                     "saturates",
                     "gesattigte_fettsauren",
                     "gesattigte_fettsauren_g",
@@ -1937,6 +1988,10 @@
                 fiber_g: [
                     "fiber_g",
                     "fiber",
+                    "клетчатка_г",
+                    "клетч_г",
+                    "клітковина_г",
+                    "клітковина",
                     "fibre_g",
                     "fibre",
                     "dietary_fiber",
@@ -1955,6 +2010,10 @@
                 sugar_g: [
                     "sugar_g",
                     "sugar",
+                    "сахар_г",
+                    "сахар",
+                    "цукор_г",
+                    "цукор",
                     "sugars_g",
                     "sugars",
                     "total_sugar",
@@ -2049,6 +2108,9 @@
                     "sod_mg",
                     "sodyum",
                     "sodyum_mg",
+                    "натрий_мг",
+                    "натри_мг",
+                    "натрій_мг",
                 ],
                 notes: ["note", "notes", "comment", "kommentar"],
                 deleted: ["deleted"],
@@ -2074,7 +2136,22 @@
                 "kilojoules",
                 "calories_kj",
                 "energie_kj",
+                "кдж",
+                "калории_кдж",
             ];
+
+            // For a file of several titled tables (Fitbit's legacy export:
+            // Body, Foods, Activities…), which one to read: the one whose
+            // headers auto-map best, an energy column counting most.
+            function sectionScore(headers) {
+                let score = 0;
+                for (const key of Object.keys(ALIASES)) {
+                    if (findColumn(headers, ALIASES[key]) >= 0)
+                        score += key === "calories" ? 3 : 1;
+                }
+                if (findColumn(headers, ENERGY_KJ_ALIASES) >= 0) score += 3;
+                return score;
+            }
 
             // Looser net for added-sugar headers no ALIASES spelling matched
             // ("Added Sugars, incl. syrups (g)"). Only consulted by autoMap
@@ -2264,7 +2341,7 @@
                         fileError(T.importMeals.binaryFile);
                         return;
                     }
-                    S.table = parseCsv(buf);
+                    S.table = parseCsv(buf, { scoreSection: sectionScore });
                 } catch (e) {
                     fileError(
                         tpl(T.importMeals.couldNotReadFile, {

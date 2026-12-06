@@ -301,6 +301,12 @@ export interface ParseCsvOptions {
     decimalSeparator?: DecimalSeparator;
     /** Keep totals/average rows instead of excluding them. */
     keepTotalsRows?: boolean;
+    /**
+     * For a file of several titled tables (see findSections): how well a
+     * table's headers fit, highest wins, ties to the earlier table. Without
+     * it the first table is read.
+     */
+    scoreSection?: (headers: string[]) => number;
 }
 
 export function parseCsv(
@@ -323,6 +329,7 @@ export function parseCsv(
 
     // Header = first row that is not blank.
     let headerIdx = raw.findIndex((r) => !isBlankRow(r.fields));
+    let endIdx = raw.length;
     if (headerIdx === -1) {
         return {
             headers: [],
@@ -335,6 +342,30 @@ export function parseCsv(
             skippedBlankRows: 0,
             warnings: ["The file contains no data."],
         };
+    }
+    const sections = findSections(raw, headerIdx);
+    if (sections.length > 0) {
+        const score = options.scoreSection;
+        let pick = 0;
+        if (score) {
+            let best = -Infinity;
+            sections.forEach((sec, i) => {
+                const v = score(
+                    raw[sec.headerIdx]!.fields.map((h) => h.trim()),
+                );
+                if (v > best) {
+                    best = v;
+                    pick = i;
+                }
+            });
+        }
+        headerIdx = sections[pick]!.headerIdx;
+        endIdx = sections[pick + 1]?.titleIdx ?? raw.length;
+        if (sections.length > 1) {
+            warnings.push(
+                `The file holds ${sections.length} tables (${sections.map((x) => x.title).join(", ")}); only "${sections[pick]!.title}" is read.`,
+            );
+        }
     }
     const headers = raw[headerIdx]!.fields.map((h) => h.trim());
 
@@ -358,7 +389,7 @@ export function parseCsv(
     let skippedBlankRows = 0;
     let raggedRows = 0;
 
-    for (const r of raw.slice(headerIdx + 1)) {
+    for (const r of raw.slice(headerIdx + 1, endIdx)) {
         if (isBlankRow(r.fields)) {
             skippedBlankRows++;
             continue;
@@ -398,6 +429,59 @@ export function parseCsv(
         skippedBlankRows,
         warnings,
     };
+}
+
+interface Section {
+    title: string;
+    titleIdx: number;
+    headerIdx: number;
+}
+
+/** One non-empty cell, in the first column: a table's title ("Foods,,,"). */
+function isTitleRow(fields: string[]): boolean {
+    return (
+        fields[0]!.trim() !== "" &&
+        fields.slice(1).every((f) => f.trim() === "")
+    );
+}
+
+/** At least two labels and no bare number: a header row, not data. */
+function looksLikeHeaderRow(fields: string[]): boolean {
+    const cells = fields.map((f) => f.trim()).filter((f) => f !== "");
+    return cells.length >= 2 && cells.every((f) => !/^[-+]?[\d.,\s]+$/.test(f));
+}
+
+/**
+ * Titled tables in one file, as Fitbit's legacy "Export data" writes them: a
+ * one-cell title row ("Body", "Foods", "Activities") above each table's own
+ * header row. Taking the first title as the header made the whole file one
+ * column. Only a file that OPENS with such a title is read this way, so an
+ * ordinary file with a one-cell data row is never split. Empty when the file
+ * is not sectioned.
+ */
+function findSections(raw: { fields: string[] }[], first: number): Section[] {
+    const nextNonBlank = (i: number) => {
+        let j = i + 1;
+        while (j < raw.length && isBlankRow(raw[j]!.fields)) j++;
+        return j < raw.length ? j : -1;
+    };
+    const sectionAt = (i: number): Section | null => {
+        if (!isTitleRow(raw[i]!.fields)) return null;
+        const h = nextNonBlank(i);
+        if (h === -1 || !looksLikeHeaderRow(raw[h]!.fields)) return null;
+        return { title: raw[i]!.fields[0]!.trim(), titleIdx: i, headerIdx: h };
+    };
+    const opening = sectionAt(first);
+    if (!opening) return [];
+    const sections = [opening];
+    for (let i = opening.headerIdx + 1; i < raw.length; i++) {
+        const sec = sectionAt(i);
+        if (sec) {
+            sections.push(sec);
+            i = sec.headerIdx;
+        }
+    }
+    return sections;
 }
 
 // ---------- cell helpers ----------
@@ -440,7 +524,13 @@ export function normalizeHeader(header: string): string {
             .replace(/[\u0300-\u036f]/g, "")
             .replace(/ß/g, "ss")
             .replace(/\(([^)]*)\)/g, " $1 ")
-            .replace(/[^a-z0-9]+/g, " ")
+            // Letters of any script survive, so "Калории (ккал)" keys as
+            // "калории_ккал" instead of vanishing to "" as it did when only
+            // a-z0-9 were kept. NFD above also folds й to и and ї to і, for
+            // the aliases and the headers alike. Marks that NFD split off
+            // outside Latin (Japanese dakuten, Indic vowel signs) are kept,
+            // so a word is not cut in two at them.
+            .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
             .trim()
             .replace(/\s+/g, "_")
     );
@@ -836,9 +926,12 @@ const KJ_PER_KCAL = 4.184;
  */
 const KJ_MEDIAN_THRESHOLD = 2500;
 
-const KJ_HEADER_RE = /(?:^|_)(kj|kjs|kilojoule|kilojoules|joule|joules)(?:_|$)/;
+// Cyrillic forms as normalizeHeader leaves them: "кДж", "ккал", "Калории"
+// (FatSecret's Russian export), "калорії" (Ukrainian, ї folded to і).
+const KJ_HEADER_RE =
+    /(?:^|_)(kj|kjs|kilojoule|kilojoules|joule|joules|кдж)(?:_|$)/;
 const KCAL_HEADER_RE =
-    /(?:^|_)(kcal|kcals|cal|cals|calorie|calories|kilocalorie|kilocalories)(?:_|$)/;
+    /(?:^|_)(kcal|kcals|cal|cals|calorie|calories|kilocalorie|kilocalories|ккал|кал|калории|калоріі)(?:_|$)/;
 
 /**
  * Decide whether an energy column is in kcal or kJ.

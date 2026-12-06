@@ -993,3 +993,78 @@ test("the export's id column is what the importer's source_id alias matches", ()
     expect(findColumn(t.headers, ["id"])).toBe(0);
     expect(t.rows[0]![0]).toBe(STORED[0]!.id);
 });
+
+// ---------- non-Latin headers and titled tables ----------
+
+test("normalizeHeader keeps letters of any script", () => {
+    // These all reduced to "" (or "_") when only a-z0-9 survived, so no
+    // Cyrillic header could ever match an alias. Headers from FatSecret's
+    // Russian export.
+    expect(normalizeHeader("Калории (ккал)")).toBe("калории_ккал");
+    expect(normalizeHeader("Кал ( ккал)")).toBe("кал_ккал");
+    expect(normalizeHeader("Н/жир (г)")).toBe("н_жир_г");
+    // NFD folds й and ї for alias and header alike.
+    expect(normalizeHeader("Натрій (мг)")).toBe(normalizeHeader("Натріи (мг)"));
+    expect(normalizeHeader("Калорії")).toBe("калоріі");
+    // A voiced kana keeps its mark instead of splitting the word.
+    expect(normalizeHeader("ブドウ糖 (g)")).toBe("ブドウ糖_g".normalize("NFD"));
+    // Latin behaviour unchanged.
+    expect(normalizeHeader("Eiweiß (g)")).toBe("eiweiss_g");
+    expect(normalizeHeader("Sód")).toBe("sod");
+});
+
+test("sniffEnergyUnit reads Cyrillic unit headers", () => {
+    expect(sniffEnergyUnit("Калории (кДж)", [400])).toBe("kj");
+    expect(sniffEnergyUnit("Калории (ккал)", [3000])).toBe("kcal");
+    expect(sniffEnergyUnit("Калорії", [3000])).toBe("kcal");
+});
+
+// Fitbit's legacy "Export data" CSV: each table under a one-cell title row.
+const FITBIT =
+    "Body,,,\nDate,Weight,BMI,Fat\n13/06/2018,80,24,20\n\n" +
+    'Foods,,,\nDate,Calories In,,\n13/06/2018,100,,\n27/06/2018,"1,644",,\n\n' +
+    "Activities,,,\nDate,Calories Burned,Steps,Distance\n13/06/2018,2500,9000,7\n";
+
+test("parseCsv reads one titled table, not the titles as a header", () => {
+    const t = parseCsv(FITBIT);
+    // Without a scorer the first table is read, and only its own rows.
+    expect(t.headers).toEqual(["Date", "Weight", "BMI", "Fat"]);
+    expect(t.rows).toEqual([["13/06/2018", "80", "24", "20"]]);
+    expect(t.warnings).toContain(
+        'The file holds 3 tables (Body, Foods, Activities); only "Body" is read.',
+    );
+});
+
+test("parseCsv picks the titled table its scorer prefers", () => {
+    const t = parseCsv(FITBIT, {
+        scoreSection: (h) => (h.includes("Calories In") ? 2 : 1),
+    });
+    expect(t.headers.slice(0, 2)).toEqual(["Date", "Calories In"]);
+    expect(t.rows.map((r) => r.slice(0, 2))).toEqual([
+        ["13/06/2018", "100"],
+        ["27/06/2018", "1,644"],
+    ]);
+    // Physical lines, so the rows_skipped gap count stays right.
+    expect(t.sourceLines).toEqual([7, 8]);
+});
+
+test("parseCsv skips a lone title above a single table", () => {
+    const t = parseCsv(
+        "Food Diary Report\nDate,Food,Calories\n2026-01-15,Oats,250\n",
+    );
+    expect(t.headers).toEqual(["Date", "Food", "Calories"]);
+    expect(t.rows).toEqual([["2026-01-15", "Oats", "250"]]);
+    expect(t.warnings).toEqual([]);
+});
+
+test("parseCsv never splits an ordinary file at a one-cell row", () => {
+    // Not opened by a title, so a one-cell data row followed by text stays
+    // data rather than starting a "table".
+    const t = parseCsv("Date,Food,Calories\nOats,,\nToday,Tea,Notes\n");
+    expect(t.headers).toEqual(["Date", "Food", "Calories"]);
+    expect(t.rows.length).toBe(2);
+    // A one-column file is not a title either: its next row is data.
+    expect(parseCsv("Food\nOats\n").headers).toEqual(["Food"]);
+    // Nor a title followed by numbers.
+    expect(parseCsv("Weights\n80,81\n").headers).toEqual(["Weights"]);
+});
