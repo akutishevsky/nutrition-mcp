@@ -401,7 +401,7 @@
         "before": {
             "title": "Bevor du anfängst",
             "items": [
-                "Ein iPhone mit den Apps <strong>Kurzbefehle</strong> und <strong>Health</strong>. Beide sind in iOS enthalten.",
+                "Ein iPhone mit <strong>iOS 27 oder neuer</strong> und den Apps <strong>Kurzbefehle</strong> und <strong>Health</strong> (beide sind in iOS enthalten). Die Kurzbefehle bleiben über Speicheraktionen verbunden, die Kurzbefehle erst mit iOS 27 bekommen hat; unter iOS 26 oder älter laufen sie nicht.",
                 "Ein Nutrition-MCP-Konto, das bereits mit deiner KI-App verbunden ist, etwa Claude oder ChatGPT. Beide Kurzbefehle melden sich mit genau diesem Konto an.",
                 "Empfohlen: deine Zeitzone im Profil, denn sie bestimmt, wo ein Tag endet. Sag einfach <em>&bdquo;Stell meine Zeitzone ein&ldquo;</em> im Chat. Hast du nie eine festgelegt, gilt die Zeitzone, die dein iPhone beim Verbinden meldet."
             ]

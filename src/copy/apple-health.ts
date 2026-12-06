@@ -280,7 +280,7 @@ export const APPLE_HEALTH_EN: AppleHealthDoc = {
     before: {
         title: "Before you start",
         items: [
-            "An iPhone with the <strong>Shortcuts</strong> and <strong>Health</strong> apps. Both come with iOS.",
+            "An iPhone on <strong>iOS 27 or later</strong>, with the <strong>Shortcuts</strong> and <strong>Health</strong> apps (both come with iOS). The shortcuts stay connected through storage actions that Shortcuts gained in iOS 27, so they don't run on iOS 26 or earlier.",
             "A Nutrition MCP account that is already connected to your AI app, such as Claude or ChatGPT. Both shortcuts sign in with that same account.",
             "Recommended: your timezone on your profile, since it decides where one day ends. Just say <em>&ldquo;set my timezone&rdquo;</em> in chat. If you never set one, the timezone your iPhone reports when you connect is used.",
         ],

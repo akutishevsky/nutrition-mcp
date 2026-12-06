@@ -410,7 +410,7 @@
         "before": {
             "title": "Başlamadan önce",
             "items": [
-                "<strong>Kısayollar</strong> ve <strong>Sağlık</strong> uygulamalarının bulunduğu bir iPhone. İkisi de iOS ile birlikte gelir.",
+                "<strong>iOS 27 veya sonrası</strong> yüklü, <strong>Kısayollar</strong> ve <strong>Sağlık</strong> uygulamalarının bulunduğu bir iPhone (ikisi de iOS ile birlikte gelir). Kısayollar bağlantıyı Kısayollar'a iOS 27 ile gelen depolama eylemleriyle korur; bu yüzden iOS 26 veya öncesinde çalışmaz.",
                 "Claude ya da ChatGPT gibi yapay zekâ uygulamana zaten bağlı bir Nutrition MCP hesabı. İki kısayol da tam olarak o hesapla giriş yapar.",
                 "Önerilir: profilinde saat dilimini ayarla, çünkü bir günün nerede bittiğini o belirler. Sohbette <em>&ldquo;saat dilimimi ayarla&rdquo;</em> demen yeterli. Hiç ayarlamazsan, bağlanırken iPhone cihazının bildirdiği saat dilimi kullanılır."
             ]
