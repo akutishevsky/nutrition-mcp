@@ -109,6 +109,29 @@ export function isFrameableWidgetResponse(
     );
 }
 
+// The site-wide Content-Security-Policy, set on every response that does not
+// choose its own. frame-src 'self': the dashboard's widget iframes.
+// default-src 'self' already allowed them; spelled out so the one framing the
+// site does is visible in the policy rather than inherited.
+export const SITE_CSP =
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.clarity.ms; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.google.com https://*.googletagmanager.com https://*.clarity.ms https://c.bing.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com; frame-src 'self'; frame-ancestors 'none'";
+
+// The Nutrition Wrapped pages' policy: the site's, plus `blob:` images, so the
+// page can preview the share card it draws on a canvas (an <img> of the
+// canvas PNG's object URL). Still no `data:`. Matched by regex rather than
+// "img-src 'self' " so it still applies after scripts/depersonalize.ts strips
+// the analytics hosts (leaving "img-src 'self';"). Throws if there is no
+// img-src 'self' directive, so a policy change cannot silently drop blob:.
+export function buildWrappedCsp(siteCsp: string): string {
+    const re = /(^|;\s*)img-src 'self'(?=[\s;]|$)/;
+    if (!re.test(siteCsp)) {
+        throw new Error("Site CSP has no img-src 'self' directive.");
+    }
+    return siteCsp.replace(re, "$1img-src 'self' blob:");
+}
+
+export const WRAPPED_CSP = buildWrappedCsp(SITE_CSP);
+
 // Security headers
 app.use("*", async (c, next) => {
     await next();
@@ -117,13 +140,7 @@ app.use("*", async (c, next) => {
         c.header("X-Frame-Options", "DENY");
     }
     if (!c.res.headers.get("Content-Security-Policy")) {
-        // frame-src 'self': the dashboard's widget iframes. default-src
-        // 'self' already allowed them; spelled out so the one framing the
-        // site does is visible in the policy rather than inherited.
-        c.header(
-            "Content-Security-Policy",
-            "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.clarity.ms; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.google.com https://*.googletagmanager.com https://*.clarity.ms https://c.bing.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com; frame-src 'self'; frame-ancestors 'none'",
-        );
+        c.header("Content-Security-Policy", SITE_CSP);
     }
     // A route may choose a laxer policy for itself (the dashboard page sends
     // `same-origin`, so its Sign out form post carries a real Origin).
@@ -519,6 +536,18 @@ app.get("/apple-health", async (c) => {
 });
 app.get("/apple-health/", (c) => c.redirect("/apple-health", 301));
 
+// Nutrition Wrapped (scripts/gen-wrapped.ts, public/wrapped.js): a static,
+// indexable page with no user data in it; wrapped.js fetches the signed-in
+// visitor's year from /api/dashboard/wrapped. Served with WRAPPED_CSP (blob:
+// images for the share-card preview), here and in every locale below.
+const WRAPPED_SUFFIX = "/wrapped";
+app.get(WRAPPED_SUFFIX, async (c) =>
+    c.html(await readPublicText("./public/wrapped.html"), 200, {
+        "Content-Security-Policy": WRAPPED_CSP,
+    }),
+);
+app.get(`${WRAPPED_SUFFIX}/`, (c) => c.redirect(WRAPPED_SUFFIX, 301));
+
 // SEO comparison / "alternative to X" landing pages. Each targets long-tail
 // queries like "myfitnesspal mcp" or "connect myfitnesspal to claude" and is a
 // static HTML file under public/alternatives. Kept data-driven so adding a page
@@ -546,8 +575,16 @@ for (const [path, file] of Object.entries(ALT_PAGES)) {
 for (const locale of LOCALES) {
     for (const [suffix, file] of Object.entries(PAGE_ROUTES)) {
         const path = `/${locale}${suffix}`;
+        const headers: Record<string, string> =
+            suffix === WRAPPED_SUFFIX
+                ? { "Content-Security-Policy": WRAPPED_CSP }
+                : {};
         app.get(path, async (c) =>
-            c.html(await readPublicText(`./public/${locale}/${file}`)),
+            c.html(
+                await readPublicText(`./public/${locale}/${file}`),
+                200,
+                headers,
+            ),
         );
         app.get(`${path}/`, (c) => c.redirect(path, 301));
     }
@@ -683,6 +720,15 @@ app.get("/site.js", async (c) => {
 // served from one place like site.js.
 app.get("/dashboard.js", async (c) => {
     const file = Bun.file("./public/dashboard.js");
+    return c.body(await file.text(), 200, {
+        "Content-Type": "text/javascript; charset=utf-8",
+    });
+});
+
+// The Wrapped page's client script (scripts/gen-wrapped.ts loads it with
+// defer), served like dashboard.js.
+app.get("/wrapped.js", async (c) => {
+    const file = Bun.file("./public/wrapped.js");
     return c.body(await file.text(), 200, {
         "Content-Type": "text/javascript; charset=utf-8",
     });
