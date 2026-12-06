@@ -12,7 +12,11 @@
 // Two cookies, never one value reused:
 // - a start cookie per flow (nm_dash_start_<16 hex>), set by /dashboard/login
 //   and required at /dashboard/callback. It IS the started flow: its value is
-//   `<PKCE verifier>.<locale>.<expiry ms>`, and the flow's `state` is
+//   `<PKCE verifier>.<locale>.<expiry ms>`, or
+//   `<PKCE verifier>.<locale>.<return target>.<expiry ms>` when the sign-in
+//   returns somewhere other than the dashboard (`?return=wrapped`, an
+//   allowlisted key from RETURN_TARGETS in src/routes.ts, never a URL), and
+//   the flow's `state` is
 //   hashSecret("dashboard-state:" + value), so the callback rebuilds the flow
 //   from the cookie and checks it against the state, with nothing held in
 //   server memory (a flood of starts cannot evict anyone's flow, and any
@@ -84,7 +88,14 @@ import {
     refundDashboardLookup,
     reserveDashboardLookup,
 } from "./rate-limit.js";
-import { HTML_LANG, SITE_LOCALES, pathFor, type SiteLocale } from "./routes.js";
+import {
+    HTML_LANG,
+    SITE_LOCALES,
+    pathFor,
+    returnPath,
+    type ReturnTarget,
+    type SiteLocale,
+} from "./routes.js";
 import { LOGIN, LOGIN_ERRORS } from "./copy/login.js";
 import { DASHBOARD } from "./copy/dashboard.js";
 import {
@@ -132,9 +143,12 @@ const START_COOKIE_PREFIX = "nm_dash_start_";
 const START_COOKIE_NAME = /^(?:__Host-)?nm_dash_start_[0-9a-f]{16}$/;
 // The flow's state: hashSecret() of the start cookie's value.
 const STATE = /^[0-9a-f]{64}$/;
-// The start cookie: `<verifier>.<locale>.<expiry ms>`, the verifier being
-// newOpaqueToken() (32 random bytes in base64url).
-const START_VALUE = /^([A-Za-z0-9_-]{43})\.([a-z]{2})\.(\d{1,15})$/;
+// The start cookie: `<verifier>.<locale>.<expiry ms>`, or
+// `<verifier>.<locale>.wrapped.<expiry ms>` for a sign-in that returns to
+// /wrapped; the verifier being newOpaqueToken() (32 random bytes in
+// base64url). A dashboard flow keeps the original three-part value.
+const START_VALUE =
+    /^([A-Za-z0-9_-]{43})\.([a-z]{2})(?:\.(wrapped))?\.(\d{1,15})$/;
 const SESSION_VALUE = new RegExp(
     `^${DASHBOARD_SESSION_PREFIX}[A-Za-z0-9_-]{43}$`,
 );
@@ -192,6 +206,12 @@ function localeParam(value: unknown): SiteLocale {
     return (SITE_LOCALES as readonly unknown[]).includes(value)
         ? (value as SiteLocale)
         : "en";
+}
+
+/** The `?return` value as an allowlisted target: exactly "wrapped" is the
+ * Wrapped page; anything else (absent, a URL, another case) the dashboard. */
+export function returnTargetParam(value: unknown): ReturnTarget {
+    return value === "wrapped" ? "wrapped" : "dashboard";
 }
 
 /** Where a signed-in browser lands: /dashboard, or /{locale}/dashboard. */
@@ -255,6 +275,7 @@ export function dashboardStateFor(startValue: string): string {
 interface StartedFlow {
     verifier: string;
     locale: SiteLocale;
+    target: ReturnTarget;
     expiresAt: number;
 }
 
@@ -262,6 +283,7 @@ interface StartedFlow {
 function startFlow(
     c: Context,
     locale: SiteLocale,
+    target: ReturnTarget,
     expiresAt: number,
 ): { state: string; verifier: string } {
     const held = Object.keys(getCookie(c)).filter((name) =>
@@ -273,7 +295,11 @@ function startFlow(
         }
     }
     const verifier = newOpaqueToken();
-    const value = `${verifier}.${locale}.${expiresAt}`;
+    // The target is part of the hashed value, so the state binds it.
+    const value =
+        target === "dashboard"
+            ? `${verifier}.${locale}.${expiresAt}`
+            : `${verifier}.${locale}.${target}.${expiresAt}`;
     const state = dashboardStateFor(value);
     setCookie(c, startCookieName(state), value, {
         ...cookieOptions(c),
@@ -295,7 +321,8 @@ function readStartedFlow(c: Context, state: string): StartedFlow | undefined {
     return {
         verifier: m[1]!,
         locale: locale as SiteLocale,
-        expiresAt: Number(m[3]),
+        target: returnTargetParam(m[3]),
+        expiresAt: Number(m[4]),
     };
 }
 
@@ -614,11 +641,15 @@ function failurePage(
     status: 400 | 410 | 500 | 503,
     locale: SiteLocale,
     result: string,
+    target: ReturnTarget = "dashboard",
 ): Response {
     c.get("dashboardAuthNote").result = result;
     const doc = LOGIN[locale];
     const message = LOGIN_ERRORS[locale].signInFailed;
-    const again = `/dashboard/login${locale === "en" ? "" : `?locale=${locale}`}`;
+    const query = new URLSearchParams();
+    if (target !== "dashboard") query.set("return", target);
+    if (locale !== "en") query.set("locale", locale);
+    const again = `/dashboard/login${query.size > 0 ? `?${query.toString()}` : ""}`;
     const html = `<!doctype html>
 <html lang="${HTML_LANG[locale]}">
 <head>
@@ -764,18 +795,22 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
     router.get("/dashboard/login", async (c) => {
         const at = now();
         const locale = localeParam(c.req.query("locale"));
+        // An allowlisted key, never a URL: only it reaches a redirect. It
+        // is not passed on to /authorize; the start cookie carries it.
+        const target = returnTargetParam(c.req.query("return"));
         c.header("Cache-Control", NO_STORE);
 
         // Already signed in: nothing to start.
         const current = await resolveSession(c, store, cache, at);
         if (current.status === "valid") {
             c.get("dashboardAuthNote").result = "already_signed_in";
-            return c.redirect(dashboardPath(locale), 303);
+            return c.redirect(returnPath(locale, target), 303);
         }
 
         const { state, verifier } = startFlow(
             c,
             locale,
+            target,
             at + DASHBOARD_SIGN_IN_TTL_MS,
         );
         const params = new URLSearchParams({
@@ -815,16 +850,28 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
         clearStartCookie(c, state);
         if (flow.expiresAt <= at) {
             await spend(code);
-            return failurePage(c, 410, flow.locale, "expired");
+            return failurePage(c, 410, flow.locale, "expired", flow.target);
         }
 
         if (c.req.query("error") !== undefined || code === "") {
-            return failurePage(c, 400, flow.locale, "sign_in_failed");
+            return failurePage(
+                c,
+                400,
+                flow.locale,
+                "sign_in_failed",
+                flow.target,
+            );
         }
         const base = getBaseUrl(c);
         const iss = c.req.query("iss");
         if (iss !== undefined && iss !== issuerFor(base)) {
-            return failurePage(c, 400, flow.locale, "sign_in_failed");
+            return failurePage(
+                c,
+                400,
+                flow.locale,
+                "sign_in_failed",
+                flow.target,
+            );
         }
 
         let auth;
@@ -832,7 +879,7 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
             // Spent whatever the checks below decide, exactly as at /token.
             auth = await oauthStore.consumeAuthCode(code);
         } catch {
-            return failurePage(c, 503, flow.locale, "unavailable");
+            return failurePage(c, 503, flow.locale, "unavailable", flow.target);
         }
         if (
             !auth ||
@@ -843,7 +890,13 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
             // change could turn into an MCP credential.
             auth.resource !== null
         ) {
-            return failurePage(c, 400, flow.locale, "sign_in_failed");
+            return failurePage(
+                c,
+                400,
+                flow.locale,
+                "sign_in_failed",
+                flow.target,
+            );
         }
 
         const token = DASHBOARD_SESSION_PREFIX + newOpaqueToken();
@@ -860,7 +913,7 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
                 ).toISOString(),
             });
         } catch {
-            return failurePage(c, 503, flow.locale, "unavailable");
+            return failurePage(c, 503, flow.locale, "unavailable", flow.target);
         }
         // The server just wrote this row, so the session is known valid here:
         // cached, a sign-in that finishes while lookups are throttled still
@@ -874,7 +927,7 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
         setSessionCookie(c, token);
         c.get("dashboardAuthNote").result = "ok";
         c.header("Cache-Control", NO_STORE);
-        return c.redirect(dashboardPath(flow.locale), 303);
+        return c.redirect(returnPath(flow.locale, flow.target), 303);
     });
 
     // ---- POST /dashboard/logout ----

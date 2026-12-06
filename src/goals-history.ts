@@ -72,6 +72,54 @@ export function goalsOnDate(
     return { goals: pickGoals(found), assumed: false };
 }
 
+/**
+ * `goalsOnDate` for many dates against one history: every row's local date is
+ * computed once, and a pointer walks the rows as the dates rise, so asking for
+ * each day of a year costs O(days + history) rather than O(days × history).
+ * Each answer equals `goalsOnDate(history, date, tz)` for any order of dates
+ * (a date earlier than the previous one restarts the walk).
+ *
+ * `goalsOnDate` stops at the first row dated after `date`, so the row it finds
+ * is the last of the longest prefix whose rows are all on or before `date`. A
+ * prefix's latest local date is non-decreasing (unlike a row's own local date,
+ * which a zone's offset change can step back by a day), so the pointer only
+ * moves forward.
+ */
+export function goalsOnDateResolver(
+    history: readonly NutritionGoalsHistoryRow[],
+    tz: string,
+): (date: string) => GoalsOnDate | null {
+    if (history.length === 0) return () => null;
+    // prefixMax[i]: the latest local date among rows 0..i.
+    const prefixMax: string[] = [];
+    let max = "";
+    for (const row of history) {
+        const d = dateInTz(row.effective_at, tz);
+        if (d > max) max = d;
+        prefixMax.push(max);
+    }
+    const picked = new Map<number, GoalValues>();
+    const goalsAt = (i: number): GoalValues => {
+        let g = picked.get(i);
+        if (!g) {
+            g = pickGoals(history[i]!);
+            picked.set(i, g);
+        }
+        return g;
+    };
+    // found: index of the row in effect, -1 before the first row.
+    let found = -1;
+    let last = "";
+    return (date) => {
+        if (date < last) found = -1;
+        last = date;
+        while (found + 1 < history.length && prefixMax[found + 1]! <= date)
+            found++;
+        if (found < 0) return { goals: { ...goalsAt(0) }, assumed: true };
+        return { goals: { ...goalsAt(found) }, assumed: false };
+    };
+}
+
 /** The goal columns of a row, with numeric strings (PostgREST returns
  * `numeric` columns as numbers, but be strict) coerced and anything else null. */
 export function pickGoals(

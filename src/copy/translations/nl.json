@@ -190,6 +190,206 @@
             "weight": "Gewichtstrends"
         }
     },
+    "wrapped": {
+        "meta": {
+            "title": "Nutrition Wrapped — jouw jaar in eten",
+            "description": "Nutrition Wrapped maakt van een jaar aan maaltijden die je met Nutrition MCP hebt gelogd een kort verhaal: gelogde dagen, reeksen, favoriete gerechten, totalen en een afbeelding om te delen.",
+            "ogDescription": "Jouw voedingsjaar in een notendop: gelogde dagen, reeksen, favoriete gerechten en een afbeelding om te delen."
+        },
+        "noScript": "Nutrition Wrapped wordt in je browser samengesteld en heeft daarom JavaScript nodig.",
+        "teaser": {
+            "eyebrow": "Nutrition Wrapped",
+            "title": "Jouw jaar in eten, samengevat",
+            "lead": "Elke maaltijd die je met je AI-assistent hebt gelogd, vormt samen een verhaal. Log in om je gelogde dagen, je langste reeks, je favoriete gerechten en je jaartotalen te zien, en deel het daarna als afbeelding.",
+            "signIn": "Log in en bekijk de jouwe",
+            "smallPrint": "Je cijfers worden berekend wanneer je de pagina opent en nooit opgeslagen. De afbeelding wordt in je browser gemaakt.",
+            "sampleLabel": "Voorbeeld",
+            "sampleTitle": "Nutrition Wrapped",
+            "sampleDays": {
+                "one": "dag gelogd",
+                "other": "dagen gelogd"
+            },
+            "sampleMeals": {
+                "one": "maaltijd",
+                "other": "maaltijden"
+            },
+            "sampleStreak": {
+                "one": "dag op rij",
+                "other": "dagen op rij"
+            },
+            "sampleTopFood": "Meest gelogd",
+            "sampleTopFoodName": "Griekse yoghurt met bessen",
+            "featuresTitle": "Wat je te zien krijgt",
+            "features": [
+                "Hoeveel dagen je hebt gelogd, en je langste reeks",
+                "De gerechten die je het vaakst hebt gelogd",
+                "Jaartotalen voor calorieën, eiwit en water",
+                "Wanneer je meestal eet, en je drukste dag van de week",
+                "Dagen binnen je caloriedoel en je gewichtstrend, als je die bijhoudt"
+            ]
+        },
+        "inApp": {
+            "title": "Open dit in je browser",
+            "text": "Ingebouwde browsers in apps blokkeren vaak het inloggen en het opslaan van afbeeldingen.",
+            "howTo": "Tik op het menu (… of ⋮) en kies Openen in browser."
+        },
+        "loading": "Je jaar wordt samengesteld…",
+        "error": {
+            "title": "Je Wrapped kon niet worden geladen",
+            "unavailable": "De dienst is nu even druk. Probeer het zo opnieuw.",
+            "rateLimited": "Te veel verzoeken achter elkaar. Wacht een minuut en probeer het dan opnieuw.",
+            "generic": "Er ging iets mis bij het laden van je cijfers.",
+            "retry": "Opnieuw proberen"
+        },
+        "notEnough": {
+            "title": "Je verhaal wordt nog geschreven",
+            "body": {
+                "one": "Je hebt tot nu toe op {days} dag maaltijden gelogd. Wrapped heeft minstens {min} dagen nodig om een verhaal te vertellen.",
+                "other": "Je hebt tot nu toe op {days} dagen maaltijden gelogd. Wrapped heeft minstens {min} dagen nodig om een verhaal te vertellen."
+            },
+            "bodyClosed": {
+                "one": "Je hebt in {year} op {days} dag maaltijden gelogd. Wrapped heeft minstens {min} dagen nodig om een verhaal te vertellen.",
+                "other": "Je hebt in {year} op {days} dagen maaltijden gelogd. Wrapped heeft minstens {min} dagen nodig om een verhaal te vertellen."
+            },
+            "hint": "Blijf loggen met je assistent en kijk binnenkort nog eens.",
+            "hintClosed": "Blijf loggen met je assistent. Jouw Wrapped van {nextYear} opent in december.",
+            "dashboard": "Open je dashboard"
+        },
+        "story": {
+            "ariaLabel": "Jouw Nutrition Wrapped",
+            "close": "Sluiten",
+            "dotLabel": "Scherm {n} van {total}",
+            "advanceHint": "Tik of scrol",
+            "next": "Volgende"
+        },
+        "intro": {
+            "eyebrow": "Nutrition Wrapped",
+            "title": "Jouw Wrapped van {year}",
+            "titlePartial": "Jouw {year} tot nu toe",
+            "lead": "Een terugblik op een jaar aan maaltijden, gesprek voor gesprek gelogd.",
+            "leadPartial": "Het jaar is nog niet voorbij, maar zo gaat het tot nu toe."
+        },
+        "days": {
+            "eyebrow": "Volhouden",
+            "label": {
+                "one": "dag gelogd",
+                "other": "dagen gelogd"
+            },
+            "streak": {
+                "one": "Langste reeks: {n} dag",
+                "other": "Langste reeks: {n} dagen op rij"
+            },
+            "bestMonth": "Je meest consequente maand: {month}"
+        },
+        "meals": {
+            "eyebrow": "Maaltijden",
+            "label": {
+                "one": "maaltijd gelogd",
+                "other": "maaltijden gelogd"
+            },
+            "first": "Het begon allemaal met {description} op {date}.",
+            "perDay": "Ongeveer {n} maaltijden op een gelogde dag"
+        },
+        "totals": {
+            "eyebrow": "Alles bij elkaar",
+            "caloriesLabel": "calorieën gelogd",
+            "protein": "eiwit",
+            "water": "water",
+            "carbs": "koolhydraten",
+            "fat": "vet",
+            "caffeine": "cafeïne",
+            "fiber": "vezels",
+            "coffee": {
+                "one": "ongeveer {n} kop koffie",
+                "other": "ongeveer {n} koppen koffie"
+            },
+            "perDay": "Dat is ongeveer {kcal} kcal en {protein} g eiwit op een gelogde dag.",
+            "kcal": "kcal",
+            "kg": "kg",
+            "g": "g",
+            "liters": "L"
+        },
+        "topFoods": {
+            "eyebrow": "Steeds weer",
+            "title": "Wat je het vaakst hebt gelogd",
+            "times": {
+                "one": "{n} keer",
+                "other": "{n} keer"
+            }
+        },
+        "habits": {
+            "eyebrow": "Jouw ritme",
+            "title": "Wanneer je eet",
+            "hourLabel": "De meeste maaltijden rond",
+            "weekdayLabel": "Drukste dag",
+            "note": "Gebaseerd op de tijden waarop je maaltijden zijn gelogd."
+        },
+        "goals": {
+            "eyebrow": "Doelen",
+            "label": {
+                "one": "dag binnen je caloriedoel",
+                "other": "dagen binnen je caloriedoel"
+            },
+            "share": "{pct}% van de dagen die je hebt gelogd",
+            "chartLabel": "Gelogde dagen per maand",
+            "best": "Beste maand: {month}"
+        },
+        "weight": {
+            "eyebrow": "Gewichtstrend",
+            "down": "Je trend ging omlaag",
+            "up": "Je trend ging omhoog",
+            "flat": "Je trend bleef stabiel",
+            "fromTo": "Van {start} naar {end}, afgevlakt over je dagelijkse wegingen.",
+            "note": "Het trendgewicht vlakt de schommelingen van dag tot dag uit."
+        },
+        "share": {
+            "eyebrow": "Dat was het",
+            "title": "Deel je jaar",
+            "lead": "Hier is je jaar in één afbeelding, klaar voor je story of een groepsapp.",
+            "share": "Delen",
+            "download": "Afbeelding downloaden",
+            "saved": "Afbeelding opgeslagen",
+            "shared": "Gedeeld",
+            "shareTitle": "Mijn Nutrition Wrapped {year}",
+            "preparing": "Je afbeelding wordt gemaakt…",
+            "cardError": "Je afbeelding kon in deze browser niet worden gemaakt.",
+            "cardRetry": "Opnieuw maken",
+            "iosHint": "Je kunt de afbeelding ook ingedrukt houden om haar in Foto's te bewaren.",
+            "imageAlt": "Afbeelding van jouw Nutrition Wrapped {year}",
+            "replay": "Opnieuw bekijken",
+            "dashboard": "Dashboard openen"
+        },
+        "done": {
+            "title": "Je Wrapped staat klaar",
+            "lead": "Bekijk hem dit jaar zo vaak als je wilt.",
+            "replay": "Opnieuw bekijken",
+            "dashboard": "Dashboard openen"
+        },
+        "card": {
+            "title": "Nutrition Wrapped",
+            "soFar": "tot nu toe",
+            "days": {
+                "one": "dag gelogd",
+                "other": "dagen gelogd"
+            },
+            "meals": {
+                "one": "maaltijd",
+                "other": "maaltijden"
+            },
+            "streak": {
+                "one": "dag op rij",
+                "other": "dagen op rij"
+            },
+            "calories": "kcal",
+            "protein": "kg eiwit",
+            "water": "L water",
+            "goalDays": {
+                "one": "doeldag",
+                "other": "doeldagen"
+            },
+            "topFood": "Meest gelogd"
+        }
+    },
     "healthSync": {
         "opening": {
             "title": "Opdrachten wordt geopend…",
@@ -845,6 +1045,10 @@
                     }
                 ]
             }
+        },
+        "wrappedSticker": {
+            "label": "Jouw jaar, Wrapped",
+            "sub": "Je cijfers als verhaal"
         },
         "how": {
             "title": "Drie stappen. Geen app die je hoeft te leren.",
@@ -3424,7 +3628,7 @@
         "lead": "Hoe Nutrition MCP met je gegevens omgaat: wat we opslaan, waarvoor we het gebruiken, waar het staat en hoe je je account met alles erin op elk moment verwijdert.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "7 november 2026",
+        "lastUpdated": "6 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3451,7 +3655,7 @@
                             "<strong>Profielinstellingen</strong> — je IANA-tijdzone, je voorkeurseenheid voor gewicht, je voorkeurseenheid voor lengte bij lichaamsmaten, het deel van actieve calorieën dat meetelt voor je inname, of alcoholregistratie aanstaat en in welk standaardglas alcohol wordt weergegeven, of widgets in de chat zijn ingeschakeld, of ze uitgeklapt openen en in welke taal die widgets worden weergegeven.",
                             "<strong>Synchronisatie met Apple Health</strong> — alleen als je die koppelt vanuit de opdracht Nutrition MCP Health op je iPhone: de koppeling (welke dagtotalen ze verstuurt, of water erbij zit, vanaf welke datum ze geldt, de tijdzone die je iPhone doorgaf en die alleen wordt gebruikt zolang je profiel er geen heeft, en wanneer ze is aangemaakt, voor het laatst gebruikt en voor het laatst gesynchroniseerd); voor elk van de laatste 8 dagen de totalen die al naar Apple Health zijn gestuurd en wanneer, zodat elke dag één keer wordt verstuurd en daarna alleen wordt aangevuld met wat erbij kwam; en, terwijl je koppelt, een openstaand koppelverzoek van maximaal 30 minuten. Alcohol wordt nooit verstuurd.",
                             "<strong>Synchronisatie van activiteit met Apple Health</strong> — alleen als je de optionele opdracht Nutrition MCP Activity op je iPhone koppelt: de dagelijkse totalen Actieve energie die ze voor vandaag en de 2 dagen ervoor uit Apple Health leest, opgeslagen als je actieve calorieën (één invoer per dag, die elke synchronisatie vervangt en die als afkomstig van Apple Health wordt gemarkeerd); de koppeling (de tijdzone die je iPhone doorgaf en die alleen wordt gebruikt zolang je profiel er geen heeft, en wanneer ze is aangemaakt, voor het laatst gebruikt en voor het laatst gesynchroniseerd); en, terwijl je koppelt, een openstaand koppelverzoek van maximaal 30 minuten. Er wordt niets anders uit Apple Health gelezen.",
-                            "<strong>Dashboardsessies</strong> — alleen als je inlogt op het webdashboard op nutrition-mcp.com/dashboard: per browser waarin je bent ingelogd, wanneer de sessie begon, wanneer ze voor het laatst werd gebruikt en wanneer ze verloopt. Je browser bewaart de sessie in een strikt noodzakelijke cookie (<code>__Host-nm_dash</code>) die alleen een willekeurige waarde bevat; die waarde bewaren wij alleen als eenrichtingshash. Als je daar begint met inloggen, wordt voor hoogstens 10 minuten nog een strikt noodzakelijke cookie geplaatst, die alleen een willekeurige waarde, de taal van de pagina en het verlooptijdstip bevat; hij wordt verwijderd zodra het inloggen klaar is.",
+                            "<strong>Dashboardsessies</strong> — alleen als je inlogt op het webdashboard op nutrition-mcp.com/dashboard: per browser waarin je bent ingelogd, wanneer de sessie begon, wanneer ze voor het laatst werd gebruikt en wanneer ze verloopt. Je browser bewaart de sessie in een strikt noodzakelijke cookie (<code>__Host-nm_dash</code>) die alleen een willekeurige waarde bevat; die waarde bewaren wij alleen als eenrichtingshash. Als je daar begint met inloggen, wordt voor hoogstens 10 minuten nog een strikt noodzakelijke cookie geplaatst, die alleen een willekeurige waarde, de taal van de pagina, de pagina waarnaar je daarna wordt teruggestuurd (het dashboard of het jaaroverzicht) en het verlooptijdstip bevat; hij wordt verwijderd zodra het inloggen klaar is.",
                             "<strong>Gebruikstelemetrie van tools</strong> — per aanroep van een MCP-tool: welke tool werd uitgevoerd, of de aanroep slaagde, hoe lang die duurde, een globale foutcategorie als die mislukte, het aantal dagen van een opgevraagde datumperiode, de MCP-sessie-ID, met welke revisie van het MCP-protocol je AI-app verbinding maakte, en de naam en versie die die app over zichzelf opgeeft (bijvoorbeeld &ldquo;claude-ai/1.0&rdquo;), als de app die meestuurt. Dit is gekoppeld aan je account-ID en bevat nooit de inhoud van je registraties.",
                             "<strong>Runtimelog van de server</strong> — per verzoek aan de server: de methode, het pad, de antwoordstatus en de responstijd, je IP-adres zonder het laatste deel, en bij MCP-verzoeken de protocolrevisie en de naam en versie die je AI-app opgeeft. Bij elke toolaanroep legt het log ook de naam van de tool vast, of de aanroep slaagde, hoe lang die duurde en, als die mislukte, een korte referentiecode en de foutmelding. Die foutmelding kan een waarde herhalen die je AI-app heeft gestuurd, zoals een ongeldige datum. Wanneer je AI-app inlogt of de verbinding vernieuwt, legt het log de uitkomst vast, de willekeurige identificatiecode die je AI-app kreeg toen die zich bij onze inlogdienst registreerde, en de site waarnaar de app wilde worden teruggestuurd (bijvoorbeeld claude.ai). Dit wordt weggeschreven naar het runtimelog van onze hostingprovider, bevat je account-ID en e-mailadres niet en wordt maar kort bewaard: dat log is een doorlopende buffer die oudere regels overschrijft zodra er nieuw verkeer binnenkomt."
                         ]
@@ -3499,7 +3703,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Het dashboard op nutrition-mcp.com/dashboard laat je je eigen registraties, doelen en trends in je browser zien zodra je inlogt met hetzelfde account dat je AI-assistent gebruikt. Het leest alleen: er kan niets worden gelogd, gewijzigd of verwijderd, dus elke wijziging loopt nog steeds via je AI-assistent. Wat het toont, gaat alleen tussen onze server en je browser heen en weer; het dashboard laadt geen Google Analytics en geen Microsoft Clarity, en het bekijken van je gegevens daar schrijft geen gebruikstelemetrie van tools."
+                        "html": "Het dashboard op nutrition-mcp.com/dashboard laat je je eigen registraties, doelen en trends in je browser zien zodra je inlogt met hetzelfde account dat je AI-assistent gebruikt. Het leest alleen: er kan niets worden gelogd, gewijzigd of verwijderd, dus elke wijziging loopt nog steeds via je AI-assistent. Het jaaroverzicht op nutrition-mcp.com/wrapped gebruikt dezelfde inlog en leest ook alleen: de cijfers worden elke keer dat je het opent uit je registraties berekend en niet opgeslagen, en de afbeelding die je kunt delen wordt in je browser gemaakt en nooit naar ons geüpload. Of je die afbeelding deelt of bewaart, kies je zelf, via het deelvenster van je eigen apparaat of een download; eenmaal gedeeld valt ze onder de voorwaarden van de app waarmee je haar deelt, niet onder de onze. Wat het dashboard en het jaaroverzicht tonen, gaat alleen tussen onze server en je browser heen en weer; geen van beide laadt Google Analytics of Microsoft Clarity, en het bekijken van je gegevens daar schrijft geen gebruikstelemetrie van tools."
                     },
                     {
                         "type": "p",
@@ -3508,7 +3712,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Website-analyse.</strong> Met je toestemming laden deze pagina's Google Analytics, dat ons geaggregeerde verkeersstatistieken geeft (paginaweergaven, verwijzende sites, globale herkomst, apparaattype), en Microsoft Clarity, dat vastlegt hoe bezoekers de site gebruiken (klikken, tikken, scrollen, muisbewegingen) in de vorm van sessie-opnames en heatmaps, zodat we zien waar de pagina's mensen in verwarring brengen. Geen van beide wordt geladen voordat je in de cookiebanner akkoord geeft. Weiger je, dan wordt geen van beide geladen, en stuurt je browser een Global Privacy Control-signaal, dan wordt geen van beide geladen tenzij je zelf via de voettekst toestemming geeft. Met je akkoord sta je alleen analyse-opslag toe: advertentie-opslag en Google Signals blijven uit. Google ontvangt bij elk verzoek je IP-adres, maar logt of bewaart het volgens Google niet voor bezoekers uit de EU, Zwitserland of het Verenigd Koninkrijk, en gebruikt het alleen om een globale locatie af te leiden. Clarity maskeert wat je in formulieren typt en ontvangt ook je IP-adres en browsergegevens. Op de inlogpagina en het dashboard draait geen van beide. Je kunt je toestemming altijd intrekken via ‘Cookie-instellingen’ in de voettekst; daarmee worden ook de analysecookies verwijderd die deze site heeft geplaatst. Je keuze wordt maximaal 6 maanden bewaard in de lokale opslag van je browser.",
+                            "<strong>Website-analyse.</strong> Met je toestemming laden deze pagina's Google Analytics, dat ons geaggregeerde verkeersstatistieken geeft (paginaweergaven, verwijzende sites, globale herkomst, apparaattype), en Microsoft Clarity, dat vastlegt hoe bezoekers de site gebruiken (klikken, tikken, scrollen, muisbewegingen) in de vorm van sessie-opnames en heatmaps, zodat we zien waar de pagina's mensen in verwarring brengen. Geen van beide wordt geladen voordat je in de cookiebanner akkoord geeft. Weiger je, dan wordt geen van beide geladen, en stuurt je browser een Global Privacy Control-signaal, dan wordt geen van beide geladen tenzij je zelf via de voettekst toestemming geeft. Met je akkoord sta je alleen analyse-opslag toe: advertentie-opslag en Google Signals blijven uit. Google ontvangt bij elk verzoek je IP-adres, maar logt of bewaart het volgens Google niet voor bezoekers uit de EU, Zwitserland of het Verenigd Koninkrijk, en gebruikt het alleen om een globale locatie af te leiden. Clarity maskeert wat je in formulieren typt en ontvangt ook je IP-adres en browsergegevens. Op de inlogpagina, het dashboard en het jaaroverzicht (/wrapped) draait geen van beide. Je kunt je toestemming altijd intrekken via ‘Cookie-instellingen’ in de voettekst; daarmee worden ook de analysecookies verwijderd die deze site heeft geplaatst. Je keuze wordt maximaal 6 maanden bewaard in de lokale opslag van je browser.",
                             "<strong>Servertelemetrie.</strong> Elke aanroep van een MCP-tool schrijft één regel gebruikstelemetrie weg — welke tool werd uitgevoerd, of de aanroep slaagde, hoe lang die duurde, en via welke MCP-protocolrevisie en welke AI-app (met de naam en versie die die opgeeft) de aanroep werd gedaan — gekoppeld aan je account-ID, maar niet aan wat je hebt gelogd. We gebruiken dit om trage en defecte tools op te sporen. Het wordt met niemand gedeeld en samen met al het andere verwijderd wanneer je je account verwijdert."
                         ]
                     },
@@ -3622,7 +3826,7 @@
         "lead": "De voorwaarden voor het gebruik van Nutrition MCP, de gratis, open source voedingstracker en remote MCP-server voor Claude en ChatGPT.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "7 november 2026",
+        "lastUpdated": "6 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3643,7 +3847,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP is een gratis, open source voedingstracker die als MCP-server draait, zodat AI-assistenten zoals Claude en ChatGPT namens jou maaltijden, water, lichaamsgewicht, lichaamsmaten en actieve calorieën kunnen loggen. Als je wilt, kan een opdracht op je iPhone je dagtotalen naar Apple Health kopiëren, en kan een tweede, afzonderlijke opdracht je dagelijkse Actieve energie uit Apple Health als actieve calorieën overnemen. Met hetzelfde account kun je ook inloggen op een webdashboard op nutrition-mcp.com/dashboard dat alleen gegevens toont, om je registraties, doelen en trends te bekijken; wijzigingen gaan nog steeds via je AI-assistent. Er is geen betaalde versie, er zijn geen advertenties en aan het gebruik van de dienst zijn geen kosten verbonden. We nemen vrijwillige donaties aan via Patreon om de kosten van hosting en de database te helpen dekken; dat zijn giften, geen aankopen, en je koopt er geen functies, geen andere versie en geen enkele vorm van voorrang mee. Betalende supporters krijgen daarnaast toegang tot een community op Discord, die geen deel uitmaakt van de dienst. De broncode is onder de MIT-licentie gepubliceerd op <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>, en je mag de dienst vrij zelf hosten."
+                        "html": "Nutrition MCP is een gratis, open source voedingstracker die als MCP-server draait, zodat AI-assistenten zoals Claude en ChatGPT namens jou maaltijden, water, lichaamsgewicht, lichaamsmaten en actieve calorieën kunnen loggen. Als je wilt, kan een opdracht op je iPhone je dagtotalen naar Apple Health kopiëren, en kan een tweede, afzonderlijke opdracht je dagelijkse Actieve energie uit Apple Health als actieve calorieën overnemen. Met hetzelfde account kun je ook inloggen op een webdashboard op nutrition-mcp.com/dashboard dat alleen gegevens toont, om je registraties, doelen en trends te bekijken, en een jaaroverzicht daarvan op nutrition-mcp.com/wrapped; wijzigingen gaan nog steeds via je AI-assistent. Er is geen betaalde versie, er zijn geen advertenties en aan het gebruik van de dienst zijn geen kosten verbonden. We nemen vrijwillige donaties aan via Patreon om de kosten van hosting en de database te helpen dekken; dat zijn giften, geen aankopen, en je koopt er geen functies, geen andere versie en geen enkele vorm van voorrang mee. Betalende supporters krijgen daarnaast toegang tot een community op Discord, die geen deel uitmaakt van de dienst. De broncode is onder de MIT-licentie gepubliceerd op <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>, en je mag de dienst vrij zelf hosten."
                     }
                 ]
             },

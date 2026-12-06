@@ -144,6 +144,7 @@ The same data is also on a web dashboard at [nutrition-mcp.com/dashboard](https:
 - **Read-only:** nothing is logged, changed or deleted from the dashboard; changes still go through your AI app. Reading data there does not count as a tool call, so it adds no telemetry rows.
 - **Session:** a strictly necessary `__Host-nm_dash` cookie holding a random value, stored on the server only as a hash. A session ends after 7 days without use, 30 days after sign-in at the latest, or at once on **Sign out**; deleting your account ends it too. Each session is a `dashboard_session` row in `connections.csv`.
 - **No analytics:** the dashboard pages load no analytics and show no cookie banner, and they are not indexed by search engines.
+- **Wrapped:** a yearly recap of your log at [nutrition-mcp.com/wrapped](https://nutrition-mcp.com/wrapped) (and `/{locale}/wrapped`), behind the same sign-in. In December it covers the current year so far; from January to November, the year before. The page has no year switcher; a `?year=` in the link is honoured only for the current or the previous year (in your timezone), any other value falls back to that default year, and signing in from the page returns to `/wrapped` without it. The figures are computed from your logs on each request and never stored, and the recap needs at least 14 logged days. The shareable PNG card is drawn in your browser and never uploaded; sharing it goes through your device's own share dialog, or it is downloaded, as you choose. The page is read-only and loads no analytics, signed in or not. From December 1 to January 15 a sticker on the landing page links to it.
 
 ## Self-hosting
 
@@ -320,39 +321,42 @@ The full version, in 10 languages, is at [nutrition-mcp.com/tools#troubleshootin
 
 ## API Endpoints
 
-| Endpoint                                      | Description                                                                    |
-| --------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /health`                                 | Health check                                                                   |
-| `GET /.well-known/oauth-authorization-server` | OAuth metadata discovery (root + `/mcp`-scoped variants)                       |
-| `GET /.well-known/oauth-protected-resource`   | OAuth protected-resource metadata discovery (root + `/mcp`-scoped variants)    |
-| `POST /register`                              | Dynamic client registration (RFC 7591) — per-client, redirect URIs enforced    |
-| `GET /authorize`                              | OAuth authorization (shows login page)                                         |
-| `POST /authorize/google`                      | Login-page form; redirects to Google's consent screen                          |
-| `GET /auth/google/callback`                   | Google OAuth callback — exchanges the code, completes sign-in                  |
-| `POST /approve`                               | Login/register handler                                                         |
-| `POST /token`                                 | Token exchange — client-authenticated, `redirect_uri` + PKCE verifier required |
-| `GET /.well-known/security.txt`               | Security contact (RFC 9116); `Expires` rolls forward daily                     |
-| `GET /security.txt`                           | 301 redirect to `/.well-known/security.txt`                                    |
-| `GET /favicon.ico`                            | Server icon                                                                    |
-| `GET /favicon.svg`                            | Site icon (SVG)                                                                |
-| `GET /api/stats`                              | Landing-page totals (meals, calories, macros, timezones), aggregated only      |
-| `GET /api/patreon-posts`                      | Recent Patreon posts for the landing page's Support section                    |
-| `GET /api/github-stars`                       | Cached GitHub star count for the site's GitHub buttons                         |
-| `POST /api/v1/health-sync/start`              | Apple Health sync: start connecting from the shortcut (returns a connect link) |
-| `GET /health-sync/connect/:id`                | Apple Health sync: opens the normal sign-in page for that connect request      |
-| `GET /health-sync/callback`                   | Apple Health sync: sign-in callback; hands a claim code back to the shortcut   |
-| `POST /api/v1/health-sync/claim`              | Apple Health sync: exchange claim code + device secret for the sync token      |
-| `GET /api/v1/health-sync/pending`             | Apple Health sync: closed-day totals to log (Bearer `nmhs_…` token)            |
-| `POST /api/v1/health-sync/ack`                | Apple Health sync: record what the shortcut logged (Bearer token)              |
-| `POST /api/v1/health-sync/revoke`             | Apple Health sync: disconnect (Bearer token)                                   |
-| `POST /api/v1/health-sync/activity`           | Activity shortcut: daily Active Energy totals (Bearer `nmhs_…` token)          |
-| `GET /dashboard`, `GET /{locale}/dashboard`   | Web dashboard page; redirects to `/dashboard/login` when signed out            |
-| `GET /dashboard/login`                        | Dashboard: starts sign-in through the normal `/authorize` page                 |
-| `GET /dashboard/callback`                     | Dashboard: sign-in callback; sets the session cookie                           |
-| `POST /dashboard/logout`                      | Dashboard: sign out (same-origin, CSRF token required)                         |
-| `GET /dashboard/widget/:key`                  | Dashboard: the in-chat widget HTML, served for the dashboard's iframes         |
-| `GET /api/dashboard/*`                        | Dashboard data (session cookie only, read-only JSON)                           |
-| `ALL /mcp`                                    | MCP endpoint (authenticated)                                                   |
+| Endpoint                                      | Description                                                                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /health`                                 | Health check                                                                                                                               |
+| `GET /.well-known/oauth-authorization-server` | OAuth metadata discovery (root + `/mcp`-scoped variants)                                                                                   |
+| `GET /.well-known/oauth-protected-resource`   | OAuth protected-resource metadata discovery (root + `/mcp`-scoped variants)                                                                |
+| `POST /register`                              | Dynamic client registration (RFC 7591) — per-client, redirect URIs enforced                                                                |
+| `GET /authorize`                              | OAuth authorization (shows login page)                                                                                                     |
+| `POST /authorize/google`                      | Login-page form; redirects to Google's consent screen                                                                                      |
+| `GET /auth/google/callback`                   | Google OAuth callback — exchanges the code, completes sign-in                                                                              |
+| `POST /approve`                               | Login/register handler                                                                                                                     |
+| `POST /token`                                 | Token exchange — client-authenticated, `redirect_uri` + PKCE verifier required                                                             |
+| `GET /.well-known/security.txt`               | Security contact (RFC 9116); `Expires` rolls forward daily                                                                                 |
+| `GET /security.txt`                           | 301 redirect to `/.well-known/security.txt`                                                                                                |
+| `GET /favicon.ico`                            | Server icon                                                                                                                                |
+| `GET /favicon.svg`                            | Site icon (SVG)                                                                                                                            |
+| `GET /api/stats`                              | Landing-page totals (meals, calories, macros, timezones), aggregated only                                                                  |
+| `GET /api/patreon-posts`                      | Recent Patreon posts for the landing page's Support section                                                                                |
+| `GET /api/github-stars`                       | Cached GitHub star count for the site's GitHub buttons                                                                                     |
+| `POST /api/v1/health-sync/start`              | Apple Health sync: start connecting from the shortcut (returns a connect link)                                                             |
+| `GET /health-sync/connect/:id`                | Apple Health sync: opens the normal sign-in page for that connect request                                                                  |
+| `GET /health-sync/callback`                   | Apple Health sync: sign-in callback; hands a claim code back to the shortcut                                                               |
+| `POST /api/v1/health-sync/claim`              | Apple Health sync: exchange claim code + device secret for the sync token                                                                  |
+| `GET /api/v1/health-sync/pending`             | Apple Health sync: closed-day totals to log (Bearer `nmhs_…` token)                                                                        |
+| `POST /api/v1/health-sync/ack`                | Apple Health sync: record what the shortcut logged (Bearer token)                                                                          |
+| `POST /api/v1/health-sync/revoke`             | Apple Health sync: disconnect (Bearer token)                                                                                               |
+| `POST /api/v1/health-sync/activity`           | Activity shortcut: daily Active Energy totals (Bearer `nmhs_…` token)                                                                      |
+| `GET /dashboard`, `GET /{locale}/dashboard`   | Web dashboard page; redirects to `/dashboard/login` when signed out                                                                        |
+| `GET /dashboard/login`                        | Dashboard: starts sign-in through the normal `/authorize` page; `?return=wrapped` returns to the recap instead of the dashboard            |
+| `GET /dashboard/callback`                     | Dashboard: sign-in callback; sets the session cookie                                                                                       |
+| `POST /dashboard/logout`                      | Dashboard: sign out (same-origin, CSRF token required)                                                                                     |
+| `GET /dashboard/widget/:key`                  | Dashboard: the in-chat widget HTML, served for the dashboard's iframes                                                                     |
+| `GET /api/dashboard/*`                        | Dashboard data (session cookie only, read-only JSON)                                                                                       |
+| `GET /wrapped`, `GET /{locale}/wrapped`       | Nutrition Wrapped: the yearly recap page (static; no analytics)                                                                            |
+| `GET /wrapped.js`                             | Nutrition Wrapped: the page's client script                                                                                                |
+| `GET /api/dashboard/wrapped?year=`            | Nutrition Wrapped: one year's stats, computed on request (session cookie, 10/min per user; `year` optional, current or previous year only) |
+| `ALL /mcp`                                    | MCP endpoint (authenticated)                                                                                                               |
 
 ## Deploy
 

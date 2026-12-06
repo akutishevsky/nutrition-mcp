@@ -236,6 +236,15 @@ export interface IndexDoc {
         };
     };
 
+    /** The tilted sticker on the hero linking to /wrapped, shown only from
+     * Dec 1 to Jan 15 (visitor's local date). Plain text, 2-4 words each,
+     * no year (the page is static). `label` is the sticker's headline,
+     * `sub` the small line under it. Describe the page, never direct. */
+    wrappedSticker: {
+        label: string;
+        sub: string;
+    };
+
     how: {
         title: string;
         /** 3 cards. */
@@ -518,6 +527,10 @@ const INDEX_EN: IndexDoc = {
                 },
             ],
         },
+    },
+    wrappedSticker: {
+        label: "Your year, Wrapped",
+        sub: "Your stats, in a story",
     },
 
     how: {

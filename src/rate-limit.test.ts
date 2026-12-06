@@ -5,6 +5,9 @@ import {
     noteAuthFailure,
     clearAuthFailures,
     getBanState,
+    checkDashboardRateLimit,
+    checkWrappedRateLimit,
+    WRAPPED_LIMIT_PER_WINDOW,
     _resetBuckets,
 } from "./rate-limit.js";
 
@@ -247,4 +250,26 @@ test("_resetBuckets clears rate-limit windows and ban state together", () => {
 
     expect(checkAuthRateLimit(ip).allowed).toBe(true);
     expect(getBanState(ip).banned).toBe(false);
+});
+
+test("the wrapped limiter allows 10 a minute per user, in its own bucket", () => {
+    expect(WRAPPED_LIMIT_PER_WINDOW).toBe(10);
+    for (let i = 0; i < WRAPPED_LIMIT_PER_WINDOW; i++) {
+        expect(checkWrappedRateLimit("user-a").allowed).toBe(true);
+    }
+    const over = checkWrappedRateLimit("user-a");
+    expect(over.allowed).toBe(false);
+    expect(over.retryAfterSeconds).toBe(60);
+    // Another user, and the general dashboard bucket, are untouched.
+    expect(checkWrappedRateLimit("user-b").allowed).toBe(true);
+    expect(checkDashboardRateLimit("user-a").allowed).toBe(true);
+    // The window slides.
+    advance(MINUTE + 1);
+    expect(checkWrappedRateLimit("user-a").allowed).toBe(true);
+    // And _resetBuckets clears it.
+    for (let i = 0; i < WRAPPED_LIMIT_PER_WINDOW; i++)
+        checkWrappedRateLimit("user-c");
+    expect(checkWrappedRateLimit("user-c").allowed).toBe(false);
+    _resetBuckets();
+    expect(checkWrappedRateLimit("user-c").allowed).toBe(true);
 });

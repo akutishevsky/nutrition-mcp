@@ -16,6 +16,7 @@ import type {
 } from "./login.js";
 import type { ToolsDoc } from "./tools.js";
 import type { WidgetStrings } from "./widgets.js";
+import type { WrappedDoc } from "./wrapped.js";
 
 import de from "./translations/de.json" with { type: "json" };
 import es from "./translations/es.json" with { type: "json" };
@@ -46,6 +47,7 @@ export interface TranslationBundle {
     widgets?: DeepPartial<WidgetStrings>;
     privacy?: DeepPartial<LegalDoc>;
     terms?: DeepPartial<LegalDoc>;
+    wrapped?: DeepPartial<WrappedDoc>;
 }
 
 export const TRANSLATIONS: Record<NonEnLocale, TranslationBundle> = {

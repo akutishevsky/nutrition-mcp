@@ -10,6 +10,7 @@ import {
 } from "../scripts/site-partials.js";
 import { chromeFor } from "./copy/chrome.js";
 import {
+    ANALYTICS_FREE_PAGES,
     PAGE_ROUTES,
     SITE_LOCALES,
     pathFor,
@@ -360,10 +361,12 @@ const count = (html: string, re: RegExp) =>
 const localeFile = (locale: SiteLocale, file: string) =>
     locale === "en" ? `./public/${file}` : `./public/${locale}/${file}`;
 
+// `free`: a page that must carry no analytics at all — the login template,
+// and every PAGE_ROUTES page listed in ANALYTICS_FREE_PAGES (/wrapped).
 interface Page {
     path: string;
     locale: SiteLocale;
-    login: boolean;
+    free: boolean;
     html: string;
 }
 
@@ -371,22 +374,25 @@ async function loadPages(): Promise<Page[]> {
     const pages: Page[] = [];
     for (const locale of SITE_LOCALES) {
         const files = [
-            ...Object.values(PAGE_ROUTES).map((f) => ({ f, login: false })),
-            { f: "login.html", login: true },
+            ...Object.entries(PAGE_ROUTES).map(([suffix, f]) => ({
+                f,
+                free: ANALYTICS_FREE_PAGES.has(suffix),
+            })),
+            { f: "login.html", free: true },
         ];
-        for (const { f, login } of files) {
+        for (const { f, free } of files) {
             const path = localeFile(locale, f);
             const file = Bun.file(path);
             if (!(await file.exists())) continue;
-            pages.push({ path, locale, login, html: await file.text() });
+            pages.push({ path, locale, free, html: await file.text() });
         }
     }
     return pages;
 }
 
 const pages = await loadPages();
-const publicPages = pages.filter((p) => !p.login);
-const loginPages = pages.filter((p) => p.login);
+const publicPages = pages.filter((p) => !p.free);
+const loginPages = pages.filter((p) => p.free);
 
 describe("generated pages", () => {
     test("there are pages to check", () => {
@@ -412,7 +418,21 @@ describe("generated pages", () => {
         }
     });
 
-    test("the login page carries no analytics at all", () => {
+    test("every ANALYTICS_FREE_PAGES route is a real page, built in every locale", async () => {
+        expect(ANALYTICS_FREE_PAGES.size).toBeGreaterThan(0);
+        for (const suffix of ANALYTICS_FREE_PAGES) {
+            expect(PAGE_ROUTES).toHaveProperty(suffix);
+            for (const locale of SITE_LOCALES) {
+                const path = localeFile(locale, PAGE_ROUTES[suffix]!);
+                expect(`${path}: ${await Bun.file(path).exists()}`).toBe(
+                    `${path}: true`,
+                );
+                expect(loginPages.some((p) => p.path === path)).toBe(true);
+            }
+        }
+    });
+
+    test("the login page and analytics-free pages carry no analytics at all", () => {
         for (const p of loginPages) {
             const got = {
                 path: p.path,

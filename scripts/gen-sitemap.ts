@@ -37,6 +37,7 @@ const CHANGEFREQ: Record<string, string> = {
     "/tools": "monthly",
     "/privacy": "yearly",
     "/terms": "yearly",
+    "/wrapped": "yearly",
 };
 const PRIORITY: Record<string, string> = {
     "": "1.0",
@@ -44,6 +45,7 @@ const PRIORITY: Record<string, string> = {
     "/privacy": "0.3",
     "/terms": "0.3",
     "/apple-health": "0.6",
+    "/wrapped": "0.5",
 };
 // Comparison pages and the /alternatives hub aren't in the maps above (their
 // suffixes are data-driven from ALT_PAGES, not hand-listed) — the hub gets
@@ -69,6 +71,7 @@ const LASTMOD: Record<string, string> = {
     // comparison pages (they take the fallback below).
     "/alternatives": "2026-10-02",
     "/apple-health": "2026-10-03",
+    "/wrapped": "2026-12-06",
 };
 function lastmodFor(suffix: string): string {
     return LASTMOD[suffix] ?? "2026-10-10";

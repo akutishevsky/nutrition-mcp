@@ -11,6 +11,7 @@ import {
     dashboardSession,
     isDashboardPath,
     readDashboardUserId,
+    returnTargetParam,
     DashboardSessionThrottledError,
     DashboardSessionCache,
     DASHBOARD_SESSION_CACHE_TTL_MS,
@@ -832,6 +833,180 @@ describe("GET /dashboard/callback", () => {
                 })
             ).status,
         ).toBe(400);
+    });
+});
+
+// ---------- ?return=wrapped ----------
+
+describe("returning to Nutrition Wrapped", () => {
+    const startCookie = (jar: Jar) => {
+        const name = [...jar.cookies.keys()].find((k) =>
+            k.includes("nm_dash_start_"),
+        )!;
+        return { name, value: jar.cookies.get(name)! };
+    };
+
+    test("returnTargetParam allows exactly 'wrapped'", () => {
+        expect(returnTargetParam("wrapped")).toBe("wrapped");
+        for (const v of [
+            undefined,
+            "",
+            "dashboard",
+            "WRAPPED",
+            "wrappedx",
+            " wrapped",
+            "https://evil.test",
+            "//evil.test",
+            "/wrapped",
+        ])
+            expect({ v, t: returnTargetParam(v) }).toEqual({
+                v,
+                t: "dashboard",
+            });
+    });
+
+    test("the full flow lands on /wrapped, and on /de/wrapped", async () => {
+        for (const [query, landing] of [
+            ["?return=wrapped", "/wrapped"],
+            ["?return=wrapped&locale=de", "/de/wrapped"],
+        ] as const) {
+            const { app, sessions } = build();
+            const jar = new Jar();
+            const { callback } = await signIn(app, jar, HTTPS, query);
+            expect({ query, status: callback.status }).toEqual({
+                query,
+                status: 303,
+            });
+            expect(callback.headers.get("location")).toBe(landing);
+            expect(sessions.rows.size).toBe(1);
+        }
+    });
+
+    test("the target rides in the start cookie, never in /authorize", async () => {
+        const { app } = build();
+        const jar = new Jar();
+        const { location } = await startLogin(
+            app,
+            jar,
+            HTTPS,
+            "?return=wrapped&locale=de",
+        );
+        expect(location.searchParams.get("return")).toBeNull();
+        expect(location.search).not.toContain("wrapped");
+        const { value } = startCookie(jar);
+        const parts = value.split(".");
+        expect(parts).toHaveLength(4);
+        expect(parts[1]).toBe("de");
+        expect(parts[2]).toBe("wrapped");
+        // A dashboard flow keeps the three-part value.
+        const plain = new Jar();
+        await startLogin(app, plain, HTTPS, "?locale=de");
+        expect(startCookie(plain).value.split(".")).toHaveLength(3);
+    });
+
+    test("hostile return values fall back to the dashboard", async () => {
+        for (const ret of [
+            "https://evil.test",
+            "//evil.test",
+            "wrappedx",
+            "WRAPPED",
+            "/wrapped",
+        ]) {
+            const { app } = build();
+            const jar = new Jar();
+            const { callback } = await signIn(
+                app,
+                jar,
+                HTTPS,
+                `?return=${encodeURIComponent(ret)}&locale=de`,
+            );
+            expect({ ret, location: callback.headers.get("location") }).toEqual(
+                { ret, location: "/de/dashboard" },
+            );
+            expect(startCookie(jar).name).toBeUndefined();
+        }
+    });
+
+    test("already signed in with return=wrapped: straight to the locale's Wrapped page", async () => {
+        const { app } = build();
+        const jar = new Jar();
+        await signIn(app, jar);
+        for (const [query, landing] of [
+            ["?return=wrapped&locale=de", "/de/wrapped"],
+            ["?return=wrapped", "/wrapped"],
+            ["?return=https%3A%2F%2Fevil.test&locale=de", "/de/dashboard"],
+        ] as const) {
+            const res = await app.request(`/dashboard/login${query}`, {
+                headers: { ...HTTPS, cookie: jar.header() },
+            });
+            expect(res.status).toBe(303);
+            expect(res.headers.get("location")).toBe(landing);
+            expect(setCookieLine(res, /nm_dash_start_/)).toBeUndefined();
+        }
+    });
+
+    test("editing the target segment breaks the state check", async () => {
+        for (const [query, edit] of [
+            // Drop the target: the flow would land on the dashboard.
+            ["?return=wrapped", (v: string) => v.replace(".wrapped.", ".")],
+            // Add one to a dashboard flow.
+            [
+                "",
+                (v: string) => {
+                    const p = v.split(".");
+                    return `${p[0]}.${p[1]}.wrapped.${p[2]}`;
+                },
+            ],
+        ] as const) {
+            const { app, oauth, sessions } = build();
+            const jar = new Jar();
+            const { location } = await startLogin(app, jar, HTTPS, query);
+            const state = location.searchParams.get("state")!;
+            const challenge = location.searchParams.get("code_challenge")!;
+            const { name, value } = startCookie(jar);
+            jar.cookies.set(name, edit(value));
+            const code = newOpaqueToken();
+            await oauth.store.storeAuthCode({
+                code,
+                userId: "user-1",
+                clientId: DASHBOARD_CLIENT_ID,
+                redirectUri: `${HTTPS_BASE}/dashboard/callback`,
+                codeChallenge: challenge,
+                resource: null,
+            });
+            const res = await app.request(
+                `/dashboard/callback?${new URLSearchParams({ code, state })}`,
+                { headers: { ...HTTPS, cookie: jar.header() } },
+            );
+            expect({ query, status: res.status }).toEqual({
+                query,
+                status: 400,
+            });
+            expect(sessions.rows.size).toBe(0);
+            expect(oauth.codes.size).toBe(0);
+        }
+    });
+
+    test("a failed wrapped sign-in offers a retry that keeps the target", async () => {
+        const { app } = build();
+        const jar = new Jar();
+        const { location } = await startLogin(
+            app,
+            jar,
+            HTTPS,
+            "?return=wrapped&locale=de",
+        );
+        const res = await app.request(
+            `/dashboard/callback?${new URLSearchParams({
+                state: location.searchParams.get("state")!,
+                error: "access_denied",
+            })}`,
+            { headers: { ...HTTPS, cookie: jar.header() } },
+        );
+        expect(res.status).toBe(400);
+        expect(await res.text()).toContain(
+            'href="/dashboard/login?return=wrapped&amp;locale=de"',
+        );
     });
 });
 

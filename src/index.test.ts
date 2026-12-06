@@ -3,9 +3,12 @@ import { test, expect, describe, afterEach, spyOn } from "bun:test";
 import { Hono } from "hono";
 import {
     app,
+    buildWrappedCsp,
     createAppPageHandler,
     isFrameableWidgetResponse,
     setShuttingDownForTest,
+    SITE_CSP,
+    WRAPPED_CSP,
 } from "./index.js";
 import { WIDGET_CSP } from "./dashboard-api.js";
 import { DashboardSessionThrottledError } from "./dashboard-auth.js";
@@ -942,6 +945,125 @@ describe("web dashboard", () => {
 
     test("serves the client app as JavaScript", async () => {
         const r = await app.request("http://x/dashboard.js");
+        expect(r.status).toBe(200);
+        expect(r.headers.get("Content-Type")).toBe(
+            "text/javascript; charset=utf-8",
+        );
+    });
+
+    test("the wrapped API is mounted and answers signed out in the envelope", async () => {
+        const r = await app.request("http://x/api/dashboard/wrapped");
+        expect(r.status).toBe(401);
+        expect(r.headers.get("Cache-Control")).toBe("private, no-store");
+        expect(await r.json()).toMatchObject({
+            ok: false,
+            error: "unauthenticated",
+        });
+        setShuttingDownForTest(true);
+        const down = await app.request("http://x/api/dashboard/wrapped");
+        expect(down.status).toBe(503);
+        expect(await down.json()).toMatchObject({
+            ok: false,
+            error: "unavailable",
+        });
+    });
+});
+
+describe("Nutrition Wrapped pages", () => {
+    const cspDirectives = (csp: string | null) =>
+        new Map(
+            (csp ?? "")
+                .split(";")
+                .map((d) => d.trim().split(/\s+/))
+                .filter((parts) => parts[0])
+                .map((parts) => [parts[0]!, parts.slice(1)] as const),
+        );
+
+    test("WRAPPED_CSP is the site policy plus blob: images", () => {
+        expect(WRAPPED_CSP).not.toBe(SITE_CSP);
+        const site = cspDirectives(SITE_CSP);
+        const wrapped = cspDirectives(WRAPPED_CSP);
+        expect(wrapped.get("img-src")).toEqual([
+            "'self'",
+            "blob:",
+            ...site.get("img-src")!.slice(1),
+        ]);
+        for (const [k, v] of site) {
+            if (k !== "img-src")
+                expect({ k, v: wrapped.get(k) }).toEqual({ k, v });
+        }
+    });
+
+    test("buildWrappedCsp keeps blob: on a depersonalized SITE_CSP", () => {
+        // The removals scripts/depersonalize.ts's CSP_RULES make (that script
+        // rewrites files on import, so its rules are replicated here).
+        const depersonalized = SITE_CSP.replace(
+            / https:\/\/www\.google-analytics\.com https:\/\/\*\.google-analytics\.com https:\/\/\*\.analytics\.google\.com https:\/\/analytics\.google\.com https:\/\/www\.google\.com https:\/\/\*\.googletagmanager\.com/,
+            "",
+        )
+            .replace(/ https:\/\/www\.googletagmanager\.com/g, "")
+            .replace(
+                / https:\/\/\*\.clarity\.ms(?: https:\/\/c\.bing\.com)?/g,
+                "",
+            );
+        expect(cspDirectives(depersonalized).get("img-src")).toEqual([
+            "'self'",
+        ]);
+        const wrapped = buildWrappedCsp(depersonalized);
+        expect(cspDirectives(wrapped).get("img-src")).toEqual([
+            "'self'",
+            "blob:",
+        ]);
+        const site = cspDirectives(depersonalized);
+        for (const [k, v] of site) {
+            if (k !== "img-src")
+                expect({ k, v: cspDirectives(wrapped).get(k) }).toEqual({
+                    k,
+                    v,
+                });
+        }
+        expect(() => buildWrappedCsp("default-src 'self'")).toThrow();
+    });
+
+    test("/wrapped and every locale's page send WRAPPED_CSP", async () => {
+        for (const path of ["/wrapped", "/de/wrapped", "/ja/wrapped"]) {
+            const r = await app.request(`http://x${path}`);
+            expect({ path, status: r.status }).toEqual({ path, status: 200 });
+            const csp = r.headers.get("Content-Security-Policy");
+            expect(csp).toBe(WRAPPED_CSP);
+            const d = cspDirectives(csp);
+            expect(d.get("img-src")).toContain("blob:");
+            expect(d.get("img-src")).not.toContain("data:");
+            expect(d.get("frame-ancestors")).toEqual(["'none'"]);
+            expect(r.headers.get("X-Frame-Options")).toBe("DENY");
+            if (!process.env.NOINDEX)
+                expect(r.headers.get("X-Robots-Tag")).toBeNull();
+        }
+    });
+
+    test("every other page keeps the site policy without blob:", async () => {
+        for (const path of ["/", "/tools", "/de/tools"]) {
+            const r = await app.request(`http://x${path}`);
+            expect(r.headers.get("Content-Security-Policy")).toBe(SITE_CSP);
+        }
+        expect(cspDirectives(SITE_CSP).get("img-src")).toEqual([
+            "'self'",
+            "https://www.googletagmanager.com",
+            "https://*.clarity.ms",
+            "https://c.bing.com",
+        ]);
+    });
+
+    test("the trailing-slash variants redirect", async () => {
+        for (const path of ["/wrapped", "/fr/wrapped"]) {
+            const r = await app.request(`http://x${path}/`);
+            expect(r.status).toBe(301);
+            expect(r.headers.get("Location")).toBe(path);
+        }
+    });
+
+    test("serves wrapped.js as JavaScript", async () => {
+        const r = await app.request("http://x/wrapped.js");
         expect(r.status).toBe(200);
         expect(r.headers.get("Content-Type")).toBe(
             "text/javascript; charset=utf-8",

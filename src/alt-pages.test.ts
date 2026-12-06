@@ -3,8 +3,10 @@ import {
     ALT_PAGES,
     APP_PAGE_ROUTES,
     PAGE_ROUTES,
+    RETURN_TARGETS,
     SITE_LOCALES,
     pathFor,
+    returnPath,
     urlFor,
 } from "./routes.js";
 import { chromeFor } from "./copy/chrome.js";
@@ -32,8 +34,39 @@ test("PAGE_ROUTES includes every ALT_PAGES entry plus the standalone pages", () 
         "/privacy",
         "/terms",
         "/apple-health",
+        "/wrapped",
     ]) {
         expect(PAGE_ROUTES).toHaveProperty(suffix);
+    }
+});
+
+// Nutrition Wrapped's sign-in button goes to the dashboard login with the
+// allowlisted return key (RETURN_TARGETS in src/routes.ts) and, off English,
+// the page's own locale, so the browser lands back on /{locale}/wrapped.
+// Never a URL in the query, never another locale's.
+test("every locale's wrapped page signs in to its own locale's allowlisted login URL", async () => {
+    expect(RETURN_TARGETS.wrapped).toBe("/wrapped");
+    for (const locale of SITE_LOCALES) {
+        const path = await fileFor(locale, PAGE_ROUTES["/wrapped"]!);
+        const html = await Bun.file(path).text();
+        const expected =
+            "/dashboard/login?return=wrapped" +
+            (locale === "en" ? "" : `&locale=${locale}`);
+        const hrefs = [
+            ...html.matchAll(/href="(\/dashboard\/login[^"]*)"/g),
+        ].map((m) => m[1]!.replace(/&amp;/g, "&"));
+        expect({ path, hrefs }).toEqual({ path, hrefs: [expected] });
+        const cfg = html.match(
+            /<script type="application\/json" id="wrapped-strings">([\s\S]*?)<\/script>/,
+        )?.[1];
+        expect(cfg, path).toBeTruthy();
+        const parsed = JSON.parse(cfg!);
+        expect({
+            path,
+            loginHref: parsed.loginHref,
+            locale: parsed.locale,
+        }).toEqual({ path, loginHref: expected, locale });
+        expect(returnPath(locale, "wrapped")).toBe(pathFor(locale, "/wrapped"));
     }
 });
 
@@ -571,7 +604,8 @@ test("every locale's Google sign-in errors are translated", () => {
 test("every generated page wraps its body in one email_off pair, with every address inside", async () => {
     const glob = new Bun.Glob("public/**/*.html");
     const pages: string[] = [];
-    for await (const path of glob.scan(".")) {
+    for await (const scanned of glob.scan(".")) {
+        const path = scanned.replaceAll("\\", "/");
         if (path.startsWith("public/widgets/")) continue;
         pages.push(path);
     }

@@ -66,6 +66,21 @@ export const LANDING_SCRIPT: string = await Bun.file(
     new URL("./landing-script.js", import.meta.url),
 ).text();
 
+// Landing-only pre-paint: from Dec 1 to Jan 15 (the visitor's local date) it
+// puts `yr-season` on <html>, which is what shows the hero's /wrapped
+// sticker (.lp-yr in scripts/landing-css.ts). Runs before paint so the
+// sticker never pops in late. src/site-copy.test.ts evaluates it under fake
+// dates; it must not mention #facts-live (src/landing-script.test.ts picks
+// LANDING_SCRIPT out of the page by that).
+export const WRAPPED_SEASON_PREPAINT = `        <script>
+            (function () {
+                var d = new Date();
+                var m = d.getMonth();
+                if (m === 11 || (m === 0 && d.getDate() <= 15))
+                    document.documentElement.classList.add("yr-season");
+            })();
+        </script>`;
+
 // The Claude connectors directory listing — the install tab's button.
 const CLAUDE_DIRECTORY_URL = "https://claude.ai/directory/nutrition-mcp";
 const SERVER_URL = "https://nutrition-mcp.com/mcp";
@@ -408,10 +423,24 @@ function heroThread(doc: IndexDoc, locale: SiteLocale): string {
     return out.map((m) => `                            ${m}`).join("\n");
 }
 
+/** The tilted sticker linking to the locale's /wrapped page. Rendered twice:
+ * `lp-yr-d` on the chat demo's top-left corner (>= 700px) and `lp-yr-m`
+ * above the h1 (< 700px). Both are display:none until WRAPPED_SEASON_PREPAINT
+ * puts `yr-season` on <html>, and CSS shows at most one at a time. */
+function wrappedSticker(
+    doc: IndexDoc,
+    locale: SiteLocale,
+    variant: "d" | "m",
+): string {
+    const s = doc.wrappedSticker;
+    return `<a class="lp-yr lp-yr-${variant}" href="${pathFor(locale, "/wrapped")}"><span class="lp-yr-ico" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span class="lp-yr-txt"><b>${esc(s.label)}</b><span>${esc(s.sub)}</span></span></a>`;
+}
+
 function renderHero(doc: IndexDoc, locale: SiteLocale): string {
     const h = doc.hero;
     return `            <section class="lp-hero" id="top">
                 <div>
+                    ${wrappedSticker(doc, locale, "m")}
                     <h1 class="nm-h1">${esc(h.titleBeforeEm)}<em>${esc(h.titleEm)}</em>${esc(h.titleAfterEm)}</h1>
                     <p class="lp-lead">${esc(h.lead)}</p>
                     <div class="lp-ctas">
@@ -420,6 +449,7 @@ function renderHero(doc: IndexDoc, locale: SiteLocale): string {
                     </div>
                 </div>
                 <div class="lp-demo">
+                    ${wrappedSticker(doc, locale, "d")}
                     <div class="lp-chatframe">
                         <div class="lp-chat">
                             <span class="lp-chat-ctl">
@@ -994,6 +1024,7 @@ ${HEAD_ASSETS}
 ${generatedBanner("scripts/gen-index.ts")}
 ${EMAIL_OFF_OPEN}
 ${THEME_PREPAINT}
+${WRAPPED_SEASON_PREPAINT}
 
 ${nav(locale, suffix)}
 

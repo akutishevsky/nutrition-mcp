@@ -65,6 +65,55 @@ html.js .lp-thread > * { animation: nm-msg .7s var(--ease-out) both; }
 .lp-more:hover { color: var(--acc-txt); }
 .lp-more i { font-size: 11px; }
 
+/* ---------- /wrapped sticker ----------
+   A die-cut sticker (accent fill, a light --cta-ink edge in both themes, a strip of tape) linking to
+   /wrapped. Two copies: .lp-yr-d on the chat demo's top-left corner (the
+   top-right holds the pause/replay controls), .lp-yr-m above the h1 on
+   phones. Hidden unless the pre-paint script in scripts/gen-index.ts put
+   html.yr-season (Dec 1 - Jan 15, local date); at most one copy shows.
+   The tilt is the rotate property and the lift translate/scale, so the
+   entrance wobble (fill: backwards) never pins either. */
+.lp-yr { display: none; }
+.lp-yr {
+    --yr-tilt: -8deg;
+    position: relative; align-items: center; gap: 10px;
+    padding: 8px 18px 8px 8px; border: 4px solid var(--cta-ink); border-radius: 999px;
+    background: var(--acc); color: var(--acc-ink); text-decoration: none; white-space: nowrap; line-height: 1.15;
+    box-shadow: 0 1px 2px rgba(16, 19, 24, .14), 0 16px 30px -14px rgba(16, 19, 24, .5);
+    rotate: var(--yr-tilt);
+    transition: translate .25s var(--ease-out), scale .25s var(--ease-out), box-shadow .25s;
+    animation: lp-yr-in .9s .7s var(--ease-out) backwards;
+}
+.lp-yr::before { content: ""; position: absolute; top: -9px; right: -18px; width: 46px; height: 17px; rotate: 38deg; border-radius: 2px; background: color-mix(in srgb, var(--gold) 45%, color-mix(in srgb, var(--cta-ink) 40%, transparent)); box-shadow: 0 1px 2px rgba(16, 19, 24, .1); pointer-events: none; }
+.lp-yr:hover, .lp-yr:focus-visible { color: var(--acc-ink); translate: 0 -3px; scale: 1.04; box-shadow: 0 1px 2px rgba(16, 19, 24, .14), 0 22px 36px -14px rgba(16, 19, 24, .55); }
+.lp-yr:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.lp-yr-ico { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--acc-ink); color: var(--acc); font-size: 15px; }
+.lp-yr-txt { display: grid; gap: 2px; }
+.lp-yr-txt b { font-size: 16px; font-weight: 800; letter-spacing: -0.015em; }
+.lp-yr-txt span { font-size: 13px; font-weight: 600; }
+@keyframes lp-yr-in {
+    0% { opacity: 0; scale: .6; rotate: calc(var(--yr-tilt) - 16deg); }
+    55% { opacity: 1; scale: 1.06; rotate: calc(var(--yr-tilt) + 5deg); }
+    78% { scale: .98; rotate: calc(var(--yr-tilt) - 2deg); }
+    100% { scale: 1; rotate: var(--yr-tilt); }
+}
+@media (prefers-reduced-motion: reduce) { .lp-yr { animation: none; } }
+@media (min-width: 700px) {
+    html.yr-season .lp-yr-d { display: flex; }
+    .lp-yr-d { position: absolute; z-index: 3; top: -24px; left: -20px; }
+}
+/* One-column hero (the demo under the CTAs): keep clear of the buttons. */
+@media (min-width: 700px) and (max-width: 1023px) {
+    .lp-yr-d { top: -12px; left: -10px; }
+}
+@media (max-width: 699px) {
+    html.yr-season .lp-yr-m { display: inline-flex; }
+    .lp-yr-m { --yr-tilt: -3deg; margin: 10px 0 26px 2px; padding: 6px 16px 6px 6px; border-width: 3px; }
+    .lp-yr-m .lp-yr-ico { width: 30px; height: 30px; font-size: 13px; }
+    .lp-yr-m .lp-yr-txt b { font-size: 15px; }
+    .lp-yr-m .lp-yr-txt span { font-size: 12px; }
+}
+
 /* ---------- chat bubbles (hero + examples) ---------- */
 .lp-msg-u { align-self: flex-end; max-width: 80%; padding: 11px 15px; background: var(--ink); color: var(--bg); border-radius: 20px 20px 6px 20px; font-size: 15px; font-weight: 500; line-height: 1.45; }
 .lp-msg-a { align-self: flex-start; max-width: 88%; padding: 11px 15px; background: var(--bg2); color: var(--ink); border-radius: 20px 20px 20px 6px; font-size: 15px; line-height: 1.45; }
