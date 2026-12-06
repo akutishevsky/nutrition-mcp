@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
-import { chunkRows } from "./chunk.js";
+import { chunkRows, skippedWithin } from "./chunk.js";
+import { checkBatch } from "./import.js";
 
 interface Row {
     logged_at: string;
@@ -134,4 +135,52 @@ test("respects a custom max", () => {
     const { chunks } = chunkRows(rows, 3);
     expect(chunks.map((c) => c.length)).toEqual([3, 3, 1]);
     assertRoundTrips(chunks, rows);
+});
+
+// ---------- skippedWithin (#81) ----------
+
+const lines = (...ns: unknown[]) => ns.map((source_line) => ({ source_line }));
+
+test("skippedWithin: contiguous lines and a single row skip nothing", () => {
+    expect(skippedWithin([])).toBe(0);
+    expect(skippedWithin(lines(7))).toBe(0);
+    expect(skippedWithin(lines(2, 3, 4, 5))).toBe(0);
+});
+
+test("skippedWithin counts every interior gap, not the leading offset", () => {
+    // 2→5 leaves 3 and 4, 5→6 none, 6→10 leaves 7, 8 and 9.
+    expect(skippedWithin(lines(2, 5, 6, 10))).toBe(5);
+    // A chunk that starts deep in the file: the lines before 120 are a
+    // leading offset, which the server ignores too.
+    expect(skippedWithin(lines(120, 121, 123))).toBe(1);
+});
+
+test("skippedWithin ignores lines the server rejects on its own", () => {
+    // Out of order and duplicates add nothing (the server errors on them);
+    // a non-integer line is skipped without moving the previous line.
+    expect(skippedWithin(lines(5, 3, 3, 4))).toBe(0);
+    expect(skippedWithin(lines(2, "x", 2.5, null, 4))).toBe(1);
+    expect(skippedWithin(lines(0, -1, 3))).toBe(0);
+});
+
+// The contract that matters: for any rows in file order, the count makes the
+// server's per-call check pass, and one fewer makes it warn. Run against the
+// real checkBatch so the two cannot drift.
+test("skippedWithin is exactly what checkBatch needs to stay quiet", () => {
+    const gapped = [2, 3, 5, 9, 10, 14, 15, 16, 30];
+    const rows = gapped.map((source_line) => ({
+        source_line,
+        logged_at: "2026-01-15",
+        description: "x",
+        calories: 100,
+    }));
+    const dropped = (n: number) =>
+        checkBatch(rows, {
+            expected_row_count: rows.length,
+            rows_skipped: n,
+        }).warnings.some((w) => w.includes("may have been dropped"));
+    const n = skippedWithin(rows);
+    expect(n).toBe(1 + 3 + 3 + 13);
+    expect(dropped(n)).toBe(false);
+    expect(dropped(n - 1)).toBe(true);
 });

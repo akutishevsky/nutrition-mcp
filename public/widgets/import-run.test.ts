@@ -215,3 +215,82 @@ test("a passing dry run proceeds to write for real (happy path unaffected)", asy
     expect(w.S.result?.created).toBe(1);
     expect(w.S.step).toBe("done");
 });
+
+// Issue #81 (was #73). The widget sent rows_skipped only with the first
+// call (the whole file's count) and 0 with every later one, but the server
+// checks each call's source_line gaps on their own: a totals row inside any
+// later chunk raised "Some rows may have been dropped" on an import that
+// dropped nothing. Shaped like a MyFitnessPal export — a totals row after
+// every day — and checked against the real server checkBatch, so the widget
+// and the server cannot drift apart again.
+test("every chunk's rows_skipped covers its own line gaps (no false 'dropped' warning)", async () => {
+    const { checkBatch } = await import("../../src/import");
+    const w = await freshImportWidget();
+
+    // 12 days x 10 meals; line 1 is the header and each day ends with a
+    // totals row the parser skipped, so every day leaves one line out.
+    const DAYS = 12;
+    const PER_DAY = 10;
+    const rows: ReturnType<typeof row>[] = [];
+    let line = 2;
+    for (let d = 0; d < DAYS; d++) {
+        const date = `2026-01-${String(d + 1).padStart(2, "0")}`;
+        for (let m = 0; m < PER_DAY; m++) {
+            rows.push(
+                row({
+                    source_line: line++,
+                    logged_at: `${date}T${String(8 + m).padStart(2, "0")}:00`,
+                    description: `Meal ${d}-${m}`,
+                }),
+            );
+        }
+        line++; // the day's totals row
+    }
+
+    const chunkCount = Math.ceil(rows.length / w.CFG.max_rows_per_call);
+    expect(chunkCount).toBeGreaterThan(2);
+    const ok = (dry: boolean, n: number): StructuredContent => ({
+        status: "success",
+        dry_run: dry,
+        warnings: [],
+        results: [],
+        summary: { created: dry ? 0 : n, deduplicated: 0, failed: 0 },
+    });
+    // Chunk 0 is a dry run and then the real write; later chunks write once.
+    const responses = [ok(true, 0)];
+    for (let i = 0; i < chunkCount; i++) responses.push(ok(false, 0));
+    const { api, calls } = fakeApi(responses);
+    w.setAPI(api);
+    w.S.rows = rows;
+    w.S.skipped = DAYS; // the file-wide count, as the parser reports it
+    w.S.sourceApp = "myfitnesspal";
+
+    await w.runImport();
+
+    expect(w.S.step).toBe("done");
+    expect(calls).toHaveLength(chunkCount + 1);
+    const realWrites = calls.filter((c) => c.args.dry_run === false);
+    expect(realWrites).toHaveLength(chunkCount);
+    // Every row was sent exactly once across the real writes.
+    expect(
+        realWrites.flatMap((c) =>
+            (c.args.meals as { source_line: number }[]).map(
+                (m) => m.source_line,
+            ),
+        ),
+    ).toEqual(rows.map((r) => r.source_line));
+
+    for (const c of calls) {
+        const meals = c.args.meals as Parameters<typeof checkBatch>[0];
+        const check = checkBatch(meals, {
+            expected_row_count: c.args.expected_row_count as number,
+            rows_skipped: c.args.rows_skipped as number,
+        });
+        expect(
+            check.warnings.filter((x) => x.includes("may have been dropped")),
+        ).toEqual([]);
+        expect(check.errors).toEqual([]);
+    }
+    // Chunks after the first carry their own gaps: the old code sent 0 here.
+    expect(realWrites[1]!.args.rows_skipped).toBeGreaterThan(0);
+});
