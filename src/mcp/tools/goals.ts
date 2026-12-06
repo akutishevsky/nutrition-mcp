@@ -1116,6 +1116,9 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             }),
                             ...itemsEntry,
                             ...dayEntry,
+                            // The day's burned and credited kcal, so the card's
+                            // calories left matches the activity line (#270).
+                            ...activityMetaEntry(activityByDate(activity, tz)),
                         },
                     };
                 },

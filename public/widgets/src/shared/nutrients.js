@@ -529,7 +529,15 @@ function nvBodyHtml(V, row, st, enter) {
         html += `<div class="bh num">${esc(row.status.text)}</div>`;
     }
     if (V.mode === "range" && !row.nr)
-        html += nvStripHtml(V, key, k, row.g, row.def ? row.def.kind : "ceil");
+        // Calories with credited activity: the by-day goal line is the goal
+        // as set, since the credit belongs to each day, not to the line.
+        html += nvStripHtml(
+            V,
+            key,
+            k,
+            row.credit > 0 ? row.base : row.g,
+            row.def ? row.def.kind : "ceil",
+        );
     // Message instead of a list.
     let msg = "";
     if (row.nr) msg = tpl(S["notRecorded" + dayKey], { label: row.label });
@@ -616,6 +624,10 @@ function nvCalRow(V) {
         label: nvLabel("calories"),
         t: c.t,
         g: hasGoal ? c.g : null,
+        // With credited activity, `g` is the goal plus the credit (#270);
+        // the goal as set and the credit, for the labels that show it.
+        base: hasGoal && c.credit > 0 ? c.base : null,
+        credit: hasGoal && c.credit > 0 ? c.credit : 0,
         hasGoal,
         nr: false,
         rec: V.nLogged,
@@ -650,7 +662,12 @@ function nvPanelHtml(V, st, enter) {
     const fig =
         nvFmt("kcal", row.t) +
         (row.hasGoal
-            ? ` / ${nvWithUnit("kcal", row.g)}`
+            ? row.credit > 0
+                ? ` / ${tpl(S.goalPlusActive, {
+                      goal: nvFmt("kcal", row.base),
+                      credit: nvFmt("kcal", row.credit),
+                  })}`
+                : ` / ${nvWithUnit("kcal", row.g)}`
             : ` ${nvUnitLabel("kcal")}`) +
         (row.status.text ? ` · ${row.status.text}` : "");
     return `<div class="mp${enter ? " enter" : ""}" data-mc="1"><div class="mph"><b>${esc(title)}</b><span class="dim num">${esc(fig)}</span></div>${nvBodyHtml(V, row, st, enter)}</div>`;

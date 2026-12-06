@@ -187,6 +187,8 @@ export const db = {
     // Active calories: the rows getActivityInRange and getAllActiveCalories
     // return, and the writes insertActiveCalories saw (with their credit share).
     activeEntries: [] as actualSupabase.ActiveCaloriesEntry[],
+    // When set, getActivityInRange throws it (a failed activity read).
+    activityReadError: null as Error | null,
     activeInserted: [] as Record<string, unknown>[],
     weightInserted: [] as Record<string, unknown>[],
     weightUpdates: [] as Record<string, unknown>[],

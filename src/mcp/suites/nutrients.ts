@@ -1743,19 +1743,31 @@ export function registerNutrientSuites(): void {
             },
         );
 
-        // The same literal rule for the activity key (the summary's gauge line and
-        // the trends' Burned / Net options).
-        test.each(["nutrition-summary", "trends"])(
-            "the %s template reads the activity key",
-            async (key) => {
-                const tpl = await Bun.file(
-                    `./public/widgets/src/templates/${key}.html`,
-                ).text();
-                expect(tpl).toContain(JSON.stringify(ACTIVITY_META_KEY));
-                const html = await getWidgetHtml(key);
-                expect(html).toContain(JSON.stringify(ACTIVITY_META_KEY));
-            },
-        );
+        // The same literal rule for the activity key: the trends' Burned / Net
+        // options repeat it; the cards that judge calories left (#270) take it
+        // from shared/activity.js, which must repeat it in turn.
+        test("shared/activity.js repeats the activity key", async () => {
+            const js = await Bun.file(
+                "./public/widgets/src/shared/activity.js",
+            ).text();
+            expect(js).toContain(JSON.stringify(ACTIVITY_META_KEY));
+        });
+        test.each([
+            "nutrition-summary",
+            "trends",
+            "meal-logged",
+            "goal-progress",
+        ])("the %s template reads the activity key", async (key) => {
+            const tpl = await Bun.file(
+                `./public/widgets/src/templates/${key}.html`,
+            ).text();
+            expect(
+                tpl.includes(JSON.stringify(ACTIVITY_META_KEY)) ||
+                    tpl.includes("/*@include shared/activity.js@*/"),
+            ).toBe(true);
+            const html = await getWidgetHtml(key);
+            expect(html).toContain(JSON.stringify(ACTIVITY_META_KEY));
+        });
     });
 
     describe("sodium in the model-facing text", () => {
