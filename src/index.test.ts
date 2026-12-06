@@ -13,6 +13,7 @@ import {
 import { WIDGET_CSP } from "./dashboard-api.js";
 import { DashboardSessionThrottledError } from "./dashboard-auth.js";
 import { _resetBuckets } from "./rate-limit.js";
+import { VERSIONED_ASSETS, assetHash } from "./asset-version.js";
 
 // The shutdown gate (src/index.ts) exists because closing the MCP handler while
 // Bun.serve keeps accepting turns every in-flight POST /mcp into a 500 that a
@@ -1068,5 +1069,58 @@ describe("Nutrition Wrapped pages", () => {
         expect(r.headers.get("Content-Type")).toBe(
             "text/javascript; charset=utf-8",
         );
+    });
+});
+
+// The first-party CSS/JS (src/asset-version.ts). Without a Cache-Control of
+// their own, DigitalOcean marked them `private` and Cloudflare re-fetched the
+// render-blocking styles.css on every navigation.
+describe("versioned static assets", () => {
+    const hashOf = async (asset: string) =>
+        assetHash(await Bun.file(`./public${asset}`).bytes());
+
+    test("each asset at its current ?v= is immutable for a year", async () => {
+        for (const asset of Object.keys(VERSIONED_ASSETS)) {
+            const v = await hashOf(asset);
+            const r = await app.request(`https://x${asset}?v=${v}`);
+            expect({ asset, status: r.status }).toEqual({
+                asset,
+                status: 200,
+            });
+            expect(r.headers.get("Cache-Control")).toBe(
+                "public, max-age=31536000, immutable",
+            );
+            expect(r.headers.get("ETag")).toBe(`"${v}"`);
+            expect(r.headers.get("Content-Type")).toBe(
+                VERSIONED_ASSETS[asset as keyof typeof VERSIONED_ASSETS],
+            );
+            expect(await r.text()).toBe(
+                await Bun.file(`./public${asset}`).text(),
+            );
+            // The site-wide headers still apply.
+            expect(r.headers.get("Content-Security-Policy")).toBe(SITE_CSP);
+            expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+        }
+    });
+
+    test("unversioned URLs get the short cache, stale ones are never stored", async () => {
+        for (const [url, cc] of [
+            ["/styles.css", "public, max-age=300"],
+            ["/site.js?v=0123456789", "no-store"],
+        ]) {
+            const r = await app.request(`https://x${url}`);
+            expect(r.status).toBe(200);
+            expect(r.headers.get("Cache-Control")).toBe(cc!);
+        }
+    });
+
+    test("a matching If-None-Match gets a 304", async () => {
+        const v = await hashOf("/styles.css");
+        const r = await app.request(`https://x/styles.css?v=${v}`, {
+            headers: { "If-None-Match": `"${v}"` },
+        });
+        expect(r.status).toBe(304);
+        expect(r.headers.get("ETag")).toBe(`"${v}"`);
+        expect(await r.text()).toBe("");
     });
 });

@@ -273,9 +273,9 @@ test("the badge has a driver on every page, not just the landing page", async ()
     for (const { path } of await existingPages()) {
         if (!(await isGenerated(path))) continue;
         const html = await Bun.file(path).text();
-        expect(`${path}: ${html.includes('src="/site.js"')}`).toBe(
-            `${path}: true`,
-        );
+        // Linked as /site.js?v=<content hash> (src/asset-version.ts).
+        const loads = /src="\/site\.js\?v=[0-9a-f]{10}"/.test(html);
+        expect(`${path}: ${loads}`).toBe(`${path}: true`);
     }
 });
 

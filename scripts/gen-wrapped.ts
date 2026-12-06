@@ -45,6 +45,7 @@ import {
     localeHead,
     nav,
     translationNotice,
+    versionedAssetUrl,
 } from "./site-partials.js";
 import type { PluralForms } from "../src/copy/chrome.js";
 import { WRAPPED, wrappedFor } from "../src/copy/wrapped.js";
@@ -1274,7 +1275,7 @@ ${footer(locale, undefined, { consent: false })}
 
         <script type="application/json" id="wrapped-strings">${clientConfig(locale)}</script>
 ${SITE_SCRIPT}
-        <script src="/wrapped.js" defer></script>
+        <script src="${versionedAssetUrl("/wrapped.js")}" defer></script>
 ${EMAIL_OFF_CLOSE}
     </body>
 </html>

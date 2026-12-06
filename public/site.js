@@ -342,12 +342,19 @@
     // Removed before measuring, since with it set the nav is not displayed.
     var headNav = doc.querySelector(".head-nav");
     var navInd = headNav && headNav.querySelector(".nav-ind");
+    // Where the design shows the inline nav at all (styles.css: .head-nav is
+    // display:none under 1060px). Below it the hamburger is always on, and
+    // html.nav-tight / html.head-compact change nothing, so there is nothing
+    // to measure: every fit check is skipped rather than forcing a layout on
+    // the phones that can least afford one. Cached once; its change event
+    // re-runs the check when the window crosses the line.
+    var navWide = window.matchMedia("(min-width: 1060px)");
     // The ink pill under the active link: the scroll-spy's .active link on
     // the landing page, else the link marked aria-current="page". It is a
     // child of .head-nav (position: relative), so offsetLeft is already in
     // its coordinates — and it scrolls with the links if the nav ever does.
     function placeInd() {
-        if (!headNav || !navInd) return;
+        if (!headNav || !navInd || !navWide.matches) return;
         var a =
             headNav.querySelector("a.active") ||
             headNav.querySelector('a[aria-current="page"]');
@@ -370,15 +377,27 @@
     // icon-only there too, so its label never comes back as the window
     // narrows. Under 1060px styles.css keeps the pill icon-only anyway.
     var headDash = doc.querySelector(".head-dash");
+    // Only ever asked with the nav displayed (fitNav runs it on wide screens
+    // with the classes cleared), so no getComputedStyle: a hidden nav would
+    // measure 0 against 0 and read as fitting anyway.
     function navOverflows() {
-        return (
-            getComputedStyle(headNav).display !== "none" &&
-            headNav.scrollWidth > headNav.clientWidth + 1
-        );
+        return headNav.scrollWidth > headNav.clientWidth + 1;
     }
     function fitNav() {
         if (!headNav) return;
-        root.classList.remove("nav-tight", "head-compact");
+        var tight = root.classList.contains("nav-tight");
+        var compact = root.classList.contains("head-compact");
+        if (!navWide.matches) {
+            // Inert under 1060px; dropped so a later widening starts clean.
+            if (tight || compact)
+                root.classList.remove("nav-tight", "head-compact");
+            return;
+        }
+        // Writes only when a class is actually set, so the common case (a
+        // nav that fits, nothing set) measures once with no layout thrown
+        // away first.
+        if (tight || compact)
+            root.classList.remove("nav-tight", "head-compact");
         if (navOverflows()) {
             if (headDash) root.classList.add("head-compact");
             if (!headDash || navOverflows()) root.classList.add("nav-tight");
@@ -386,9 +405,14 @@
         placeInd();
         closeMenuIfWide();
     }
+    // Every re-run (resize, web fonts arriving, the live badge widening an
+    // item, crossing 1060px) funnels through one requestAnimationFrame, so
+    // several in a frame cost one check, done just before that frame's own
+    // layout rather than in the middle of other work. Narrow screens queue
+    // nothing; the breakpoint's change event covers the way back.
     var fitQueued = false;
     function queueFit() {
-        if (fitQueued) return;
+        if (fitQueued || !headNav || !navWide.matches) return;
         fitQueued = true;
         requestAnimationFrame(function () {
             fitQueued = false;
@@ -396,8 +420,12 @@
         });
     }
     window.addEventListener("resize", queueFit);
+    navWide.addEventListener("change", function () {
+        if (navWide.matches) queueFit();
+        else fitNav();
+    });
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(queueFit);
-    fitNav();
+    queueFit();
 
     /* ---------- scroll-spy for same-page sections ---------- */
     var spyLinks = Array.prototype.filter.call(
@@ -608,8 +636,11 @@
         var BADGE_BASE_KEY = "live-base";
         // The landing page polls every 5s because its figures are on screen
         // and animate; a badge in the corner does not need that, and this
-        // poll now runs on every page rather than one.
-        var BADGE_POLL_MS = 15000;
+        // poll now runs on every page rather than one. It is ambient (a
+        // count of logs since the visit began, not figures anyone reads
+        // off), so once a minute is plenty, and each poll wakes the CPU on
+        // phones that are already short of it.
+        var BADGE_POLL_MS = 60000;
         // The page's own language, stamped on <html lang> by the generator.
         // One file serves all nine locales, so it can never name a locale of
         // its own — the same contract LANDING_SCRIPT works under.

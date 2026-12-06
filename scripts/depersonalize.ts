@@ -68,6 +68,12 @@
  */
 
 import { statSync } from "node:fs";
+import {
+    VERSIONED_ASSETS,
+    assetHash,
+    restampAssetVersions,
+    type VersionedAsset,
+} from "../src/asset-version.js";
 
 const PLACEHOLDER_DOMAIN = "your-domain.com";
 // Anything but `--dry` is refused before a file is touched: an unknown flag
@@ -610,6 +616,40 @@ for (const job of JOBS) {
     report.forEach((line) => console.log(line));
     if (changed && !DRY) await Bun.write(job.path, text);
     processed.push({ path: job.path, text });
+}
+
+// The pages link /site.js etc. as `?v=<hash of the file>` (src/asset-version.ts),
+// stamped by gen:all — before this script rewrote public/site.js. Re-stamp
+// every page with the hashes of the bytes the server will now serve, or the
+// rewritten files lose their year-long cache (never correctness: the server
+// only sends `immutable` for a `v` matching what it serves).
+{
+    const after = new Map(processed.map((p) => [p.path, p.text]));
+    const hashes: Partial<Record<VersionedAsset, string>> = {};
+    for (const asset of Object.keys(VERSIONED_ASSETS) as VersionedAsset[]) {
+        const path = `public${asset}`;
+        const text = after.get(path);
+        if (text !== undefined) hashes[asset] = assetHash(text);
+        else if (await Bun.file(path).exists())
+            hashes[asset] = assetHash(await Bun.file(path).bytes());
+    }
+    let restamped = 0;
+    for (const path of await Array.fromAsync(
+        new Bun.Glob("public/**/*.html").scan("."),
+    )) {
+        const key = path.replace(/\\/g, "/");
+        if (key.startsWith("public/widgets/")) continue;
+        const before = after.get(key) ?? (await Bun.file(path).text());
+        const text = restampAssetVersions(before, hashes);
+        if (text === before) continue;
+        restamped++;
+        if (!DRY) await Bun.write(path, text);
+        const entry = processed.find((p) => p.path === key);
+        if (entry) entry.text = text;
+    }
+    console.log(
+        `\n${restamped ? "edit" : "  ok"}  asset versions (?v=) in ${restamped} page(s)`,
+    );
 }
 
 /**
