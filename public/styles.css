@@ -281,16 +281,6 @@ body[data-theme="dark"] {
 /* =====================================================================
    2. keyframes (names as in the design)
    ===================================================================== */
-@keyframes nm-blink {
-    0%,
-    49% {
-        opacity: 1;
-    }
-    50%,
-    100% {
-        opacity: 0;
-    }
-}
 @keyframes nm-rise {
     from {
         opacity: 0;
@@ -331,38 +321,46 @@ body[data-theme="dark"] {
         transform: translate(24px, -20px);
     }
 }
+/* The landing map's halo layers breathe: opacity only, one animation per
+   layer, so the compositor runs it without repainting the map. */
 @keyframes nm-tzpulse {
     0%,
     100% {
         opacity: var(--map-halo-lo);
-        transform: scale(0.8);
     }
     50% {
         opacity: var(--map-halo-hi);
-        transform: scale(1.6);
     }
 }
-@keyframes nm-ring {
+/* The landing's 5s refresh ring, as two half-rings swept by transform: the
+   right half over the first half of the cycle, the left over the second. */
+@keyframes nm-ring-r {
     from {
-        stroke-dashoffset: 37.7;
+        transform: rotate(-135deg);
+    }
+    50%,
+    to {
+        transform: rotate(45deg);
+    }
+}
+@keyframes nm-ring-l {
+    from,
+    50% {
+        transform: rotate(45deg);
     }
     to {
-        stroke-dashoffset: 0;
+        transform: rotate(225deg);
     }
 }
+/* Opacity and transform only (a blur here repainted every frame). */
 @keyframes nm-msg {
     from {
         opacity: 0;
         transform: translateY(16px) scale(0.98);
-        filter: blur(3px);
-    }
-    60% {
-        filter: blur(0);
     }
     to {
         opacity: 1;
         transform: none;
-        filter: none;
     }
 }
 @keyframes nm-chipup {

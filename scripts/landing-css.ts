@@ -60,7 +60,16 @@ export const LANDING_CSS = `
 .lp-thread { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 12px; padding: 2px 0 4px; }
 .lp-thread::-webkit-scrollbar { display: none; }
 .lp-thread > * { flex: none; }
-html.js .lp-thread > * { animation: nm-msg .7s var(--ease-out) both; }
+/* The first exchange (up to the first reply) is shown as rendered; with
+   motion, the turns after it are hidden from first paint and replayed by
+   scripts/landing-script.js as .lp-new nodes, which rise in. html.lp-replay
+   (LANDING_JS_PREPAINT in scripts/gen-index.ts) is set only where the script
+   can replay, and lifted at DOMContentLoaded, so a script that never ran
+   leaves the whole conversation showing. */
+html.js .lp-thread > .lp-new { animation: nm-msg .7s var(--ease-out) both; }
+@media (prefers-reduced-motion: no-preference) {
+    html.lp-replay #hero-thread > [data-kind="ai"] ~ :not(.lp-new) { display: none; }
+}
 .lp-more { margin-top: 14px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink2); }
 .lp-more:hover { color: var(--acc-txt); }
 .lp-more i { font-size: 11px; }
@@ -125,7 +134,8 @@ html.js .lp-thread > * { animation: nm-msg .7s var(--ease-out) both; }
 .lp-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--ink3); animation: nm-dot 1.2s infinite; }
 .lp-typing span:nth-child(2) { animation-delay: .2s; }
 .lp-typing span:nth-child(3) { animation-delay: .4s; }
-.lp-caret { display: inline-block; width: 2px; height: 14px; background: var(--acc); margin-left: 2px; vertical-align: -2px; animation: nm-blink 1s steps(1) infinite; }
+/* Held with the replay while the hero is off screen (landing-script.js). */
+.lp-thread.lp-off .lp-typing span { animation-play-state: paused; }
 .lp-card-slot { align-self: stretch; width: 100%; }
 .lp-msg-link { display: block; margin-top: 6px; color: var(--acc-txt); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 
@@ -277,9 +287,29 @@ html.js .lp-ex-panel.is-on .lp-ex-thread > * { animation: nm-rise .35s both; }
 .lp-units button[aria-pressed="true"] { background: var(--panel); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .lp-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; font-size: 14px; font-weight: 600; color: var(--ink2); }
 .lp-meta > span:first-child { display: inline-flex; align-items: center; gap: 10px; }
-.lp-meta svg { display: block; transform: rotate(-90deg); }
 .lp-meta b { color: var(--ink); font-variant-numeric: tabular-nums; }
-#stats-ring { animation: nm-ring 5s linear both; }
+/* The 5s refresh ring: a track plus two clipped half-rings that rotate into
+   view one after the other, so the sweep is transform-only (compositor work,
+   no repaint per frame). It runs only while #stats is on screen (.is-on, set
+   by scripts/landing-script.js, which also rewinds it each poll). At rest it
+   reads full, which is also what reduced motion settles on. */
+.lp-ring { --d: 14.5px; position: relative; flex: none; width: var(--d); height: var(--d); margin: .75px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--track); }
+.lp-ring-h { position: absolute; top: 0; width: calc(var(--d) / 2); height: var(--d); overflow: hidden; }
+.lp-ring-r { left: calc(var(--d) / 2); }
+.lp-ring-l { left: 0; }
+.lp-ring-h > span { position: absolute; top: 0; width: var(--d); height: var(--d); box-sizing: border-box; border-radius: 50%; border: 2.5px solid transparent; border-top-color: var(--acc); border-right-color: var(--acc); }
+.lp-ring-r > span { left: calc(var(--d) / -2); transform: rotate(45deg); }
+.lp-ring-l > span { left: 0; transform: rotate(225deg); }
+#stats.is-on .lp-ring-r > span { animation: nm-ring-r 5s linear both; }
+#stats.is-on .lp-ring-l > span { animation: nm-ring-l 5s linear both; }
+/* Standing full (at rest, and for good with reduced motion) it is one painted
+   circle, so the halves' anti-aliased edges never show a seam at 12 and 6. */
+#stats:not(.is-on) .lp-ring { box-shadow: inset 0 0 0 2.5px var(--acc); }
+#stats:not(.is-on) .lp-ring-h { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+    .lp-ring { box-shadow: inset 0 0 0 2.5px var(--acc); }
+    .lp-ring-h { visibility: hidden; }
+}
 .lp-since { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--acc-soft); color: var(--acc-txt); font-family: var(--mono); font-size: 13px; font-weight: 500; }
 .lp-since i { font-size: 11px; }
 .lp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(160px, calc((100% - 42px) / 4))), 1fr)); gap: 14px; }
@@ -306,9 +336,17 @@ html.js .lp-ex-panel.is-on .lp-ex-thread > * { animation: nm-rise .35s both; }
 .lp-tz { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 14px; border-radius: 999px; background: var(--acc-soft); color: var(--acc-txt); font-size: 15px; font-weight: 700; }
 .lp-tz b { font-size: 20px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .lp-map-note { font-family: var(--mono); font-size: 13px; color: var(--ink3); }
+.lp-map-wrap { position: relative; }
 .lp-map-wrap svg { width: 100%; height: auto; display: block; }
+/* Land is one <path> in #world-svg; the halos (in a few phase layers) and
+   the cores are <svg>s of the same viewBox stacked on it, so a halo layer's
+   pulse is a single opacity animation, and it runs only while the map is on
+   screen (.lp-map.is-on, set by scripts/landing-script.js). */
+.lp-map-wrap svg.lp-tz-layer { position: absolute; inset: 0; height: 100%; pointer-events: none; }
 .lp-land { fill: var(--map-land); }
-.lp-tz-halo { fill: var(--map-halo); opacity: var(--map-halo-op); transform-box: fill-box; transform-origin: center; animation: nm-tzpulse 3s ease-in-out infinite; transition: r 1.2s ease; }
+.lp-tz-halos { opacity: var(--map-halo-op); }
+.lp-map.is-on .lp-tz-halos { animation: nm-tzpulse 3s ease-in-out infinite; will-change: opacity; }
+.lp-tz-halo { fill: var(--map-halo); }
 .lp-tz-core { fill: var(--map-core); }
 .lp-map-foot { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink2); }
 .lp-map-foot i { color: var(--acc-txt); font-size: 13px; flex: none; }
