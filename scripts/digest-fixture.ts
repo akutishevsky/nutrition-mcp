@@ -9,6 +9,7 @@
 //   ?scenario=typical|great|rough|sparse|empty|long|nogoals|nosodium
 //   ?unit=lb            weight in pounds
 //   ?drinkUnit=us|uk    alcohol tracking on (default off: no alcohol anywhere)
+//   ?activity=1         credited activity (#270) on most days, today included
 
 import {
     computeDigest,
@@ -1063,6 +1064,21 @@ const GOALS: NutritionGoals = {
     updated_at: "",
 };
 
+// Credited kcal by UTC date over the 61-day window: a fixed weekly rhythm
+// (two rest days, mixed workouts), so ranges mix credited and plain days.
+function activityCredit(): Map<string, number> {
+    const week = [400, 320, 180, 450, 0, 600, 0];
+    const out = new Map<string, number>();
+    for (let i = 0; i <= 60; i++) {
+        const d = new Date(NOW.getTime() - i * 86_400_000)
+            .toISOString()
+            .slice(0, 10);
+        const c = week[i % 7]!;
+        if (c > 0) out.set(d, c);
+    }
+    return out;
+}
+
 export function digestFixture(params: URLSearchParams) {
     const want = params.get("period") ?? "yesterday";
     const period: DigestPeriod = (DIGEST_PERIODS as readonly string[]).includes(
@@ -1103,6 +1119,7 @@ export function digestFixture(params: URLSearchParams) {
         alcohol: du === "us" || du === "uk" ? du : null,
         weightUnit: params.get("unit") === "lb" ? "lb" : "kg",
         locale: "en",
+        ...(params.get("activity") === "1" ? { credit: activityCredit() } : {}),
     });
     return { result: r.structured, meta: { [DIGEST_META_KEY]: r.meta } };
 }

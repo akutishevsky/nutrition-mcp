@@ -3022,8 +3022,12 @@
                         Math.max(
                             ...vals.filter((x) => x != null),
                             goal || 0,
+                            // Ticks on logged days only: a day with nothing
+                            // logged is not judged, so it has no goal mark.
                             ...(base != null
-                                ? days.map((x) => base + (x.credit || 0))
+                                ? days
+                                      .filter((x) => x.logged)
+                                      .map((x) => base + (x.credit || 0))
                                 : []),
                             1,
                         ) * 1.12;
@@ -3066,7 +3070,7 @@
                             '" aria-label="' +
                             esc(aria) +
                             '"><span class="ctrk">' +
-                            (base != null && x.credit > 0
+                            (base != null && !miss && x.credit > 0
                                 ? '<i class="ccr" style="bottom:' +
                                   (((base + x.credit) / mx) * 100).toFixed(2) +
                                   '%"></i>'
