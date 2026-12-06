@@ -63,6 +63,7 @@ import {
     resolveWriteWeightUnit,
 } from "../helpers.js";
 import {
+    blankStringAsAbsent,
     DRINK_UNIT_FIELD,
     GOALS_ITEM,
     TOTALS_ITEM,
@@ -615,112 +616,142 @@ export function registerGoalsTools(ctx: ToolContext): void {
                 // Bounded in the schema for the same reason as log_meal, with
                 // the gram ceiling set by the numeric(6,2) goal columns rather
                 // than by what a plausible meal carries.
-                daily_calories: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_CALORIES)
-                    .nullable()
-                    .optional()
-                    .describe("Daily calorie target (kcal). Null to clear."),
-                daily_protein_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe("Daily protein target (grams). Null to clear."),
-                daily_carbs_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe("Daily carbs target (grams). Null to clear."),
-                daily_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe("Daily fat target (grams). Null to clear."),
-                daily_saturated_fat_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily saturated fat limit (grams), a maximum to stay under. Saturated fat is part of total fat, so it is limited separately from it. Null to clear.",
-                    ),
-                daily_fiber_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily fiber target (grams), treated as a minimum to reach. Null to clear.",
-                    ),
-                daily_sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily TOTAL sugar limit (grams), treated as a maximum to stay under. Total sugars include sugar naturally present in fruit and milk as well as added sugar, so a total-sugar limit is reached sooner than the same number would be as an added-sugar limit; public guidance figures usually refer to added sugar, which daily_added_sugar_g limits. Null to clear.",
-                    ),
-                daily_added_sugar_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily added-sugar limit (grams), a maximum to stay under. Counts only added sugars, not sugar naturally present in fruit and milk; public guidance figures for sugar usually refer to this measure. 0 means none. Null to clear.",
-                    ),
-                daily_alcohol_g: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_G)
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily alcohol limit in grams of pure ethanol, treated as a maximum to stay under. One US standard drink is 14 g, one UK unit is 7.9 g. Null to clear.",
-                    ),
-                daily_caffeine_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_MG)
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily caffeine limit in MILLIGRAMS, treated as a maximum to stay under. Reference points to offer when the user has no figure in mind: the EFSA and FDA ceiling for healthy adults is 400 mg/day and 200 mg in pregnancy, and a 240 ml brewed coffee is about 95 mg — so 400 mg is roughly four cups. 0 is a real limit meaning none at all, not 'unset'. Null to clear.",
-                    ),
-                daily_sodium_mg: z.coerce
-                    .number()
-                    .min(0)
-                    .max(MAX_GOAL_MG)
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily sodium limit in MILLIGRAMS (sodium, not salt), a maximum to stay under. For reference, the WHO figure for adults is under 2000 mg/day and the US Dietary Guidelines figure is under 2300 mg/day. 0 is a real limit, not 'unset'. Null to clear.",
-                    ),
-                daily_water_ml: z.coerce
-                    .number()
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Daily water target (milliliters). Null to clear.",
-                    ),
-                target_weight: z.coerce
-                    .number()
-                    .positive()
-                    .nullable()
-                    .optional()
-                    .describe(
-                        "Target body weight in `unit` (defaults to the user's preferred weight unit). Null to clear.",
-                    ),
+                daily_calories: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_CALORIES)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily calorie target (kcal). Null to clear.",
+                        ),
+                ),
+                daily_protein_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily protein target (grams). Null to clear.",
+                        ),
+                ),
+                daily_carbs_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe("Daily carbs target (grams). Null to clear."),
+                ),
+                daily_fat_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe("Daily fat target (grams). Null to clear."),
+                ),
+                daily_saturated_fat_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily saturated fat limit (grams), a maximum to stay under. Saturated fat is part of total fat, so it is limited separately from it. Null to clear.",
+                        ),
+                ),
+                daily_fiber_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily fiber target (grams), treated as a minimum to reach. Null to clear.",
+                        ),
+                ),
+                daily_sugar_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily TOTAL sugar limit (grams), treated as a maximum to stay under. Total sugars include sugar naturally present in fruit and milk as well as added sugar, so a total-sugar limit is reached sooner than the same number would be as an added-sugar limit; public guidance figures usually refer to added sugar, which daily_added_sugar_g limits. Null to clear.",
+                        ),
+                ),
+                daily_added_sugar_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily added-sugar limit (grams), a maximum to stay under. Counts only added sugars, not sugar naturally present in fruit and milk; public guidance figures for sugar usually refer to this measure. 0 means none. Null to clear.",
+                        ),
+                ),
+                daily_alcohol_g: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_G)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily alcohol limit in grams of pure ethanol, treated as a maximum to stay under. One US standard drink is 14 g, one UK unit is 7.9 g. Null to clear.",
+                        ),
+                ),
+                daily_caffeine_mg: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_MG)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily caffeine limit in MILLIGRAMS, treated as a maximum to stay under. Reference points to offer when the user has no figure in mind: the EFSA and FDA ceiling for healthy adults is 400 mg/day and 200 mg in pregnancy, and a 240 ml brewed coffee is about 95 mg — so 400 mg is roughly four cups. 0 is a real limit meaning none at all, not 'unset'. Null to clear.",
+                        ),
+                ),
+                daily_sodium_mg: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .min(0)
+                        .max(MAX_GOAL_MG)
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily sodium limit in MILLIGRAMS (sodium, not salt), a maximum to stay under. For reference, the WHO figure for adults is under 2000 mg/day and the US Dietary Guidelines figure is under 2300 mg/day. 0 is a real limit, not 'unset'. Null to clear.",
+                        ),
+                ),
+                daily_water_ml: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Daily water target (milliliters). Null to clear.",
+                        ),
+                ),
+                target_weight: blankStringAsAbsent(
+                    z.coerce
+                        .number()
+                        .positive()
+                        .nullable()
+                        .optional()
+                        .describe(
+                            "Target body weight in `unit` (defaults to the user's preferred weight unit). Null to clear.",
+                        ),
+                ),
                 unit: z
                     .enum(["kg", "lb"])
                     .optional()

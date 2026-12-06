@@ -229,31 +229,47 @@ export function trendsDayPayloadOf(
 // without this there is no bound on table growth. Set far above any real user:
 // 200k rows is ~180 years at three meals a day.
 
-/** An absent cell as a caller may send it: `null` (the JSON habit for a blank
- *  cell) or a blank string. */
-function blankToUndefined(value: unknown): unknown {
-    return value === null || (typeof value === "string" && value.trim() === "")
-        ? undefined
-        : value;
+// ---------- blank numeric input ----------
+//
+// `z.coerce.number().optional()` passes only `undefined` through untouched, so
+// an explicit `null` (the JSON habit for "no value") or `""` reached the
+// coercion and became a real 0 (`Number(null) === 0`, `Number("") === 0`): a
+// blank calories cell imported as 0 kcal (#74), a `null` fiber on log_meal
+// stored as a measured zero, a `null` on update_meal overwrote a stored figure
+// with 0, an `""` goal set a 0 target. These wrappers map the blank forms to
+// `undefined` before the field's own schema runs, so they read exactly like an
+// omitted field: not measured on a write, unchanged on an update. The published
+// JSON Schema is unchanged (z.preprocess emits its inner schema).
+
+function isBlankString(value: unknown): boolean {
+    return typeof value === "string" && value.trim() === "";
 }
 
-/**
- * An optional numeric row field. `.optional()` alone passes only `undefined`,
- * so `null` and `""` reached `z.coerce.number()` and became a stored 0
- * (`Number(null) === 0`, `Number("") === 0`) — a blank calories cell imported
- * as a real 0 kcal (#74). Mapping them to `undefined` first keeps them "not
- * measured", like an omitted field. The published JSON Schema is unchanged
- * (`{ type: "number" }`, not required).
- *
- * Dedup note: rowContentDigest hashes calories and the three macros, `null`
- * and `undefined` both as "". A row that sent `null` before this fix hashed
- * as "0", so replaying that exact payload now gets a new key for such rows.
- * Accepted: those rows were stored with a false 0, and the same blank cell
- * already hashed differently depending on whether it was sent as `null` or
- * omitted.
- */
+/** For an optional numeric field: `null` and a blank string read as absent. */
+export function blankAsAbsent<T extends z.ZodType>(schema: T) {
+    return z.preprocess(
+        (value) => (value === null || isBlankString(value) ? undefined : value),
+        schema,
+    );
+}
+
+/** For a nullable, optional numeric field where `null` means "clear" (the
+ *  goals): only a blank string reads as absent, and `null` still clears. */
+export function blankStringAsAbsent<T extends z.ZodType>(schema: T) {
+    return z.preprocess(
+        (value) => (isBlankString(value) ? undefined : value),
+        schema,
+    );
+}
+
+/** An optional numeric row field. Dedup note: rowContentDigest hashes
+ *  calories and the three macros, `null` and `undefined` both as "". A row
+ *  that sent `null` before #74 hashed as "0", so replaying that exact payload
+ *  now gets a new key for such rows. Accepted: those rows were stored with a
+ *  false 0, and the same blank cell already hashed differently depending on
+ *  whether it was sent as `null` or omitted. */
 export function importNumber() {
-    return z.preprocess(blankToUndefined, z.coerce.number().optional());
+    return blankAsAbsent(z.coerce.number().optional());
 }
 
 export const IMPORT_ROW_SCHEMA = z.object({
@@ -518,30 +534,36 @@ export const FOOD_REF_INPUT = z.discriminatedUnion("source", [
         id: z
             .union([z.string(), z.number()])
             .describe("The FoodData Central fdcId of the food."),
-        amount_g: z.coerce
-            .number()
-            .optional()
-            .describe(
-                "Grams of the food the values are for. Required for usda.",
-            ),
+        amount_g: blankAsAbsent(
+            z.coerce
+                .number()
+                .optional()
+                .describe(
+                    "Grams of the food the values are for. Required for usda.",
+                ),
+        ),
     }),
     z.object({
         source: z.literal("openfoodfacts"),
         id: z
             .union([z.string(), z.number()])
             .describe("The product's barcode, as lookup_barcode returned it."),
-        amount_g: z.coerce
-            .number()
-            .optional()
-            .describe(
-                "Grams the values are for, when the product's record is per 100 g.",
-            ),
-        servings: z.coerce
-            .number()
-            .optional()
-            .describe(
-                "Servings the values are for, when the product's record is per serving. Give one of servings or amount_g, as the record needs.",
-            ),
+        amount_g: blankAsAbsent(
+            z.coerce
+                .number()
+                .optional()
+                .describe(
+                    "Grams the values are for, when the product's record is per 100 g.",
+                ),
+        ),
+        servings: blankAsAbsent(
+            z.coerce
+                .number()
+                .optional()
+                .describe(
+                    "Servings the values are for, when the product's record is per serving. Give one of servings or amount_g, as the record needs.",
+                ),
+        ),
     }),
 ]);
 
@@ -565,108 +587,138 @@ export const MEAL_ITEM_INPUT = z.object({
         .describe(
             "The ingredient or food as the user named it, in their language.",
         ),
-    amount: z.coerce
-        .number()
-        .positive()
-        .max(MAX_ITEM_AMOUNT)
-        .optional()
-        .describe("How much of the item, in the unit below (e.g. 5, or 170)."),
+    amount: blankAsAbsent(
+        z.coerce
+            .number()
+            .positive()
+            .max(MAX_ITEM_AMOUNT)
+            .optional()
+            .describe(
+                "How much of the item, in the unit below (e.g. 5, or 170).",
+            ),
+    ),
     unit: z
         .string()
         .optional()
         .describe("The unit the amount is in (e.g. g, ml, pcs, tbsp)."),
-    calories: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_CALORIES)
-        .optional()
-        .describe(
-            "Calories of this item, with the same meaning as log_meal's calories.",
-        ),
-    protein_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe("Protein of this item in grams, as log_meal's protein_g."),
-    carbs_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe(
-            "Carbohydrates of this item in grams, as log_meal's carbs_g.",
-        ),
-    fat_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe("Fat of this item in grams, as log_meal's fat_g."),
-    saturated_fat_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe(
-            "Saturated fat of this item in grams, as log_meal's saturated_fat_g. Give it on every item or on none.",
-        ),
-    trans_fat_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe(
-            "Trans fat of this item in grams, as log_meal's trans_fat_g. Optional per item; the meal's trans fat is the sum of the items that carry it.",
-        ),
-    fiber_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe(
-            "Fiber of this item in grams, as log_meal's fiber_g. Give it on every item or on none.",
-        ),
-    sugar_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe(
-            "Total sugars of this item in grams, as log_meal's sugar_g. Give it on every item or on none.",
-        ),
-    added_sugar_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_MACRO_G)
-        .optional()
-        .describe(
-            "Added sugars of this item in grams, as log_meal's added_sugar_g. Give it on every item or on none.",
-        ),
-    alcohol_g: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_ALCOHOL_G)
-        .optional()
-        .describe(
-            "Grams of pure ethanol in this item, as log_meal's alcohol_g.",
-        ),
-    caffeine_mg: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_CAFFEINE_MG)
-        .optional()
-        .describe(
-            "Caffeine of this item in milligrams, as log_meal's caffeine_mg.",
-        ),
-    sodium_mg: z.coerce
-        .number()
-        .min(0)
-        .max(MAX_SODIUM_MG)
-        .optional()
-        .describe(
-            "Sodium of this item in milligrams, as log_meal's sodium_mg. Give it on every item or on none.",
-        ),
+    calories: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_CALORIES)
+            .optional()
+            .describe(
+                "Calories of this item, with the same meaning as log_meal's calories.",
+            ),
+    ),
+    protein_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe(
+                "Protein of this item in grams, as log_meal's protein_g.",
+            ),
+    ),
+    carbs_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe(
+                "Carbohydrates of this item in grams, as log_meal's carbs_g.",
+            ),
+    ),
+    fat_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe("Fat of this item in grams, as log_meal's fat_g."),
+    ),
+    saturated_fat_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe(
+                "Saturated fat of this item in grams, as log_meal's saturated_fat_g. Give it on every item or on none.",
+            ),
+    ),
+    trans_fat_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe(
+                "Trans fat of this item in grams, as log_meal's trans_fat_g. Optional per item; the meal's trans fat is the sum of the items that carry it.",
+            ),
+    ),
+    fiber_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe(
+                "Fiber of this item in grams, as log_meal's fiber_g. Give it on every item or on none.",
+            ),
+    ),
+    sugar_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe(
+                "Total sugars of this item in grams, as log_meal's sugar_g. Give it on every item or on none.",
+            ),
+    ),
+    added_sugar_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_MACRO_G)
+            .optional()
+            .describe(
+                "Added sugars of this item in grams, as log_meal's added_sugar_g. Give it on every item or on none.",
+            ),
+    ),
+    alcohol_g: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_ALCOHOL_G)
+            .optional()
+            .describe(
+                "Grams of pure ethanol in this item, as log_meal's alcohol_g.",
+            ),
+    ),
+    caffeine_mg: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_CAFFEINE_MG)
+            .optional()
+            .describe(
+                "Caffeine of this item in milligrams, as log_meal's caffeine_mg.",
+            ),
+    ),
+    sodium_mg: blankAsAbsent(
+        z.coerce
+            .number()
+            .min(0)
+            .max(MAX_SODIUM_MG)
+            .optional()
+            .describe(
+                "Sodium of this item in milligrams, as log_meal's sodium_mg. Give it on every item or on none.",
+            ),
+    ),
     food_ref: FOOD_REF_INPUT.optional().describe(
         `${FOOD_REF_DESCRIPTION} Give it on the item it describes.`,
     ),

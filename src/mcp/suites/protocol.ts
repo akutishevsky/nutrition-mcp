@@ -811,6 +811,142 @@ export function registerProtocolSuites(): void {
         });
     });
 
+    // #74: an optional numeric field built as z.coerce.number().optional()
+    // passes only undefined through, so an explicit null or "" became
+    // Number(null) === 0 and was stored or acted on as a real 0. This walks
+    // every registered tool's input schema and probes each field, so a tool
+    // added later with the bare pattern fails here by name.
+    describe("no tool input reads null or a blank as 0", () => {
+        // Fields where a null or "" that coerces to 0 still cannot store or act
+        // on a false 0: the handler refuses 0, or 0 is the field's default.
+        const ZERO_REJECTED_BY_HANDLER: Record<string, string> = {
+            "bulk_import_meals meals[].source_line":
+                "line numbers are 1-based; a row at line 0 is refused",
+            "bulk_import_meals expected_row_count":
+                "a call carries at least one row, so a count of 0 never matches",
+            "bulk_import_meals rows_skipped":
+                "0 is its default, so a null or blank reads as none skipped",
+            "get_food_macros fdc_id":
+                "the handler refuses an id that is not a positive whole number",
+            "log_active_calories kcal": "the handler refuses kcal below 1",
+        };
+
+        const WRAPPERS = new Set([
+            "optional",
+            "nullable",
+            "default",
+            "prefault",
+            "readonly",
+            "nonoptional",
+        ]);
+
+        interface ZodLike {
+            _zod?: { def: Record<string, unknown> & { type: string } };
+            safeParse(v: unknown): { success: boolean; data?: unknown };
+        }
+
+        /** Every field schema of every tool, keyed "tool path". */
+        function collectFields(): Map<string, ZodLike> {
+            const inputs = new Map<string, unknown>();
+            const proto = McpServer.prototype as unknown as {
+                registerTool: (...args: unknown[]) => unknown;
+            };
+            const original = proto.registerTool;
+            proto.registerTool = function (
+                this: unknown,
+                name: unknown,
+                config: unknown,
+                ...rest: unknown[]
+            ) {
+                inputs.set(
+                    name as string,
+                    (config as { inputSchema?: unknown }).inputSchema,
+                );
+                return original.call(this, name, config, ...rest);
+            };
+            try {
+                registerTools(
+                    new McpServer(
+                        { name: "t", version: "0.0.0" },
+                        { capabilities: { tools: {}, resources: {} } },
+                    ),
+                    "u1",
+                    true,
+                    "us",
+                    undefined,
+                    {},
+                    false,
+                );
+            } finally {
+                proto.registerTool = original;
+            }
+            expect(inputs.size).toBe(53);
+
+            const fields = new Map<string, ZodLike>();
+            const descend = (tool: string, path: string, s: ZodLike) => {
+                const def = s?._zod?.def;
+                if (!def) return;
+                const field = (p: string, child: ZodLike) => {
+                    fields.set(`${tool} ${p}`, child);
+                    descend(tool, p, child);
+                };
+                if (def.type === "object")
+                    for (const [k, c] of Object.entries(
+                        def.shape as Record<string, ZodLike>,
+                    ))
+                        field(path ? `${path}.${k}` : k, c);
+                else if (def.type === "array")
+                    field(`${path}[]`, def.element as ZodLike);
+                else if (WRAPPERS.has(def.type))
+                    descend(tool, path, def.innerType as ZodLike);
+                else if (def.type === "union")
+                    for (const o of def.options as ZodLike[])
+                        descend(tool, path, o);
+                else if (def.type === "pipe") {
+                    descend(tool, path, def.in as ZodLike);
+                    descend(tool, path, def.out as ZodLike);
+                }
+            };
+            for (const [name, schema] of inputs)
+                if (schema) descend(name, "", schema as ZodLike);
+            return fields;
+        }
+
+        test("no field parses null or a blank string to 0", () => {
+            const fields = collectFields();
+            // Guards the walk itself: a schema-shape change that made it see
+            // nothing would otherwise pass vacuously.
+            expect(fields.has("log_meal calories")).toBe(true);
+            expect(fields.has("log_meal items[].calories")).toBe(true);
+            const offenders: string[] = [];
+            for (const [key, schema] of fields) {
+                if (key in ZERO_REJECTED_BY_HANDLER) continue;
+                for (const v of [null, "", "  "]) {
+                    const r = schema.safeParse(v);
+                    if (r.success && r.data === 0)
+                        offenders.push(`${key}: ${JSON.stringify(v)} -> 0`);
+                }
+            }
+            expect(offenders).toEqual([]);
+        });
+
+        test("every allowlisted field still exists and still needs it", () => {
+            const fields = collectFields();
+            for (const key of Object.keys(ZERO_REJECTED_BY_HANDLER)) {
+                const schema = fields.get(key);
+                expect(schema, `stale allowlist entry: ${key}`).toBeDefined();
+                const coercesToZero = [null, ""].some((v) => {
+                    const r = schema!.safeParse(v);
+                    return r.success && r.data === 0;
+                });
+                expect(
+                    coercesToZero,
+                    `${key} no longer reads null or "" as 0; drop it from the allowlist`,
+                ).toBe(true);
+            }
+        });
+    });
+
     describe("/mcp serves the 2026-07-28 revision", () => {
         test("a negotiating client lands on the modern era", async () => {
             await withHttpClient("u1", "auto", async (client) => {

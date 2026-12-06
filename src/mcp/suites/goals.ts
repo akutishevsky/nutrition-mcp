@@ -94,6 +94,71 @@ export function registerGoalSuites(): void {
         });
     });
 
+    // #74: a blank goal field used to coerce to a real 0 target. A blank string
+    // now reads as omitted (the stored value is kept), while null still clears.
+    describe("set_nutrition_goals reads a blank string as unchanged, not 0", () => {
+        test('"" and "  " keep the stored targets', async () => {
+            // Values that differ from goals()'s defaults (2000/120/400), so a
+            // pass proves the stored row was kept, not a default re-derived.
+            db.goals = goals({
+                daily_calories: 1800,
+                daily_protein_g: 95,
+                daily_caffeine_mg: 300,
+            });
+            await withTools(null, async (call) => {
+                const r = await call("set_nutrition_goals", {
+                    daily_calories: "",
+                    daily_protein_g: "  ",
+                    daily_caffeine_mg: "",
+                    daily_fat_g: 65,
+                });
+                expect(r.isError).toBeFalsy();
+                expect(db.goals!.daily_calories).toBe(1800);
+                expect(db.goals!.daily_protein_g).toBe(95);
+                expect(db.goals!.daily_caffeine_mg).toBe(300);
+                expect(db.goals!.daily_fat_g).toBe(65);
+            });
+        });
+
+        test("null still clears a stored target", async () => {
+            db.goals = goals({ daily_calories: 2000, daily_sodium_mg: 2300 });
+            await withTools(null, async (call) => {
+                const r = await call("set_nutrition_goals", {
+                    daily_calories: null,
+                    daily_sodium_mg: null,
+                });
+                expect(r.isError).toBeFalsy();
+                expect(db.goals!.daily_calories).toBeNull();
+                expect(db.goals!.daily_sodium_mg).toBeNull();
+            });
+        });
+
+        test("a real 0 (number or string) still sets a 0 limit", async () => {
+            db.goals = goals({ daily_caffeine_mg: 400, daily_sodium_mg: 2300 });
+            await withTools(null, async (call) => {
+                const r = await call("set_nutrition_goals", {
+                    daily_caffeine_mg: 0,
+                    daily_sodium_mg: "0",
+                });
+                expect(r.isError).toBeFalsy();
+                expect(db.goals!.daily_caffeine_mg).toBe(0);
+                expect(db.goals!.daily_sodium_mg).toBe(0);
+            });
+        });
+
+        test('target_weight "" keeps the stored target weight', async () => {
+            db.goals = goals({ target_weight_g: 70000 });
+            await withTools(null, async (call) => {
+                const r = await call("set_nutrition_goals", {
+                    target_weight: "",
+                    unit: "kg",
+                });
+                expect(r.isError).toBeFalsy();
+                expect(db.goals!.target_weight_g).toBe(70000);
+            });
+        });
+    });
+
     // ---------- (3) the two alcohol-setting tools ----------
 
     describe("set_alcohol_tracking", () => {
