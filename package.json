@@ -33,8 +33,8 @@
         "dashboard:preview": "bun --watch scripts/dashboard-preview.ts",
         "wrapped:preview": "bun run scripts/gen-wrapped.ts && bun run scripts/wrapped-preview.ts",
         "test": "bun test",
-        "format": "bunx prettier --write .",
-        "format:check": "bunx prettier --check .",
+        "format": "bun fmt",
+        "format:check": "bun fmt --check",
         "typecheck": "bun run scripts/typecheck.ts",
         "gen:pages": "bun run scripts/gen-index.ts && bun run scripts/gen-legal.ts && bun run scripts/gen-tools.ts && bun run scripts/gen-alternatives.ts && bun run scripts/gen-apple-health.ts && bun run scripts/gen-login.ts && bun run scripts/gen-dashboard.ts && bun run scripts/gen-wrapped.ts",
         "gen:all": "bun run gen:pages && bun run scripts/gen-sitemap.ts",
@@ -47,7 +47,6 @@
         "@modelcontextprotocol/server": "^2.4.0",
         "@supabase/supabase-js": "^2.119.0",
         "hono": "^4.13.17",
-        "prettier": "^3.9.10",
         "zod": "^4.6.7"
     }
 }
