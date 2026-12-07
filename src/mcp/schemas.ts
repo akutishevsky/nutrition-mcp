@@ -118,6 +118,50 @@ export const MEAL_PROGRESS_OUTPUT_SCHEMA = z.object({
     meals: z.array(MEAL_BREAKDOWN_ITEM),
 });
 
+// get_meal_plan's payload for its widget (public/widgets/src/templates/
+// meal-plan.html): the range, and per day with a plan, the meals already
+// logged and the planned ones (calories only), the projected calories and
+// the limits the projection crosses. Frozen from its first deploy like every
+// outputSchema, so anything the widget needs later goes in `_meta`.
+const MEAL_PLAN_MEAL_ITEM = z.object({
+    // Local wall-clock time, "HH:MM" in the user's timezone.
+    time: z.string(),
+    meal_type: z.string().nullable(),
+    description: z.string(),
+    calories: z.number(),
+});
+
+export const MEAL_PLAN_OUTPUT_SCHEMA = z.object({
+    // The widget's UI language, as on MEAL_PROGRESS_OUTPUT_SCHEMA.
+    locale: z.string(),
+    start_date: z.string(),
+    end_date: z.string(),
+    // The user's local date when the call ran, so the widget can tell today
+    // apart without trusting the device clock.
+    today: z.string(),
+    calorie_goal: z.number().nullable(),
+    // Only the days with something planned, in date order; the widget draws
+    // the other dates of the range as empty.
+    days: z.array(
+        z.object({
+            date: z.string(),
+            logged: z.array(MEAL_PLAN_MEAL_ITEM),
+            planned: z.array(MEAL_PLAN_MEAL_ITEM.extend({ id: z.string() })),
+            logged_calories: z.number(),
+            projected_calories: z.number(),
+            // Goals other than calories the projection goes over, by totals
+            // key (fat_g, sugar_g, sodium_mg, ...), in the text's order.
+            over: z.array(
+                z.object({
+                    nutrient: z.string(),
+                    value: z.number(),
+                    goal: z.number(),
+                }),
+            ),
+        }),
+    ),
+});
+
 // Both payloads carry alcohol as a nullable number for the same reason
 // MEAL_BREAKDOWN_ITEM does. These two builders are the only places a goals or
 // totals literal is written: a .nullable() field is REQUIRED in the emitted JSON

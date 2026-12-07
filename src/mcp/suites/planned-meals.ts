@@ -363,6 +363,105 @@ export function registerPlannedMealSuites(): void {
                 expect(text).toContain("Calories: 1600 / 2000 kcal");
                 expect(text).toContain("Calories: 600 / 2000 kcal");
                 expect(text).not.toContain("Water");
+                // The widget's payload: the same days, as numbers.
+                expect(r.structuredContent).toEqual({
+                    locale: "en",
+                    start_date: tomorrow,
+                    end_date: dayAfter,
+                    today: todayInTz("UTC"),
+                    calorie_goal: 2000,
+                    days: [
+                        {
+                            date: tomorrow,
+                            logged: [
+                                {
+                                    time: "08:00",
+                                    meal_type: "breakfast",
+                                    description: "Porridge",
+                                    calories: 300,
+                                },
+                            ],
+                            planned: [
+                                {
+                                    id: savedMealId(0xe02),
+                                    time: "12:30",
+                                    meal_type: "lunch",
+                                    description: "Chicken and rice",
+                                    calories: 600,
+                                },
+                                {
+                                    id: savedMealId(0xe01),
+                                    time: "19:00",
+                                    meal_type: "dinner",
+                                    description: "Salmon and potatoes",
+                                    calories: 700,
+                                },
+                            ],
+                            logged_calories: 300,
+                            projected_calories: 1600,
+                            over: [],
+                        },
+                        {
+                            date: dayAfter,
+                            logged: [],
+                            planned: [
+                                {
+                                    id: savedMealId(0xe03),
+                                    time: "12:30",
+                                    meal_type: "lunch",
+                                    description: "Chicken and rice",
+                                    calories: 600,
+                                },
+                            ],
+                            logged_calories: 0,
+                            projected_calories: 600,
+                            over: [],
+                        },
+                    ],
+                });
+            });
+        });
+
+        test("hands the widget the limits a projected day goes over, not the floors it passes", async () => {
+            const { tomorrow } = setup();
+            db.goals = goals();
+            db.plannedMeals = [
+                plannedMealRow({
+                    planned_for: `${tomorrow}T19:00:00.000Z`,
+                    calories: 2300,
+                    // Protein and fiber are floors: passing them is not over.
+                    protein_g: 200,
+                    fiber_g: 45,
+                    fat_g: 90,
+                    sugar_g: 50,
+                    added_sugar_g: 10,
+                    // Under the 400 mg limit.
+                    caffeine_mg: 120,
+                    // Past the 28 g limit, but alcohol tracking is off.
+                    alcohol_g: 40,
+                }),
+            ];
+            await withTools(null, async (call) => {
+                const r = await call("get_meal_plan", { start_date: tomorrow });
+                const sc = r.structuredContent as {
+                    days: Array<{ projected_calories: number; over: unknown }>;
+                };
+                expect(sc.days[0]?.projected_calories).toBe(2300);
+                expect(sc.days[0]?.over).toEqual([
+                    { nutrient: "fat_g", value: 90, goal: 70 },
+                    { nutrient: "sugar_g", value: 50, goal: 40 },
+                ]);
+            });
+            await withTools("us", async (call) => {
+                const r = await call("get_meal_plan", { start_date: tomorrow });
+                const sc = r.structuredContent as {
+                    days: Array<{ over: Array<{ nutrient: string }> }>;
+                };
+                expect(sc.days[0]?.over.map((o) => o.nutrient)).toEqual([
+                    "fat_g",
+                    "sugar_g",
+                    "alcohol_g",
+                ]);
             });
         });
 
@@ -376,6 +475,15 @@ export function registerPlannedMealSuites(): void {
                 expect(db.plannedRangeArgs).toEqual([
                     [today, shiftLocalDate(today, 6)],
                 ]);
+                // The widget still gets the range, to say nothing is planned.
+                expect(r.structuredContent).toEqual({
+                    locale: "en",
+                    start_date: today,
+                    end_date: shiftLocalDate(today, 6),
+                    today,
+                    calorie_goal: null,
+                    days: [],
+                });
             });
         });
 
