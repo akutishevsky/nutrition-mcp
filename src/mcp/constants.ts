@@ -23,6 +23,7 @@ export const TRENDS_WIDGET_URI = "ui://widget/trends.html";
 export const WEIGHT_TRENDS_WIDGET_URI = "ui://widget/weight-trends.html";
 export const IMPORT_MEALS_WIDGET_URI = "ui://widget/import-meals.html";
 export const DIGEST_WIDGET_URI = "ui://widget/digest.html";
+export const MEAL_PLAN_WIDGET_URI = "ui://widget/meal-plan.html";
 
 // The completeness rule for the three nutrients the model routinely forgets,
 // declared once and spliced into SERVER_INSTRUCTIONS, log_meal and update_meal

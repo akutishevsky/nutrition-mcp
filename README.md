@@ -138,6 +138,7 @@ On hosts that support MCP Apps, the tools also draw a card in the chat. Each car
 - **Trends** (`get_trends`): a 7/14/30-day toggle and a nutrient switcher over a bar chart, with one card per nutrient.
 - **Weight trends** (`get_weight_trends`): weight over time, zoomed to 7 days, 30 days, 90 days, 1 year or all history.
 - **Digest** (`get_digest`): one period in collapsible sections — calories and nutrients against goals, trends, water and weight, meals or logging habits, and highlights.
+- **Meal plan** (`get_meal_plan`): one bar per day of the range, built from the day's meals, with logged meals solid and planned ones dashed, against the calorie goal. A day that goes over shows by how much and which limits it crosses, and a day with only a little planned is marked as not planned yet. Tap a day to see its meals.
 - **Import** (`start_meal_import`): the CSV importer. The file is read in the browser, mapped, and previewed before anything is saved.
 
 Cards follow the light or dark theme of the host and the language set with `set_language`. They are on by default; `set_widget_display` turns them off, and the text answers are unchanged. Its `expanded` option makes every card open with its Show more detail already showing.

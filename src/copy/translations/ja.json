@@ -2643,6 +2643,43 @@
             "statLeftToday": "今日の残り",
             "statLeftThatDay": "この日の残り"
         },
+        "mealPlan": {
+            "title": "食事プラン",
+            "loading": "食事プランを読み込み中…",
+            "keyEaten": "食べた",
+            "keyPlanned": "予定",
+            "today": "今日",
+            "nothingPlanned": "予定なし",
+            "restNotPlanned": "残りは未定",
+            "restNotPlannedShort": "未定",
+            "over": "{amount}超過",
+            "alsoOver": "{list}も超過",
+            "todayLine": "{eaten}食べた + {planned}予定 → 残り{left}",
+            "todayLineNoLeft": "{eaten}食べた + {planned}予定",
+            "ofGoal": "{goal}中{total}",
+            "totalOnly": "{total}予定",
+            "left": "残り{amount}",
+            "restNotPlannedYet": "残りはまだ未定",
+            "groupEaten": "食べた · {amount}",
+            "groupPlanned": "予定 · {amount}",
+            "limitValue": "{value} / {goal} {unit}",
+            "limitOver": "{amount} {unit}超過",
+            "hintToday": "予定の食事は、食べたと伝えた時点で記録されます。",
+            "hintPlanned": {
+                "other": "{n}件予定 · まだ何も食べていません。"
+            },
+            "empty": "{range}に予定の食事はありません。",
+            "listAria": {
+                "other": "食事プラン、予定{n}件"
+            },
+            "barAria": "食べた{eaten}件、予定{planned}件、{total} kcal",
+            "barAriaGoal": "(目標{goal})",
+            "barAriaOver": "、{amount} kcal超過",
+            "barAriaPartial": "、残りはまだ未定",
+            "showMeals": "食事を表示",
+            "eaten": "食べた",
+            "planned": "予定"
+        },
         "trends": {
             "loading": "トレンドを読み込み中…",
             "windowAriaLabel": "期間の切り替え",

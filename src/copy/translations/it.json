@@ -2618,6 +2618,45 @@
             "statLeftToday": "Rimanenti oggi",
             "statLeftThatDay": "Rimanenti quel giorno"
         },
+        "mealPlan": {
+            "title": "Piano pasti",
+            "loading": "Caricamento del piano pasti…",
+            "keyEaten": "mangiato",
+            "keyPlanned": "previsto",
+            "today": "Oggi",
+            "nothingPlanned": "niente in programma",
+            "restNotPlanned": "resto non pianificato",
+            "restNotPlannedShort": "da pianificare",
+            "over": "{amount} in eccesso",
+            "alsoOver": "anche {list}",
+            "todayLine": "{eaten} mangiate + {planned} previste → {left} rimanenti",
+            "todayLineNoLeft": "{eaten} mangiate + {planned} previste",
+            "ofGoal": "{total} su {goal}",
+            "totalOnly": "{total} previste",
+            "left": "{amount} rimanenti",
+            "restNotPlannedYet": "resto ancora da pianificare",
+            "groupEaten": "Mangiato · {amount}",
+            "groupPlanned": "Previsto · {amount}",
+            "limitValue": "{value} su {goal} {unit}",
+            "limitOver": "{amount} {unit} in eccesso",
+            "hintToday": "I pasti previsti contano quando dici di averli mangiati.",
+            "hintPlanned": {
+                "one": "{n} previsto · ancora niente mangiato.",
+                "other": "{n} previsti · ancora niente mangiato."
+            },
+            "empty": "Nessun pasto previsto per {range}.",
+            "listAria": {
+                "one": "Piano pasti, {n} pasto previsto",
+                "other": "Piano pasti, {n} pasti previsti"
+            },
+            "barAria": "{eaten} mangiati, {planned} previsti, {total} kcal",
+            "barAriaGoal": " su {goal}",
+            "barAriaOver": ", {amount} kcal in eccesso",
+            "barAriaPartial": ", resto della giornata ancora da pianificare",
+            "showMeals": "Mostra i pasti",
+            "eaten": "mangiato",
+            "planned": "previsto"
+        },
         "trends": {
             "loading": "Caricamento dell'andamento…",
             "windowAriaLabel": "Periodo",

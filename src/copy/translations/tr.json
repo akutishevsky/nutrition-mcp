@@ -2624,6 +2624,45 @@
             "statLeftToday": "Bugün kalan",
             "statLeftThatDay": "O gün kalan"
         },
+        "mealPlan": {
+            "title": "Yemek planı",
+            "loading": "Yemek planın yükleniyor…",
+            "keyEaten": "yenen",
+            "keyPlanned": "planlanan",
+            "today": "Bugün",
+            "nothingPlanned": "plan yok",
+            "restNotPlanned": "kalanı planlanmadı",
+            "restNotPlannedShort": "plansız",
+            "over": "{amount} fazla",
+            "alsoOver": "{list} da fazla",
+            "todayLine": "{eaten} yenen + {planned} planlanan → {left} kaldı",
+            "todayLineNoLeft": "{eaten} yenen + {planned} planlanan",
+            "ofGoal": "{goal} hedefin {total}",
+            "totalOnly": "{total} planlandı",
+            "left": "{amount} kaldı",
+            "restNotPlannedYet": "kalanı henüz planlanmadı",
+            "groupEaten": "Yenen · {amount}",
+            "groupPlanned": "Planlanan · {amount}",
+            "limitValue": "{value} / {goal} {unit}",
+            "limitOver": "{amount} {unit} fazla",
+            "hintToday": "Planlanan öğünler, yediğini söylediğinde sayılır.",
+            "hintPlanned": {
+                "one": "{n} planlandı · henüz bir şey yenmedi.",
+                "other": "{n} planlandı · henüz bir şey yenmedi."
+            },
+            "empty": "{range} için planlanmış öğün yok.",
+            "listAria": {
+                "one": "Yemek planı, {n} planlanmış öğün",
+                "other": "Yemek planı, {n} planlanmış öğün"
+            },
+            "barAria": "{eaten} yenen, {planned} planlanan, {total} kcal",
+            "barAriaGoal": " / {goal}",
+            "barAriaOver": ", {amount} kcal fazla",
+            "barAriaPartial": ", günün kalanı henüz planlanmadı",
+            "showMeals": "Öğünleri göster",
+            "eaten": "yenen",
+            "planned": "planlanan"
+        },
         "trends": {
             "loading": "Trendlerin yükleniyor…",
             "windowAriaLabel": "Trend aralığı",

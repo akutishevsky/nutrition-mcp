@@ -1357,6 +1357,11 @@ export function registerProtocolSuites(): void {
                         resourceUri: "ui://widget/meal-logged.html",
                     });
                     expect(logMeal?.outputSchema?.type).toBe("object");
+                    const plan = tools.find((t) => t.name === "get_meal_plan");
+                    expect(plan?._meta?.ui).toEqual({
+                        resourceUri: "ui://widget/meal-plan.html",
+                    });
+                    expect(plan?.outputSchema?.type).toBe("object");
                 });
             },
         );

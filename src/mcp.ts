@@ -15,6 +15,7 @@ import {
     DIGEST_WIDGET_URI,
     GOAL_PROGRESS_WIDGET_URI,
     IMPORT_MEALS_WIDGET_URI,
+    MEAL_PLAN_WIDGET_URI,
     MEAL_LOGGED_WIDGET_URI,
     SERVER_INSTRUCTIONS,
     SUMMARY_WIDGET_URI,
@@ -260,6 +261,33 @@ export function registerTools(
                         uri: uri.href,
                         mimeType: APP_UI_MIME_TYPE,
                         text: await getWidgetHtml("digest"),
+                        _meta: { ui: { prefersBorder: true } },
+                    },
+                ],
+            };
+        },
+    );
+
+    // UI resource for the get_meal_plan widget: one day bar per day of the
+    // range, logged meals solid and planned ones dashed, against the calorie
+    // goal; a day opens to its meals and the limits it crosses.
+
+    server.registerResource(
+        "meal-plan-widget",
+        MEAL_PLAN_WIDGET_URI,
+        {
+            title: "Meal Plan",
+            description:
+                "Interactive UI for get_meal_plan: one bar per day of the range made of its meals, logged meals solid and planned ones dashed, against the calorie goal, with each day opening to its meals and the limits its projection crosses, with automatic light/dark theming.",
+            mimeType: APP_UI_MIME_TYPE,
+        },
+        async (uri: URL) => {
+            return {
+                contents: [
+                    {
+                        uri: uri.href,
+                        mimeType: APP_UI_MIME_TYPE,
+                        text: await getWidgetHtml("meal-plan"),
                         _meta: { ui: { prefersBorder: true } },
                     },
                 ],

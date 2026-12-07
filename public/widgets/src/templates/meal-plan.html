@@ -1,0 +1,1066 @@
+<!doctype html>
+<!--
+  Meal-plan widget (MCP Apps), linked by get_meal_plan.
+
+  Assembled from shared partials at server startup (see src/widgets.ts); the
+  @include markers inline the shared tokens, shell, strings and host bridge, so
+  the result is self-contained (no network requests under the sandbox CSP).
+
+  One row per day of the range: a day bar made of the day's meals, each piece
+  as wide as its calories with a meal-time icon inside, against one tick at the
+  calorie goal. Logged meals are solid, planned ones dashed (planned food is not
+  eaten food, so the difference is fill and stroke, never only hue). The part
+  of a day past the goal is drawn in the over colour. A later day with less
+  than half the goal planned gets a dashed "rest not planned" gap so it does
+  not read as a light day; a date with nothing planned says so in words. Today
+  carries one line: eaten + planned → left. A day opens to its meals (eaten and
+  planned grouped on today) and the limits its projection crosses.
+
+  Data is get_meal_plan's structuredContent (MEAL_PLAN_OUTPUT_SCHEMA in
+  src/mcp/schemas.ts): only the days with a plan, so the widget fills in the
+  other dates of start_date..end_date. Designed in .design-ref/meal-plan-round1
+  (the "Week of day bars" concept). Standalone preview uses SAMPLE below.
+-->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Meal Plan</title>
+        <style>
+            /*@include shared/tokens.css@*/
+
+            /*@include shared/base.css@*/
+
+            /* Title and range on one line; the key joins them when it fits and
+               drops to its own line in a long language, never widening the card. */
+            .mp-head {
+                gap: 2px 8px;
+            }
+            .mp-range {
+                font-size: 11px;
+                color: var(--text-dim);
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+            .mp-key {
+                margin-left: auto;
+                display: flex;
+                gap: 9px;
+                align-items: center;
+                font-size: 11px;
+                color: var(--text-dim);
+                white-space: nowrap;
+            }
+            .mp-key span {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+            .sw {
+                width: 14px;
+                height: 9px;
+                border-radius: 3px;
+                display: inline-block;
+                flex: none;
+            }
+            .sw.eat {
+                background: var(--gauge-fill);
+            }
+            .sw.plan {
+                background: var(--gauge-track);
+                border: 1.5px dashed var(--gauge-fill);
+            }
+            .num {
+                font-variant-numeric: tabular-nums;
+            }
+
+            /* The week: one grid row per day. */
+            .week {
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+            }
+            .grid {
+                display: grid;
+                /* --lw: the widest day label, measured after each paint (42px
+                   floor, 84px cap) so "Сьогодні" or "Aujourd'hui" is never cut. */
+                grid-template-columns: var(--lw, 42px) minmax(0, 1fr) 66px 10px;
+                column-gap: 7px;
+                align-items: center;
+            }
+            .axis {
+                height: 13px;
+            }
+            .axis .lab {
+                position: relative;
+                height: 13px;
+                grid-column: 2;
+            }
+            .axis .lab b {
+                position: absolute;
+                bottom: 0;
+                transform: translateX(-50%);
+                font-size: 10px;
+                font-weight: 600;
+                color: var(--text-mute);
+                white-space: nowrap;
+            }
+            .day {
+                appearance: none;
+                border: 0;
+                background: none;
+                color: inherit;
+                font: inherit;
+                text-align: left;
+                width: 100%;
+                padding: 3px 0;
+                margin: 0;
+                border-radius: 9px;
+                cursor: pointer;
+                row-gap: 2px;
+            }
+            .day:hover {
+                background: var(--surface-soft);
+            }
+            .day:focus-visible {
+                outline: 2px solid var(--focus);
+                outline-offset: 1px;
+            }
+            .day.none {
+                cursor: default;
+            }
+            .day.none:hover {
+                background: none;
+            }
+            .dl {
+                font-size: 11.5px;
+                font-weight: 600;
+                color: var(--text-dim);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                padding-left: 2px;
+            }
+            .dl.today {
+                color: var(--text);
+                font-weight: 800;
+            }
+            .dn {
+                font-size: 12px;
+                font-weight: 700;
+                text-align: right;
+                white-space: nowrap;
+            }
+            .dn small,
+            .meal .k small {
+                font-size: 10px;
+                font-weight: 500;
+                color: var(--text-dim);
+                margin-left: 1px;
+            }
+            .dn.over,
+            .dn.over small {
+                color: var(--gauge-over-ink);
+            }
+            .chev {
+                width: 10px;
+                height: 10px;
+                fill: none;
+                stroke: var(--text-mute);
+                stroke-width: 2.4;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                transition: transform 0.2s;
+            }
+            .day[aria-expanded="true"] .chev {
+                transform: rotate(90deg);
+            }
+            .note {
+                grid-row: 2;
+                grid-column: 1 / 5;
+                padding-left: 2px;
+                font-size: 10.5px;
+                line-height: 1.3;
+                color: var(--text-dim);
+            }
+            .note b {
+                font-weight: 700;
+                color: var(--text);
+            }
+            .note.over,
+            .note.over b {
+                color: var(--gauge-over-ink);
+            }
+            .note .sw {
+                width: 8px;
+                height: 7px;
+                border-radius: 2px;
+                margin-right: 2px;
+                vertical-align: 0;
+            }
+            .note .sw.plan {
+                border-width: 1px;
+            }
+
+            /* The day bar. */
+            .bar {
+                position: relative;
+                height: 20px;
+            }
+            .trk {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                border-radius: 6px;
+                background: var(--track);
+            }
+            .pc {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                border-radius: 5px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                container-type: inline-size;
+                overflow: hidden;
+                transform-origin: left center;
+            }
+            .pc.eat {
+                background: var(--gauge-fill);
+                color: var(--gauge-cap);
+            }
+            .pc.plan {
+                background: var(--gauge-track);
+                border: 1.5px dashed var(--gauge-fill);
+                color: var(--gauge-ink);
+            }
+            .pc.eat.ov {
+                background: var(--gauge-over-fill);
+            }
+            .pc.plan.ov {
+                background: var(--gauge-over-track);
+                border-color: var(--gauge-over-fill);
+                color: var(--gauge-over-ink);
+            }
+            .pc svg {
+                width: 12px;
+                height: 12px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 2.2;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                flex: none;
+            }
+            @container (max-width: 15px) {
+                .pc svg {
+                    display: none;
+                }
+            }
+            .tick {
+                position: absolute;
+                top: -3px;
+                bottom: -3px;
+                width: 2px;
+                margin-left: -1px;
+                background: var(--text-mute);
+                border-radius: 1px;
+            }
+            .tick.over {
+                background: var(--gauge-over-fill);
+            }
+            .gap {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                border-radius: 5px;
+                border: 1.5px dashed
+                    color-mix(in srgb, var(--text-mute) 45%, transparent);
+                background: var(--panel);
+                display: flex;
+                align-items: center;
+                padding: 0 5px;
+                container-type: inline-size;
+                overflow: hidden;
+                font-size: 10px;
+                color: var(--text-mute);
+                white-space: nowrap;
+            }
+            .gap .s {
+                display: none;
+            }
+            @container (max-width: 78px) {
+                .gap .l {
+                    display: none;
+                }
+                .gap .s {
+                    display: inline;
+                }
+            }
+            @container (max-width: 52px) {
+                .gap .s {
+                    display: none;
+                }
+            }
+            /* An empty day's words take the whole row, not just the bar's
+               column, so a long language is not cut. */
+            .bar.nothing {
+                display: flex;
+                align-items: center;
+                grid-column: 2 / 5;
+            }
+            .bar.nothing span {
+                font-size: 10.5px;
+                color: var(--text-mute);
+                padding-left: 2px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* One tap: the day opened. */
+            .open {
+                margin: 2px 0 6px;
+                padding: 9px 10px 10px;
+                border-radius: 12px;
+                background: var(--surface-soft);
+                display: flex;
+                flex-direction: column;
+                gap: 7px;
+            }
+            .open[hidden] {
+                display: none;
+            }
+            .osum {
+                font-size: 12px;
+                font-weight: 700;
+            }
+            .osum .ov {
+                color: var(--gauge-over-ink);
+            }
+            .osum .lf {
+                color: var(--gauge-ink);
+            }
+            .osum small {
+                font-weight: 500;
+                color: var(--text-dim);
+            }
+            .meals {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+            .meal {
+                display: grid;
+                grid-template-columns: 26px 52px minmax(0, 1fr) auto;
+                column-gap: 6px;
+                align-items: center;
+                font-size: 12px;
+            }
+            .meal .mi {
+                position: relative;
+                height: 18px;
+                width: 26px;
+            }
+            .meal .mi .pc {
+                left: 0;
+                right: 0;
+            }
+            .meal .t {
+                color: var(--text-dim);
+                font-size: 11px;
+                line-height: 1.15;
+                overflow: hidden;
+            }
+            .meal .t i {
+                display: block;
+                font-style: normal;
+                font-size: 9.5px;
+                color: var(--text-mute);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .meal .d {
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                overflow-wrap: anywhere;
+                line-height: 1.25;
+            }
+            .meal .k {
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .lims {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                border-top: 1px solid var(--panel-border);
+                padding-top: 7px;
+            }
+            .lim {
+                display: flex;
+                gap: 8px;
+                font-size: 11.5px;
+            }
+            .lim .n {
+                color: var(--text-dim);
+                min-width: 0;
+                flex: 1;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .lim .v {
+                white-space: nowrap;
+            }
+            .lim .o {
+                white-space: nowrap;
+                font-weight: 700;
+                color: var(--gauge-over-ink);
+            }
+            .hint {
+                font-size: 10.5px;
+                color: var(--text-mute);
+            }
+            .grp {
+                font-size: 10.5px;
+                font-weight: 700;
+                color: var(--text-dim);
+                margin: 2px 0 -1px;
+            }
+            .mp-empty {
+                font-size: 12px;
+                color: var(--text-dim);
+            }
+
+            @media (min-width: 560px) {
+                .grid {
+                    grid-template-columns:
+                        var(--lw, 54px) minmax(0, 1fr)
+                        78px 10px;
+                    column-gap: 10px;
+                }
+                .bar {
+                    height: 22px;
+                }
+                .pc svg {
+                    width: 13px;
+                    height: 13px;
+                }
+                .dl {
+                    font-size: 12px;
+                }
+                .dn {
+                    font-size: 12.5px;
+                }
+                .note {
+                    font-size: 11px;
+                }
+                .meal {
+                    font-size: 12.5px;
+                }
+            }
+
+            /* The one moving detail: each day's pieces slide in, row by row,
+               on the first paint only. */
+            @media (prefers-reduced-motion: no-preference) {
+                .anim .bar .pc {
+                    animation: mp-grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+                    animation-delay: calc(var(--r) * 55ms + var(--i) * 70ms);
+                }
+                @keyframes mp-grow {
+                    from {
+                        transform: scaleX(0);
+                        opacity: 0;
+                    }
+                    to {
+                        transform: scaleX(1);
+                        opacity: 1;
+                    }
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap tight" id="root"></div>
+
+        <script>
+            "use strict";
+
+            /*@i18n@*/
+            /*@include shared/i18n.js@*/
+
+            /*@include shared/date.js@*/
+
+            /*@include shared/bridge.js@*/
+
+            // Mon 7 Dec 2026, 11:40: today has two meals logged and two planned;
+            // Tuesday is planned past the goal; Wed and Sat have no plan; Thursday
+            // has one meal so far. The same week as .design-ref/meal-plan-round1.
+            const SAMPLE = {
+                locale: "en",
+                start_date: "2026-12-07",
+                end_date: "2026-12-13",
+                today: "2026-12-07",
+                calorie_goal: 2200,
+                days: [
+                    {
+                        date: "2026-12-07",
+                        logged: [
+                            {
+                                time: "08:10",
+                                meal_type: "breakfast",
+                                description: "Overnight oats with berries",
+                                calories: 420,
+                            },
+                            {
+                                time: "10:40",
+                                meal_type: "snack",
+                                description: "Flat white",
+                                calories: 120,
+                            },
+                        ],
+                        planned: [
+                            {
+                                id: "p1",
+                                time: "13:00",
+                                meal_type: "lunch",
+                                description: "Chicken & rice bowl",
+                                calories: 610,
+                            },
+                            {
+                                id: "p2",
+                                time: "19:30",
+                                meal_type: "dinner",
+                                description: "Salmon, potatoes and greens",
+                                calories: 680,
+                            },
+                        ],
+                        logged_calories: 540,
+                        projected_calories: 1830,
+                        over: [],
+                    },
+                    {
+                        date: "2026-12-08",
+                        logged: [],
+                        planned: [
+                            {
+                                id: "p3",
+                                time: "08:00",
+                                meal_type: "breakfast",
+                                description: "Greek yogurt with granola",
+                                calories: 380,
+                            },
+                            {
+                                id: "p4",
+                                time: "13:00",
+                                meal_type: "lunch",
+                                description: "Leftover beef chili",
+                                calories: 650,
+                            },
+                            {
+                                id: "p5",
+                                time: "16:30",
+                                meal_type: "snack",
+                                description: "Dark chocolate, 4 squares",
+                                calories: 210,
+                            },
+                            {
+                                id: "p6",
+                                time: "19:30",
+                                meal_type: "dinner",
+                                description: "Pizza night: margherita, half",
+                                calories: 1050,
+                            },
+                        ],
+                        logged_calories: 0,
+                        projected_calories: 2290,
+                        over: [
+                            { nutrient: "fat_g", value: 90, goal: 70 },
+                            {
+                                nutrient: "saturated_fat_g",
+                                value: 40.4,
+                                goal: 20,
+                            },
+                            { nutrient: "sugar_g", value: 56, goal: 45 },
+                            { nutrient: "sodium_mg", value: 3380, goal: 2300 },
+                        ],
+                    },
+                    {
+                        date: "2026-12-10",
+                        logged: [],
+                        planned: [
+                            {
+                                id: "p7",
+                                time: "13:00",
+                                meal_type: "lunch",
+                                description: "Chicken & rice bowl",
+                                calories: 610,
+                            },
+                        ],
+                        logged_calories: 0,
+                        projected_calories: 610,
+                        over: [],
+                    },
+                    {
+                        date: "2026-12-11",
+                        logged: [],
+                        planned: [
+                            {
+                                id: "p8",
+                                time: "08:10",
+                                meal_type: "breakfast",
+                                description: "Overnight oats with berries",
+                                calories: 420,
+                            },
+                            {
+                                id: "p9",
+                                time: "13:00",
+                                meal_type: "lunch",
+                                description: "Red lentil soup with bread",
+                                calories: 450,
+                            },
+                            {
+                                id: "p10",
+                                time: "20:00",
+                                meal_type: "dinner",
+                                description: "Sushi set, 12 pieces",
+                                calories: 780,
+                            },
+                        ],
+                        logged_calories: 0,
+                        projected_calories: 1650,
+                        over: [],
+                    },
+                    {
+                        date: "2026-12-13",
+                        logged: [],
+                        planned: [
+                            {
+                                id: "p11",
+                                time: "18:00",
+                                meal_type: "dinner",
+                                description:
+                                    "Sunday roast chicken with vegetables",
+                                calories: 920,
+                            },
+                            {
+                                id: "p12",
+                                time: "19:30",
+                                meal_type: "snack",
+                                description: "Apple crumble with custard",
+                                calories: 430,
+                            },
+                        ],
+                        logged_calories: 0,
+                        projected_calories: 1350,
+                        over: [],
+                    },
+                ],
+            };
+
+            // Meal-time icons by meal type: sunrise, sun, moon, apple.
+            const MP_ICON = {
+                rise: '<path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 6.5v3"/><path d="M5.2 10.2l1.9 1.9"/><path d="M18.8 10.2l-1.9 1.9"/>',
+                sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+                moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+                apple: '<path d="M12 8.2c-1.6-1.2-6.5-1.4-6.5 4 0 4.2 3 8.4 6.5 7.3 3.5 1.1 6.5-3.1 6.5-7.3 0-5.4-4.9-5.2-6.5-4z"/><path d="M12 8c0-2 .8-3.6 2.6-4.5"/>',
+            };
+            const MP_TYPE_ICON = {
+                breakfast: "rise",
+                second_breakfast: "rise",
+                lunch: "sun",
+                afternoon_snack: "apple",
+                dinner: "moon",
+                supper: "moon",
+                pre_workout: "apple",
+                post_workout: "apple",
+                snack: "apple",
+            };
+            const MP_UNIT = {
+                carbs_g: "g",
+                fat_g: "g",
+                saturated_fat_g: "g",
+                sugar_g: "g",
+                added_sugar_g: "g",
+                alcohol_g: "g",
+                caffeine_mg: "mg",
+                sodium_mg: "mg",
+            };
+            const MP_CHEV =
+                '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>';
+
+            function esc(s) {
+                return String(s == null ? "" : s).replace(
+                    /[&<>"']/g,
+                    (c) =>
+                        ({
+                            "&": "&amp;",
+                            "<": "&lt;",
+                            ">": "&gt;",
+                            '"': "&quot;",
+                            "'": "&#39;",
+                        })[c],
+                );
+            }
+            function num(v, dp) {
+                const n = Number(v) || 0;
+                return new Intl.NumberFormat(
+                    WIDGET_LOCALE === "en" ? "en-GB" : WIDGET_LOCALE,
+                    { maximumFractionDigits: dp || 0 },
+                ).format(n);
+            }
+            // "1,830 kcal" with the unit small.
+            function kc(v) {
+                return `<span class="num">${num(v)}</span><small>${esc(T.macros.units.kcal)}</small>`;
+            }
+            function kcText(v) {
+                return `${num(v)} ${T.macros.units.kcal}`;
+            }
+            function icon(type) {
+                const key = MP_TYPE_ICON[type] || "apple";
+                return `<svg viewBox="0 0 24 24" aria-hidden="true">${MP_ICON[key]}</svg>`;
+            }
+            function typeName(type) {
+                return (
+                    (type && T.nutritionSummary.mealTypes[type]) || type || ""
+                );
+            }
+            function listText(items) {
+                try {
+                    return new Intl.ListFormat(WIDGET_LOCALE, {
+                        style: "long",
+                        type: "conjunction",
+                    }).format(items);
+                } catch (_) {
+                    return items.join(", ");
+                }
+            }
+            // Every date from a to b, inclusive (capped at 31, the tool's own
+            // limit, so a malformed range can never loop long).
+            function datesBetween(a, b) {
+                const out = [];
+                let t = isoDate(a);
+                const end = isoDate(b);
+                if (!t || !end) return out;
+                while (t <= end && out.length < 31) {
+                    out.push(t.toISOString().slice(0, 10));
+                    t = new Date(t.getTime() + 864e5);
+                }
+                return out;
+            }
+
+            // A day's meals in bar order: eaten first, then planned, each by time.
+            function dayMeals(d) {
+                const byTime = (a, b) =>
+                    String(a.time || "").localeCompare(String(b.time || ""));
+                return [
+                    ...(d.logged || [])
+                        .map((m) => ({ ...m, eaten: true }))
+                        .sort(byTime),
+                    ...(d.planned || []).map((m) => ({ ...m, eaten: false })),
+                ];
+            }
+
+            function render(data) {
+                setLocale(pickLocale(data.locale, null));
+                const S = T.mealPlan;
+                const root = document.getElementById("root");
+                const goal =
+                    typeof data.calorie_goal === "number" &&
+                    data.calorie_goal > 0
+                        ? data.calorie_goal
+                        : null;
+                const today = data.today || "";
+                const byDate = {};
+                for (const d of data.days || []) byDate[d.date] = d;
+                const dates = datesBetween(data.start_date, data.end_date);
+                const range = dateRange(
+                    data.start_date,
+                    data.end_date,
+                    "cross",
+                );
+                const planned = (data.days || []).reduce(
+                    (n, d) => n + (d.planned || []).length,
+                    0,
+                );
+
+                const head = `<div class="phead mp-head"><div class="ptitle">${esc(S.title)}</div><div class="mp-range">${esc(range)}</div><div class="mp-key"><span><i class="sw eat"></i>${esc(S.keyEaten)}</span><span><i class="sw plan"></i>${esc(S.keyPlanned)}</span></div></div>`;
+                if (!planned) {
+                    root.innerHTML = `<div class="panel"><div class="phead mp-head"><div class="ptitle">${esc(S.title)}</div><div class="mp-range">${esc(range)}</div></div><div class="mp-empty">${esc(tpl(S.empty, { range }))}</div></div>`;
+                    return;
+                }
+
+                const totals = (data.days || []).map(
+                    (d) => Number(d.projected_calories) || 0,
+                );
+                const scale = Math.max(goal || 0, ...totals, 1) * 1.06;
+                const pct = (v) => (v / scale) * 100;
+                const goalPct = goal ? pct(goal) : 100 / 1.06;
+                // A later day with under half the goal planned is unfinished,
+                // not light.
+                const isPartial = (date, tot) =>
+                    goal != null && date > today && tot < goal / 2;
+
+                // Cut a day into pieces; a piece crossing the goal splits so its
+                // part past the goal takes the over colour.
+                function pieces(list) {
+                    const out = [];
+                    let acc = 0;
+                    list.forEach((m, i) => {
+                        const cal = Math.max(0, Number(m.calories) || 0);
+                        const a = acc;
+                        const b = acc + cal;
+                        acc = b;
+                        const cls = m.eaten ? "eat" : "plan";
+                        if (goal != null && a < goal && b > goal) {
+                            out.push({
+                                i,
+                                a,
+                                b: goal,
+                                cls,
+                                ico: goal - a >= b - goal,
+                                m,
+                            });
+                            out.push({
+                                i,
+                                a: goal,
+                                b,
+                                cls: cls + " ov",
+                                ico: goal - a < b - goal,
+                                m,
+                            });
+                        } else
+                            out.push({
+                                i,
+                                a,
+                                b,
+                                cls:
+                                    cls +
+                                    (goal != null && a >= goal ? " ov" : ""),
+                                ico: true,
+                                m,
+                            });
+                    });
+                    return out;
+                }
+
+                function bar(date, d, r) {
+                    const list = dayMeals(d);
+                    const tot = Number(d.projected_calories) || 0;
+                    const partial = isPartial(date, tot);
+                    let h = `<span class="trk" style="width:${goalPct}%"></span>`;
+                    if (partial)
+                        h += `<span class="gap" style="left:${pct(tot)}%;width:${goalPct - pct(tot)}%"><span class="l">${esc(S.restNotPlanned)}</span><span class="s">${esc(S.restNotPlannedShort)}</span></span>`;
+                    pieces(list).forEach((p, k, all) => {
+                        const last =
+                            k === all.length - 1 || all[k + 1].i !== p.i
+                                ? 2
+                                : 0;
+                        h += `<span class="pc ${p.cls}" style="left:${pct(p.a)}%;width:calc(${pct(p.b - p.a)}% - ${last}px);--r:${r};--i:${k}">${p.ico ? icon(p.m.meal_type) : ""}</span>`;
+                    });
+                    const over = goal != null && tot > goal;
+                    if (goal != null)
+                        h += `<span class="tick${over ? " over" : ""}" style="left:${goalPct}%"></span>`;
+                    let aria = tpl(S.barAria, {
+                        eaten: (d.logged || []).length,
+                        planned: (d.planned || []).length,
+                        total: num(tot),
+                    });
+                    if (goal != null)
+                        aria += tpl(S.barAriaGoal, { goal: num(goal) });
+                    if (over)
+                        aria += tpl(S.barAriaOver, { amount: num(tot - goal) });
+                    if (partial) aria += S.barAriaPartial;
+                    return `<span class="bar" role="img" aria-label="${esc(aria)}">${h}</span>`;
+                }
+
+                function note(date, d) {
+                    const tot = Number(d.projected_calories) || 0;
+                    if (goal != null && tot > goal) {
+                        const names = [
+                            ...new Set(
+                                (d.over || []).map(
+                                    (o) =>
+                                        (T.digest.inline &&
+                                            T.digest.inline[o.nutrient]) ||
+                                        o.nutrient,
+                                ),
+                            ),
+                        ];
+                        const also = names.length
+                            ? ` · ${esc(tpl(S.alsoOver, { list: listText(names) }))}`
+                            : "";
+                        return `<span class="note over"><b>${esc(tpl(S.over, { amount: kcText(tot - goal) }))}</b>${also}</span>`;
+                    }
+                    if (date === today && (d.logged || []).length) {
+                        const ate = Number(d.logged_calories) || 0;
+                        const vars = {
+                            eaten: `<i class="sw eat"></i><b>${esc(kcText(ate))}</b>`,
+                            planned: `<i class="sw plan"></i><b>${esc(num(tot - ate))}</b>`,
+                            left:
+                                goal != null
+                                    ? `<b>${esc(kcText(goal - tot))}</b>`
+                                    : "",
+                        };
+                        // The template is translated text: escape it, then
+                        // splice the markup in.
+                        const t =
+                            goal != null ? S.todayLine : S.todayLineNoLeft;
+                        return `<span class="note">${tpl(esc(t), vars)}</span>`;
+                    }
+                    return "";
+                }
+
+                function opened(date, d) {
+                    const tot = Number(d.projected_calories) || 0;
+                    const ateCal = Number(d.logged_calories) || 0;
+                    const over = goal != null && tot > goal;
+                    const partial = isPartial(date, tot);
+                    let s = `<div class="osum">`;
+                    if (goal == null)
+                        s += esc(tpl(S.totalOnly, { total: kcText(tot) }));
+                    else {
+                        s += `${esc(tpl(S.ofGoal, { total: num(tot), goal: kcText(goal) }))} · `;
+                        if (over)
+                            s += `<span class="ov">${esc(tpl(S.over, { amount: kcText(tot - goal) }))}</span>`;
+                        else if (partial)
+                            s += `<small>${esc(S.restNotPlannedYet)}</small>`;
+                        else
+                            s += `<span class="lf">${esc(tpl(S.left, { amount: kcText(goal - tot) }))}</span>`;
+                    }
+                    s += `</div>`;
+                    const row = (m) => {
+                        const desc = esc(m.description);
+                        const state = m.eaten ? S.eaten : S.planned;
+                        const tn = typeName(m.meal_type);
+                        return (
+                            `<li class="meal"><span class="mi" role="img" aria-label="${esc(tn ? `${tn}, ${state}` : state)}"><span class="pc ${m.eaten ? "eat" : "plan"}">${icon(m.meal_type)}</span></span>` +
+                            `<span class="t num">${esc(m.time || "")}<i>${esc(tn)}</i></span><span class="d" title="${desc}">${desc}</span><span class="k">${kc(m.calories)}</span></li>`
+                        );
+                    };
+                    const all = dayMeals(d);
+                    const ate = all.filter((m) => m.eaten);
+                    const plan = all.filter((m) => !m.eaten);
+                    if (ate.length) {
+                        s += `<div class="grp">${esc(tpl(S.groupEaten, { amount: kcText(ateCal) }))}</div><ul class="meals">${ate.map(row).join("")}</ul>`;
+                        s += `<div class="grp">${esc(tpl(S.groupPlanned, { amount: kcText(tot - ateCal) }))}</div><ul class="meals">${plan.map(row).join("")}</ul>`;
+                    } else
+                        s += `<ul class="meals">${all.map(row).join("")}</ul>`;
+                    const lims = (d.over || []).filter(
+                        (o) => MP_UNIT[o.nutrient],
+                    );
+                    if (lims.length) {
+                        s += `<div class="lims">`;
+                        for (const o of lims) {
+                            const unitKey = MP_UNIT[o.nutrient];
+                            const unit = T.macros.units[unitKey] || unitKey;
+                            const dp = unitKey === "mg" ? 0 : 1;
+                            const name =
+                                T.macros.labels[o.nutrient] || o.nutrient;
+                            s += `<div class="lim"><span class="n">${esc(name)}</span><span class="v num">${esc(tpl(S.limitValue, { value: num(o.value, dp), goal: num(o.goal, dp), unit }))}</span><span class="o num">${esc(tpl(S.limitOver, { amount: num(o.value - o.goal, dp), unit }))}</span></div>`;
+                        }
+                        s += `</div>`;
+                    }
+                    const hint =
+                        date === today
+                            ? S.hintToday
+                            : ate.length
+                              ? ""
+                              : plural(S.hintPlanned, plan.length);
+                    if (hint) s += `<div class="hint">${esc(hint)}</div>`;
+                    return s;
+                }
+
+                let h = `<div class="panel">${head}`;
+                h += `<div class="week anim" role="list" aria-label="${esc(plural(S.listAria, planned))}">`;
+                if (goal != null)
+                    h += `<div class="grid axis" aria-hidden="true"><span></span><span class="lab"><b style="left:${goalPct}%">${esc(kcText(goal))}</b></span></div>`;
+                dates.forEach((date, r) => {
+                    const d = byDate[date];
+                    const isTodayRow = date === today;
+                    const label = isTodayRow
+                        ? S.today
+                        : `${dfmt(date, { weekday: "short" })} ${dfmt(date, { day: "numeric" })}`;
+                    const full = `${isTodayRow ? `${S.today}, ` : ""}${dfmt(date, { weekday: "long", day: "numeric", month: "long" })}`;
+                    if (!d || !(d.planned || []).length) {
+                        h += `<div class="grid day none" role="listitem" aria-label="${esc(`${full}: ${S.nothingPlanned}`)}"><span class="dl${isTodayRow ? " today" : ""}">${esc(label)}</span><span class="bar nothing"><span>${esc(S.nothingPlanned)}</span></span></div>`;
+                        return;
+                    }
+                    const tot = Number(d.projected_calories) || 0;
+                    const over = goal != null && tot > goal;
+                    h +=
+                        `<div role="listitem"><button type="button" class="grid day" id="b-${date}" aria-expanded="false" aria-controls="o-${date}" aria-label="${esc(`${full}. ${S.showMeals}`)}">` +
+                        `<span class="dl${isTodayRow ? " today" : ""}">${esc(label)}</span>${bar(date, d, r)}<span class="dn${over ? " over" : ""}">${kc(tot)}</span>${MP_CHEV}${note(date, d)}</button>` +
+                        `<div class="open" id="o-${date}" role="region" aria-labelledby="b-${date}" hidden>${opened(date, d)}</div></div>`;
+                });
+                h += `</div></div>`;
+                root.innerHTML = h;
+                fitLabels(root);
+            }
+
+            // Size the label column to the widest day label, within 42–84px.
+            function fitLabels(root) {
+                const week = root.querySelector(".week");
+                if (!week) return;
+                let w = 0;
+                for (const el of week.querySelectorAll(".dl"))
+                    w = Math.max(w, el.scrollWidth);
+                const floor = window.innerWidth >= 560 ? 54 : 42;
+                week.style.setProperty(
+                    "--lw",
+                    `${Math.min(84, Math.max(floor, Math.ceil(w) + 2))}px`,
+                );
+            }
+            window.addEventListener("resize", () =>
+                fitLabels(document.getElementById("root")),
+            );
+
+            // One delegated listener, bound once: a repaint replaces #root's
+            // markup but never stacks handlers.
+            document.getElementById("root").addEventListener("click", (ev) => {
+                const b = ev.target.closest("button.day");
+                if (!b) return;
+                const was = b.getAttribute("aria-expanded") === "true";
+                b.setAttribute("aria-expanded", String(!was));
+                const panel = document.getElementById(
+                    b.getAttribute("aria-controls"),
+                );
+                if (panel) panel.hidden = was;
+                // Only the first paint animates.
+                const week = b.closest(".week");
+                if (week) week.classList.remove("anim");
+            });
+
+            function coerce(payload) {
+                if (!payload || typeof payload !== "object") return null;
+                if (Array.isArray(payload.days) && "start_date" in payload)
+                    return payload;
+                if (payload.structuredContent)
+                    return coerce(payload.structuredContent);
+                return null;
+            }
+
+            initWidget({
+                name: "meal-plan-widget",
+                // bridge.js passes the strings for the browser language: the
+                // payload's locale is not known yet.
+                loading: (strings) =>
+                    '<div class="panel"><div class="mp-empty">' +
+                    esc(strings.mealPlan.loading) +
+                    "</div></div>",
+                coerce,
+                render,
+                sample: SAMPLE,
+            });
+        </script>
+    </body>
+</html>

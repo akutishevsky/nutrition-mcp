@@ -16,6 +16,7 @@ import {
     getMealsInRange,
     getNutritionGoals,
     getPlannedMeal,
+    getUserLocale,
     getPlannedMealsInRange,
     getUserTimezone,
     isUuid,
@@ -30,6 +31,7 @@ import {
 } from "../../supabase.js";
 import {
     dateInTz,
+    formatLocalDateTime,
     shiftLocalDate,
     todayInTz,
     zonedDayStartUtc,
@@ -44,6 +46,7 @@ import {
     MEALS_RANGE_MAX_DAYS,
     MEAL_LOGGED_WIDGET_URI,
     MEAL_PLAN_DEFAULT_DAYS,
+    MEAL_PLAN_WIDGET_URI,
     PLAN_AHEAD_MAX_DAYS,
     PLANNED_MEAL_ID_SOURCES,
 } from "../constants.js";
@@ -51,6 +54,7 @@ import type { ToolContext } from "../context.js";
 import {
     alcoholHiddenNote,
     formatProgress,
+    hasActiveTarget,
     notUuidText,
 } from "../formatters.js";
 import {
@@ -73,11 +77,12 @@ import {
     LOGGED_AT_FORMS_PLAIN,
     LOG_MEAL_ITEMS_DESCRIPTION,
     MEAL_ITEM_INPUT,
+    MEAL_PLAN_OUTPUT_SCHEMA,
     MEAL_PROGRESS_OUTPUT_SCHEMA,
     SERVINGS_INPUT,
     USER_STATED_INPUT,
 } from "../schemas.js";
-import { nutrientPresence, sumMeals } from "../totals.js";
+import { nutrientPresence, sumMeals, type DailyTotals } from "../totals.js";
 
 const MEAL_TYPE_DESCRIPTION =
     "The meal's place in the user's own day, as the user names it: breakfast, second_breakfast (a mid-morning meal), lunch, afternoon_snack, dinner (the main evening meal), supper (a later, lighter meal after dinner, including late-night eating), pre_workout, post_workout, or snack. The same clock time is a different meal in different cultures.";
@@ -121,6 +126,81 @@ function asMeal(planned: PlannedMeal): Meal {
         ...planned,
         logged_at: planned.planned_for,
         idempotency_key: null,
+    };
+}
+
+type MealPlanPayload = z.infer<typeof MEAL_PLAN_OUTPUT_SCHEMA>;
+type MealPlanDay = MealPlanPayload["days"][number];
+
+/** The goals besides calories a projected day can go over, in the order the
+ *  text's projection lists them. Protein and fiber are floors, so passing
+ *  them is not "over"; water is never planned. Carbs and fat are targets
+ *  ("floor" in hasActiveTarget's terms: 0 means unset), over when passed. Alcohol counts only for a user
+ *  who tracks it, as everywhere else. */
+const PLAN_OVER_GOALS: ReadonlyArray<
+    [keyof DailyTotals, keyof NutritionGoals, "floor" | "ceiling"]
+> = [
+    ["carbs_g", "daily_carbs_g", "floor"],
+    ["fat_g", "daily_fat_g", "floor"],
+    ["saturated_fat_g", "daily_saturated_fat_g", "ceiling"],
+    ["sugar_g", "daily_sugar_g", "ceiling"],
+    ["added_sugar_g", "daily_added_sugar_g", "ceiling"],
+    ["alcohol_g", "daily_alcohol_g", "ceiling"],
+    ["caffeine_mg", "daily_caffeine_mg", "ceiling"],
+    ["sodium_mg", "daily_sodium_mg", "ceiling"],
+];
+
+const round1 = (v: number) => Math.round(v * 10) / 10;
+
+/** "HH:MM" of an instant on the user's local clock. */
+function localClock(instant: string, tz: string): string {
+    return formatLocalDateTime(instant, tz).slice(11, 16);
+}
+
+/** One day of the widget's payload: the same meals, projection and goals
+ *  planDay prints, as numbers. */
+function planDayPayload(
+    date: string,
+    planned: PlannedMealWithItems[],
+    logged: Meal[],
+    goals: NutritionGoals | null,
+    alcohol: AlcoholDisplay,
+    tz: string,
+): MealPlanDay {
+    const all = [...logged, ...planned.map(asMeal)];
+    const totals = sumMeals(all);
+    const present = nutrientPresence(all);
+    const over: MealPlanDay["over"] = [];
+    for (const [key, goalKey, direction] of PLAN_OVER_GOALS) {
+        if (key === "alcohol_g" && !alcohol) continue;
+        const goal = goals?.[goalKey];
+        if (typeof goal !== "number" || !hasActiveTarget(goal, direction))
+            continue;
+        if (key in present && !present[key as keyof typeof present]) continue;
+        const value = round1(totals[key]);
+        if (value > goal) over.push({ nutrient: key, value, goal });
+    }
+    const loggedCalories = sumMeals(logged).calories;
+    return {
+        date,
+        logged: [...logged]
+            .sort((a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at))
+            .map((m) => ({
+                time: localClock(m.logged_at, tz),
+                meal_type: m.meal_type,
+                description: m.description,
+                calories: Math.round(m.calories ?? 0),
+            })),
+        planned: planned.map((p) => ({
+            id: p.id,
+            time: localClock(p.planned_for, tz),
+            meal_type: p.meal_type,
+            description: p.description,
+            calories: Math.round(p.calories ?? 0),
+        })),
+        logged_calories: Math.round(loggedCalories),
+        projected_calories: Math.round(totals.calories),
+        over,
     };
 }
 
@@ -451,6 +531,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
         {
             title: "Get Meal Plan",
             description: `List the planned meals between two dates (inclusive), grouped by day, one compact line each with the id confirm_planned_meal, update_planned_meal and delete_planned_meal take. Each day ends with its projection: the meals already logged that day and the planned ones added together, against the nutrition goals. Without dates the list covers today and the next ${MEAL_PLAN_DEFAULT_DAYS - 1} days, and a range spans at most ${MEALS_RANGE_MAX_DAYS} days. Days with nothing planned are left out.`,
+            outputSchema: MEAL_PLAN_OUTPUT_SCHEMA,
             annotations: {
                 title: "Get Meal Plan",
                 readOnlyHint: true,
@@ -470,6 +551,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         `Last date (YYYY-MM-DD), ${MEAL_PLAN_DEFAULT_DAYS - 1} days after start_date by default. The range spans at most ${MEALS_RANGE_MAX_DAYS} days, both ends included.`,
                     ),
             }),
+            ...uiMeta(MEAL_PLAN_WIDGET_URI),
         },
         async ({ start_date, end_date }) => {
             return withAnalytics(
@@ -492,7 +574,19 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         end,
                         tz,
                     );
+                    const locale = await getUserLocale(userId);
+                    const base = {
+                        locale,
+                        start_date: start,
+                        end_date: end,
+                        today: todayInTz(tz),
+                    };
                     if (planned.length === 0) {
+                        const structuredContent: MealPlanPayload = {
+                            ...base,
+                            calorie_goal: null,
+                            days: [],
+                        };
                         return {
                             content: [
                                 {
@@ -500,6 +594,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                                     text: `No meals planned between ${start} and ${end}.`,
                                 },
                             ],
+                            structuredContent,
                         };
                     }
                     const logged = await getMealsInRange(
@@ -557,6 +652,25 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                     const notice = next
                         ? `\n\nThe list stops at ${dates[days.length - 1]} to stay within the response budget; get_meal_plan with start_date ${next} lists the rest.`
                         : "";
+                    // The widget gets every planned day of the range, even
+                    // those past the text's budget.
+                    const calorieGoal = goals?.daily_calories ?? null;
+                    const structuredContent: MealPlanPayload = {
+                        ...base,
+                        calorie_goal: hasActiveTarget(calorieGoal)
+                            ? calorieGoal
+                            : null,
+                        days: dates.map((date) =>
+                            planDayPayload(
+                                date,
+                                plannedByDate.get(date)!,
+                                loggedByDate.get(date) ?? [],
+                                goals,
+                                alcohol,
+                                tz,
+                            ),
+                        ),
+                    };
                     return {
                         content: [
                             {
@@ -564,6 +678,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                                 text: `${header}\n\n${days.join("\n\n")}${notice}`,
                             },
                         ],
+                        structuredContent,
                     };
                 },
                 analytics,

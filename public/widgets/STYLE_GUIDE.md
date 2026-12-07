@@ -1565,3 +1565,28 @@ the `_meta` key literals it reads (pinned by `src/mcp.test.ts`).
 - **Plurals.** `PluralForms` may carry `zero`, `two`, `few` and `many` beside
   `one` / `other`; `plural()` uses the `Intl.PluralRules` category when the
   entry has it, otherwise `other`. Polish and Ukrainian need `few` and `many`.
+
+## 14. Meal plan (`templates/meal-plan.html`)
+
+One `.panel` with one grid row per date of the range (`.grid`: label, bar,
+calories, chevron). A bar is a goal-width track (`.trk`) with one piece per
+meal (`.pc`), each piece as wide as its calories and carrying its meal-time
+icon (sunrise, sun, moon, apple; hidden under 15px by a container query).
+
+- **Eaten vs planned is fill and stroke, never hue alone.** Logged pieces are
+  solid `--gauge-fill`; planned ones are `--gauge-track` with a dashed
+  `--gauge-fill` border. The key beside the title repeats both swatches.
+- **Over is drawn where it happens.** A piece that crosses the goal tick is
+  split there and its part past the tick takes `--gauge-over-*`; the tick
+  turns red too, and the row's note says the kcal over and which other limits
+  the projection crosses (`over` in the payload, names from `digest.inline`).
+- **A thin plan is not a light day.** A later day with under half the goal
+  planned draws a dashed `.gap` labelled "rest not planned" up to the tick, and
+  its opened headline says so instead of printing kcal left. A date with
+  nothing planned is a text row, not an empty bar.
+- **Today has one line**: eaten + planned → left, with the two swatches.
+- Opening a day (`.open`, the button's `aria-controls`) lists its meals, eaten
+  and planned grouped on today, then the limit rows. Only the first paint
+  animates (`.anim` is removed on the first tap); reduced motion turns it off.
+- Without a calorie goal there is no tick, no over and no gap: bars scale to
+  the longest day and the right-hand figure is the total.
