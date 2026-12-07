@@ -193,6 +193,30 @@ export async function countPlannedMeals(userId: string): Promise<number> {
     return count ?? 0;
 }
 
+/** How many of the user's plans fall before `beforeUtc`, and the earliest
+ *  and latest one's planned_for. Past plans are kept and count toward the
+ *  cap, but get_meal_plan starts at today, so the cap's refusal names where
+ *  they are. The cap bounds the rows read (MAX_PLANNED_MEALS_PER_USER). */
+export async function summarizePlannedMealsBefore(
+    userId: string,
+    beforeUtc: string,
+): Promise<{ count: number; earliest: string | null; latest: string | null }> {
+    const { data, error } = await getSupabase()
+        .from("planned_meals")
+        .select("planned_for")
+        .eq("user_id", userId)
+        .lt("planned_for", beforeUtc)
+        .order("planned_for", { ascending: true });
+    if (error)
+        throw new Error(`Failed to count past planned meals: ${error.message}`);
+    const rows = (data as { planned_for: string }[] | null) ?? [];
+    return {
+        count: rows.length,
+        earliest: rows.length > 0 ? String(rows[0]!.planned_for) : null,
+        latest: rows.length > 0 ? String(rows.at(-1)!.planned_for) : null,
+    };
+}
+
 export async function updatePlannedMeal(
     userId: string,
     id: string,

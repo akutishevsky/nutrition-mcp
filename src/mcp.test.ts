@@ -573,6 +573,17 @@ mock.module("./supabase.js", () => ({
     getPlannedMeal: async (_userId: string, id: string) =>
         db.plannedMeals.find((p) => p.id === id) ?? null,
     countPlannedMeals: async () => db.plannedMeals.length,
+    summarizePlannedMealsBefore: async (_userId: string, beforeUtc: string) => {
+        const past = db.plannedMeals
+            .map((p) => p.planned_for)
+            .filter((at) => Date.parse(at) < Date.parse(beforeUtc))
+            .sort((a, b) => Date.parse(a) - Date.parse(b));
+        return {
+            count: past.length,
+            earliest: past[0] ?? null,
+            latest: past.at(-1) ?? null,
+        };
+    },
     updatePlannedMeal: async (
         _userId: string,
         id: string,

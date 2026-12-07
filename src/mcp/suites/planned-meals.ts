@@ -3,6 +3,7 @@ import { addedSugarMissingText } from "../../added-sugar.js";
 import { shiftLocalDate, todayInTz } from "../../tz.js";
 import {
     MAX_PLANNED_MEALS_PER_USER,
+    MEALS_RANGE_MAX_DAYS,
     PLAN_AHEAD_MAX_DAYS,
 } from "../constants.js";
 import {
@@ -215,6 +216,63 @@ export function registerPlannedMealSuites(): void {
                 expect(db.plannedMeals).toHaveLength(
                     MAX_PLANNED_MEALS_PER_USER,
                 );
+            });
+        });
+
+        test("the cap's refusal says how many plans lie before today and which dates they span", async () => {
+            const { today, tomorrow } = setup();
+            const earliest = shiftLocalDate(today, -40);
+            const latest = shiftLocalDate(earliest, 2);
+            db.plannedMeals = Array.from(
+                { length: MAX_PLANNED_MEALS_PER_USER },
+                (_, i) =>
+                    plannedMealRow({
+                        id: savedMealId(0xd00 + i),
+                        planned_for:
+                            i < 3
+                                ? `${shiftLocalDate(earliest, i)}T12:00:00.000Z`
+                                : `${tomorrow}T12:00:00.000Z`,
+                    }),
+            );
+            const meal = {
+                description: "Soup",
+                meal_type: "lunch",
+                calories: 250,
+                planned_for: tomorrow,
+            };
+            const expected = `3 of them are dated before today (${today}), from ${earliest} to ${latest}; get_meal_plan lists them by start_date and end_date, at most ${MEALS_RANGE_MAX_DAYS} days per call.`;
+            await withTools(null, async (call) => {
+                const r = await call("plan_meal", meal);
+                expect(r.isError).toBe(true);
+                expect(textOf(r)).toContain(expected);
+            });
+            // A single past plan is named by its own date.
+            db.plannedMeals = db.plannedMeals.map((p, i) => ({
+                ...p,
+                planned_for:
+                    i === 0
+                        ? `${earliest}T12:00:00.000Z`
+                        : `${tomorrow}T12:00:00.000Z`,
+            }));
+            await withTools(null, async (call) => {
+                const r = await call("plan_meal", meal);
+                expect(r.isError).toBe(true);
+                expect(textOf(r)).toContain(
+                    `1 of them is dated before today (${today}), on ${earliest}; get_meal_plan lists it with start_date set to that date.`,
+                );
+            });
+            // With every plan from today on, there is nothing earlier to name.
+            db.plannedMeals = db.plannedMeals.map((p) => ({
+                ...p,
+                planned_for: `${tomorrow}T12:00:00.000Z`,
+            }));
+            await withTools(null, async (call) => {
+                const r = await call("plan_meal", meal);
+                expect(r.isError).toBe(true);
+                expect(textOf(r)).toContain(
+                    `already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals`,
+                );
+                expect(textOf(r)).not.toContain("before today");
             });
         });
     });

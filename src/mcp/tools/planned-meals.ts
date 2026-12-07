@@ -19,6 +19,7 @@ import {
     getPlannedMealsInRange,
     getUserTimezone,
     isUuid,
+    summarizePlannedMealsBefore,
     updatePlannedMeal,
     type Meal,
     type NutritionGoals,
@@ -26,7 +27,12 @@ import {
     type PlannedMealInput,
     type PlannedMealWithItems,
 } from "../../supabase.js";
-import { dateInTz, shiftLocalDate, todayInTz } from "../../tz.js";
+import {
+    dateInTz,
+    shiftLocalDate,
+    todayInTz,
+    zonedDayStartUtc,
+} from "../../tz.js";
 import {
     MAX_ALCOHOL_G,
     MAX_CAFFEINE_MG,
@@ -79,6 +85,31 @@ const PLANNED_FOR_DESCRIPTION = `When the meal is planned for, from today to ${P
 
 const NOT_COUNTED =
     "A planned meal is in no total, goal, trend or meal listing until confirm_planned_meal logs it as eaten.";
+
+/** plan_meal's refusal at the cap. Plans from past days still count, and
+ *  get_meal_plan starts at today, so the refusal says how many lie before
+ *  today and from which date they show up. */
+async function planLimitError(userId: string): Promise<ToolError> {
+    const tz = await getUserTimezone(userId);
+    const today = todayInTz(tz);
+    const past = await summarizePlannedMealsBefore(
+        userId,
+        zonedDayStartUtc(today, tz).toISOString(),
+    );
+    let where = "";
+    if (past.count > 0 && past.earliest && past.latest) {
+        const first = dateInTz(past.earliest, tz);
+        const last = dateInTz(past.latest, tz);
+        where =
+            first === last
+                ? ` ${past.count} of them ${past.count === 1 ? "is" : "are"} dated before today (${today}), on ${first}; get_meal_plan lists ${past.count === 1 ? "it" : "them"} with start_date set to that date.`
+                : ` ${past.count} of them are dated before today (${today}), from ${first} to ${last}; get_meal_plan lists them by start_date and end_date, at most ${MEALS_RANGE_MAX_DAYS} days per call.`;
+    }
+    return new ToolError(
+        `This account already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals, the most it can keep.${where} delete_planned_meal removes one, and confirm_planned_meal turns one into a logged meal.`,
+        { category: "meal_items_invalid" },
+    );
+}
 
 /** The totals and readers that take meals take a planned meal as the meal it
  *  would be if eaten at its planned time. */
@@ -379,10 +410,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         (await countPlannedMeals(userId)) >=
                         MAX_PLANNED_MEALS_PER_USER
                     )
-                        throw new ToolError(
-                            `This account already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals, the most it can keep. delete_planned_meal removes one, and confirm_planned_meal turns one into a logged meal.`,
-                            { category: "meal_items_invalid" },
-                        );
+                        throw await planLimitError(userId);
                     const { iso, note, tz } = await resolvePlannedFor(
                         userId,
                         plannedFor,
