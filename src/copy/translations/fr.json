@@ -3569,7 +3569,7 @@
         "lead": "Comment Nutrition MCP traite tes données : ce que nous stockons, à quoi ça sert, où c'est hébergé et comment supprimer ton compte et tout son contenu à tout moment.",
         "documentsLabel": "Documents juridiques",
         "tocLabel": "Sur cette page",
-        "lastUpdated": "6 décembre 2026",
+        "lastUpdated": "7 décembre 2026",
         "backToHome": "Retour à l'accueil",
         "sections": [
             {
@@ -3660,7 +3660,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Comme le site charge des polices et des icônes depuis Google Fonts et jsDelivr, consulter ces pages expose ton adresse IP à ces prestataires. Le nombre d'étoiles du projet sur GitHub est récupéré par notre serveur, et non par ton navigateur : GitHub ne voit donc jamais ta visite."
+                        "html": "Les polices et les icônes sont servies par le site lui-même : consulter ces pages n'envoie donc aucune requête à un fournisseur de polices ou d'icônes. Le nombre d'étoiles du projet sur GitHub est récupéré par notre serveur, et non par ton navigateur : GitHub ne voit donc jamais ta visite."
                     }
                 ]
             },
@@ -3738,7 +3738,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Tout ce que nous stockons reste dans la région de l'UE mentionnée plus haut. Ce que ton assistant IA lit au moyen des outils est transmis au fournisseur de cet assistant, qui peut se trouver hors de l'UE ; cela relève de ton propre accord avec ce fournisseur, et non du nôtre. Cloudflare (le réseau par lequel transite chaque requête), Google et Microsoft (mesure d'audience du site, Google Sign-In) ainsi que Google et jsDelivr (les requêtes de polices et d'icônes décrites plus haut) se trouvent eux aussi hors de l'UE ; lorsqu'ils reçoivent des données personnelles en dehors de l'UE, ils s'appuient sur les clauses contractuelles types de la Commission européenne ou sur le cadre de protection des données UE–États-Unis (EU–US Data Privacy Framework). La synchronisation avec Apple Health n'ajoute aucun transfert de notre part : les totaux vont de notre serveur au raccourci de ton iPhone, et ce qu'Apple Health en fait ensuite dépend de tes propres réglages Apple. Le raccourci d'activité facultatif n'ajoute non plus aucun transfert de notre part : ses totaux journaliers vont de ton iPhone à notre serveur, dans la région de l'UE mentionnée plus haut."
+                        "html": "Tout ce que nous stockons reste dans la région de l'UE mentionnée plus haut. Ce que ton assistant IA lit au moyen des outils est transmis au fournisseur de cet assistant, qui peut se trouver hors de l'UE ; cela relève de ton propre accord avec ce fournisseur, et non du nôtre. Cloudflare (le réseau par lequel transite chaque requête) ainsi que Google et Microsoft (mesure d'audience du site, Google Sign-In) se trouvent eux aussi hors de l'UE ; lorsqu'ils reçoivent des données personnelles en dehors de l'UE, ils s'appuient sur les clauses contractuelles types de la Commission européenne ou sur le cadre de protection des données UE–États-Unis (EU–US Data Privacy Framework). La synchronisation avec Apple Health n'ajoute aucun transfert de notre part : les totaux vont de notre serveur au raccourci de ton iPhone, et ce qu'Apple Health en fait ensuite dépend de tes propres réglages Apple. Le raccourci d'activité facultatif n'ajoute non plus aucun transfert de notre part : ses totaux journaliers vont de ton iPhone à notre serveur, dans la région de l'UE mentionnée plus haut."
                     },
                     {
                         "type": "p",
@@ -3768,7 +3768,7 @@
         "lead": "Les conditions qui régissent l'utilisation de Nutrition MCP : outil de suivi nutritionnel gratuit et open source, et serveur MCP distant pour Claude et ChatGPT.",
         "documentsLabel": "Documents juridiques",
         "tocLabel": "Sur cette page",
-        "lastUpdated": "6 décembre 2026",
+        "lastUpdated": "7 décembre 2026",
         "backToHome": "Retour à l'accueil",
         "sections": [
             {
@@ -3914,7 +3914,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Le site lui-même utilise aussi, avec ton consentement, Google Analytics et Microsoft Clarity pour mesurer le trafic et l'utilisation des pages ; Google Fonts et le CDN jsDelivr pour charger les polices et les icônes ; Google Sign-In si tu choisis ce mode de connexion ; et l'API GitHub, que notre serveur (et non ton navigateur) interroge pour obtenir le nombre d'étoiles du projet, si bien qu'aucune donnée de visiteur ne parvient à GitHub. Le chargement d'une page envoie donc des requêtes à Google Fonts et jsDelivr, qui peuvent voir ton adresse IP et ton navigateur ; Google Analytics et Microsoft Clarity ne sont contactés qu'une fois que tu as accepté la mesure d'audience."
+                        "html": "Le site lui-même utilise aussi, avec ton consentement, Google Analytics et Microsoft Clarity pour mesurer le trafic et l'utilisation des pages ; Google Sign-In si tu choisis ce mode de connexion ; et l'API GitHub, que notre serveur (et non ton navigateur) interroge pour obtenir le nombre d'étoiles du projet, si bien qu'aucune donnée de visiteur ne parvient à GitHub. Les polices et les icônes sont servies par le site lui-même ; Google Analytics et Microsoft Clarity ne sont contactés qu'une fois que tu as accepté la mesure d'audience."
                     },
                     {
                         "type": "p",

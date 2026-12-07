@@ -66,7 +66,7 @@ const PRIVACY_EN: LegalDoc = {
         "How Nutrition MCP handles your data: what we store, how it is used, where it lives, and how to delete your account and everything in it at any time.",
     ogDescription:
         "How Nutrition MCP handles your data: what we store, how it is used, where it lives, and how to delete your account and everything in it at any time.",
-    lastUpdated: "December 6, 2026",
+    lastUpdated: "December 7, 2026",
     backToHome: "Back to home",
     lead: "How Nutrition MCP handles your data: what we store, how it is used, where it lives, and how to delete your account and everything in it at any time.",
     documentsLabel: "Legal documents",
@@ -138,7 +138,7 @@ const PRIVACY_EN: LegalDoc = {
                     "<strong>Server telemetry.</strong> Every MCP tool call writes one row of usage telemetry — which tool ran, whether it succeeded, how long it took, which MCP protocol revision and which AI app (by the name and version it reports) made the call — linked to your account id but not to what you logged. We use it to find slow and broken tools. It is not shared with anyone, and it is deleted along with everything else when you delete your account.",
                 ]),
                 p(
-                    "Because the site loads fonts and icons from Google Fonts and jsDelivr, visiting these pages exposes your IP address to those providers. The project's GitHub star count is fetched by our server, not your browser, so GitHub never sees your visit.",
+                    "Fonts and icons are served by this site itself, so visiting these pages sends no request to a font or icon provider. The project's GitHub star count is fetched by our server, not your browser, so GitHub never sees your visit.",
                 ),
             ],
         },
@@ -198,7 +198,7 @@ const PRIVACY_EN: LegalDoc = {
                     "<strong>Complaint</strong> — you can complain to the data protection authority where you live or work. We would appreciate the chance to fix it first.",
                 ]),
                 p(
-                    "Everything we store stays in the EU region named above. Whatever your AI assistant reads through the tools is sent to that assistant's provider, which may be outside the EU; that happens under your own agreement with them, not ours. Cloudflare (the network every request passes through), Google and Microsoft (website analytics, Google Sign-In) and Google and jsDelivr (the font and icon requests described above) are outside the EU too; where they receive personal data from outside the EU, they rely on the European Commission's standard contractual clauses or the EU–US Data Privacy Framework. Apple Health sync adds no transfer of ours: the totals travel from our server to the shortcut on your iPhone, and what Apple Health does with them after that is up to your own Apple settings. The optional activity shortcut adds none either: its daily totals travel from your iPhone to our server, in the EU region named above.",
+                    "Everything we store stays in the EU region named above. Whatever your AI assistant reads through the tools is sent to that assistant's provider, which may be outside the EU; that happens under your own agreement with them, not ours. Cloudflare (the network every request passes through) and Google and Microsoft (website analytics, Google Sign-In) are outside the EU too; where they receive personal data from outside the EU, they rely on the European Commission's standard contractual clauses or the EU–US Data Privacy Framework. Apple Health sync adds no transfer of ours: the totals travel from our server to the shortcut on your iPhone, and what Apple Health does with them after that is up to your own Apple settings. The optional activity shortcut adds none either: its daily totals travel from your iPhone to our server, in the EU region named above.",
                 ),
                 p(
                     'The service is not meant for anyone under 16, and the <a href="/terms" data-legal-link="terms">Terms of Service</a> require you to be at least 16. If you believe someone younger has created an account, email us and we will delete it.',
@@ -225,7 +225,7 @@ const TERMS_EN: LegalDoc = {
         "The terms that govern use of Nutrition MCP — the free, open-source nutrition tracker and remote MCP server for Claude and ChatGPT. Plain-language terms covering accounts, acceptable use, your data, and liability.",
     ogDescription:
         "The terms that govern use of Nutrition MCP — the free, open-source nutrition tracker and remote MCP server for Claude and ChatGPT.",
-    lastUpdated: "December 6, 2026",
+    lastUpdated: "December 7, 2026",
     backToHome: "Back to home",
     lead: "The terms that govern use of Nutrition MCP — the free, open-source nutrition tracker and remote MCP server for Claude and ChatGPT.",
     documentsLabel: "Legal documents",
@@ -345,7 +345,7 @@ const TERMS_EN: LegalDoc = {
                     "Food values from FoodData Central are cited as: U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. [Internet]. [cited 2026-10-10]. Available from https://fdc.nal.usda.gov/. Nutrition MCP is an independent project; USDA does not endorse this service.",
                 ),
                 p(
-                    "The website itself also uses, with your consent, Google Analytics and Microsoft Clarity to measure traffic and how the pages are used, Google Fonts and the jsDelivr CDN to load fonts and icons, Google Sign-In if you choose that way of logging in, and the GitHub API, which our server (not your browser) queries for the project's star count, so no visitor data reaches GitHub. Loading a page therefore makes requests to Google Fonts and jsDelivr, which can see your IP address and browser; Google Analytics and Microsoft Clarity are contacted only after you accept analytics.",
+                    "The website itself also uses, with your consent, Google Analytics and Microsoft Clarity to measure traffic and how the pages are used, Google Sign-In if you choose that way of logging in, and the GitHub API, which our server (not your browser) queries for the project's star count, so no visitor data reaches GitHub. Fonts and icons come from the site itself; Google Analytics and Microsoft Clarity are contacted only after you accept analytics.",
                 ),
                 p(
                     "Their terms and their availability are their own, and we are not responsible for them.",
