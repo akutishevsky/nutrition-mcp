@@ -14,7 +14,7 @@ Guidance for AI coding agents working in this repository.
 - `bun run src/index.ts` — run the server (`bun --watch src/index.ts` for watch mode)
 - `bun test` — run all tests (`bun test src/path/to/file.test.ts` for a single file)
 - `bun run format` / `bun run format:check` — `bun fmt`, configured in `bunfig.toml` (4-space indentation; CI-gated)
-- `bun run typecheck` — typecheck `src/` via `scripts/typecheck.ts` (CI-gated)
+- `bun run typecheck` — typecheck `src/` with `bun check` via `scripts/typecheck.ts` (CI-gated)
 - `bun run gen:all` — regenerate `public/*.html` and `public/sitemap.xml` (CI runs this before tests)
 - `bun run harness` — local MCP Apps widget host simulator (`scripts/widget-harness.ts`)
 - `bun run dashboard:preview` — local web dashboard preview (`scripts/dashboard-preview.ts`)
