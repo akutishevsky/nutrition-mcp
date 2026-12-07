@@ -364,10 +364,13 @@ export function registerGoalSuites(): void {
             // CRLF checkouts (Windows, core.autocrlf) would defeat the "\n" splits.
             const src = parts.join("\n").replace(/\r\n/g, "\n");
             const blocks = src.split("    server.registerTool(\n").slice(1);
+            // The importer and the meal plan have no Show more: the plan's
+            // days open one at a time and start closed.
             const linked = blocks.filter(
                 (b) =>
                     /uiMeta\(\w+_WIDGET_URI\)/.test(b) &&
-                    !b.includes("uiMeta(IMPORT_MEALS_WIDGET_URI)"),
+                    !b.includes("uiMeta(IMPORT_MEALS_WIDGET_URI)") &&
+                    !b.includes("uiMeta(MEAL_PLAN_WIDGET_URI)"),
             );
             expect(linked.length).toBe(9);
             for (const b of linked) {

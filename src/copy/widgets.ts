@@ -1035,6 +1035,77 @@ export interface WidgetStrings {
         statLeftThatDay: string;
     };
 
+    /** templates/meal-plan.html (get_meal_plan): one day bar per day of the
+     * range, logged meals solid and planned ones dashed, against the calorie
+     * goal. Nutrient names come from `macros.labels`, meal types from
+     * `nutritionSummary.mealTypes`. */
+    mealPlan: {
+        title: string;
+        /** Loading line before the first tool result (browser language). */
+        loading: string;
+        /** The key beside the title: the solid swatch and the dashed one. */
+        keyEaten: string;
+        keyPlanned: string;
+        /** Row label for the user's current day. */
+        today: string;
+        /** A day of the range with nothing planned. */
+        nothingPlanned: string;
+        /** The dashed gap after a day with only a little planned, so it does
+         * not read as a light day. Short form for a narrow gap. */
+        restNotPlanned: string;
+        restNotPlannedShort: string;
+        /** Placeholder: {amount} ("90 kcal"). */
+        over: string;
+        /** After the over amount, the other goals crossed. Placeholder:
+         * {list} ("sugar, sodium"). */
+        alsoOver: string;
+        /** Today's line under its bar. Placeholders: {eaten}, {planned},
+         * {left}, each a formatted amount; the widget puts a swatch before
+         * the first two. */
+        todayLine: string;
+        /** Today's line when the plan already passes the goal. Placeholders:
+         * {eaten}, {planned}. */
+        todayLineNoLeft: string;
+        /** Opened day's headline. Placeholders: {total}, {goal}. */
+        ofGoal: string;
+        /** Opened day without a calorie goal. Placeholder: {total}. */
+        totalOnly: string;
+        /** Placeholder: {amount}. */
+        left: string;
+        /** The partly planned day's word in its opened headline. */
+        restNotPlannedYet: string;
+        /** Group headings in an opened day that has both. Placeholder:
+         * {amount}. */
+        groupEaten: string;
+        groupPlanned: string;
+        /** A limit row: "56 of 45 g". Placeholders: {value}, {goal}, {unit}. */
+        limitValue: string;
+        /** Placeholders: {amount}, {unit}. */
+        limitOver: string;
+        /** Footnote of an opened today. */
+        hintToday: string;
+        /** Footnote of an opened later day. Placeholder: {n}. */
+        hintPlanned: PluralForms;
+        /** The whole range has nothing planned. Placeholder: {range}. */
+        empty: string;
+        /** aria-label of the week list. Placeholder: {n}. */
+        listAria: PluralForms;
+        /** aria-label of a day's bar. Placeholders: {eaten}, {planned} (counts),
+         * {total}. */
+        barAria: string;
+        /** Appended to barAria. Placeholder: {goal}. */
+        barAriaGoal: string;
+        /** Appended when over. Placeholder: {amount}. */
+        barAriaOver: string;
+        /** Appended to a partly planned day. */
+        barAriaPartial: string;
+        /** The day button's label after the day. */
+        showMeals: string;
+        /** A meal row's state, for its icon's accessible name. */
+        eaten: string;
+        planned: string;
+    };
+
     /** templates/trends.html's own top matter (the toggle header and chart;
      * the strip below is shared/macros.js). */
     trends: {
@@ -2144,6 +2215,45 @@ export const WIDGET_STRINGS_EN: WidgetStrings = {
         statToday: "Today",
         statLeftToday: "Left today",
         statLeftThatDay: "Left that day",
+    },
+    mealPlan: {
+        title: "Meal plan",
+        loading: "Loading your meal plan…",
+        keyEaten: "eaten",
+        keyPlanned: "planned",
+        today: "Today",
+        nothingPlanned: "no meals planned",
+        restNotPlanned: "rest not planned",
+        restNotPlannedShort: "not planned",
+        over: "{amount} over",
+        alsoOver: "{list} too",
+        todayLine: "{eaten} eaten + {planned} planned → {left} left",
+        todayLineNoLeft: "{eaten} eaten + {planned} planned",
+        ofGoal: "{total} of {goal}",
+        totalOnly: "{total} planned",
+        left: "{amount} left",
+        restNotPlannedYet: "rest not planned yet",
+        groupEaten: "Eaten · {amount}",
+        groupPlanned: "Planned · {amount}",
+        limitValue: "{value} of {goal} {unit}",
+        limitOver: "{amount} {unit} over",
+        hintToday: "Planned meals count once you say you ate them.",
+        hintPlanned: {
+            one: "{n} planned · none eaten yet.",
+            other: "{n} planned · none eaten yet.",
+        },
+        empty: "No meals planned for {range}.",
+        listAria: {
+            one: "Meal plan, {n} planned meal",
+            other: "Meal plan, {n} planned meals",
+        },
+        barAria: "{eaten} eaten, {planned} planned, {total} kcal",
+        barAriaGoal: " of {goal}",
+        barAriaOver: ", {amount} kcal over",
+        barAriaPartial: ", rest of the day not planned yet",
+        showMeals: "Show meals",
+        eaten: "eaten",
+        planned: "planned",
     },
     trends: {
         loading: "Loading your trends…",

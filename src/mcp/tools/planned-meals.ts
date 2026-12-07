@@ -46,6 +46,7 @@ import {
     MEALS_RANGE_MAX_DAYS,
     MEAL_LOGGED_WIDGET_URI,
     MEAL_PLAN_DEFAULT_DAYS,
+    MEAL_PLAN_WIDGET_URI,
     PLAN_AHEAD_MAX_DAYS,
     PLANNED_MEAL_ID_SOURCES,
 } from "../constants.js";
@@ -550,6 +551,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         `Last date (YYYY-MM-DD), ${MEAL_PLAN_DEFAULT_DAYS - 1} days after start_date by default. The range spans at most ${MEALS_RANGE_MAX_DAYS} days, both ends included.`,
                     ),
             }),
+            ...uiMeta(MEAL_PLAN_WIDGET_URI),
         },
         async ({ start_date, end_date }) => {
             return withAnalytics(
