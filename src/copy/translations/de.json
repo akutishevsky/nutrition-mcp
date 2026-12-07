@@ -2623,6 +2623,45 @@
             "statLeftToday": "Heute übrig",
             "statLeftThatDay": "An dem Tag übrig"
         },
+        "mealPlan": {
+            "title": "Essensplan",
+            "loading": "Essensplan wird geladen …",
+            "keyEaten": "gegessen",
+            "keyPlanned": "geplant",
+            "today": "Heute",
+            "nothingPlanned": "nichts geplant",
+            "restNotPlanned": "Rest nicht geplant",
+            "restNotPlannedShort": "offen",
+            "over": "{amount} darüber",
+            "alsoOver": "auch {list}",
+            "todayLine": "{eaten} gegessen + {planned} geplant → {left} übrig",
+            "todayLineNoLeft": "{eaten} gegessen + {planned} geplant",
+            "ofGoal": "{total} von {goal}",
+            "totalOnly": "{total} geplant",
+            "left": "{amount} übrig",
+            "restNotPlannedYet": "Rest noch nicht geplant",
+            "groupEaten": "Gegessen · {amount}",
+            "groupPlanned": "Geplant · {amount}",
+            "limitValue": "{value} von {goal} {unit}",
+            "limitOver": "{amount} {unit} darüber",
+            "hintToday": "Geplante Mahlzeiten zählen erst, wenn du sagst, dass du sie gegessen hast.",
+            "hintPlanned": {
+                "one": "{n} geplant · noch nichts gegessen.",
+                "other": "{n} geplant · noch nichts gegessen."
+            },
+            "empty": "Für {range} sind keine Mahlzeiten geplant.",
+            "listAria": {
+                "one": "Essensplan, {n} geplante Mahlzeit",
+                "other": "Essensplan, {n} geplante Mahlzeiten"
+            },
+            "barAria": "{eaten} gegessen, {planned} geplant, {total} kcal",
+            "barAriaGoal": " von {goal}",
+            "barAriaOver": ", {amount} kcal darüber",
+            "barAriaPartial": ", Rest des Tages noch nicht geplant",
+            "showMeals": "Mahlzeiten anzeigen",
+            "eaten": "gegessen",
+            "planned": "geplant"
+        },
         "trends": {
             "loading": "Trends werden geladen …",
             "windowAriaLabel": "Trendzeitraum",

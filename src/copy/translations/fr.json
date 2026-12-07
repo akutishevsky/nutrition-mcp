@@ -2621,6 +2621,45 @@
             "statLeftToday": "Reste aujourd'hui",
             "statLeftThatDay": "Reste ce jour-là"
         },
+        "mealPlan": {
+            "title": "Plan de repas",
+            "loading": "Chargement de ton plan de repas…",
+            "keyEaten": "mangé",
+            "keyPlanned": "prévu",
+            "today": "Aujourd'hui",
+            "nothingPlanned": "rien de prévu",
+            "restNotPlanned": "reste non prévu",
+            "restNotPlannedShort": "non prévu",
+            "over": "{amount} en trop",
+            "alsoOver": "{list} aussi",
+            "todayLine": "{eaten} mangé + {planned} prévu → reste {left}",
+            "todayLineNoLeft": "{eaten} mangé + {planned} prévu",
+            "ofGoal": "{total} sur {goal}",
+            "totalOnly": "{total} prévues",
+            "left": "reste {amount}",
+            "restNotPlannedYet": "reste pas encore prévu",
+            "groupEaten": "Mangé · {amount}",
+            "groupPlanned": "Prévu · {amount}",
+            "limitValue": "{value} sur {goal} {unit}",
+            "limitOver": "{amount} {unit} en trop",
+            "hintToday": "Les repas prévus comptent dès que tu dis les avoir mangés.",
+            "hintPlanned": {
+                "one": "{n} prévu · rien mangé pour l'instant.",
+                "other": "{n} prévus · rien mangé pour l'instant."
+            },
+            "empty": "Aucun repas prévu pour {range}.",
+            "listAria": {
+                "one": "Plan de repas, {n} repas prévu",
+                "other": "Plan de repas, {n} repas prévus"
+            },
+            "barAria": "{eaten} mangés, {planned} prévus, {total} kcal",
+            "barAriaGoal": " sur {goal}",
+            "barAriaOver": ", {amount} kcal en trop",
+            "barAriaPartial": ", reste de la journée pas encore prévu",
+            "showMeals": "Voir les repas",
+            "eaten": "mangé",
+            "planned": "prévu"
+        },
         "trends": {
             "loading": "Chargement de tes tendances…",
             "windowAriaLabel": "Période",

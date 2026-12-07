@@ -2626,6 +2626,45 @@
             "statLeftToday": "Quedan hoy",
             "statLeftThatDay": "Quedaron ese día"
         },
+        "mealPlan": {
+            "title": "Plan de comidas",
+            "loading": "Cargando tu plan de comidas…",
+            "keyEaten": "comido",
+            "keyPlanned": "planeado",
+            "today": "Hoy",
+            "nothingPlanned": "nada planeado",
+            "restNotPlanned": "resto sin planear",
+            "restNotPlannedShort": "sin planear",
+            "over": "{amount} de más",
+            "alsoOver": "también {list}",
+            "todayLine": "{eaten} comido + {planned} planeado → quedan {left}",
+            "todayLineNoLeft": "{eaten} comido + {planned} planeado",
+            "ofGoal": "{total} de {goal}",
+            "totalOnly": "{total} planeadas",
+            "left": "quedan {amount}",
+            "restNotPlannedYet": "resto aún sin planear",
+            "groupEaten": "Comido · {amount}",
+            "groupPlanned": "Planeado · {amount}",
+            "limitValue": "{value} de {goal} {unit}",
+            "limitOver": "{amount} {unit} de más",
+            "hintToday": "Las comidas planeadas cuentan cuando dices que las comiste.",
+            "hintPlanned": {
+                "one": "{n} planeada · nada comido aún.",
+                "other": "{n} planeadas · nada comido aún."
+            },
+            "empty": "No hay comidas planeadas para {range}.",
+            "listAria": {
+                "one": "Plan de comidas, {n} comida planeada",
+                "other": "Plan de comidas, {n} comidas planeadas"
+            },
+            "barAria": "{eaten} comidas, {planned} planeadas, {total} kcal",
+            "barAriaGoal": " de {goal}",
+            "barAriaOver": ", {amount} kcal de más",
+            "barAriaPartial": ", resto del día aún sin planear",
+            "showMeals": "Ver comidas",
+            "eaten": "comido",
+            "planned": "planeado"
+        },
         "trends": {
             "loading": "Cargando tus tendencias…",
             "windowAriaLabel": "Periodo de la tendencia",

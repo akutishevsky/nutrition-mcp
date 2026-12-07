@@ -2792,6 +2792,45 @@
             "statLeftToday": "Resterend vandaag",
             "statLeftThatDay": "Resterend die dag"
         },
+        "mealPlan": {
+            "title": "Maaltijdplan",
+            "loading": "Je maaltijdplan wordt geladen…",
+            "keyEaten": "gegeten",
+            "keyPlanned": "gepland",
+            "today": "Vandaag",
+            "nothingPlanned": "niets gepland",
+            "restNotPlanned": "rest niet gepland",
+            "restNotPlannedShort": "open",
+            "over": "{amount} erboven",
+            "alsoOver": "ook {list}",
+            "todayLine": "{eaten} gegeten + {planned} gepland → {left} over",
+            "todayLineNoLeft": "{eaten} gegeten + {planned} gepland",
+            "ofGoal": "{total} van {goal}",
+            "totalOnly": "{total} gepland",
+            "left": "{amount} over",
+            "restNotPlannedYet": "rest nog niet gepland",
+            "groupEaten": "Gegeten · {amount}",
+            "groupPlanned": "Gepland · {amount}",
+            "limitValue": "{value} van {goal} {unit}",
+            "limitOver": "{amount} {unit} erboven",
+            "hintToday": "Geplande maaltijden tellen mee zodra je zegt dat je ze hebt gegeten.",
+            "hintPlanned": {
+                "one": "{n} gepland · nog niets gegeten.",
+                "other": "{n} gepland · nog niets gegeten."
+            },
+            "empty": "Geen maaltijden gepland voor {range}.",
+            "listAria": {
+                "one": "Maaltijdplan, {n} geplande maaltijd",
+                "other": "Maaltijdplan, {n} geplande maaltijden"
+            },
+            "barAria": "{eaten} gegeten, {planned} gepland, {total} kcal",
+            "barAriaGoal": " van {goal}",
+            "barAriaOver": ", {amount} kcal erboven",
+            "barAriaPartial": ", rest van de dag nog niet gepland",
+            "showMeals": "Maaltijden tonen",
+            "eaten": "gegeten",
+            "planned": "gepland"
+        },
         "trends": {
             "loading": "Je trends worden geladen…",
             "windowAriaLabel": "Trendperiode",
