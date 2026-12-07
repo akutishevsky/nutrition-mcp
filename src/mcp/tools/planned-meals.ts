@@ -19,6 +19,7 @@ import {
     getPlannedMealsInRange,
     getUserTimezone,
     isUuid,
+    PlannedMealLimitError,
     summarizePlannedMealsBefore,
     updatePlannedMeal,
     type Meal,
@@ -86,9 +87,11 @@ const PLANNED_FOR_DESCRIPTION = `When the meal is planned for, from today to ${P
 const NOT_COUNTED =
     "A planned meal is in no total, goal, trend or meal listing until confirm_planned_meal logs it as eaten.";
 
-/** plan_meal's refusal at the cap. Plans from past days still count, and
- *  get_meal_plan starts at today, so the refusal says how many lie before
- *  today and from which date they show up. */
+/** plan_meal's refusal at the cap, from its own count or from the rpc's
+ *  (insert_planned_meal counts under a per-user lock, so concurrent calls
+ *  that both passed the first count still stop at the cap). Plans from past
+ *  days still count, and get_meal_plan starts at today, so the refusal says
+ *  how many lie before today and from which date they show up. */
 async function planLimitError(userId: string): Promise<ToolError> {
     const tz = await getUserTimezone(userId);
     const today = todayInTz(tz);
@@ -406,6 +409,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         };
                         items = values.items ?? [];
                     }
+                    // A fast path: the rpc enforces the cap again atomically.
                     if (
                         (await countPlannedMeals(userId)) >=
                         MAX_PLANNED_MEALS_PER_USER
@@ -419,7 +423,11 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         userId,
                         { ...input, planned_for: iso },
                         items,
-                    );
+                    ).catch(async (err: unknown) => {
+                        if (err instanceof PlannedMealLimitError)
+                            throw await planLimitError(userId);
+                        throw err;
+                    });
                     return {
                         content: [
                             {

@@ -264,6 +264,9 @@ export const db = {
     // Planned meals as the store holds them, and the inputs confirmPlannedMeal
     // was handed (the meal each confirm wrote).
     plannedMeals: [] as PlannedMealWithItems[],
+    // When set, countPlannedMeals reports it instead of the store's size: the
+    // count a plan_meal saw before a concurrent call filled the last slot.
+    plannedCountSeen: null as number | null,
     plannedRangeArgs: [] as [string, string][],
     confirmed: [] as Record<string, unknown>[],
     // searchMeals' rows, staged by the test.

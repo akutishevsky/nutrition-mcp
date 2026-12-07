@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, mock } from "bun:test";
 import { ToolError } from "./errors.js";
+import { MAX_PLANNED_MEALS_PER_USER } from "./mcp/constants.js";
 import { registerFoodSuites } from "./mcp/suites/foods.js";
 import { registerGoalSuites } from "./mcp/suites/goals.js";
 import { registerInsightSuites } from "./mcp/suites/insights.js";
@@ -541,6 +542,9 @@ mock.module("./supabase.js", () => ({
         input: Record<string, unknown>,
         items: MealItemValues[],
     ) => {
+        // insert_planned_meal counts under a per-user lock and refuses at the cap.
+        if (db.plannedMeals.length >= MAX_PLANNED_MEALS_PER_USER)
+            throw new realSupabase.PlannedMealLimitError();
         const row = plannedMealRow({
             id: savedMealId(0xc00 + db.plannedMeals.length + 1),
             user_id: userId,
@@ -572,7 +576,8 @@ mock.module("./supabase.js", () => ({
     },
     getPlannedMeal: async (_userId: string, id: string) =>
         db.plannedMeals.find((p) => p.id === id) ?? null,
-    countPlannedMeals: async () => db.plannedMeals.length,
+    countPlannedMeals: async () =>
+        db.plannedCountSeen ?? db.plannedMeals.length,
     summarizePlannedMealsBefore: async (_userId: string, beforeUtc: string) => {
         const past = db.plannedMeals
             .map((p) => p.planned_for)
@@ -662,6 +667,7 @@ beforeEach(() => {
     db.savedMealWrites = [];
     db.savedMealUpdates = [];
     db.plannedMeals = [];
+    db.plannedCountSeen = null;
     db.plannedRangeArgs = [];
     db.confirmed = [];
     confirmedPlanKeys.clear();

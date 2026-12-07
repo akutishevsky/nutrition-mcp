@@ -36,6 +36,7 @@ import {
     getPlannedMeal,
     getPlannedMealsInRange,
     plannedMealIdempotencyKey,
+    PlannedMealLimitError,
     updatePlannedMeal,
     updateMeal,
     updateSavedMealIfUnchanged,
@@ -44,6 +45,7 @@ import {
 } from "./supabase.js";
 import type { MealItemValues, NutrientValues } from "./meal-items.js";
 import { ToolError } from "./errors.js";
+import { MAX_PLANNED_MEALS_PER_USER } from "./mcp/constants.js";
 
 // The write, read and search paths of the saved-meals and planned-meals
 // stores, run against an in-memory PostgREST stand-in on a stubbed global
@@ -409,6 +411,21 @@ function rpc(name: string, a: Record<string, unknown>): Response {
     }
 
     if (name === "insert_planned_meal") {
+        // 20261207120000_planned_meals_limit.sql: a locked count, refused at 200.
+        const held = (tables.planned_meals ?? []).filter(
+            (r) => r.user_id === a.p_user_id,
+        ).length;
+        if (held >= 200)
+            return json(
+                {
+                    code: "P0001",
+                    message: "planned_meal_limit",
+                    details:
+                        "This user already holds the most planned meals allowed.",
+                    hint: null,
+                },
+                400,
+            );
         const row: Row = {
             id: freshId(),
             user_id: a.p_user_id as string,
@@ -1565,6 +1582,25 @@ describe("planned meals", () => {
         expect(read?.items.map((i) => i.name)).toEqual(["rice", "chicken"]);
         expect(await getPlannedMeal(OTHER, created.id)).toBeNull();
         expect(await getPlannedMeal(USER, "not-a-uuid")).toBeNull();
+    });
+
+    test("the rpc's cap refusal surfaces as PlannedMealLimitError and writes nothing", async () => {
+        seed(
+            "planned_meals",
+            Array.from({ length: MAX_PLANNED_MEALS_PER_USER }, () => ({
+                user_id: USER,
+                ...planned(),
+            })),
+        );
+        const err = await createPlannedMeal(USER, planned(), [item(1)]).catch(
+            (e: unknown) => e,
+        );
+        expect(err).toBeInstanceOf(PlannedMealLimitError);
+        expect(tables.planned_meals).toHaveLength(MAX_PLANNED_MEALS_PER_USER);
+        expect(tables.planned_meal_items ?? []).toHaveLength(0);
+        // Another user's plans do not count toward this one's cap.
+        const other = await createPlannedMeal(OTHER, planned(), []);
+        expect(other.user_id).toBe(OTHER);
     });
 
     test("the range reader keeps to the user's local days, earliest first", async () => {

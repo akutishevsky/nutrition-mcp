@@ -245,8 +245,14 @@ export function registerPlannedMealSuites(): void {
                 const r = await call("plan_meal", meal);
                 expect(r.isError).toBe(true);
                 expect(textOf(r)).toContain(expected);
+                // The rpc's refusal carries the same detail.
+                db.plannedCountSeen = MAX_PLANNED_MEALS_PER_USER - 1;
+                const raced = await call("plan_meal", meal);
+                expect(raced.isError).toBe(true);
+                expect(textOf(raced)).toContain(expected);
             });
             // A single past plan is named by its own date.
+            db.plannedCountSeen = null;
             db.plannedMeals = db.plannedMeals.map((p, i) => ({
                 ...p,
                 planned_for:
@@ -273,6 +279,32 @@ export function registerPlannedMealSuites(): void {
                     `already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals`,
                 );
                 expect(textOf(r)).not.toContain("before today");
+            });
+        });
+
+        test("refuses at the cap when a concurrent plan filled the last slot after the count", async () => {
+            const { tomorrow } = setup();
+            db.plannedMeals = Array.from(
+                { length: MAX_PLANNED_MEALS_PER_USER },
+                (_, i) => plannedMealRow({ id: savedMealId(0xd00 + i) }),
+            );
+            // The tool's count ran while one slot was still free; the rpc's
+            // locked count is the one that holds.
+            db.plannedCountSeen = MAX_PLANNED_MEALS_PER_USER - 1;
+            await withTools(null, async (call) => {
+                const r = await call("plan_meal", {
+                    description: "Soup",
+                    meal_type: "lunch",
+                    calories: 250,
+                    planned_for: tomorrow,
+                });
+                expect(r.isError).toBe(true);
+                expect(textOf(r)).toContain(
+                    `already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals`,
+                );
+                expect(db.plannedMeals).toHaveLength(
+                    MAX_PLANNED_MEALS_PER_USER,
+                );
             });
         });
     });

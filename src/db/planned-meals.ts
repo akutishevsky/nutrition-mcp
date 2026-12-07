@@ -97,6 +97,26 @@ async function withItems(
     return planned.map((p) => ({ ...p, items: items.get(p.id) ?? [] }));
 }
 
+/** insert_planned_meal refused the plan: the user already holds the most
+ *  planned meals allowed (MAX_PLANNED_MEALS_PER_USER). The rpc counts under a
+ *  per-user lock, so this holds even when concurrent calls both passed the
+ *  tool's own count. */
+export class PlannedMealLimitError extends Error {
+    override name = "PlannedMealLimitError";
+    constructor() {
+        super("planned meal limit reached");
+    }
+}
+
+/** The error insert_planned_meal raises over the cap
+ *  (20261207120000_planned_meals_limit.sql). */
+function isPlannedMealLimitError(error: {
+    code?: string;
+    message?: string;
+}): boolean {
+    return error.code === "P0001" && error.message === "planned_meal_limit";
+}
+
 export async function createPlannedMeal(
     userId: string,
     input: PlannedMealInput,
@@ -125,7 +145,10 @@ export async function createPlannedMeal(
         p_meal: meal,
         p_items: items.map(itemPayload),
     });
-    if (error) throw new Error(`Failed to plan meal: ${error.message}`);
+    if (error) {
+        if (isPlannedMealLimitError(error)) throw new PlannedMealLimitError();
+        throw new Error(`Failed to plan meal: ${error.message}`);
+    }
     return {
         ...plannedMealFromRow(data as Record<string, unknown>),
         items,
