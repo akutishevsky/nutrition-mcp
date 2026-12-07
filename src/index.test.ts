@@ -420,6 +420,28 @@ describe("Content-Security-Policy on the public site", () => {
             ]),
         );
     });
+
+    // Fonts and icons are self-hosted (public/fonts, the /icons.svg sprite):
+    // no Google Fonts, no jsDelivr.
+    test("style-src and font-src are first-party only", async () => {
+        const d = await directives();
+        expect(sorted(d.get("style-src"))).toEqual(
+            sorted(["'self'", "'unsafe-inline'"]),
+        );
+        expect(d.get("font-src")).toEqual(["'self'"]);
+    });
+
+    test("serves a self-hosted font as font/woff2", async () => {
+        const css = await (await app.request("http://x/styles.css")).text();
+        const font = css.match(/\/fonts\/[\w.-]+\.woff2/)?.[0];
+        expect(font).toBeTruthy();
+        const r = await app.request(`https://x${font}`);
+        expect(r.status).toBe(200);
+        expect(r.headers.get("Content-Type")).toBe("font/woff2");
+        expect(r.headers.get("Cache-Control")).toBe(
+            "public, max-age=31536000, immutable",
+        );
+    });
 });
 
 describe("GET /.well-known/security.txt", () => {

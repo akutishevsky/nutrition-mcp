@@ -54,6 +54,7 @@ import { readPublicText } from "./public-site.js";
 import {
     VERSIONED_ASSETS,
     createAssetHandler,
+    createFontHandler,
     ifNoneMatchHits,
     type VersionedAsset,
 } from "./asset-version.js";
@@ -118,9 +119,11 @@ export function isFrameableWidgetResponse(
 // The site-wide Content-Security-Policy, set on every response that does not
 // choose its own. frame-src 'self': the dashboard's widget iframes.
 // default-src 'self' already allowed them; spelled out so the one framing the
-// site does is visible in the policy rather than inherited.
+// site does is visible in the policy rather than inherited. Fonts and icons
+// are self-hosted (public/fonts, the /icons.svg sprite), so style-src and
+// font-src name no third-party origin; font-src is 'self' only.
 export const SITE_CSP =
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.clarity.ms; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.google.com https://*.googletagmanager.com https://*.clarity.ms https://c.bing.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com; frame-src 'self'; frame-ancestors 'none'";
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.clarity.ms; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.google.com https://*.googletagmanager.com https://*.clarity.ms https://c.bing.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com; frame-src 'self'; frame-ancestors 'none'";
 
 // The Nutrition Wrapped pages' policy: the site's, plus `blob:` images, so the
 // page can preview the share card it draws on a canvas (an <img> of the
@@ -699,7 +702,8 @@ for (const locale of SITE_LOCALES) {
 }
 
 // The shared CSS, the shared site script (theme toggle, header, mobile menu,
-// scroll effects), the dashboard's client app and the Wrapped page's script.
+// scroll effects), the dashboard's client app, the Wrapped page's script and
+// the icon sprite (scripts/gen-icons.ts).
 // Every generated page links them as `/styles.css?v=<content hash>`
 // (src/asset-version.ts): served from memory with a strong ETag, and cached
 // for a year (immutable) only when `v` is the hash of the bytes served here
@@ -709,6 +713,10 @@ for (const locale of SITE_LOCALES) {
 for (const asset of Object.keys(VERSIONED_ASSETS) as VersionedAsset[]) {
     app.get(asset, createAssetHandler(asset));
 }
+
+// The self-hosted fonts (scripts/fetch-fonts.ts). Versioned by file name
+// (`<stem>.<hash>.woff2`), so a matching file is immutable over https.
+app.get("/fonts/:file", createFontHandler());
 
 // Favicon endpoint
 app.get("/favicon.ico", async (c) => {

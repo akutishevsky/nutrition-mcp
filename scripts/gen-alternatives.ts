@@ -51,6 +51,7 @@ import {
     ICON_LINKS,
     OG_IMAGE_META,
 } from "./site-partials.js";
+import { iconUrl } from "./gen-icons.js";
 
 // The structural, non-translatable fields only. Every piece of prose about
 // an app (hubBlurb, cons, note, migrate, importSection, importFaq,
@@ -718,8 +719,8 @@ const ALT_CSS = `        <style>
             }
             /* The design swaps plus for minus on an open row, where the
                shared accordion rotates the plus into an x. */
-            body.alt .alt-faq .nm-faq-row[open] .nm-faq-ic i::before {
-                content: "\\f068";
+            body.alt .alt-faq .nm-faq-row[open] .nm-faq-ic i {
+                --fa-icon: ${iconUrl("fa-minus")};
             }
             body.alt .alt-faq .nm-faq-a {
                 margin: 0;

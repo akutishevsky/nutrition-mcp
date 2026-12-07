@@ -38,6 +38,613 @@
    primitives; nothing here is scoped to a single page.
    ===================================================================== */
 
+/* @fonts:begin — written by scripts/fetch-fonts.ts; edit it there, not here.
+   Self-hosted Urbanist, Geist Mono and (for /uk's Cyrillic) Mulish, in the
+   unicode-range subsets the site's languages use, with font-display: swap.
+   The "<family> Fallback" faces sit next in each --font / --mono stack: a
+   local Arial / Courier New resized and re-spaced to the web font's metrics,
+   so text set in the fallback before the swap takes the same room. */
+/* Urbanist italic 400, latin-ext */
+@font-face {
+    font-family: "Urbanist";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/urbanist-italic-latin-ext.83958be85f.woff2")
+        format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+        U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+        U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Urbanist italic 400, latin */
+@font-face {
+    font-family: "Urbanist";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/urbanist-italic-latin.a7446d0455.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+        U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Urbanist normal 400 900, latin-ext */
+@font-face {
+    font-family: "Urbanist";
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url("/fonts/urbanist-normal-latin-ext.2abe1ed290.woff2")
+        format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+        U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+        U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Urbanist normal 400 900, latin */
+@font-face {
+    font-family: "Urbanist";
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url("/fonts/urbanist-normal-latin.ce6e0dd89c.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+        U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Geist Mono normal 400 700, cyrillic */
+@font-face {
+    font-family: "Geist Mono";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("/fonts/geist-mono-normal-cyrillic.75b3bedbeb.woff2")
+        format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* Geist Mono normal 400 700, latin-ext */
+@font-face {
+    font-family: "Geist Mono";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("/fonts/geist-mono-normal-latin-ext.745994b5cd.woff2")
+        format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+        U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+        U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Geist Mono normal 400 700, latin */
+@font-face {
+    font-family: "Geist Mono";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("/fonts/geist-mono-normal-latin.5f3d6ad60f.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+        U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Mulish italic 400, cyrillic */
+@font-face {
+    font-family: "Mulish";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/mulish-italic-cyrillic.ee1db7a6b4.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* Mulish normal 400 900, cyrillic */
+@font-face {
+    font-family: "Mulish";
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url("/fonts/mulish-normal-cyrillic.a8f8500b43.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* Urbanist metrics (hhea): unitsPerEm 2000, ascender 1900, descender -500, lineGap 0 */
+@font-face {
+    font-family: "Urbanist Fallback";
+    font-style: normal;
+    font-weight: 100 550;
+    src:
+        local("Arial"), local("ArialMT"), local("Arimo"),
+        local("Liberation Sans");
+    size-adjust: 97.63%;
+    ascent-override: 97.31%;
+    descent-override: 25.61%;
+    line-gap-override: 0%;
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+        U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+        U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF, U+0000-00FF,
+        U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+        U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+        U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Urbanist Fallback";
+    font-style: normal;
+    font-weight: 551 1000;
+    src:
+        local("Arial Bold"), local("Arial-BoldMT"), local("Arimo Bold"),
+        local("Liberation Sans Bold");
+    size-adjust: 95.28%;
+    ascent-override: 99.71%;
+    descent-override: 26.24%;
+    line-gap-override: 0%;
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+        U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+        U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF, U+0000-00FF,
+        U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+        U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+        U+2215, U+FEFF, U+FFFD;
+}
+/* Geist Mono metrics (hhea): unitsPerEm 1000, ascender 1005, descender -295, lineGap 0 */
+@font-face {
+    font-family: "Geist Mono Fallback";
+    font-style: normal;
+    font-weight: 100 550;
+    src:
+        local("Courier New"), local("CourierNewPSMT"), local("Cousine"),
+        local("Liberation Mono");
+    size-adjust: 99.98%;
+    ascent-override: 100.52%;
+    descent-override: 29.51%;
+    line-gap-override: 0%;
+    unicode-range:
+        U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116, U+0100-02BA,
+        U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+        U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+        U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF, U+0000-00FF, U+0131,
+        U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+        U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Geist Mono Fallback";
+    font-style: normal;
+    font-weight: 551 1000;
+    src:
+        local("Courier New Bold"), local("CourierNewPS-BoldMT"),
+        local("Cousine Bold"), local("Liberation Mono Bold");
+    size-adjust: 99.98%;
+    ascent-override: 100.52%;
+    descent-override: 29.51%;
+    line-gap-override: 0%;
+    unicode-range:
+        U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116, U+0100-02BA,
+        U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+        U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+        U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF, U+0000-00FF, U+0131,
+        U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+        U+FEFF, U+FFFD;
+}
+/* Mulish metrics (hhea): unitsPerEm 1000, ascender 1005, descender -250, lineGap 0 */
+@font-face {
+    font-family: "Mulish Fallback";
+    font-style: normal;
+    font-weight: 100 550;
+    src:
+        local("Arial"), local("ArialMT"), local("Arimo"),
+        local("Liberation Sans");
+    size-adjust: 103.81%;
+    ascent-override: 96.81%;
+    descent-override: 24.08%;
+    line-gap-override: 0%;
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "Mulish Fallback";
+    font-style: normal;
+    font-weight: 551 1000;
+    src:
+        local("Arial Bold"), local("Arial-BoldMT"), local("Arimo Bold"),
+        local("Liberation Sans Bold");
+    size-adjust: 103.02%;
+    ascent-override: 97.55%;
+    descent-override: 24.27%;
+    line-gap-override: 0%;
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* @fonts:end */
+
+/* @icons:begin — written by scripts/gen-icons.ts; edit it there, not here.
+   The Font Awesome subset: each <i class="fa-solid fa-x"> draws its icon as
+   a currentColor mask from the /icons.svg sprite, at the size and position
+   Font Awesome 7's font gave it. */
+/* Font Awesome Free 7.2.0 subset: 88 icons in /icons.svg. */
+.fa-solid,
+.fa-regular,
+.fa-brands {
+    display: var(--fa-display, inline-block);
+    width: var(--fa-width, 1.25em);
+    font-style: normal;
+    font-variant: normal;
+    /* 0, not Font Awesome's 1: the line box is then exactly the ::before
+       box, 1em tall with its baseline 0.875em down, like the glyph's in
+       FA's font, whatever font the <i> inherits (an inherited font's own
+       ascent/descent would otherwise stretch it), so baseline alignment in
+       text, flex and grid matches the font version. */
+    line-height: 0;
+    text-align: center;
+}
+:is(.fa-solid, .fa-regular, .fa-brands)::before {
+    content: "";
+    display: inline-block;
+    width: calc(var(--fa-w, 1) * 1em + 0.09375em);
+    height: 1.25em;
+    margin: -0.125em -0.046875em;
+    vertical-align: -0.125em;
+    background-color: currentColor;
+    /* An icon with no rule stays blank, as it did with the icon font,
+       instead of painting a solid currentColor box. */
+    -webkit-mask: var(--fa-icon, linear-gradient(transparent, transparent))
+        center / 100% 100% no-repeat;
+    mask: var(--fa-icon, linear-gradient(transparent, transparent)) center /
+        100% 100% no-repeat;
+}
+.fa-arrow-down {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-arrow-down");
+    --fa-w: 0.75;
+}
+.fa-arrow-left {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-arrow-left");
+    --fa-w: 1;
+}
+.fa-arrow-right {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-arrow-right");
+    --fa-w: 1;
+}
+.fa-arrow-trend-up {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-arrow-trend-up");
+    --fa-w: 1.125;
+}
+.fa-arrow-up-from-bracket {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-arrow-up-from-bracket");
+    --fa-w: 0.875;
+}
+.fa-arrow-up-right-from-square {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-arrow-up-right-from-square");
+    --fa-w: 1;
+}
+.fa-arrows-rotate {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-arrows-rotate");
+    --fa-w: 1;
+}
+.fa-barcode {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-barcode");
+    --fa-w: 0.875;
+}
+.fa-bars {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-bars");
+    --fa-w: 0.875;
+}
+.fa-beer-mug-empty {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-beer-mug-empty");
+    --fa-w: 1.125;
+}
+.fa-bell {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-bell");
+    --fa-w: 0.875;
+}
+.fa-bookmark {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-bookmark");
+    --fa-w: 0.75;
+}
+.fa-bottle-droplet {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-bottle-droplet");
+    --fa-w: 0.625;
+}
+.fa-box-archive {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-box-archive");
+    --fa-w: 1;
+}
+.fa-bullseye {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-bullseye");
+    --fa-w: 1;
+}
+.fa-calculator {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-calculator");
+    --fa-w: 0.75;
+}
+.fa-calendar-days {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-calendar-days");
+    --fa-w: 0.875;
+}
+.fa-camera {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-camera");
+    --fa-w: 1;
+}
+.fa-carrot {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-carrot");
+    --fa-w: 1.25;
+}
+.fa-chart-area {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-chart-area");
+    --fa-w: 1;
+}
+.fa-chart-line {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-chart-line");
+    --fa-w: 1;
+}
+.fa-chart-pie {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-chart-pie");
+    --fa-w: 1.125;
+}
+.fa-chart-simple {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-chart-simple");
+    --fa-w: 1;
+}
+.fa-check {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-check");
+    --fa-w: 0.875;
+}
+.fa-chevron-down {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-chevron-down");
+    --fa-w: 0.875;
+}
+.fa-chevron-left {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-chevron-left");
+    --fa-w: 0.625;
+}
+.fa-chevron-right {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-chevron-right");
+    --fa-w: 0.625;
+}
+.fa-circle-exclamation {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-circle-exclamation");
+    --fa-w: 1;
+}
+.fa-circle-half-stroke {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-circle-half-stroke");
+    --fa-w: 1;
+}
+.fa-claude {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#brands-claude");
+    --fa-w: 1;
+}
+.fa-clock {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-clock");
+    --fa-w: 1;
+}
+.fa-clock-rotate-left {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-clock-rotate-left");
+    --fa-w: 1.125;
+}
+.fa-code-branch {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-code-branch");
+    --fa-w: 0.875;
+}
+.fa-comment {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-comment");
+    --fa-w: 1;
+}
+.fa-comment-dots {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-comment-dots");
+    --fa-w: 1;
+}
+.fa-regular.fa-copy {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#regular-copy");
+    --fa-w: 0.875;
+}
+.fa-database {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-database");
+    --fa-w: 0.875;
+}
+.fa-download {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-download");
+    --fa-w: 0.875;
+}
+.fa-dumbbell {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-dumbbell");
+    --fa-w: 1.25;
+}
+.fa-earth-americas {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-earth-americas");
+    --fa-w: 1;
+}
+.fa-envelope {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-envelope");
+    --fa-w: 1;
+}
+.fa-eye {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-eye");
+    --fa-w: 1.125;
+}
+.fa-eye-slash {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-eye-slash");
+    --fa-w: 1.125;
+}
+.fa-file-csv {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-file-csv");
+    --fa-w: 1.125;
+}
+.fa-file-import {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-file-import");
+    --fa-w: 0.75;
+}
+.fa-file-zipper {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-file-zipper");
+    --fa-w: 0.75;
+}
+.fa-fire {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-fire");
+    --fa-w: 0.875;
+}
+.fa-fire-flame-curved {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-fire-flame-curved");
+    --fa-w: 0.75;
+}
+.fa-gear {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-gear");
+    --fa-w: 1;
+}
+.fa-github {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#brands-github");
+    --fa-w: 1;
+}
+.fa-glass-water {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-glass-water");
+    --fa-w: 0.75;
+}
+.fa-google {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#brands-google");
+    --fa-w: 1;
+}
+.fa-hand-pointer {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-hand-pointer");
+    --fa-w: 0.875;
+}
+.fa-heart-pulse {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-heart-pulse");
+    --fa-w: 1;
+}
+.fa-language {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-language");
+    --fa-w: 1.125;
+}
+.fa-leaf {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-leaf");
+    --fa-w: 1;
+}
+.fa-life-ring {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-life-ring");
+    --fa-w: 1;
+}
+.fa-link {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-link");
+    --fa-w: 1.125;
+}
+.fa-list-check {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-list-check");
+    --fa-w: 1;
+}
+.fa-lock {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-lock");
+    --fa-w: 0.75;
+}
+.fa-magnifying-glass-chart {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-magnifying-glass-chart");
+    --fa-w: 1;
+}
+.fa-minus {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-minus");
+    --fa-w: 0.875;
+}
+.fa-moon {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-moon");
+    --fa-w: 1;
+}
+.fa-mug-hot {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-mug-hot");
+    --fa-w: 1.125;
+}
+.fa-newspaper {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-newspaper");
+    --fa-w: 1;
+}
+.fa-openai {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#brands-openai");
+    --fa-w: 1;
+}
+.fa-patreon {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#brands-patreon");
+    --fa-w: 1;
+}
+.fa-pause {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-pause");
+    --fa-w: 0.75;
+}
+.fa-person-running {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-person-running");
+    --fa-w: 0.875;
+}
+.fa-play {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-play");
+    --fa-w: 0.875;
+}
+.fa-plug {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-plug");
+    --fa-w: 0.875;
+}
+.fa-plus {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-plus");
+    --fa-w: 0.875;
+}
+.fa-rotate-right {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-rotate-right");
+    --fa-w: 1;
+}
+.fa-scale-balanced {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-scale-balanced");
+    --fa-w: 1.25;
+}
+.fa-seedling {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-seedling");
+    --fa-w: 1;
+}
+.fa-shield-halved {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-shield-halved");
+    --fa-w: 1;
+}
+.fa-star {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-star");
+    --fa-w: 1.125;
+}
+.fa-sun {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-sun");
+    --fa-w: 1.125;
+}
+.fa-table-cells-large {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-table-cells-large");
+    --fa-w: 0.875;
+}
+.fa-terminal {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-terminal");
+    --fa-w: 1;
+}
+.fa-toolbox {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-toolbox");
+    --fa-w: 1;
+}
+.fa-trash-can {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-trash-can");
+    --fa-w: 0.875;
+}
+.fa-triangle-exclamation {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-triangle-exclamation");
+    --fa-w: 1;
+}
+.fa-utensils {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-utensils");
+    --fa-w: 1;
+}
+.fa-wand-magic-sparkles {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-wand-magic-sparkles");
+    --fa-w: 1.125;
+}
+.fa-weight-scale {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-weight-scale");
+    --fa-w: 0.875;
+}
+.fa-wheat-awn {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-wheat-awn");
+    --fa-w: 1.125;
+}
+.fa-xmark {
+    --fa-icon: url("/icons.svg?v=6157a1b8a3#solid-xmark");
+    --fa-w: 0.75;
+}
+/* @icons:end */
+
 /* =====================================================================
    1. tokens
    ===================================================================== */
@@ -134,16 +741,18 @@ body {
        jumps land below it (html scroll-padding-top). */
     --head-h: 90px;
     --font:
-        "Urbanist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-        "Noto Sans", sans-serif;
+        "Urbanist", "Urbanist Fallback", system-ui, -apple-system,
+        BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
     --mono:
-        "Geist Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+        "Geist Mono", "Geist Mono Fallback", ui-monospace, SFMono-Regular,
+        "SF Mono", Menlo, monospace;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     color-scheme: light;
 }
 
-/* Script fonts. Urbanist is Latin-only. /uk chains Mulish after it (loaded
-   only on that page — localeFontLinks() in scripts/site-partials.ts): Latin
+/* Script fonts. Urbanist is Latin-only. /uk chains Mulish after it (its
+   Cyrillic faces are declared above for every page but downloaded only where
+   a Cyrillic character asks for them, i.e. on /uk): Latin
    runs stay Urbanist, Cyrillic glyphs come from Mulish, and Geist Mono has
    Cyrillic already. /ja downloads nothing extra: Latin runs stay Urbanist /
    Geist Mono and kana/kanji fall through to the best system Japanese font
@@ -155,19 +764,19 @@ body {
    only inherited from html. */
 html[lang="uk"] body {
     --font:
-        "Urbanist", "Mulish", system-ui, -apple-system, BlinkMacSystemFont,
-        "Segoe UI", "Noto Sans", sans-serif;
+        "Urbanist", "Urbanist Fallback", "Mulish", "Mulish Fallback", system-ui,
+        -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
 }
 html[lang="ja"] body {
     --font:
-        "Urbanist", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
-        "Yu Gothic UI", "Yu Gothic", YuGothic, Meiryo, "Noto Sans JP",
-        "Noto Sans CJK JP", system-ui, sans-serif;
+        "Urbanist", "Urbanist Fallback", "Hiragino Sans",
+        "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", YuGothic,
+        Meiryo, "Noto Sans JP", "Noto Sans CJK JP", system-ui, sans-serif;
     --mono:
-        "Geist Mono", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
-        "Yu Gothic UI", "Yu Gothic", YuGothic, Meiryo, "Noto Sans JP",
-        "Noto Sans CJK JP", ui-monospace, SFMono-Regular, "SF Mono", Menlo,
-        monospace;
+        "Geist Mono", "Geist Mono Fallback", "Hiragino Sans",
+        "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", YuGothic,
+        Meiryo, "Noto Sans JP", "Noto Sans CJK JP", ui-monospace,
+        SFMono-Regular, "SF Mono", Menlo, monospace;
 }
 /* Japanese has no spaces, so headings wrap per character and can split a
    word (できる at 390px on /ja/tools). `auto-phrase` (Chrome/Edge 119+) breaks

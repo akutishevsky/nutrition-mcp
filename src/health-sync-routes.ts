@@ -436,7 +436,7 @@ export function localeFromAcceptLanguage(
 }
 
 // These pages load nothing: no script, no font, no analytics, no image. The
-// site-wide CSP in src/index.ts allows far more (analytics, Google Fonts), so
+// site-wide CSP in src/index.ts allows far more (analytics), so
 // each page carries its own and the security-headers middleware, which only
 // fills a missing one, leaves it alone.
 const PAGE_CSP =
