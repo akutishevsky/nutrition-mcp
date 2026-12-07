@@ -948,7 +948,7 @@
             "note": "Wszystko tu jest opcjonalne. Możesz to zrobić teraz, później albo wcale: po prostu zacznij zapisywać, a ustawienia zmień, kiedy zechcesz.",
             "toolsCta": {
                 "heading": "Ciekawi Cię, co naprawdę potrafi?",
-                "body": "Przejrzyj wszystkie 53 narzędzia — zapisywanie, kody kreskowe, woda, aktywne kalorie, waga i wymiary ciała, cele i trendy — z opisem i przykładowym poleceniem dla każdego.",
+                "body": "Przejrzyj wszystkie 58 narzędzi — zapisywanie, kody kreskowe, woda, aktywne kalorie, waga i wymiary ciała, cele i trendy — z opisem i przykładowym poleceniem dla każdego.",
                 "arrow": "Zobacz narzędzia"
             }
         },
@@ -1567,9 +1567,9 @@
     },
     "tools": {
         "meta": {
-            "title": "53 narzędzi: kalorie, makroskładniki, woda i waga",
-            "description": "Wszystkie 53 narzędzi Nutrition MCP dla Claude, ChatGPT i nie tylko: posiłki, zapisane posiłki, kody kreskowe, import CSV z MyFitnessPal lub Cronometer, woda, waga i wymiary ciała.",
-            "ogDescription": "Wszystkie 53 narzędzi, które serwer Nutrition MCP daje Twojemu AI, od zapisanych posiłków po importer CSV historii — z opisami i przykładowymi poleceniami."
+            "title": "58 narzędzi: kalorie, makroskładniki, woda i waga",
+            "description": "Wszystkie 58 narzędzi Nutrition MCP dla Claude, ChatGPT i nie tylko: posiłki, zapisane posiłki, kody kreskowe, import CSV z MyFitnessPal lub Cronometer, woda, waga i wymiary ciała.",
+            "ogDescription": "Wszystkie 58 narzędzi, które serwer Nutrition MCP daje Twojemu AI, od zapisanych posiłków po importer CSV historii — z opisami i przykładowymi poleceniami."
         },
         "hero": {
             "eyebrow": "Dokumentacja",
@@ -1577,7 +1577,7 @@
             "titleEm": "potrafi",
             "titleAfterEm": " Twoje AI",
             "lead": "Nie wywołujesz tych narzędzi samodzielnie — po prostu rozmawiasz z Claude, ChatGPT albo innym klientem MCP, a on sam dobiera właściwe narzędzie. Oto wszystkie narzędzia, które serwer Nutrition MCP udostępnia do śledzenia posiłków i zapisanych posiłków, kalorii i makroskładników, wody i wagi — z opisem działania i przykładowym poleceniem, które je uruchamia.",
-            "countBold": "53 narzędzi",
+            "countBold": "58 narzędzi",
             "countTail": "w 7 obszarach"
         },
         "categories": {
@@ -1827,7 +1827,7 @@
                 "example": "Jakie posiłki zapisałem/am?"
             },
             "export_all_data": {
-                "description": "Wyeksportuj wszystko, co usługa o Tobie przechowuje, w jednym pliku ZIP — meals.csv, meal_items.csv (składniki każdego zapisanego posiłku), saved_meals.csv i saved_meal_items.csv (Twoje zapisane posiłki i ich składniki), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (każda zmiana Twoich celów z datą), profile.csv, account.csv (Twoje konto logowania), telemetry.csv (rejestr użycia narzędzi), connections.csv (Twoje połączone aplikacje AI i synchronizacja z Apple Health, bez żadnych tokenów), health_sync.csv (to, co synchronizacja z Apple Health wysłała w ciągu ostatnich 8 dni) oraz README.txt z objaśnieniem kolumn, jednostek i tego, czego eksport nie obejmuje — i otrzymaj prywatny link do pobrania, ważny przez 60 minut. Na razie z powrotem można zaimportować tylko posiłki.",
+                "description": "Wyeksportuj wszystko, co usługa o Tobie przechowuje, w jednym pliku ZIP — meals.csv, meal_items.csv (składniki każdego zapisanego posiłku), saved_meals.csv i saved_meal_items.csv (Twoje zapisane posiłki i ich składniki), planned_meals.csv i planned_meal_items.csv (Twój plan posiłków), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (każda zmiana Twoich celów z datą), profile.csv, account.csv (Twoje konto logowania), telemetry.csv (rejestr użycia narzędzi), connections.csv (Twoje połączone aplikacje AI i synchronizacja z Apple Health, bez żadnych tokenów), health_sync.csv (to, co synchronizacja z Apple Health wysłała w ciągu ostatnich 8 dni) oraz README.txt z objaśnieniem kolumn, jednostek i tego, czego eksport nie obejmuje — i otrzymaj prywatny link do pobrania, ważny przez 60 minut. Na razie z powrotem można zaimportować tylko posiłki.",
                 "example": "Wyeksportuj wszystkie moje dane — posiłki, wodę, wagę i cele"
             },
             "log_water": {
@@ -2076,6 +2076,59 @@
             "delete_account": {
                 "description": "Trwale usuń konto Nutrition MCP i wszystkie dane, które usługa o Tobie przechowuje. Tej operacji nie da się cofnąć, więc narzędzie nic nie zrobi bez wyraźnego potwierdzenia, a AI ma przed jego wysłaniem zapytać Cię o zgodę.",
                 "example": "Usuń moje konto i wszystkie moje dane"
+            },
+            "plan_meal": {
+                "description": "Wpisz posiłek z wyprzedzeniem do kalendarza, żeby ułożyć plan posiłków. Zaplanuj zapisany posiłek (przeliczony przez liczbę porcji, ze zmienionymi lub pominiętymi pojedynczymi składnikami, jak przy zapisywaniu) albo opisz posiłek tak, jak przy zapisywaniu wpisu. Zaplanowany posiłek jest trzymany osobno od tego, co zjedzono: nie wlicza się do żadnych sum, celów ani trendów, dopóki go nie potwierdzisz.",
+                "params": {
+                    "planned_for": "Na kiedy zaplanowano posiłek, od dziś do 92 dni naprzód",
+                    "saved_meal": "Zapisany posiłek do zaplanowania, wskazany nazwą albo ID z get_saved_meals lub search_meals",
+                    "servings": "Przy zapisanym posiłku: ile porcji, więcej niż 0 i do 20 (domyślnie 1)",
+                    "item_amounts": "Przy zapisanym posiłku: zaplanowane ilości pojedynczych składników, wskazane nazwą albo pozycją",
+                    "leave_out": "Przy zapisanym posiłku: składniki do pominięcia w tym planie, wskazane nazwą albo pozycją",
+                    "description": "Co jest zaplanowane. Wymagany bez zapisanego posiłku; przy zapisanym domyślnie jego opis",
+                    "meal_type": "śniadanie, drugie śniadanie, obiad, podwieczorek, kolacja, przed treningiem, po treningu lub przekąska. Wymagany bez zapisanego posiłku; przy zapisanym domyślnie jego domyślny typ",
+                    "items": "Bez zapisanego posiłku: składniki, każdy z ilością i wartościami odżywczymi; ich suma daje wartości posiłku",
+                    "calories": "Bez zapisanego posiłku: łączna liczba kalorii, obok pozostałych pól wartości odżywczych, które przyjmuje log_meal",
+                    "protein_g": "Białko w gramach",
+                    "carbs_g": "Węglowodany w gramach",
+                    "fat_g": "Tłuszcz w gramach",
+                    "notes": "Dodatkowe notatki"
+                },
+                "example": "Zaplanuj moją miskę owsianki na śniadanie na każdy dzień przyszłego tygodnia"
+            },
+            "confirm_planned_meal": {
+                "description": "Zapisz zaplanowany posiłek jako zjedzony. Staje się zwykłym wpisem posiłku z zaplanowanymi wartościami i składnikami i znika z planu. Jego godzina pozostaje zaplanowana, gdy już minęła, albo jest teraz, jeśli zjedzono go wcześniej; godzinę można też podać samodzielnie.",
+                "params": {
+                    "id": "ID zaplanowanego posiłku z get_meal_plan",
+                    "logged_at": "Kiedy go zjedzono, jeśli nie o zaplanowanej porze"
+                },
+                "example": "Potwierdź zaplanowany obiad"
+            },
+            "update_planned_meal": {
+                "description": "Przenieś zaplanowany posiłek na inną godzinę albo zmień jego typ, opis lub notatki. Żeby zaplanować inny posiłek, zaplanuj nowy i usuń stary.",
+                "params": {
+                    "id": "ID zaplanowanego posiłku z get_meal_plan",
+                    "planned_for": "Nowa godzina, od dziś do 92 dni naprzód",
+                    "meal_type": "Nowy typ posiłku: śniadanie, drugie śniadanie, obiad, podwieczorek, kolacja, przed treningiem, po treningu lub przekąska",
+                    "description": "Nowy opis",
+                    "notes": "Nowe notatki"
+                },
+                "example": "Przenieś zaplanowaną kolację z czwartku na piątek"
+            },
+            "delete_planned_meal": {
+                "description": "Usuń zaplanowany posiłek z planu. Posiłki już zapisane się nie zmieniają.",
+                "params": {
+                    "id": "ID zaplanowanego posiłku do usunięcia z get_meal_plan"
+                },
+                "example": "Usuń zaplanowany obiad na sobotę"
+            },
+            "get_meal_plan": {
+                "description": "Zobacz zaplanowane posiłki dzień po dniu: dziś i kolejne 6 dni, jeśli nie podasz dat (maksymalnie 31 dni). Każdy dzień pokazuje, co zaplanowano, i jego prognozę: posiłki już zapisane tego dnia plus zaplanowane, w porównaniu z Twoimi celami, więc widać, czy plan osiąga cele, zanim cokolwiek zjesz.",
+                "params": {
+                    "start_date": "Pierwszy dzień (RRRR-MM-DD), domyślnie dziś",
+                    "end_date": "Ostatni dzień (RRRR-MM-DD), domyślnie 6 dni po start_date"
+                },
+                "example": "Pokaż mój plan posiłków na ten tydzień"
             }
         },
         "troubleshooting": {
@@ -3665,6 +3718,7 @@
                         "items": [
                             "<strong>Wpisy posiłków</strong> — opis, typ posiłku, kalorie, makroskładniki, błonnik, cukry ogółem, cukry dodane, tłuszcze nasycone, tłuszcze trans, miligramy sodu, gramy alkoholu, miligramy kofeiny, notatki i znaczniki czasu. Każda wartość odżywcza zapisuje też swoje pochodzenie: wpis z USDA FoodData Central lub Open Food Facts, z którym zgadza się dla podanej ilości, wartość podaną przez Ciebie samego albo szacunek. Jeśli zapisujesz posiłek wraz ze składnikami, zachowujemy także każdy składnik — jego nazwę, ilość, jednostkę i wartości — oraz zapisany posiłek, z którego został zapisany, jeśli taki był. Zdjęcia jedzenia interpretuje Twój asystent AI — nigdy nie są do nas przesyłane ani przez nas przechowywane.",
                             "<strong>Zapisane posiłki</strong> — posiłek, który zapisujesz pod nazwą: jego nazwa, opis, domyślny typ posiłku i wartości na porcję, składniki, jeśli je podasz (nazwa, ilość, jednostka i wartości każdego z nich), oraz daty utworzenia i ostatniej zmiany. Wpisy posiłków dodane na podstawie zapisanego posiłku zachowują własną kopię jego wartości, więc zmiana lub usunięcie zapisanego posiłku pozostawia je bez zmian.",
+                            "<strong>Zaplanowane posiłki</strong> — posiłek, który z wyprzedzeniem wpisujesz do kalendarza w ramach planu posiłków: na kiedy jest zaplanowany, jego typ, opis, wartości i notatki, składniki, jeśli je ma (nazwa, ilość, jednostka i wartości każdego z nich), zapisany posiłek, na podstawie którego go zaplanowano, jeśli taki jest, oraz daty utworzenia i ostatniej zmiany. Zaplanowany posiłek nie wlicza się do żadnych Twoich sum ani celów; gdy potwierdzisz jego zjedzenie, staje się wpisem posiłku i znika z planu.",
                             "<strong>Wpisy wody</strong> — ilość, notatki i znaczniki czasu.",
                             "<strong>Wpisy aktywnych kalorii</strong> — kalorie, które zapisujesz jako spalone podczas aktywności fizycznej, zwykle pobrane z zegarka lub aplikacji fitness: ilość, część tych kalorii wliczaną do Twojego spożycia (wybrany przez Ciebie procent, zapisywany przy każdym wpisie, dzięki czemu późniejsza zmiana nie zmienia wcześniejszych wpisów), opcjonalną notatkę i znaczniki czasu. To dane dotyczące zdrowia i traktujemy je dokładnie tak samo jak pozostałe wpisy.",
                             "<strong>Wpisy masy ciała</strong> — waga, notatki i znaczniki czasu. To dane dotyczące zdrowia i traktujemy je dokładnie tak samo jak pozostałe wpisy.",
@@ -3693,7 +3747,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Dane o Twoich posiłkach, zapisanych posiłkach, wodzie, wadze, wymiarach ciała, aktywnych kaloriach i celach wykorzystujemy wyłącznie do świadczenia usługi śledzenia odżywiania oraz — w anonimowej, zbiorczej postaci — do publicznych statystyk na stronie głównej. <strong>Nigdy ich nie sprzedajemy, nie udostępniamy podmiotom trzecim ani nie wykorzystujemy do reklam</strong> i nie przekazujemy ich do żadnych systemów reklamowych ani profilujących. Opisana niżej synchronizacja z Apple Health tego nie zmienia: to przesyłanie, które uruchamiasz samodzielnie, do własnego telefonu iPhone, a my niczego nie wysyłamy do Apple. Nie zmienia tego również opcjonalny skrót aktywności, czyli przesyłanie, które uruchamiasz samodzielnie w drugą stronę: z Apple Health w Twoim telefonie iPhone do nas; od Apple nie otrzymujemy niczego bezpośrednio."
+                        "html": "Dane o Twoich posiłkach, zapisanych posiłkach, zaplanowanych posiłkach, wodzie, wadze, wymiarach ciała, aktywnych kaloriach i celach wykorzystujemy wyłącznie do świadczenia usługi śledzenia odżywiania oraz — w anonimowej, zbiorczej postaci — do publicznych statystyk na stronie głównej. <strong>Nigdy ich nie sprzedajemy, nie udostępniamy podmiotom trzecim ani nie wykorzystujemy do reklam</strong> i nie przekazujemy ich do żadnych systemów reklamowych ani profilujących. Opisana niżej synchronizacja z Apple Health tego nie zmienia: to przesyłanie, które uruchamiasz samodzielnie, do własnego telefonu iPhone, a my niczego nie wysyłamy do Apple. Nie zmienia tego również opcjonalny skrót aktywności, czyli przesyłanie, które uruchamiasz samodzielnie w drugą stronę: z Apple Health w Twoim telefonie iPhone do nas; od Apple nie otrzymujemy niczego bezpośrednio."
                     },
                     {
                         "type": "p",
@@ -3754,7 +3808,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Twoje wpisy posiłków, wody, wagi i wymiarów ciała, zapisane posiłki, cele wraz z historią ich zmian, ustawienia profilu, wpisy aktywnych kalorii oraz telemetrię korzystania z narzędzi przechowujemy tak długo, jak istnieje Twoje konto — żadne z tych danych nie mają osobnego terminu wygaśnięcia ani zaplanowanego usunięcia. Po usunięciu konta wszystkie są usuwane natychmiast i nieodwracalnie, jak opisano poniżej. Jedyne ślady, jakie pozostają, to: wiersz telemetrii dotyczący samego usunięcia, zapisany bez identyfikatora Twojego konta; opisany wyżej krótkotrwały dziennik zdarzeń serwera, który nigdy nie zawiera identyfikatora Twojego konta; własne dzienniki operacyjne naszego dostawcy bazy danych, przechowywane przez ograniczony czas (w naszym planie do 7 dni); oraz jego rotacyjne kopie zapasowe, które wygasają zgodnie z jego własnym harmonogramem."
+                        "html": "Twoje wpisy posiłków, wody, wagi i wymiarów ciała, zapisane posiłki, cele wraz z historią ich zmian, ustawienia profilu, wpisy aktywnych kalorii, zaplanowane posiłki oraz telemetrię korzystania z narzędzi przechowujemy tak długo, jak istnieje Twoje konto — żadne z tych danych nie mają osobnego terminu wygaśnięcia ani zaplanowanego usunięcia. Po usunięciu konta wszystkie są usuwane natychmiast i nieodwracalnie, jak opisano poniżej. Jedyne ślady, jakie pozostają, to: wiersz telemetrii dotyczący samego usunięcia, zapisany bez identyfikatora Twojego konta; opisany wyżej krótkotrwały dziennik zdarzeń serwera, który nigdy nie zawiera identyfikatora Twojego konta; własne dzienniki operacyjne naszego dostawcy bazy danych, przechowywane przez ograniczony czas (w naszym planie do 7 dni); oraz jego rotacyjne kopie zapasowe, które wygasają zgodnie z jego własnym harmonogramem."
                     },
                     {
                         "type": "p",
@@ -3775,7 +3829,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "W każdej chwili możesz usunąć konto i wszystkie powiązane z nim dane: wystarczy, że poprosisz asystenta AI połączonego z serwerem Nutrition MCP o <strong>usunięcie konta</strong>. Usunięcie następuje natychmiast i jest nieodwracalne. Obejmuje Twoje wpisy posiłków wraz ze składnikami, zapisane posiłki wraz ze składnikami, wody, wagi, wymiarów ciała i aktywnych kalorii, cele wraz z historią ich zmian, ustawienia profilu, archiwum eksportu, jeśli jest jeszcze przechowywane, telemetrię korzystania z narzędzi, tokeny dostępu, sesje panelu, połączenie synchronizacji z Apple Health wraz z zapisem tego, co wysłano, połączenie opcjonalnego skrótu aktywności, oraz samo konto. Dotyczy to również każdej ilości alkoholu, jaką kiedykolwiek zapisano na Twoim koncie, niezależnie od tego, czy śledzenie alkoholu było włączone. Sumy, które skrót zapisał już w Apple Health, znajdują się w Twoim telefonie iPhone, a nie na naszych serwerach; pozostają tam, dopóki nie usuniesz ich w aplikacji Zdrowie."
+                        "html": "W każdej chwili możesz usunąć konto i wszystkie powiązane z nim dane: wystarczy, że poprosisz asystenta AI połączonego z serwerem Nutrition MCP o <strong>usunięcie konta</strong>. Usunięcie następuje natychmiast i jest nieodwracalne. Obejmuje Twoje wpisy posiłków wraz ze składnikami, zapisane posiłki wraz ze składnikami, zaplanowane posiłki wraz ze składnikami, wody, wagi, wymiarów ciała i aktywnych kalorii, cele wraz z historią ich zmian, ustawienia profilu, archiwum eksportu, jeśli jest jeszcze przechowywane, telemetrię korzystania z narzędzi, tokeny dostępu, sesje panelu, połączenie synchronizacji z Apple Health wraz z zapisem tego, co wysłano, połączenie opcjonalnego skrótu aktywności, oraz samo konto. Dotyczy to również każdej ilości alkoholu, jaką kiedykolwiek zapisano na Twoim koncie, niezależnie od tego, czy śledzenie alkoholu było włączone. Sumy, które skrót zapisał już w Apple Health, znajdują się w Twoim telefonie iPhone, a nie na naszych serwerach; pozostają tam, dopóki nie usuniesz ich w aplikacji Zdrowie."
                     }
                 ]
             },
@@ -3805,8 +3859,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Dostęp i przenoszenie danych</strong> — poproś asystenta AI o eksport swoich danych. Otrzymasz archiwum ZIP z plikami CSV zawierającymi wszystko, co o Tobie przechowujemy, w tym pochodzenie każdej wartości odżywczej (wpis z USDA FoodData Central lub Open Food Facts, wartość podaną przez Ciebie samego albo szacunek): Twoje wpisy posiłków (meals.csv, z kolumnami tłuszczów nasyconych, tłuszczów trans i sodu), składniki każdego wpisu posiłku (meal_items.csv), zapisane posiłki (saved_meals.csv) i ich składniki (saved_meal_items.csv), wpisy wody, wagi, wymiarów ciała i aktywnych kalorii (active_calories.csv, który zapisuje też procent wliczony do spożycia przy każdym wpisie oraz to, które wpisy są dziennymi sumami odczytanymi przez skrót aktywności z Apple Health), cele wraz z historią ich zmian, ustawienia (profile.csv), dane konta (adres e-mail, metody i daty logowania oraz imię i nazwisko lub zdjęcie, jeśli przekazał je Google), telemetrię korzystania z narzędzi, połączenia, dzięki którym Twoje aplikacje AI i skróty Apple Health pozostają zalogowane, i sesje panelu (bez samych tokenów i wartości plików cookie), oraz zapis sum dziennych wysłanych do Apple Health w ciągu ostatnich 8 dni. Archiwum nie obejmuje: wartości, które ze względów bezpieczeństwa przechowujemy wyłącznie w postaci jednokierunkowych skrótów (Twojego hasła, tokenów Twoich połączeń i plików cookie sesji panelu), wewnętrznych danych technicznych, takich jak klucze do wykrywania duplikatów, dziennika zdarzeń serwera, który nie zawiera identyfikatora Twojego konta, ani własnych krótkotrwałych dzienników i rotacyjnych kopii zapasowych naszych dostawców.",
-                            "<strong>Sprostowanie</strong> — poproś asystenta AI o poprawienie lub usunięcie dowolnego wpisu posiłku, wody, wagi, wymiarów ciała lub aktywnych kalorii lub zapisanego posiłku albo o zmianę celów i ustawień.",
+                            "<strong>Dostęp i przenoszenie danych</strong> — poproś asystenta AI o eksport swoich danych. Otrzymasz archiwum ZIP z plikami CSV zawierającymi wszystko, co o Tobie przechowujemy, w tym pochodzenie każdej wartości odżywczej (wpis z USDA FoodData Central lub Open Food Facts, wartość podaną przez Ciebie samego albo szacunek): Twoje wpisy posiłków (meals.csv, z kolumnami tłuszczów nasyconych, tłuszczów trans i sodu), składniki każdego wpisu posiłku (meal_items.csv), zapisane posiłki (saved_meals.csv) i ich składniki (saved_meal_items.csv), zaplanowane posiłki (planned_meals.csv) i ich składniki (planned_meal_items.csv), wpisy wody, wagi, wymiarów ciała i aktywnych kalorii (active_calories.csv, który zapisuje też procent wliczony do spożycia przy każdym wpisie oraz to, które wpisy są dziennymi sumami odczytanymi przez skrót aktywności z Apple Health), cele wraz z historią ich zmian, ustawienia (profile.csv), dane konta (adres e-mail, metody i daty logowania oraz imię i nazwisko lub zdjęcie, jeśli przekazał je Google), telemetrię korzystania z narzędzi, połączenia, dzięki którym Twoje aplikacje AI i skróty Apple Health pozostają zalogowane, i sesje panelu (bez samych tokenów i wartości plików cookie), oraz zapis sum dziennych wysłanych do Apple Health w ciągu ostatnich 8 dni. Archiwum nie obejmuje: wartości, które ze względów bezpieczeństwa przechowujemy wyłącznie w postaci jednokierunkowych skrótów (Twojego hasła, tokenów Twoich połączeń i plików cookie sesji panelu), wewnętrznych danych technicznych, takich jak klucze do wykrywania duplikatów, dziennika zdarzeń serwera, który nie zawiera identyfikatora Twojego konta, ani własnych krótkotrwałych dzienników i rotacyjnych kopii zapasowych naszych dostawców.",
+                            "<strong>Sprostowanie</strong> — poproś asystenta AI o poprawienie lub usunięcie dowolnego wpisu posiłku, wody, wagi, wymiarów ciała lub aktywnych kalorii, zaplanowanego posiłku lub zapisanego posiłku albo o zmianę celów i ustawień.",
                             "<strong>Usunięcie danych</strong> — poproś asystenta AI o usunięcie konta; wszystkie dane zostaną od razu usunięte.",
                             "<strong>Sprzeciw i ograniczenie przetwarzania</strong> — napisz do nas.",
                             "<strong>Skarga</strong> — możesz złożyć skargę do organu nadzorczego ds. ochrony danych w miejscu, w którym mieszkasz lub pracujesz. Będziemy jednak wdzięczni, jeśli najpierw dasz nam szansę rozwiązać problem."
@@ -3940,7 +3994,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "W każdej chwili możesz wyeksportować wszystkie swoje dane — wystarczy poprosić o to asystenta AI. Eksport to archiwum ZIP z plikami CSV zawierającymi Twoje posiłki wraz ze składnikami, zapisane posiłki wraz ze składnikami, wodę, wagę, wymiary ciała, aktywne kalorie, cele, historię celów, ustawienia profilu, dane konta, telemetrię korzystania z narzędzi, połączone aplikacje AI, sesje panelu i synchronizację z Apple Health; alkohol jest w nim uwzględniony niezależnie od tego, czy śledzenie alkoholu jest włączone. Link do pobrania, który przekazujemy, jest prywatny i wygasa po 60 minutach."
+                        "html": "W każdej chwili możesz wyeksportować wszystkie swoje dane — wystarczy poprosić o to asystenta AI. Eksport to archiwum ZIP z plikami CSV zawierającymi Twoje posiłki wraz ze składnikami, zapisane posiłki wraz ze składnikami, zaplanowane posiłki wraz ze składnikami, wodę, wagę, wymiary ciała, aktywne kalorie, cele, historię celów, ustawienia profilu, dane konta, telemetrię korzystania z narzędzi, połączone aplikacje AI, sesje panelu i synchronizację z Apple Health; alkohol jest w nim uwzględniony niezależnie od tego, czy śledzenie alkoholu jest włączone. Link do pobrania, który przekazujemy, jest prywatny i wygasa po 60 minutach."
                     },
                     {
                         "type": "p",

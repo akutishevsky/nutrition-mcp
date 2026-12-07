@@ -6,7 +6,7 @@ Guidance for AI coding agents working in this repository.
 
 `nutrition-mcp` is a remote MCP server for personal nutrition tracking built with **Bun + TypeScript**, Hono, Supabase, and MCP TypeScript SDK **v2** (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`, Zod 4).
 
-- Entry point: `src/index.ts`; MCP server factory: `src/mcp.ts` (tool registrations live in `src/mcp/tools/*.ts`, shared helpers in `src/mcp/*.ts`); 53 tools; Supabase data access: `src/db/*.ts` behind the `src/supabase.ts` barrel (keep importing `./supabase.js` so `mock.module` intercepts it).
+- Entry point: `src/index.ts`; MCP server factory: `src/mcp.ts` (tool registrations live in `src/mcp/tools/*.ts`, shared helpers in `src/mcp/*.ts`); 58 tools; Supabase data access: `src/db/*.ts` behind the `src/supabase.ts` barrel (keep importing `./supabase.js` so `mock.module` intercepts it).
 - Merging to `main` auto-deploys to production (`https://nutrition-mcp.com/mcp`) and updates a listed server in Anthropic's connectors directory (`claude.ai/directory/nutrition-mcp`).
 
 ## Commands
@@ -27,7 +27,7 @@ Guidance for AI coding agents working in this repository.
 ## Critical Invariants (Always Check Before Editing)
 
 1. **Frozen `outputSchema`s**: Never add/remove/narrow fields on an already-deployed tool's `outputSchema` (`src/output-schemas.frozen.json` pins them). Put new widget-only data in `_meta` under a `nutrition-mcp.com/*` key (`src/widgets.ts`).
-2. **Registered tool set (53 tools)**: Adding, renaming, or removing a `server.registerTool()` call (in `src/mcp/tools/*.ts`) requires updating `TOOLS` + English prose in `src/copy/tools.ts`, `src/copy/index.ts`, `README.md`, `public/llms.txt`, `src/mcp.test.ts` and `src/mcp/suites/*.ts`, and the directory listing, then running `bun run gen:all`.
+2. **Registered tool set (58 tools)**: Adding, renaming, or removing a `server.registerTool()` call (in `src/mcp/tools/*.ts`) requires updating `TOOLS` + English prose in `src/copy/tools.ts`, `src/copy/index.ts`, `README.md`, `public/llms.txt`, `src/mcp.test.ts` and `src/mcp/suites/*.ts`, and the directory listing, then running `bun run gen:all`.
 3. **Claude directory rules**: Model-facing text (`description`, `title`, tool results, `SERVER_INSTRUCTIONS`) must describe, never direct; keep all 5 tool annotations accurate (`src/mcp/suites/protocol.ts` pins `destructiveHint` and `openWorldHint`).
 4. **Apply DB migrations before deploying code**: `deleteAllUserData` and readers query new tables/columns immediately on boot.
 5. **Privacy-clean runtime logs**: `console.*` lines must never log user IDs, emails, tokens, codes, or per-user paths (`src/log-privacy.test.ts`). Use `ToolError` (`src/errors.ts`) for caller-facing errors.
@@ -38,14 +38,14 @@ Guidance for AI coding agents working in this repository.
 
 Read only the doc relevant to the subsystem you are modifying:
 
-| Subsystem                                                                                      | Doc                                                                                        |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| MCP v2 endpoint, 53 tools, schemas, USDA, saved meals, active calories, reads/errors           | [docs/architecture/mcp-and-tools.md](docs/architecture/mcp-and-tools.md)                   |
-| In-chat MCP Apps widgets (`public/widgets/src/`), `@include`/`@inlinets`/`@i18n`, bridge & CSP | [docs/architecture/widgets.md](docs/architecture/widgets.md)                               |
-| Bulk meal import, idempotency, data export & ZIP invariants                                    | [docs/architecture/import-export.md](docs/architecture/import-export.md)                   |
-| OAuth 2.0, PKCE, session binding, token hashing, cleanup, `security.txt`, HSTS                 | [docs/architecture/oauth-and-security.md](docs/architecture/oauth-and-security.md)         |
-| Apple Health sync & Apple Health activity sync                                                 | [docs/architecture/health-sync.md](docs/architecture/health-sync.md)                       |
-| Web dashboard, public site generators, i18n copy & `depersonalize.ts`                          | [docs/architecture/web-dashboard-and-site.md](docs/architecture/web-dashboard-and-site.md) |
+| Subsystem                                                                                           | Doc                                                                                        |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| MCP v2 endpoint, 58 tools, schemas, USDA, saved meals, planned meals, active calories, reads/errors | [docs/architecture/mcp-and-tools.md](docs/architecture/mcp-and-tools.md)                   |
+| In-chat MCP Apps widgets (`public/widgets/src/`), `@include`/`@inlinets`/`@i18n`, bridge & CSP      | [docs/architecture/widgets.md](docs/architecture/widgets.md)                               |
+| Bulk meal import, idempotency, data export & ZIP invariants                                         | [docs/architecture/import-export.md](docs/architecture/import-export.md)                   |
+| OAuth 2.0, PKCE, session binding, token hashing, cleanup, `security.txt`, HSTS                      | [docs/architecture/oauth-and-security.md](docs/architecture/oauth-and-security.md)         |
+| Apple Health sync & Apple Health activity sync                                                      | [docs/architecture/health-sync.md](docs/architecture/health-sync.md)                       |
+| Web dashboard, public site generators, i18n copy & `depersonalize.ts`                               | [docs/architecture/web-dashboard-and-site.md](docs/architecture/web-dashboard-and-site.md) |
 
 ## Working Practices
 

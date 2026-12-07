@@ -745,13 +745,15 @@ export function registerProtocolSuites(): void {
                 "set_nutrition_goals",
                 "update_saved_meal",
                 "delete_saved_meal",
+                "update_planned_meal",
+                "delete_planned_meal",
             ]);
             const OPEN_WORLD = new Set([
                 "lookup_barcode",
                 "search_foods",
                 "get_food_macros",
             ]);
-            expect(tools.length).toBe(53);
+            expect(tools.length).toBe(58);
             for (const t of tools) {
                 const a = t.annotations;
                 expect(a?.title, t.name).toBeTruthy();
@@ -806,6 +808,34 @@ export function registerProtocolSuites(): void {
                 readOnlyHint: false,
                 destructiveHint: false,
                 idempotentHint: true,
+                openWorldHint: false,
+            });
+        });
+
+        // The first confirm removes the plan, so a repeat call with the same
+        // arguments is refused ("No planned meal found") rather than repeating
+        // the effect: it is not idempotent.
+        test("confirm_planned_meal is not annotated idempotent", async () => {
+            const server = new McpServer(
+                { name: "t", version: "0.0.0" },
+                { capabilities: { tools: {}, resources: {} } },
+            );
+            registerTools(server, "u1", true, null);
+            const [ct, st] = InMemoryTransport.createLinkedPair();
+            const client = new Client({ name: "c", version: "0.0.0" });
+            await Promise.all([server.connect(st), client.connect(ct)]);
+            const { tools } = await client.listTools();
+            await client.close();
+            await server.close();
+
+            const confirm = tools.find(
+                (t) => t.name === "confirm_planned_meal",
+            );
+            expect(confirm?.annotations).toEqual({
+                title: "Confirm Planned Meal",
+                readOnlyHint: false,
+                destructiveHint: false,
+                idempotentHint: false,
                 openWorldHint: false,
             });
         });
@@ -880,7 +910,7 @@ export function registerProtocolSuites(): void {
             } finally {
                 proto.registerTool = original;
             }
-            expect(inputs.size).toBe(53);
+            expect(inputs.size).toBe(58);
 
             const fields = new Map<string, ZodLike>();
             const descend = (tool: string, path: string, s: ZodLike) => {

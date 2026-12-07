@@ -159,6 +159,7 @@ export function formatMealCompact(
     alcohol: AlcoholDisplay,
     tz: string,
     itemCount?: number,
+    idLabel = "id",
 ): string {
     const time = formatLocalDateTime(meal.logged_at, tz).slice(11, 16);
     const grams = [
@@ -193,7 +194,7 @@ export function formatMealCompact(
     ].filter(Boolean);
     const type = meal.meal_type ? ` ${meal.meal_type}` : "";
     const description = clipDescription(meal.description);
-    return `- ${time}${type} — ${description}${parts.length ? ` · ${parts.join(" · ")}` : ""} [id: ${meal.id}]`;
+    return `- ${time}${type} — ${description}${parts.length ? ` · ${parts.join(" · ")}` : ""} [${idLabel}: ${meal.id}]`;
 }
 
 interface Day {

@@ -202,6 +202,8 @@ const ARCHIVE_FILES = [
     "meal_items.csv",
     "saved_meals.csv",
     "saved_meal_items.csv",
+    "planned_meals.csv",
+    "planned_meal_items.csv",
     "water.csv",
     "active_calories.csv",
     "weight.csv",

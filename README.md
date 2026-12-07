@@ -83,6 +83,11 @@ Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Sin
 | `get_saved_meals`          | List saved meals with their values and ingredients, optionally filtered by name                                                                                                                                                                 |
 | `update_saved_meal`        | Change a saved meal's name, values or ingredients; meals already logged from it keep theirs                                                                                                                                                     |
 | `delete_saved_meal`        | Delete a saved meal; meals already logged from it keep their values                                                                                                                                                                             |
+| `plan_meal`                | Put a saved or described meal on the calendar ahead of time; it counts toward no total, goal or trend until confirmed                                                                                                                           |
+| `get_meal_plan`            | List planned meals by day (default today and the next 6 days, up to 31), each day projected with the meals already logged against the goals                                                                                                     |
+| `confirm_planned_meal`     | Log a planned meal as eaten, at its planned time once that has passed, and remove it from the plan                                                                                                                                              |
+| `update_planned_meal`      | Move a planned meal or change its meal type, description or notes                                                                                                                                                                               |
+| `delete_planned_meal`      | Remove a planned meal from the plan                                                                                                                                                                                                             |
 | `set_nutrition_goals`      | Set daily calorie, macro, fiber and water targets to reach, total-sugar/added-sugar/saturated-fat/alcohol/caffeine/sodium limits to stay under, plus an optional target weight                                                                  |
 | `get_nutrition_goals`      | Get the current daily targets and limits                                                                                                                                                                                                        |
 | `get_goal_progress`        | Get intake vs. targets and limits for a given day (default: today), plus latest weight vs. target                                                                                                                                               |
@@ -287,6 +292,7 @@ A second, separate shortcut, **Nutrition MCP Activity**, works the other way rou
 
 - `meals.csv` and `meal_items.csv` — every meal and its ingredients, with the source of each nutrient value. `meals.csv` uses the importer's column names, so it can be imported again.
 - `saved_meals.csv` and `saved_meal_items.csv` — saved meals and their ingredients.
+- `planned_meals.csv` and `planned_meal_items.csv` — the meal plan: meals planned ahead and not yet logged, and their ingredients.
 - `water.csv`, `active_calories.csv`, `weight.csv` and `body_measurements.csv` — every entry.
 - `goals.csv` and `goals_history.csv` — current targets and limits, and how they changed.
 - `profile.csv` and `account.csv` — settings and account details.

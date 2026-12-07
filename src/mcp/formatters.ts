@@ -154,6 +154,7 @@ export function formatProgress(
     goals: NutritionGoals | null,
     alcohol: AlcoholDisplay,
     present: NutrientPresence = ALL_RECORDED,
+    includeWater = true,
 ): string {
     const lines: Array<string | null> = [
         formatGoalLine(
@@ -273,14 +274,16 @@ export function formatProgress(
               ? `Sodium: ${limitNotRecorded("day", goals.daily_sodium_mg, " mg")}`
               : null,
     );
-    lines.push(
-        formatGoalLine(
-            "Water",
-            " ml",
-            totals.water_ml,
-            goals?.daily_water_ml ?? null,
-        ),
-    );
+    // A meal plan projects food only: water is not planned.
+    if (includeWater)
+        lines.push(
+            formatGoalLine(
+                "Water",
+                " ml",
+                totals.water_ml,
+                goals?.daily_water_ml ?? null,
+            ),
+        );
     return lines.filter((l): l is string => l !== null).join("\n");
 }
 
