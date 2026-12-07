@@ -6,31 +6,43 @@
 // clean today, so this starts green and stays green; widen the scope once the
 // scripts/ backlog is cleared.
 //
-// tsc exits non-zero for errors anywhere in the project, so its exit code cannot
-// be the verdict here — the src/-scoped diagnostic lines are. The exit code is
-// still inspected to tell "compiled with errors elsewhere" (2) apart from "tsc
-// could not run at all", which must fail loudly rather than pass silently.
+// `bun check` (Bun's built-in type checker, the same diagnostics as tsc)
+// exits non-zero for errors anywhere in the project, so its exit code cannot
+// be the verdict here — the src/-scoped diagnostic lines are. It exits 1 both
+// for type errors and when it cannot check at all (missing or broken
+// tsconfig.json), so the output tells those apart: a run that failed for a
+// type error prints `file(line,col): error TS…` lines for source files, and
+// anything else must fail loudly rather than pass silently.
 
-const proc = Bun.spawn(["bunx", "tsc", "--noEmit", "--pretty", "false"], {
-    stdout: "pipe",
-    stderr: "pipe",
-});
+const proc = Bun.spawn(
+    // --all: above 50 errors bun check groups identical ones, which could fold
+    // a src/ line into a group headed by a file elsewhere. process.execPath is
+    // the Bun running this script, so PATH does not matter.
+    [process.execPath, "check", "--no-pretty", "--all", "--no-script"],
+    { stdout: "pipe", stderr: "pipe" },
+);
 const [stdout, stderr] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
 ]);
 const exitCode = await proc.exited;
 const output = stdout + stderr;
+const lines = output.split("\n").filter((line) => line.trim() !== "");
 
-// 0 = clean, 2 = type errors found. Anything else means tsc itself failed (bad
-// config, missing binary), which would otherwise look identical to "no src/
-// errors" and wave a broken build through.
-if (exitCode !== 0 && exitCode !== 2) {
-    console.error(`tsc failed to run (exit ${exitCode}):\n${output}`);
+const DIAGNOSTIC = /^[^\s(]+\(\d+,\d+\): error TS\d+:/;
+const ranAndFoundErrors =
+    exitCode === 1 &&
+    lines.some((line) => DIAGNOSTIC.test(line)) &&
+    !lines.some(
+        (line) =>
+            line.startsWith("error TS") || /tsconfig[^/(]*\.json\(/.test(line),
+    );
+if (exitCode !== 0 && !ranAndFoundErrors) {
+    console.error(`bun check failed to run (exit ${exitCode}):\n${output}`);
     process.exit(1);
 }
 
-const srcErrors = output.split("\n").filter((line) => line.startsWith("src/"));
+const srcErrors = lines.filter((line) => line.startsWith("src/"));
 
 if (srcErrors.length > 0) {
     console.error(`Type errors in src/ (${srcErrors.length}):\n`);

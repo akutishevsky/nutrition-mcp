@@ -252,7 +252,7 @@ The generated pages under `public/` (index, tools, privacy, terms, login, `/alte
 bun test                # run the test suite
 bun run format           # format with bun fmt (4-space indentation)
 bun run format:check     # verify the tree is formatted
-bun run typecheck        # typecheck src/
+bun run typecheck        # typecheck src/ (bun check)
 ```
 
 CI runs `format:check` and `typecheck` on every PR; `typecheck` is scoped to `src/`, so a type error in a test file or under `scripts/` won't be caught by it.
