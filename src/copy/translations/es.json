@@ -940,7 +940,7 @@
             "note": "Todo esto es opcional. Puedes hacerlo ahora, más tarde o nunca: empieza a registrar y ajústalo cuando quieras.",
             "toolsCta": {
                 "heading": "¿Te preguntas qué puede hacer de verdad?",
-                "body": "Explora las 53 herramientas (registro, códigos de barras, agua, calorías activas, peso y medidas corporales, objetivos y tendencias) con una descripción y una frase de ejemplo para cada una.",
+                "body": "Explora las 58 herramientas (registro, códigos de barras, agua, calorías activas, peso y medidas corporales, objetivos y tendencias) con una descripción y una frase de ejemplo para cada una.",
                 "arrow": "Ver las herramientas"
             }
         },
@@ -1555,16 +1555,16 @@
     },
     "tools": {
         "meta": {
-            "title": "53 herramientas: calorías, macros, agua y peso",
-            "description": "Las 53 herramientas de Nutrition MCP para Claude, ChatGPT y más: registra comidas, guarda las que comes a menudo, agua, peso y medidas corporales, escanea códigos e importa CSV de MyFitnessPal o Cronometer.",
-            "ogDescription": "Las 53 herramientas que el servidor Nutrition MCP da a tu IA, de las comidas guardadas a un importador CSV para tu historial, con descripciones y ejemplos."
+            "title": "58 herramientas: calorías, macros, agua y peso",
+            "description": "Las 58 herramientas de Nutrition MCP para Claude, ChatGPT y más: registra comidas, guarda las que comes a menudo, agua, peso y medidas corporales, escanea códigos e importa CSV de MyFitnessPal o Cronometer.",
+            "ogDescription": "Las 58 herramientas que el servidor Nutrition MCP da a tu IA, de las comidas guardadas a un importador CSV para tu historial, con descripciones y ejemplos."
         },
         "hero": {
             "eyebrow": "Referencia",
             "titleBeforeEm": "Todo lo que tu IA puede ",
             "titleEm": "hacer",
             "lead": "Nunca tienes que usar estas herramientas tú mismo: basta con hablar con Claude, ChatGPT u otro cliente MCP, y él elige la adecuada. Aquí tienes todas las herramientas que ofrece el servidor Nutrition MCP para comidas y comidas guardadas, calorías y macros, agua y peso, con lo que hace cada una y una frase que la activa.",
-            "countBold": "53 herramientas",
+            "countBold": "58 herramientas",
             "countTail": "en 7 áreas"
         },
         "categories": {
@@ -1815,7 +1815,7 @@
                 "example": "¿Qué comidas he guardado?"
             },
             "export_all_data": {
-                "description": "Exporta en un único ZIP todo lo que el servicio guarda sobre ti: meals.csv, meal_items.csv (los ingredientes de cada comida registrada), saved_meals.csv y saved_meal_items.csv (tus comidas guardadas y sus ingredientes), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (cada cambio de tus objetivos, con fecha), profile.csv, account.csv (tu cuenta de inicio de sesión), telemetry.csv (registros de uso de herramientas), connections.csv (tus apps de IA conectadas y la sincronización con Apple Health, sin ningún token), health_sync.csv (lo que la sincronización con Apple Health envió en los últimos 8 días) y un README.txt que explica las columnas, las unidades y lo que no se incluye. Te devuelve un enlace de descarga privado, válido durante 60 minutos. Por ahora, las comidas son lo único que se puede volver a importar.",
+                "description": "Exporta en un único ZIP todo lo que el servicio guarda sobre ti: meals.csv, meal_items.csv (los ingredientes de cada comida registrada), saved_meals.csv y saved_meal_items.csv (tus comidas guardadas y sus ingredientes), planned_meals.csv y planned_meal_items.csv (tu plan de comidas), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (cada cambio de tus objetivos, con fecha), profile.csv, account.csv (tu cuenta de inicio de sesión), telemetry.csv (registros de uso de herramientas), connections.csv (tus apps de IA conectadas y la sincronización con Apple Health, sin ningún token), health_sync.csv (lo que la sincronización con Apple Health envió en los últimos 8 días) y un README.txt que explica las columnas, las unidades y lo que no se incluye. Te devuelve un enlace de descarga privado, válido durante 60 minutos. Por ahora, las comidas son lo único que se puede volver a importar.",
                 "example": "Exporta todos mis datos: comidas, agua, peso y objetivos"
             },
             "log_water": {
@@ -2064,6 +2064,59 @@
             "delete_account": {
                 "description": "Elimina de forma permanente tu cuenta de Nutrition MCP y todos los datos que guarda sobre ti. Es irreversible, así que la herramienta no hace nada sin una confirmación explícita, y se le pide a la IA que lo confirme contigo antes de enviarla.",
                 "example": "Elimina mi cuenta y todos mis datos"
+            },
+            "plan_meal": {
+                "description": "Pon una comida en tu calendario con antelación para armar un plan de comidas. Planifica una comida guardada (escalada según las raciones, con ingredientes sueltos cambiados o quitados, como al registrarla) o describe la comida como lo harías al registrarla. Una comida planificada se mantiene aparte de lo que comiste: no cuenta en ningún total, objetivo ni tendencia hasta que la confirmes.",
+                "params": {
+                    "planned_for": "Para cuándo está planificada la comida, desde hoy hasta 92 días después",
+                    "saved_meal": "La comida guardada que planificar, por nombre o por su ID de get_saved_meals o search_meals",
+                    "servings": "Con una comida guardada: cuántas raciones, más de 0 y hasta 20 (por defecto, 1)",
+                    "item_amounts": "Con una comida guardada: las cantidades planificadas de ingredientes sueltos, por nombre o posición",
+                    "leave_out": "Con una comida guardada: ingredientes que quitar de este plan, por nombre o posición",
+                    "description": "Qué se planifica. Necesaria sin comida guardada; con una, por defecto es su descripción",
+                    "meal_type": "desayuno, media mañana, almuerzo, merienda, cena, recena, antes de entrenar, después de entrenar o snack. Necesario sin comida guardada; con una, por defecto es su tipo de comida por defecto",
+                    "items": "Sin comida guardada: los ingredientes, cada uno con su cantidad y sus nutrientes; su suma da los valores de la comida",
+                    "calories": "Sin comida guardada: calorías totales, junto a los demás campos de nutrientes que acepta log_meal",
+                    "protein_g": "Proteína en gramos",
+                    "carbs_g": "Carbohidratos en gramos",
+                    "fat_g": "Grasa en gramos",
+                    "notes": "Notas adicionales"
+                },
+                "example": "Planifica mi bol de avena para desayunar cada día de la semana que viene"
+            },
+            "confirm_planned_meal": {
+                "description": "Registra que te comiste una comida planificada. Pasa a ser una entrada de comida normal con los valores y los ingredientes planificados, y sale del plan. Su hora sigue siendo la planificada una vez que ha pasado, o es ahora si comiste antes; también puedes indicar tú la hora.",
+                "params": {
+                    "id": "ID de la comida planificada, de get_meal_plan",
+                    "logged_at": "Cuándo la comiste, si no fue a la hora planificada"
+                },
+                "example": "Me comí el almuerzo planificado"
+            },
+            "update_planned_meal": {
+                "description": "Mueve una comida planificada a otra hora o cambia su tipo de comida, su descripción o sus notas. Para planificar otra comida, planifícala y elimina la anterior.",
+                "params": {
+                    "id": "ID de la comida planificada, de get_meal_plan",
+                    "planned_for": "La nueva hora, desde hoy hasta 92 días después",
+                    "meal_type": "Nuevo tipo de comida: desayuno, media mañana, almuerzo, merienda, cena, recena, antes de entrenar, después de entrenar o snack",
+                    "description": "Nueva descripción",
+                    "notes": "Notas nuevas"
+                },
+                "example": "Pasa la cena planificada del jueves al viernes"
+            },
+            "delete_planned_meal": {
+                "description": "Quita una comida planificada de tu plan. Las comidas que ya registraste no cambian.",
+                "params": {
+                    "id": "ID de la comida planificada que quieres eliminar, de get_meal_plan"
+                },
+                "example": "Quita el almuerzo planificado del sábado"
+            },
+            "get_meal_plan": {
+                "description": "Consulta tus comidas planificadas día a día: hoy y los 6 días siguientes, salvo que indiques fechas (hasta 31 días). Cada día muestra lo planificado y su proyección: las comidas que ya registraste ese día más las planificadas, frente a tus objetivos, para que veas si el plan cumple tus objetivos antes de comer nada.",
+                "params": {
+                    "start_date": "Primer día (AAAA-MM-DD), hoy por defecto",
+                    "end_date": "Último día (AAAA-MM-DD), por defecto 6 días después de start_date"
+                },
+                "example": "Muéstrame mi plan de comidas de esta semana"
             }
         },
         "troubleshooting": {
@@ -2572,6 +2625,45 @@
             "statToday": "Hoy",
             "statLeftToday": "Quedan hoy",
             "statLeftThatDay": "Quedaron ese día"
+        },
+        "mealPlan": {
+            "title": "Plan de comidas",
+            "loading": "Cargando tu plan de comidas…",
+            "keyEaten": "comido",
+            "keyPlanned": "planeado",
+            "today": "Hoy",
+            "nothingPlanned": "nada planeado",
+            "restNotPlanned": "resto sin planear",
+            "restNotPlannedShort": "sin planear",
+            "over": "{amount} de más",
+            "alsoOver": "también {list}",
+            "todayLine": "{eaten} comido + {planned} planeado → quedan {left}",
+            "todayLineNoLeft": "{eaten} comido + {planned} planeado",
+            "ofGoal": "{total} de {goal}",
+            "totalOnly": "{total} planeadas",
+            "left": "quedan {amount}",
+            "restNotPlannedYet": "resto aún sin planear",
+            "groupEaten": "Comido · {amount}",
+            "groupPlanned": "Planeado · {amount}",
+            "limitValue": "{value} de {goal} {unit}",
+            "limitOver": "{amount} {unit} de más",
+            "hintToday": "Las comidas planeadas cuentan cuando dices que las comiste.",
+            "hintPlanned": {
+                "one": "{n} planeada · nada comido aún.",
+                "other": "{n} planeadas · nada comido aún."
+            },
+            "empty": "No hay comidas planeadas para {range}.",
+            "listAria": {
+                "one": "Plan de comidas, {n} comida planeada",
+                "other": "Plan de comidas, {n} comidas planeadas"
+            },
+            "barAria": "{eaten} comidas, {planned} planeadas, {total} kcal",
+            "barAriaGoal": " de {goal}",
+            "barAriaOver": ", {amount} kcal de más",
+            "barAriaPartial": ", resto del día aún sin planear",
+            "showMeals": "Ver comidas",
+            "eaten": "comido",
+            "planned": "planeado"
         },
         "trends": {
             "loading": "Cargando tus tendencias…",
@@ -3478,7 +3570,7 @@
         "title": "Política de privacidad",
         "metaDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "ogDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
-        "lastUpdated": "6 de diciembre de 2026",
+        "lastUpdated": "7 de diciembre de 2026",
         "backToHome": "Volver al inicio",
         "lead": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "documentsLabel": "Documentos legales",
@@ -3500,6 +3592,7 @@
                         "items": [
                             "<strong>Registros de comidas</strong>: descripción, tipo de comida, calorías, macros, fibra, azúcares totales, azúcares añadidos, grasas saturadas, grasas trans, miligramos de sodio, gramos de alcohol, miligramos de cafeína, notas y marcas de tiempo. Cada valor nutricional registra además su origen: un registro de USDA FoodData Central o de Open Food Facts con el que coincide para la cantidad registrada, un valor que tú mismo indicaste o una estimación. Si registras una comida con sus ingredientes, también se guarda cada ingrediente (su nombre, cantidad, unidad y nutrientes) junto con la comida guardada desde la que se registró, si la hay. Las fotos de comida las interpreta tu asistente de IA; nunca se suben a nuestros servidores ni las almacenamos.",
                             "<strong>Comidas guardadas</strong>: una comida que guardas con un nombre: su nombre, descripción, tipo de comida por defecto y valores por ración, sus ingredientes si los indicaste (nombre, cantidad, unidad y nutrientes de cada uno), y cuándo se creó y cuándo cambió por última vez. Las comidas que registras a partir de una comida guardada conservan su propia copia de sus valores, así que cambiar o eliminar la comida guardada las deja como estaban.",
+                            "<strong>Comidas planificadas</strong>: una comida que pones en tu calendario con antelación para un plan de comidas: para cuándo está planificada, su tipo de comida, descripción, valores y notas, sus ingredientes si los tiene (nombre, cantidad, unidad y nutrientes de cada uno), la comida guardada a partir de la que se planificó, si la hay, y cuándo se creó y cuándo cambió por última vez. Una comida planificada no cuenta en ninguno de tus totales ni objetivos; cuando confirmas que te la comiste, pasa a ser un registro de comida y sale de tu plan.",
                             "<strong>Registros de agua</strong>: cantidad, notas y marcas de tiempo.",
                             "<strong>Registros de calorías activas</strong>: las calorías que registras como quemadas con el ejercicio, normalmente tomadas de un reloj o de una app de fitness: la cantidad, el porcentaje de ellas que cuenta para tu ingesta (el que hayas elegido, guardado con cada entrada para que cambiarlo después no altere las entradas anteriores), una nota opcional y marcas de tiempo. Son datos de salud y se tratan exactamente igual que el resto de tus registros.",
                             "<strong>Registros de peso corporal</strong>: peso, notas y marcas de tiempo. Son datos de salud y se tratan exactamente igual que el resto de tus registros.",
@@ -3528,7 +3621,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Tus datos de comidas, comidas guardadas, agua, peso, medidas corporales, calorías activas y objetivos se usan únicamente para prestar el servicio de seguimiento nutricional y, de forma anónima y agregada, para las estadísticas públicas de la página de inicio. <strong>Nunca los vendemos, nunca los compartimos con terceros y nunca los usamos con fines publicitarios</strong>, ni los incorporamos a ningún sistema de publicidad o de elaboración de perfiles. La sincronización con Apple Health, descrita más abajo, no cambia esto: es una transferencia que inicias tú, a tu propio iPhone, y no enviamos nada a Apple. Tampoco lo hace el atajo de actividad opcional, que es una transferencia que tú mismo inicias en sentido contrario, desde Apple Health en tu propio iPhone hacia nosotros; no recibimos nada directamente de Apple."
+                        "html": "Tus datos de comidas, comidas guardadas, comidas planificadas, agua, peso, medidas corporales, calorías activas y objetivos se usan únicamente para prestar el servicio de seguimiento nutricional y, de forma anónima y agregada, para las estadísticas públicas de la página de inicio. <strong>Nunca los vendemos, nunca los compartimos con terceros y nunca los usamos con fines publicitarios</strong>, ni los incorporamos a ningún sistema de publicidad o de elaboración de perfiles. La sincronización con Apple Health, descrita más abajo, no cambia esto: es una transferencia que inicias tú, a tu propio iPhone, y no enviamos nada a Apple. Tampoco lo hace el atajo de actividad opcional, que es una transferencia que tú mismo inicias en sentido contrario, desde Apple Health en tu propio iPhone hacia nosotros; no recibimos nada directamente de Apple."
                     },
                     {
                         "type": "p",
@@ -3571,7 +3664,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Como el sitio carga fuentes e iconos desde Google Fonts y jsDelivr, al visitar estas páginas tu dirección IP queda expuesta a esos proveedores. El número de estrellas del proyecto en GitHub lo obtiene nuestro servidor, no tu navegador, así que GitHub nunca ve tu visita."
+                        "html": "Las fuentes y los iconos los sirve el propio sitio, así que visitar estas páginas no envía ninguna solicitud a un proveedor de fuentes o iconos. El número de estrellas del proyecto en GitHub lo obtiene nuestro servidor, no tu navegador, así que GitHub nunca ve tu visita."
                     }
                 ]
             },
@@ -3589,7 +3682,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Tus registros de comidas, tus comidas guardadas, agua, peso, medidas corporales y calorías activas, tus objetivos y el historial de sus cambios, tus ajustes de perfil y tu telemetría de uso de herramientas se conservan mientras exista tu cuenta; ninguno tiene fecha de caducidad propia ni una purga programada. Cuando eliminas tu cuenta, todo ello se elimina de forma inmediata e irreversible, como se explica más abajo. Los únicos rastros que quedan son la fila de telemetría de la propia eliminación, que se registra sin el id de tu cuenta; el registro de ejecución del servidor de corta duración descrito arriba, que nunca contiene el id de tu cuenta; los registros operativos de nuestro proveedor de base de datos, que se conservan durante un periodo limitado (hasta 7 días en nuestro plan), y sus copias de seguridad rotativas, que caducan según su propio calendario."
+                        "html": "Tus registros de comidas, tus comidas guardadas y planificadas, agua, peso, medidas corporales y calorías activas, tus objetivos y el historial de sus cambios, tus ajustes de perfil y tu telemetría de uso de herramientas se conservan mientras exista tu cuenta; ninguno tiene fecha de caducidad propia ni una purga programada. Cuando eliminas tu cuenta, todo ello se elimina de forma inmediata e irreversible, como se explica más abajo. Los únicos rastros que quedan son la fila de telemetría de la propia eliminación, que se registra sin el id de tu cuenta; el registro de ejecución del servidor de corta duración descrito arriba, que nunca contiene el id de tu cuenta; los registros operativos de nuestro proveedor de base de datos, que se conservan durante un periodo limitado (hasta 7 días en nuestro plan), y sus copias de seguridad rotativas, que caducan según su propio calendario."
                     },
                     {
                         "type": "p",
@@ -3610,7 +3703,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Puedes eliminar tu cuenta y todos los datos asociados en cualquier momento pidiéndole a tu asistente de IA que <strong>elimine tu cuenta</strong> mientras esté conectado al servidor Nutrition MCP. Esta acción es inmediata e irreversible. Elimina tus registros de comidas y los ingredientes de cada uno, tus comidas guardadas y sus ingredientes, tus registros de agua, peso, medidas corporales y calorías activas, tus objetivos y el historial de sus cambios, tus ajustes de perfil, cualquier archivo de exportación que siga almacenado, tu telemetría de uso de herramientas, tus tokens de acceso, tus sesiones del panel, tu conexión de sincronización con Apple Health y su registro de lo enviado, la conexión del atajo de actividad, y la propia cuenta. Esto incluye todas las cifras de alcohol que hayas registrado, estuviera o no activado el seguimiento de alcohol. Los totales que el atajo ya escribió en Apple Health están en tu iPhone, no en nuestros servidores; se quedan allí hasta que los elimines en la app Salud."
+                        "html": "Puedes eliminar tu cuenta y todos los datos asociados en cualquier momento pidiéndole a tu asistente de IA que <strong>elimine tu cuenta</strong> mientras esté conectado al servidor Nutrition MCP. Esta acción es inmediata e irreversible. Elimina tus registros de comidas y los ingredientes de cada uno, tus comidas guardadas y sus ingredientes, tus comidas planificadas y sus ingredientes, tus registros de agua, peso, medidas corporales y calorías activas, tus objetivos y el historial de sus cambios, tus ajustes de perfil, cualquier archivo de exportación que siga almacenado, tu telemetría de uso de herramientas, tus tokens de acceso, tus sesiones del panel, tu conexión de sincronización con Apple Health y su registro de lo enviado, la conexión del atajo de actividad, y la propia cuenta. Esto incluye todas las cifras de alcohol que hayas registrado, estuviera o no activado el seguimiento de alcohol. Los totales que el atajo ya escribió en Apple Health están en tu iPhone, no en nuestros servidores; se quedan allí hasta que los elimines en la app Salud."
                     }
                 ]
             },
@@ -3640,8 +3733,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Acceso y portabilidad</strong>: pídele a tu asistente de IA que exporte tus datos. Recibirás un ZIP de archivos CSV con todo lo que almacenamos sobre ti, incluido el origen de cada valor nutricional (un registro de USDA FoodData Central o de Open Food Facts, un valor que tú mismo indicaste o una estimación): tus registros de comidas (meals.csv, con las columnas de grasas saturadas, grasas trans y sodio), los ingredientes de cada comida registrada (meal_items.csv), tus comidas guardadas (saved_meals.csv) y sus ingredientes (saved_meal_items.csv), tus registros de agua, peso, medidas corporales y calorías activas (active_calories.csv, que también registra el porcentaje que contaba para tu ingesta en el momento de guardar cada entrada y qué entradas son totales diarios que el atajo de actividad leyó de Apple Health), tus objetivos y el historial de sus cambios, tus ajustes (profile.csv), el registro de tu cuenta (dirección de correo electrónico, métodos y fechas de inicio de sesión, y el nombre o la foto que haya enviado Google, si los hay), tu telemetría de uso de herramientas, las conexiones que mantienen la sesión iniciada en tus apps de IA y en tus atajos de Apple Health, y tus sesiones del panel (sin los tokens ni los valores de las cookies en sí), y el registro de los totales diarios enviados a Apple Health en los últimos 8 días. No incluye: los valores que solo guardamos como hashes unidireccionales por seguridad (tu contraseña, los tokens de tus conexiones y las cookies de tus sesiones del panel), datos internos de gestión como las claves de detección de duplicados, el registro de ejecución del servidor, que no contiene el id de tu cuenta, ni los registros de corta duración y las copias de seguridad rotativas de nuestros proveedores.",
-                            "<strong>Rectificación</strong>: pídele a tu asistente de IA que corrija o elimine cualquier entrada de comida, agua, peso, medida corporal o calorías activas y cualquier comida guardada, o que cambie tus objetivos y ajustes.",
+                            "<strong>Acceso y portabilidad</strong>: pídele a tu asistente de IA que exporte tus datos. Recibirás un ZIP de archivos CSV con todo lo que almacenamos sobre ti, incluido el origen de cada valor nutricional (un registro de USDA FoodData Central o de Open Food Facts, un valor que tú mismo indicaste o una estimación): tus registros de comidas (meals.csv, con las columnas de grasas saturadas, grasas trans y sodio), los ingredientes de cada comida registrada (meal_items.csv), tus comidas guardadas (saved_meals.csv) y sus ingredientes (saved_meal_items.csv), tus comidas planificadas (planned_meals.csv) y sus ingredientes (planned_meal_items.csv), tus registros de agua, peso, medidas corporales y calorías activas (active_calories.csv, que también registra el porcentaje que contaba para tu ingesta en el momento de guardar cada entrada y qué entradas son totales diarios que el atajo de actividad leyó de Apple Health), tus objetivos y el historial de sus cambios, tus ajustes (profile.csv), el registro de tu cuenta (dirección de correo electrónico, métodos y fechas de inicio de sesión, y el nombre o la foto que haya enviado Google, si los hay), tu telemetría de uso de herramientas, las conexiones que mantienen la sesión iniciada en tus apps de IA y en tus atajos de Apple Health, y tus sesiones del panel (sin los tokens ni los valores de las cookies en sí), y el registro de los totales diarios enviados a Apple Health en los últimos 8 días. No incluye: los valores que solo guardamos como hashes unidireccionales por seguridad (tu contraseña, los tokens de tus conexiones y las cookies de tus sesiones del panel), datos internos de gestión como las claves de detección de duplicados, el registro de ejecución del servidor, que no contiene el id de tu cuenta, ni los registros de corta duración y las copias de seguridad rotativas de nuestros proveedores.",
+                            "<strong>Rectificación</strong>: pídele a tu asistente de IA que corrija o elimine cualquier entrada de comida, agua, peso, medida corporal o calorías activas y cualquier comida guardada o planificada, o que cambie tus objetivos y ajustes.",
                             "<strong>Supresión</strong>: pídele a tu asistente de IA que elimine tu cuenta, lo que lo borra todo de una vez.",
                             "<strong>Oposición y limitación del tratamiento</strong>: escríbenos.",
                             "<strong>Reclamación</strong>: puedes presentar una reclamación ante la autoridad de control de protección de datos del lugar donde vives o trabajas. Te agradeceríamos que antes nos dieras la oportunidad de solucionarlo."
@@ -3649,7 +3742,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Todo lo que almacenamos se queda en la región de la UE indicada arriba. Lo que tu asistente de IA lee a través de las herramientas se envía al proveedor de ese asistente, que puede estar fuera de la UE; eso ocurre en virtud de tu propio acuerdo con él, no del nuestro. Cloudflare (la red por la que pasa cada solicitud), Google y Microsoft (analítica del sitio web, Google Sign-In) y Google y jsDelivr (las solicitudes de fuentes e iconos descritas arriba) también están fuera de la UE; cuando reciben datos personales desde fuera de la UE, se amparan en las cláusulas contractuales tipo de la Comisión Europea o en el Marco de Privacidad de Datos UE-EE. UU. La sincronización con Apple Health no añade ninguna transferencia por nuestra parte: los totales van de nuestro servidor al atajo de tu iPhone, y lo que Apple Health haga después con ellos depende de tus propios ajustes de Apple. El atajo de actividad opcional tampoco añade ninguna transferencia: sus totales diarios van de tu iPhone a nuestro servidor, que está en la región de la UE indicada arriba."
+                        "html": "Todo lo que almacenamos se queda en la región de la UE indicada arriba. Lo que tu asistente de IA lee a través de las herramientas se envía al proveedor de ese asistente, que puede estar fuera de la UE; eso ocurre en virtud de tu propio acuerdo con él, no del nuestro. Cloudflare (la red por la que pasa cada solicitud) y Google y Microsoft (analítica del sitio web, Google Sign-In) también están fuera de la UE; cuando reciben datos personales desde fuera de la UE, se amparan en las cláusulas contractuales tipo de la Comisión Europea o en el Marco de Privacidad de Datos UE-EE. UU. La sincronización con Apple Health no añade ninguna transferencia por nuestra parte: los totales van de nuestro servidor al atajo de tu iPhone, y lo que Apple Health haga después con ellos depende de tus propios ajustes de Apple. El atajo de actividad opcional tampoco añade ninguna transferencia: sus totales diarios van de tu iPhone a nuestro servidor, que está en la región de la UE indicada arriba."
                     },
                     {
                         "type": "p",
@@ -3676,7 +3769,7 @@
         "title": "Términos de servicio",
         "metaDescription": "Términos claros de Nutrition MCP, app de nutrición y servidor MCP gratuito y de código abierto para Claude y ChatGPT: cuentas, uso aceptable, datos y responsabilidad.",
         "ogDescription": "Los términos que rigen el uso de Nutrition MCP, la app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP remoto para Claude y ChatGPT.",
-        "lastUpdated": "6 de diciembre de 2026",
+        "lastUpdated": "7 de diciembre de 2026",
         "backToHome": "Volver al inicio",
         "lead": "Los términos que rigen el uso de Nutrition MCP, la app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP remoto para Claude y ChatGPT.",
         "documentsLabel": "Documentos legales",
@@ -3775,7 +3868,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Puedes exportar todos tus datos en cualquier momento pidiéndole a tu asistente de IA que lo haga. La exportación es un archivo ZIP con archivos CSV de tus comidas y sus ingredientes, tus comidas guardadas y sus ingredientes, agua, peso, medidas corporales, calorías activas, objetivos, historial de objetivos, ajustes de perfil, registro de cuenta, telemetría de uso de herramientas, apps de IA conectadas, sesiones del panel y sincronización con Apple Health; el alcohol se incluye esté o no activado el seguimiento de alcohol. El enlace de descarga que te facilitamos es privado y caduca a los 60 minutos."
+                        "html": "Puedes exportar todos tus datos en cualquier momento pidiéndole a tu asistente de IA que lo haga. La exportación es un archivo ZIP con archivos CSV de tus comidas y sus ingredientes, tus comidas guardadas y sus ingredientes, tus comidas planificadas y sus ingredientes, agua, peso, medidas corporales, calorías activas, objetivos, historial de objetivos, ajustes de perfil, registro de cuenta, telemetría de uso de herramientas, apps de IA conectadas, sesiones del panel y sincronización con Apple Health; el alcohol se incluye esté o no activado el seguimiento de alcohol. El enlace de descarga que te facilitamos es privado y caduca a los 60 minutos."
                     },
                     {
                         "type": "p",
@@ -3825,7 +3918,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Además, el propio sitio web usa, con tu consentimiento, Google Analytics y Microsoft Clarity para medir el tráfico y el uso de las páginas; Google Fonts y la CDN de jsDelivr para cargar fuentes e iconos; Google Sign-In, si eliges ese método de inicio de sesión, y la API de GitHub, que consulta nuestro servidor (no tu navegador) para obtener el número de estrellas del proyecto, de modo que ningún dato de los visitantes llega a GitHub. Por tanto, al cargar una página se envían solicitudes a Google Fonts y jsDelivr, que pueden ver tu dirección IP y tu navegador; con Google Analytics y Microsoft Clarity solo se establece contacto después de que aceptes la analítica."
+                        "html": "Además, el propio sitio web usa, con tu consentimiento, Google Analytics y Microsoft Clarity para medir el tráfico y el uso de las páginas; Google Sign-In, si eliges ese método de inicio de sesión, y la API de GitHub, que consulta nuestro servidor (no tu navegador) para obtener el número de estrellas del proyecto, de modo que ningún dato de los visitantes llega a GitHub. Las fuentes y los iconos los sirve el propio sitio; con Google Analytics y Microsoft Clarity solo se establece contacto después de que aceptes la analítica."
                     },
                     {
                         "type": "p",

@@ -176,7 +176,7 @@ test("hreflang is fully reciprocal across every generated page", async () => {
         );
         for (const page of pages) {
             const html = await Bun.file(page.path).text();
-            // Prettier line-wraps a <link> tag's attributes across multiple
+            // The formatter line-wraps a <link> tag's attributes across multiple
             // lines once it overflows the print width, so this can't assume
             // a single line — match the whole tag body first (non-greedy,
             // across newlines), then pull hreflang/href out of it.
@@ -251,7 +251,7 @@ test("every generated non-English page discloses it's AI-translated; English nev
 // of chrome that stayed English on every translated page until
 // src/copy/chrome.ts existed; a new key added to ChromeCopy without a
 // translation is exactly how that happens again. Whitespace is normalized
-// because prettier re-wraps these <span>s and a long label lands split
+// because the formatter re-wraps these <span>s and a long label lands split
 // across two lines.
 const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 

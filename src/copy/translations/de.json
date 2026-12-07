@@ -931,7 +931,7 @@
             "note": "Das alles ist optional. Ob jetzt, später oder nie – fang einfach an zu erfassen und stell das ein, wann immer du willst.",
             "toolsCta": {
                 "heading": "Neugierig, was es alles kann?",
-                "body": "Sieh dir alle 53 Werkzeuge an – Erfassen, Barcodes, Wasser, Aktivkalorien, Gewicht und Körpermaße, Ziele und Trends –, jeweils mit Beschreibung und Beispielsatz.",
+                "body": "Sieh dir alle 58 Werkzeuge an – Erfassen, Barcodes, Wasser, Aktivkalorien, Gewicht und Körpermaße, Ziele und Trends –, jeweils mit Beschreibung und Beispielsatz.",
                 "arrow": "Werkzeuge entdecken"
             }
         },
@@ -1548,16 +1548,16 @@
     },
     "tools": {
         "meta": {
-            "title": "53 Werkzeuge für Kalorien, Makros, Wasser & Gewicht",
-            "description": "Alle 53 Werkzeuge für Claude, ChatGPT & Co.: Mahlzeiten erfassen, häufige Mahlzeiten speichern, Barcodes scannen, MyFitnessPal- oder Cronometer-CSV importieren, Wasser, Gewicht und Körpermaße tracken.",
-            "ogDescription": "Alle 53 Werkzeuge, die der Nutrition-MCP-Server deiner KI bereitstellt – von gespeicherten Mahlzeiten bis zum CSV-Importer für deinen Verlauf, mit Beschreibungen und Beispielsätzen."
+            "title": "58 Werkzeuge für Kalorien, Makros, Wasser & Gewicht",
+            "description": "Alle 58 Werkzeuge für Claude, ChatGPT & Co.: Mahlzeiten erfassen, häufige Mahlzeiten speichern, Barcodes scannen, MyFitnessPal- oder Cronometer-CSV importieren, Wasser, Gewicht und Körpermaße tracken.",
+            "ogDescription": "Alle 58 Werkzeuge, die der Nutrition-MCP-Server deiner KI bereitstellt – von gespeicherten Mahlzeiten bis zum CSV-Importer für deinen Verlauf, mit Beschreibungen und Beispielsätzen."
         },
         "hero": {
             "eyebrow": "Referenz",
             "titleBeforeEm": "Alles, was deine KI ",
             "titleEm": "kann",
             "lead": "Du rufst diese Werkzeuge nie selbst auf – du sprichst einfach mit Claude, ChatGPT oder einem anderen MCP-Client, und der wählt das passende Werkzeug. Hier findest du jedes Werkzeug, das der Nutrition-MCP-Server für Mahlzeiten und gespeicherte Mahlzeiten, Kalorien und Makros, Wasser und Gewicht bereitstellt – jeweils mit Beschreibung und einem Beispielsatz, der es auslöst.",
-            "countBold": "53 Werkzeuge",
+            "countBold": "58 Werkzeuge",
             "countTail": "in 7 Bereichen"
         },
         "categories": {
@@ -1805,7 +1805,7 @@
                 "example": "Welche Mahlzeiten habe ich gespeichert?"
             },
             "export_all_data": {
-                "description": "Exportiere alles, was der Dienst über dich speichert, als eine einzige ZIP-Datei – meals.csv, meal_items.csv (die Zutaten jeder erfassten Mahlzeit), saved_meals.csv und saved_meal_items.csv (deine gespeicherten Mahlzeiten und ihre Zutaten), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (jede Änderung deiner Ziele, mit Datum), profile.csv, account.csv (dein Anmeldekonto), telemetry.csv (Aufzeichnungen zur Werkzeugnutzung), connections.csv (deine verbundenen KI-Apps und Apple Health Sync, ohne Tokens), health_sync.csv (was Apple Health Sync in den letzten 8 Tagen gesendet hat) und eine README.txt, die Spalten und Einheiten erklärt und aufzählt, was nicht enthalten ist – und erhalte einen privaten Download-Link, der 60 Minuten gültig ist. Vorerst lassen sich nur die Mahlzeiten wieder importieren.",
+                "description": "Exportiere alles, was der Dienst über dich speichert, als eine einzige ZIP-Datei – meals.csv, meal_items.csv (die Zutaten jeder erfassten Mahlzeit), saved_meals.csv und saved_meal_items.csv (deine gespeicherten Mahlzeiten und ihre Zutaten), planned_meals.csv und planned_meal_items.csv (dein Essensplan), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (jede Änderung deiner Ziele, mit Datum), profile.csv, account.csv (dein Anmeldekonto), telemetry.csv (Aufzeichnungen zur Werkzeugnutzung), connections.csv (deine verbundenen KI-Apps und Apple Health Sync, ohne Tokens), health_sync.csv (was Apple Health Sync in den letzten 8 Tagen gesendet hat) und eine README.txt, die Spalten und Einheiten erklärt und aufzählt, was nicht enthalten ist – und erhalte einen privaten Download-Link, der 60 Minuten gültig ist. Vorerst lassen sich nur die Mahlzeiten wieder importieren.",
                 "example": "Exportier alle meine Daten – Mahlzeiten, Wasser, Gewicht und Ziele"
             },
             "log_water": {
@@ -2054,6 +2054,59 @@
             "delete_account": {
                 "description": "Lösch dein Nutrition-MCP-Konto und alle Daten, die es über dich speichert, endgültig. Das lässt sich nicht rückgängig machen, deshalb tut das Werkzeug ohne ausdrückliche Bestätigung nichts, und die KI wird gebeten, sich diese Bestätigung vorher bei dir zu holen.",
                 "example": "Lösch mein Konto und alle meine Daten"
+            },
+            "plan_meal": {
+                "description": "Trag eine Mahlzeit im Voraus in deinen Kalender ein, um einen Essensplan zu erstellen. Plane eine gespeicherte Mahlzeit (nach Portionen skaliert, mit einzelnen geänderten oder weggelassenen Zutaten, wie beim Erfassen) oder beschreibe die Mahlzeit so, wie du sie beim Erfassen beschreiben würdest. Eine geplante Mahlzeit bleibt getrennt von dem, was du gegessen hast: Sie zählt zu keiner Summe, keinem Ziel und keinem Trend, bis du sie bestätigst.",
+                "params": {
+                    "planned_for": "Für wann die Mahlzeit geplant ist, ab heute bis zu 92 Tage im Voraus",
+                    "saved_meal": "Die gespeicherte Mahlzeit, die geplant wird, nach Name oder mit ihrer ID aus get_saved_meals oder search_meals",
+                    "servings": "Mit einer gespeicherten Mahlzeit: wie viele Portionen, mehr als 0 und bis zu 20 (Standard 1)",
+                    "item_amounts": "Mit einer gespeicherten Mahlzeit: die geplanten Mengen einzelner Zutaten, nach Name oder Position",
+                    "leave_out": "Mit einer gespeicherten Mahlzeit: Zutaten, die aus diesem Plan herausgenommen werden, nach Name oder Position",
+                    "description": "Was geplant ist. Ohne gespeicherte Mahlzeit nötig; mit einer ist ihre Beschreibung der Standard",
+                    "meal_type": "Frühstück, zweites Frühstück, Mittagessen, Nachmittagssnack, Abendessen, Spätmahlzeit, Vor dem Training, Nach dem Training oder Snack. Ohne gespeicherte Mahlzeit nötig; mit einer ist ihr Standard-Mahlzeitentyp der Standard",
+                    "items": "Ohne gespeicherte Mahlzeit: die Zutaten, jede mit Menge und Nährwerten; ihre Summe ergibt die Werte der Mahlzeit",
+                    "calories": "Ohne gespeicherte Mahlzeit: Kalorien insgesamt, neben den anderen Nährwertfeldern, die log_meal annimmt",
+                    "protein_g": "Protein in Gramm",
+                    "carbs_g": "Kohlenhydrate in Gramm",
+                    "fat_g": "Fett in Gramm",
+                    "notes": "Zusätzliche Notizen"
+                },
+                "example": "Plane meine Haferflocken-Bowl nächste Woche jeden Tag zum Frühstück"
+            },
+            "confirm_planned_meal": {
+                "description": "Erfasse eine geplante Mahlzeit als gegessen. Sie wird zu einem gewöhnlichen Mahlzeiten-Eintrag mit den geplanten Werten und Zutaten und verschwindet aus dem Plan. Ihre Uhrzeit bleibt die geplante, sobald diese vorbei ist, oder ist jetzt, wenn du früher gegessen hast; du kannst die Uhrzeit auch selbst angeben.",
+                "params": {
+                    "id": "ID der geplanten Mahlzeit aus get_meal_plan",
+                    "logged_at": "Wann du sie gegessen hast, falls nicht zur geplanten Zeit"
+                },
+                "example": "Ich hatte das geplante Mittagessen"
+            },
+            "update_planned_meal": {
+                "description": "Verschiebe eine geplante Mahlzeit auf eine andere Zeit oder ändere ihren Mahlzeitentyp, ihre Beschreibung oder ihre Notizen. Für eine andere Mahlzeit planst du die neue und löschst die alte.",
+                "params": {
+                    "id": "ID der geplanten Mahlzeit aus get_meal_plan",
+                    "planned_for": "Die neue Zeit, ab heute bis zu 92 Tage im Voraus",
+                    "meal_type": "Neuer Mahlzeitentyp: Frühstück, zweites Frühstück, Mittagessen, Nachmittagssnack, Abendessen, Spätmahlzeit, Vor dem Training, Nach dem Training oder Snack",
+                    "description": "Neue Beschreibung",
+                    "notes": "Neue Notizen"
+                },
+                "example": "Verschieb das geplante Abendessen vom Donnerstag auf Freitag"
+            },
+            "delete_planned_meal": {
+                "description": "Entferne eine geplante Mahlzeit aus deinem Plan. Bereits erfasste Mahlzeiten bleiben unberührt.",
+                "params": {
+                    "id": "ID der zu löschenden geplanten Mahlzeit aus get_meal_plan"
+                },
+                "example": "Streich das geplante Mittagessen am Samstag"
+            },
+            "get_meal_plan": {
+                "description": "Sieh dir deine geplanten Mahlzeiten Tag für Tag an: heute und die nächsten 6 Tage, sofern du keine Daten angibst (bis zu 31 Tage). Jeder Tag zeigt, was geplant ist, und seine Hochrechnung: die an dem Tag bereits erfassten Mahlzeiten plus die geplanten, verglichen mit deinen Zielen. So siehst du, ob der Plan deine Ziele erreicht, bevor du etwas gegessen hast.",
+                "params": {
+                    "start_date": "Erster Tag (JJJJ-MM-TT), standardmäßig heute",
+                    "end_date": "Letzter Tag (JJJJ-MM-TT), standardmäßig 6 Tage nach start_date"
+                },
+                "example": "Zeig mir meinen Essensplan für diese Woche"
             }
         },
         "troubleshooting": {
@@ -2569,6 +2622,45 @@
             "statToday": "Heute",
             "statLeftToday": "Heute übrig",
             "statLeftThatDay": "An dem Tag übrig"
+        },
+        "mealPlan": {
+            "title": "Essensplan",
+            "loading": "Essensplan wird geladen …",
+            "keyEaten": "gegessen",
+            "keyPlanned": "geplant",
+            "today": "Heute",
+            "nothingPlanned": "nichts geplant",
+            "restNotPlanned": "Rest nicht geplant",
+            "restNotPlannedShort": "offen",
+            "over": "{amount} darüber",
+            "alsoOver": "auch {list}",
+            "todayLine": "{eaten} gegessen + {planned} geplant → {left} übrig",
+            "todayLineNoLeft": "{eaten} gegessen + {planned} geplant",
+            "ofGoal": "{total} von {goal}",
+            "totalOnly": "{total} geplant",
+            "left": "{amount} übrig",
+            "restNotPlannedYet": "Rest noch nicht geplant",
+            "groupEaten": "Gegessen · {amount}",
+            "groupPlanned": "Geplant · {amount}",
+            "limitValue": "{value} von {goal} {unit}",
+            "limitOver": "{amount} {unit} darüber",
+            "hintToday": "Geplante Mahlzeiten zählen erst, wenn du sagst, dass du sie gegessen hast.",
+            "hintPlanned": {
+                "one": "{n} geplant · noch nichts gegessen.",
+                "other": "{n} geplant · noch nichts gegessen."
+            },
+            "empty": "Für {range} sind keine Mahlzeiten geplant.",
+            "listAria": {
+                "one": "Essensplan, {n} geplante Mahlzeit",
+                "other": "Essensplan, {n} geplante Mahlzeiten"
+            },
+            "barAria": "{eaten} gegessen, {planned} geplant, {total} kcal",
+            "barAriaGoal": " von {goal}",
+            "barAriaOver": ", {amount} kcal darüber",
+            "barAriaPartial": ", Rest des Tages noch nicht geplant",
+            "showMeals": "Mahlzeiten anzeigen",
+            "eaten": "gegessen",
+            "planned": "geplant"
         },
         "trends": {
             "loading": "Trends werden geladen …",
@@ -3483,7 +3575,7 @@
         "tocLabel": "Auf dieser Seite",
         "metaDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
         "ogDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
-        "lastUpdated": "6. Dezember 2026",
+        "lastUpdated": "7. Dezember 2026",
         "backToHome": "Zurück zur Startseite",
         "sections": [
             {
@@ -3502,6 +3594,7 @@
                         "items": [
                             "<strong>Mahlzeiten-Einträge</strong> – Beschreibung, Mahlzeitentyp, Kalorien, Makronährstoffe, Ballaststoffe, Gesamtzucker, zugesetzter Zucker, gesättigte Fettsäuren, Transfette, Milligramm Natrium, Gramm Alkohol, Milligramm Koffein, Notizen und Zeitstempel. Jeder Nährwert vermerkt außerdem seine Herkunft: einen Eintrag aus USDA FoodData Central oder Open Food Facts, der zur erfassten Menge passt, einen Wert, den du selbst angegeben hast, oder eine Schätzung. Wenn du eine Mahlzeit mit ihren Zutaten erfasst, speichern wir auch jede Zutat – Name, Menge, Einheit und Nährwerte – sowie die gespeicherte Mahlzeit, aus der sie erfasst wurde, sofern es eine gibt. Essensfotos wertet dein KI-Assistent aus; sie werden nie zu uns hochgeladen oder bei uns gespeichert.",
                             "<strong>Gespeicherte Mahlzeiten</strong> – eine Mahlzeit, die du unter einem Namen speicherst: Name, Beschreibung, Standard-Mahlzeitentyp und Werte pro Portion, ihre Zutaten, falls du welche angegeben hast (Name, Menge, Einheit und Nährwerte jeder Zutat), sowie Zeitpunkte von Erstellung und letzter Änderung. Mahlzeiten, die du aus einer gespeicherten Mahlzeit erfasst, behalten eine eigene Kopie ihrer Werte; änderst oder löschst du die gespeicherte Mahlzeit, bleiben sie unverändert.",
+                            "<strong>Geplante Mahlzeiten</strong> – eine Mahlzeit, die du für einen Essensplan im Voraus einträgst: für wann sie geplant ist, Mahlzeitentyp, Beschreibung, Werte und Notizen, ihre Zutaten, falls sie welche hat (Name, Menge, Einheit und Nährwerte jeder Zutat), die gespeicherte Mahlzeit, aus der sie geplant wurde, sofern es eine gibt, sowie Zeitpunkte von Erstellung und letzter Änderung. Eine geplante Mahlzeit zählt zu keiner deiner Summen und keinem deiner Ziele; sobald du bestätigst, dass du sie gegessen hast, wird sie zu einem Mahlzeiten-Eintrag und verschwindet aus deinem Plan.",
                             "<strong>Wasser-Einträge</strong> – Menge, Notizen und Zeitstempel.",
                             "<strong>Aktivkalorien-Einträge</strong> – die Kalorien, die du als durch Bewegung verbrannt einträgst (meist von einer Uhr oder einer Fitness-App übernommen): die Menge, der Anteil davon, der auf deine Aufnahme angerechnet wird (den du gewählt hast und der mit jedem Eintrag gespeichert wird, sodass eine spätere Änderung ältere Einträge unverändert lässt), eine optionale Notiz und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Gewichtseinträge</strong> – Körpergewicht, Notizen und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
@@ -3530,7 +3623,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Deine Mahlzeiten-, gespeicherten Mahlzeiten-, Wasser-, Gewichts-, Körpermaß-, Aktivkalorien- und Zieldaten verwenden wir ausschließlich, um den Dienst zur Ernährungserfassung bereitzustellen, und in anonymer, aggregierter Form für die öffentlichen Statistiken auf der Startseite. Wir <strong>verkaufen sie nie, geben sie nie an Dritte weiter und nutzen sie nie für Werbung</strong>; wir speisen sie auch in kein Werbe- oder Profiling-System ein. Die unten beschriebene Synchronisierung mit Apple Health ändert daran nichts: Sie ist eine Übertragung, die du selbst auslöst, auf dein eigenes iPhone, und wir senden nichts an Apple. Auch der optionale Aktivitäts-Kurzbefehl ändert daran nichts; er ist eine Übertragung, die du selbst auslöst, diesmal in die andere Richtung, von Apple Health auf deinem eigenen iPhone zu uns. Von Apple erhalten wir direkt nichts."
+                        "html": "Deine Mahlzeiten-, gespeicherten Mahlzeiten-, geplanten Mahlzeiten-, Wasser-, Gewichts-, Körpermaß-, Aktivkalorien- und Zieldaten verwenden wir ausschließlich, um den Dienst zur Ernährungserfassung bereitzustellen, und in anonymer, aggregierter Form für die öffentlichen Statistiken auf der Startseite. Wir <strong>verkaufen sie nie, geben sie nie an Dritte weiter und nutzen sie nie für Werbung</strong>; wir speisen sie auch in kein Werbe- oder Profiling-System ein. Die unten beschriebene Synchronisierung mit Apple Health ändert daran nichts: Sie ist eine Übertragung, die du selbst auslöst, auf dein eigenes iPhone, und wir senden nichts an Apple. Auch der optionale Aktivitäts-Kurzbefehl ändert daran nichts; er ist eine Übertragung, die du selbst auslöst, diesmal in die andere Richtung, von Apple Health auf deinem eigenen iPhone zu uns. Von Apple erhalten wir direkt nichts."
                     },
                     {
                         "type": "p",
@@ -3573,7 +3666,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Da die Website Schriftarten und Icons von Google Fonts und jsDelivr lädt, erfahren diese Anbieter beim Besuch der Seiten deine IP-Adresse. Die Anzahl der GitHub-Sterne des Projekts ruft unser Server ab, nicht dein Browser; GitHub bekommt von deinem Besuch also nichts mit."
+                        "html": "Schriftarten und Icons liefert die Website selbst aus, beim Besuch der Seiten geht also keine Anfrage an einen Schriftarten- oder Icon-Anbieter. Die Anzahl der GitHub-Sterne des Projekts ruft unser Server ab, nicht dein Browser; GitHub bekommt von deinem Besuch also nichts mit."
                     }
                 ]
             },
@@ -3591,7 +3684,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Deine Mahlzeiten-Einträge, gespeicherten Mahlzeiten, Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen und deine Telemetrie zur Werkzeugnutzung bewahren wir auf, solange dein Konto besteht – für keine dieser Daten gibt es ein eigenes Ablaufdatum oder eine planmäßige Löschung. Wenn du dein Konto löschst, wird all das sofort und unwiderruflich gelöscht, wie unten beschrieben. Zurück bleiben nur: der Telemetrie-Datensatz zur Löschung selbst, der ohne deine Konto-ID gespeichert wird; das oben beschriebene kurzlebige Server-Laufzeitprotokoll, das nie deine Konto-ID enthält; die eigenen Betriebsprotokolle unseres Datenbankanbieters, die für begrenzte Zeit aufbewahrt werden (in unserem Tarif bis zu 7 Tage); sowie seine rollierenden Backups, die nach einem eigenen Zeitplan automatisch auslaufen."
+                        "html": "Deine Mahlzeiten-Einträge, gespeicherten und geplanten Mahlzeiten, Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen und deine Telemetrie zur Werkzeugnutzung bewahren wir auf, solange dein Konto besteht – für keine dieser Daten gibt es ein eigenes Ablaufdatum oder eine planmäßige Löschung. Wenn du dein Konto löschst, wird all das sofort und unwiderruflich gelöscht, wie unten beschrieben. Zurück bleiben nur: der Telemetrie-Datensatz zur Löschung selbst, der ohne deine Konto-ID gespeichert wird; das oben beschriebene kurzlebige Server-Laufzeitprotokoll, das nie deine Konto-ID enthält; die eigenen Betriebsprotokolle unseres Datenbankanbieters, die für begrenzte Zeit aufbewahrt werden (in unserem Tarif bis zu 7 Tage); sowie seine rollierenden Backups, die nach einem eigenen Zeitplan automatisch auslaufen."
                     },
                     {
                         "type": "p",
@@ -3612,7 +3705,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Du kannst dein Konto und alle zugehörigen Daten jederzeit löschen, indem du deinen KI-Assistenten, während er mit dem Nutrition-MCP-Server verbunden ist, bittest, <strong>dein Konto zu löschen</strong>. Die Löschung erfolgt sofort und ist unwiderruflich. Sie entfernt deine Mahlzeiten-Einträge samt ihren Zutaten, deine gespeicherten Mahlzeiten samt ihren Zutaten, deine Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen, ein noch gespeichertes Exportarchiv, deine Telemetrie zur Werkzeugnutzung, deine Zugriffstokens, deine Dashboard-Sitzungen, deine Verbindung zur Synchronisierung mit Apple Health samt der Aufzeichnung dessen, was gesendet wurde, die Verbindung des Aktivitäts-Kurzbefehls und das Konto selbst. Dazu gehört auch jeder Alkoholwert, den du je eingetragen hast, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet war. Summen, die der Kurzbefehl bereits in Apple Health geschrieben hat, liegen auf deinem iPhone, nicht auf unseren Servern; sie bleiben dort, bis du sie in der Health-App löschst."
+                        "html": "Du kannst dein Konto und alle zugehörigen Daten jederzeit löschen, indem du deinen KI-Assistenten, während er mit dem Nutrition-MCP-Server verbunden ist, bittest, <strong>dein Konto zu löschen</strong>. Die Löschung erfolgt sofort und ist unwiderruflich. Sie entfernt deine Mahlzeiten-Einträge samt ihren Zutaten, deine gespeicherten Mahlzeiten samt ihren Zutaten, deine geplanten Mahlzeiten samt ihren Zutaten, deine Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen, ein noch gespeichertes Exportarchiv, deine Telemetrie zur Werkzeugnutzung, deine Zugriffstokens, deine Dashboard-Sitzungen, deine Verbindung zur Synchronisierung mit Apple Health samt der Aufzeichnung dessen, was gesendet wurde, die Verbindung des Aktivitäts-Kurzbefehls und das Konto selbst. Dazu gehört auch jeder Alkoholwert, den du je eingetragen hast, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet war. Summen, die der Kurzbefehl bereits in Apple Health geschrieben hat, liegen auf deinem iPhone, nicht auf unseren Servern; sie bleiben dort, bis du sie in der Health-App löschst."
                     }
                 ]
             },
@@ -3642,8 +3735,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Auskunft und Datenübertragbarkeit</strong> – bitte deinen KI-Assistenten, deine Daten zu exportieren. Du erhältst ein ZIP-Archiv mit CSV-Dateien, das alles enthält, was wir über dich speichern, einschließlich der Herkunft jedes Nährwerts (ein Eintrag aus USDA FoodData Central oder Open Food Facts, ein Wert, den du selbst angegeben hast, oder eine Schätzung): deine Mahlzeiten-Einträge (meals.csv, mit den Spalten für gesättigte Fettsäuren, Transfette und Natrium), die Zutaten jeder erfassten Mahlzeit (meal_items.csv), deine gespeicherten Mahlzeiten (saved_meals.csv) und deren Zutaten (saved_meal_items.csv), deine Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge (active_calories.csv, das außerdem den Anteil festhält, der bei jedem Eintrag auf deine Aufnahme angerechnet wurde, und welche Einträge Tagessummen sind, die der Aktivitäts-Kurzbefehl aus Apple Health gelesen hat), deine Ziele und den Verlauf deiner Zieländerungen, deine Einstellungen (profile.csv), deinen Kontodatensatz (E-Mail-Adresse, Anmeldemethoden und Anmeldezeitpunkte sowie gegebenenfalls den Namen oder das Bild, das Google übermittelt hat), deine Telemetrie zur Werkzeugnutzung, die Verbindungen, über die deine KI-Apps und deine Apple-Health-Kurzbefehle angemeldet bleiben, und deine Dashboard-Sitzungen (ohne die Tokens und Cookie-Werte selbst), sowie die Aufzeichnung der Tagessummen, die in den letzten 8 Tagen an Apple Health gesendet wurden. Nicht enthalten sind: die Werte, die wir aus Sicherheitsgründen nur als Einweg-Hashes speichern (dein Passwort, die Tokens deiner Verbindungen und die Cookies deiner Dashboard-Sitzungen), interne Verwaltungsdaten wie Schlüssel zur Duplikaterkennung, das Server-Laufzeitprotokoll, das deine Konto-ID nicht enthält, sowie die kurzlebigen Protokolle und rollierenden Backups unserer Anbieter.",
-                            "<strong>Berichtigung</strong> – bitte deinen KI-Assistenten, einen Mahlzeiten-, Wasser-, Gewichts-, Körpermaß- oder Aktivkalorien-Eintrag oder eine gespeicherte Mahlzeit zu korrigieren oder zu löschen oder deine Ziele und Einstellungen zu ändern.",
+                            "<strong>Auskunft und Datenübertragbarkeit</strong> – bitte deinen KI-Assistenten, deine Daten zu exportieren. Du erhältst ein ZIP-Archiv mit CSV-Dateien, das alles enthält, was wir über dich speichern, einschließlich der Herkunft jedes Nährwerts (ein Eintrag aus USDA FoodData Central oder Open Food Facts, ein Wert, den du selbst angegeben hast, oder eine Schätzung): deine Mahlzeiten-Einträge (meals.csv, mit den Spalten für gesättigte Fettsäuren, Transfette und Natrium), die Zutaten jeder erfassten Mahlzeit (meal_items.csv), deine gespeicherten Mahlzeiten (saved_meals.csv) und deren Zutaten (saved_meal_items.csv), deine geplanten Mahlzeiten (planned_meals.csv) und deren Zutaten (planned_meal_items.csv), deine Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge (active_calories.csv, das außerdem den Anteil festhält, der bei jedem Eintrag auf deine Aufnahme angerechnet wurde, und welche Einträge Tagessummen sind, die der Aktivitäts-Kurzbefehl aus Apple Health gelesen hat), deine Ziele und den Verlauf deiner Zieländerungen, deine Einstellungen (profile.csv), deinen Kontodatensatz (E-Mail-Adresse, Anmeldemethoden und Anmeldezeitpunkte sowie gegebenenfalls den Namen oder das Bild, das Google übermittelt hat), deine Telemetrie zur Werkzeugnutzung, die Verbindungen, über die deine KI-Apps und deine Apple-Health-Kurzbefehle angemeldet bleiben, und deine Dashboard-Sitzungen (ohne die Tokens und Cookie-Werte selbst), sowie die Aufzeichnung der Tagessummen, die in den letzten 8 Tagen an Apple Health gesendet wurden. Nicht enthalten sind: die Werte, die wir aus Sicherheitsgründen nur als Einweg-Hashes speichern (dein Passwort, die Tokens deiner Verbindungen und die Cookies deiner Dashboard-Sitzungen), interne Verwaltungsdaten wie Schlüssel zur Duplikaterkennung, das Server-Laufzeitprotokoll, das deine Konto-ID nicht enthält, sowie die kurzlebigen Protokolle und rollierenden Backups unserer Anbieter.",
+                            "<strong>Berichtigung</strong> – bitte deinen KI-Assistenten, einen Mahlzeiten-, Wasser-, Gewichts-, Körpermaß- oder Aktivkalorien-Eintrag, eine geplante Mahlzeit oder eine gespeicherte Mahlzeit zu korrigieren oder zu löschen oder deine Ziele und Einstellungen zu ändern.",
                             "<strong>Löschung</strong> – bitte deinen KI-Assistenten, dein Konto zu löschen; damit wird alles auf einmal entfernt.",
                             "<strong>Widerspruch und Einschränkung der Verarbeitung</strong> – schreib uns eine E-Mail.",
                             "<strong>Beschwerde</strong> – du kannst dich bei der Datenschutzaufsichtsbehörde an deinem Wohn- oder Arbeitsort beschweren. Wir wären dir aber dankbar, wenn du uns vorher die Gelegenheit gibst, das Problem zu beheben."
@@ -3651,7 +3744,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Alles, was wir speichern, bleibt in der oben genannten EU-Region. Was dein KI-Assistent über die Werkzeuge abruft, wird an den Anbieter dieses Assistenten übermittelt, der seinen Sitz außerhalb der EU haben kann; das geschieht auf Grundlage deiner eigenen Vereinbarung mit diesem Anbieter, nicht unserer. Auch Cloudflare (das Netzwerk, über das jede Anfrage läuft), Google und Microsoft (Website-Analyse, Google Sign-In) sowie Google und jsDelivr (die oben beschriebenen Abrufe von Schriftarten und Icons) sitzen außerhalb der EU; soweit sie personenbezogene Daten außerhalb der EU empfangen, stützen sie sich auf die Standardvertragsklauseln der Europäischen Kommission oder den EU-US-Datenschutzrahmen (EU–US Data Privacy Framework). Die Synchronisierung mit Apple Health fügt keine Übermittlung durch uns hinzu: Die Summen gehen von unserem Server an den Kurzbefehl auf deinem iPhone, und was Apple Health danach damit macht, hängt von deinen eigenen Apple-Einstellungen ab. Auch der optionale Aktivitäts-Kurzbefehl fügt keine hinzu: Seine Tagessummen gehen von deinem iPhone an unseren Server, in der oben genannten EU-Region."
+                        "html": "Alles, was wir speichern, bleibt in der oben genannten EU-Region. Was dein KI-Assistent über die Werkzeuge abruft, wird an den Anbieter dieses Assistenten übermittelt, der seinen Sitz außerhalb der EU haben kann; das geschieht auf Grundlage deiner eigenen Vereinbarung mit diesem Anbieter, nicht unserer. Auch Cloudflare (das Netzwerk, über das jede Anfrage läuft) sowie Google und Microsoft (Website-Analyse, Google Sign-In) sitzen außerhalb der EU; soweit sie personenbezogene Daten außerhalb der EU empfangen, stützen sie sich auf die Standardvertragsklauseln der Europäischen Kommission oder den EU-US-Datenschutzrahmen (EU–US Data Privacy Framework). Die Synchronisierung mit Apple Health fügt keine Übermittlung durch uns hinzu: Die Summen gehen von unserem Server an den Kurzbefehl auf deinem iPhone, und was Apple Health danach damit macht, hängt von deinen eigenen Apple-Einstellungen ab. Auch der optionale Aktivitäts-Kurzbefehl fügt keine hinzu: Seine Tagessummen gehen von deinem iPhone an unseren Server, in der oben genannten EU-Region."
                     },
                     {
                         "type": "p",
@@ -3681,7 +3774,7 @@
         "tocLabel": "Auf dieser Seite",
         "metaDescription": "Die Bedingungen für die Nutzung von Nutrition MCP – dem kostenlosen Open-Source-Ernährungs-Tracker und Remote-MCP-Server für Claude und ChatGPT. Verständliche Regeln zu Konto, zulässiger Nutzung, deinen Daten und Haftung.",
         "ogDescription": "Die Bedingungen für die Nutzung von Nutrition MCP – dem kostenlosen Open-Source-Ernährungs-Tracker und Remote-MCP-Server für Claude und ChatGPT.",
-        "lastUpdated": "6. Dezember 2026",
+        "lastUpdated": "7. Dezember 2026",
         "backToHome": "Zurück zur Startseite",
         "sections": [
             {
@@ -3777,7 +3870,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Du kannst jederzeit alle deine Daten exportieren, indem du deinen KI-Assistenten darum bittest. Der Export ist ein ZIP-Archiv mit CSV-Dateien zu deinen Mahlzeiten-Einträgen und deren Zutaten, gespeicherten Mahlzeiten und deren Zutaten, Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträgen, Zielen, dem Zielverlauf, Profileinstellungen, deinem Kontodatensatz, deiner Telemetrie zur Werkzeugnutzung, deinen verbundenen KI-Apps, deinen Dashboard-Sitzungen und der Synchronisierung mit Apple Health; Alkohol ist enthalten, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet ist. Der Download-Link, den du von uns erhältst, ist privat und läuft nach 60 Minuten ab."
+                        "html": "Du kannst jederzeit alle deine Daten exportieren, indem du deinen KI-Assistenten darum bittest. Der Export ist ein ZIP-Archiv mit CSV-Dateien zu deinen Mahlzeiten-Einträgen und deren Zutaten, gespeicherten Mahlzeiten und deren Zutaten, geplanten Mahlzeiten und deren Zutaten, Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträgen, Zielen, dem Zielverlauf, Profileinstellungen, deinem Kontodatensatz, deiner Telemetrie zur Werkzeugnutzung, deinen verbundenen KI-Apps, deinen Dashboard-Sitzungen und der Synchronisierung mit Apple Health; Alkohol ist enthalten, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet ist. Der Download-Link, den du von uns erhältst, ist privat und läuft nach 60 Minuten ab."
                     },
                     {
                         "type": "p",
@@ -3827,7 +3920,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Die Website selbst nutzt außerdem mit deiner Einwilligung Google Analytics und Microsoft Clarity, um die Besucherzahlen und die Nutzung der Seiten zu messen, Google Fonts und das CDN jsDelivr, um Schriftarten und Icons zu laden, Google Sign-In, falls du dich auf diesem Weg anmeldest, sowie die GitHub-API, über die unser Server (nicht dein Browser) die Anzahl der GitHub-Sterne des Projekts abfragt, sodass keine Besucherdaten zu GitHub gelangen. Beim Laden einer Seite gehen daher Anfragen an Google Fonts und jsDelivr, die deine IP-Adresse und deinen Browser sehen können; Google Analytics und Microsoft Clarity werden erst kontaktiert, nachdem du der Analyse zugestimmt hast."
+                        "html": "Die Website selbst nutzt außerdem mit deiner Einwilligung Google Analytics und Microsoft Clarity, um die Besucherzahlen und die Nutzung der Seiten zu messen, Google Sign-In, falls du dich auf diesem Weg anmeldest, sowie die GitHub-API, über die unser Server (nicht dein Browser) die Anzahl der GitHub-Sterne des Projekts abfragt, sodass keine Besucherdaten zu GitHub gelangen. Schriftarten und Icons kommen von der Website selbst; Google Analytics und Microsoft Clarity werden erst kontaktiert, nachdem du der Analyse zugestimmt hast."
                     },
                     {
                         "type": "p",

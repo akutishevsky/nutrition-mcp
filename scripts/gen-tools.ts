@@ -41,6 +41,7 @@ import {
     ICON_LINKS,
     OG_IMAGE_META,
 } from "./site-partials.js";
+import { iconUrl } from "./gen-icons.js";
 import {
     BADGE_META,
     CATEGORIES,
@@ -600,8 +601,8 @@ const TOOLS_STYLE = `        <style>
             body.tools .tools-help-row[open] .nm-faq-ic {
                 transform: none;
             }
-            body.tools .tools-help-row[open] .nm-faq-ic i::before {
-                content: "\\f068";
+            body.tools .tools-help-row[open] .nm-faq-ic i {
+                --fa-icon: ${iconUrl("fa-minus")};
             }
             body.tools .tools-help-row .nm-faq-a {
                 margin: 0;

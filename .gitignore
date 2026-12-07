@@ -41,6 +41,7 @@ supabase/.branches/
 # on every Docker build and in CI before tests run. Source of truth is
 # src/copy/*.ts and src/routes.ts, not these files.
 /public/index.html
+/public/examples/
 /public/tools.html
 /public/privacy.html
 /public/terms.html

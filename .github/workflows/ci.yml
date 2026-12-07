@@ -4,7 +4,7 @@ name: CI
 # release — DigitalOcean auto-deploys it — so this is the last gate before a
 # change reaches clients at https://nutrition-mcp.com/mcp.
 #
-# The format check keeps the tree prettier-clean, which is what makes
+# The format check keeps the tree `bun fmt`-clean, which is what makes
 # `bun run format` safe to run: it only ever touches files you actually edited.
 
 on:

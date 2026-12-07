@@ -7,15 +7,8 @@ import {
 import { withAnalytics } from "../../analytics.js";
 import { ToolError } from "../../errors.js";
 import {
-    MAX_ITEM_AMOUNT,
     MAX_SAVED_MEALS_PER_USER,
-    MAX_SERVINGS,
-    applyItemChanges,
-    assertMealTotals,
     formatItemsBlock,
-    scaleItems,
-    scaleTotals,
-    sumItems,
     totalsSentWithItems,
     totalsWithItemsError,
     validateSavedMealName,
@@ -28,7 +21,6 @@ import {
     parseFoodRef,
     parseNutrientSources,
     parseSourceDetail,
-    scaleSourceDetail,
     type NutrientSources,
     type SourceDetail,
 } from "../../provenance.js";
@@ -72,15 +64,14 @@ import {
     addedSugarRequiredNow,
     buildMealProgress,
     checkedItemsWithSources,
-    deriveFromItems,
     labelRow,
     loggedValuesOf,
     missingNutrientNoteFor,
     nutrientsFrom,
     refuseLabelsWithoutValues,
     refuseMealLevelRefsWithItems,
-    resolveSavedMeal,
     resolveWriteTimestamp,
+    savedMealEntryValues,
     savedMealWrite,
     totalsAsInput,
     writeSavedMealTotals,
@@ -89,11 +80,14 @@ import {
     blankAsAbsent,
     FOOD_REF_DESCRIPTION,
     FOOD_REF_INPUT,
+    ITEM_AMOUNTS_INPUT,
+    LEAVE_OUT_INPUT,
     LOGGED_AT_FORMS_PLAIN,
     LOGGED_AT_OMITTED_PLAIN,
     MEAL_ITEM_INPUT,
     MEAL_PROGRESS_OUTPUT_SCHEMA,
     SAVE_MEAL_ITEMS_DESCRIPTION,
+    SERVINGS_INPUT,
     UPDATE_SAVED_MEAL_ITEMS_DESCRIPTION,
     USER_STATED_INPUT,
     idempotencyKeyDescriptionPlain,
@@ -539,44 +533,9 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                     .describe(
                         "The saved meal's name, or its id from get_saved_meals or search_meals.",
                     ),
-                servings: blankAsAbsent(
-                    z.coerce
-                        .number()
-                        .positive()
-                        .max(MAX_SERVINGS)
-                        .optional()
-                        .describe(
-                            `How many servings this entry covers, 1 by default and at most ${MAX_SERVINGS}. Scales every total and every item's amount and nutrients; item_amounts is applied after it.`,
-                        ),
-                ),
-                item_amounts: z
-                    .array(
-                        z.object({
-                            item: z
-                                .string()
-                                .min(1)
-                                .describe(
-                                    "The item's position number or its exact name.",
-                                ),
-                            amount: z.coerce
-                                .number()
-                                .positive()
-                                .max(MAX_ITEM_AMOUNT)
-                                .describe(
-                                    "The amount of the item eaten in this entry, in the item's own unit. servings does not scale it further.",
-                                ),
-                        }),
-                    )
-                    .optional()
-                    .describe(
-                        "Items whose amount in this entry differs from the saved amount times servings: each amount is what this entry holds of the item, and the item's nutrients scale to it. An item saved without an amount can only be left out, and a saved meal without items cannot take this.",
-                    ),
-                leave_out: z
-                    .array(z.string().min(1))
-                    .optional()
-                    .describe(
-                        "Items not eaten this time, by position number or exact name. At least one item stays in.",
-                    ),
+                servings: SERVINGS_INPUT,
+                item_amounts: ITEM_AMOUNTS_INPUT,
+                leave_out: LEAVE_OUT_INPUT,
                 meal_type: z
                     .enum(MEAL_TYPES)
                     .optional()
@@ -611,78 +570,22 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
             return withAnalytics(
                 "log_saved_meal",
                 async () => {
-                    const saved = await resolveSavedMeal(
-                        userId,
-                        args.saved_meal,
-                    );
-                    const servings = args.servings ?? 1;
+                    const entry = await savedMealEntryValues(userId, args);
+                    const { saved, items, labels } = entry;
                     const mealType = args.meal_type ?? saved.meal_type;
                     if (!mealType)
                         throw new ToolError(
                             "This saved meal has no default meal type; meal_type gives one.",
                             { category: "meal_items_invalid" },
                         );
-                    const changed =
-                        (args.item_amounts?.length ?? 0) > 0 ||
-                        (args.leave_out?.length ?? 0) > 0;
-                    let items: MealItemValues[] | undefined;
-                    let totals: NutrientValues;
-                    let labels: {
-                        sources: NutrientSources | null;
-                        detail: SourceDetail | null;
-                    };
-                    if (saved.items.length > 0) {
-                        // Servings first, then the item changes, so an
-                        // item_amounts value is the amount in this entry
-                        // rather than one servings multiplies again.
-                        items = applyItemChanges(
-                            scaleItems(saved.items, servings),
-                            {
-                                item_amounts: args.item_amounts,
-                                leave_out: args.leave_out,
-                            },
-                        );
-                        totals = sumItems(items);
-                        // Item labels are kept per item; the meal's are
-                        // re-derived from the items actually eaten.
-                        const derived = deriveFromItems(items);
-                        labels = {
-                            sources: derived.sources,
-                            detail: derived.detail,
-                        };
-                    } else {
-                        if (changed)
-                            throw new ToolError(
-                                "This saved meal has no items, so item_amounts and leave_out do not apply; servings scales the whole meal.",
-                                { category: "meal_items_invalid" },
-                            );
-                        totals = scaleTotals(nutrientsFrom(saved), servings);
-                        // Servings scale the values, so a record-backed label
-                        // stays true with its amount scaled too (scaleSourceDetail).
-                        labels = {
-                            sources: saved.nutrient_sources ?? null,
-                            detail: scaleSourceDetail(
-                                saved.source_detail ?? null,
-                                servings,
-                            ),
-                        };
-                    }
-                    // A servings multiplier or a changed amount can take the
-                    // meal past what log_meal accepts (and calories past the
-                    // integer column); refused before anything is written.
-                    assertMealTotals(totals);
-                    const description =
-                        args.description ??
-                        saved.description +
-                            (servings !== 1 ? ` (${servings} servings)` : "");
                     const { iso, note } = await resolveWriteTimestamp(
                         userId,
                         args.logged_at,
                     );
                     const { meal, deduplicated } = await insertMeal(userId, {
-                        description,
+                        description: args.description ?? entry.description,
                         meal_type: mealType as MealInput["meal_type"],
-                        ...totalsAsInput(totals),
+                        ...totalsAsInput(entry.totals),
                         logged_at: iso,
                         notes: args.notes,
                         idempotency_key: args.idempotency_key,

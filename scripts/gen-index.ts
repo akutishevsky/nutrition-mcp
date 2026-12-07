@@ -9,6 +9,10 @@
  * cards and the drawn photos) and scripts/landing-script.js (the page's
  * behaviour, inlined verbatim as LANDING_SCRIPT).
  *
+ * Besides the pages it writes public/examples/{locale}.json: the example
+ * slides' widget cards after the first, which the landing script fetches
+ * when #try nears the screen (see EXAMPLE_CARDS_DIR).
+ *
  * Re-run after editing any of them or src/copy/index.ts:
  *   bun run scripts/gen-index.ts
  * The generated .html files are the served artifacts — don't hand-edit them.
@@ -50,11 +54,12 @@ import {
     type DemoCardId,
 } from "./landing-cards.js";
 import { LANDING_CSS } from "./landing-css.js";
+import { assetHash } from "../src/asset-version.js";
 
 // The landing page's behaviour: hero replay, examples carousel, live stats
 // (odometers, deltas, Metric/Imperial, the world map), the GitHub star count
 // and the Patreon posts. Kept in its own .js file so it is ordinary,
-// prettier-formatted JavaScript rather than a hand-escaped string; it holds
+// formatter-clean JavaScript rather than a hand-escaped string; it holds
 // no copy (every word it shows is read out of the markup).
 //
 // Exported for src/landing-script.test.ts, which pins the ten generated
@@ -621,10 +626,15 @@ export function digestCardId(slideId: string): "daily-digest" | "digest-week" {
     return slideId === "daily-digest" ? "daily-digest" : "digest-week";
 }
 
+/** One slide's conversation. With `deferred`, each widget card is left out
+ * of the markup: its slot carries `data-card` (the card's index in
+ * `deferred`, where its markup goes) and stays empty until the landing
+ * script fetches the cards (see EXAMPLE_CARDS_DIR). */
 export function exampleThread(
     s: ExampleSlide,
     doc: IndexDoc,
     locale: SiteLocale,
+    deferred?: string[],
 ): string {
     const cardId = EX_CARD[s.id];
     const meals = [...(s.cardMeals ?? [])];
@@ -641,16 +651,42 @@ export function exampleThread(
             if (c.after !== i || !id) continue;
             const meal = c.kind === "meal-logged" ? (meals.shift() ?? "") : "";
             const dayMeals = id === "daily-digest" ? heroMeals : [];
-            out.push(
-                `<div class="lp-card-slot">${renderCard(id, locale, meal, dayMeals)}</div>`,
-            );
+            const card = renderCard(id, locale, meal, dayMeals);
+            if (deferred) {
+                out.push(
+                    `<div class="lp-card-slot" data-card="${deferred.length}"></div>`,
+                );
+                deferred.push(card);
+            } else out.push(`<div class="lp-card-slot">${card}</div>`);
         }
     });
     return out.map((m) => `                                ${m}`).join("\n");
 }
 
+// The examples' widget cards, except the first slide's: one JSON array of
+// card markup per locale, public/examples/{locale}.json, fetched by the
+// landing script when #try nears the screen or a tab is chosen. Each card is
+// a real widget with its own CSS in a declarative shadow root (13 of them,
+// ~470 KB of the page's 820 KB, mostly the same widget CSS over and over);
+// only the first slide's is on screen when #try is reached, so it stays in
+// the page — as does every slide's conversation, which is the text a reader
+// (or a crawler, or a browser without JS) actually reads. Served at
+// /examples/{locale}.json?v=<content hash> (src/asset-version.ts).
+export const EXAMPLE_CARDS_DIR = "./public/examples";
+
+/** Card markup per locale, filled by renderExamples and written beside the
+ * page (see EXAMPLE_CARDS_DIR). */
+const exampleCards = new Map<SiteLocale, string>();
+
+/** The served URL of `locale`'s deferred example cards, versioned by the
+ * hash of `json`, the bytes written to disk. */
+export function exampleCardsUrl(locale: SiteLocale, json: string): string {
+    return `/examples/${locale}.json?v=${assetHash(json)}`;
+}
+
 function renderExamples(doc: IndexDoc, locale: SiteLocale): string {
     const e = doc.examples;
+    const deferred: string[] = [];
     const total = e.slides.length;
     const toolHref = (t: string) => `${pathFor(locale, "/tools")}#${t}`;
     const chip = (t: string, main: boolean) =>
@@ -681,12 +717,17 @@ ${more.map((t) => `                            <div class="lp-ex-more">${chip(t,
                     </div>
                     <div class="lp-ex-chat">
                         <div class="lp-ex-thread" role="region" aria-label="${esc(e.threadLabel)}" tabindex="0">
-${exampleThread(s, doc, locale)}
+${exampleThread(s, doc, locale, i === 0 ? undefined : deferred)}
                         </div>
                     </div>
                 </div>`;
         })
         .join("\n");
+    // Laid out as bun fmt lays out JSON (one card a line, 4-space indent,
+    // final newline), so `bun run format` leaves the bytes — and so the
+    // hash in the page — as written.
+    const cardsJson = `${JSON.stringify(deferred, null, 4)}\n`;
+    exampleCards.set(locale, cardsJson);
     return `            <section class="nm-section lp-sec lp-try" id="try">
                 <div class="lp-head">
                     <h2 class="nm-h2">${esc(e.title)}</h2>
@@ -703,7 +744,7 @@ ${tabs}
                         <button class="lp-round" type="button" data-ex-dir="next" aria-label="${esc(e.nextLabel)}"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="lp-ex-box" id="try-carousel" role="region" aria-roledescription="${esc(e.carouselRoleDescription)}" aria-label="${esc(e.carouselLabel)}" style="${roleStyle(EX_META[e.slides[0]!.id].color)}">
+                <div class="lp-ex-box" id="try-carousel" role="region" aria-roledescription="${esc(e.carouselRoleDescription)}" aria-label="${esc(e.carouselLabel)}" style="${roleStyle(EX_META[e.slides[0]!.id].color)}" data-cards="${exampleCardsUrl(locale, cardsJson)}">
                     <span class="lp-ex-blob" aria-hidden="true"></span>
 ${panels}
                 </div>
@@ -1115,7 +1156,10 @@ if (import.meta.main) {
             );
             continue;
         }
+        // The cards first: the page names their hash.
+        const cards = `${EXAMPLE_CARDS_DIR}/${locale}.json`;
+        await Bun.write(cards, exampleCards.get(locale)!);
         await Bun.write(file, html);
-        console.log(`wrote ${file}`);
+        console.log(`wrote ${file} and ${cards}`);
     }
 }

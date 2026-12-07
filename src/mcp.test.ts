@@ -1,11 +1,13 @@
 import { afterAll, beforeEach, mock } from "bun:test";
 import { ToolError } from "./errors.js";
+import { MAX_PLANNED_MEALS_PER_USER } from "./mcp/constants.js";
 import { registerFoodSuites } from "./mcp/suites/foods.js";
 import { registerGoalSuites } from "./mcp/suites/goals.js";
 import { registerInsightSuites } from "./mcp/suites/insights.js";
 import { registerMealSuites } from "./mcp/suites/meals.js";
 import { registerMetricSuites } from "./mcp/suites/metrics.js";
 import { registerNutrientSuites } from "./mcp/suites/nutrients.js";
+import { registerPlannedMealSuites } from "./mcp/suites/planned-meals.js";
 import { registerProtocolSuites } from "./mcp/suites/protocol.js";
 import { registerSavedMealSuites } from "./mcp/suites/saved-meals.js";
 import {
@@ -16,6 +18,7 @@ import {
     db,
     goals,
     measurementRow,
+    plannedMealRow,
     savedMealId,
     savedMealRow,
     storedMeal,
@@ -24,6 +27,7 @@ import { MEAL_NUTRIENT_KEYS, type MealItemValues } from "./meal-items.js";
 import type {
     BodyMeasurementEntry,
     NutritionGoals,
+    PlannedMealWithItems,
     SavedMealWithItems,
     WaterEntry,
     WeightEntry,
@@ -34,6 +38,9 @@ import * as actualSupabase from "./supabase.js";
 // in place, so restoring from the live `actualSupabase` afterwards would hand
 // the next file the mock again. Restore from this copy.
 const realSupabase = { ...actualSupabase };
+
+// Plan-scoped idempotency keys confirmPlannedMeal's mock has logged.
+const confirmedPlanKeys = new Set<string>();
 
 /** A stored row no longer holds a write's guard (the fake's SnapshotConflictError
  *  test): compares every guarded column the way the real jsonb / IS NULL filter does. */
@@ -528,6 +535,103 @@ mock.module("./supabase.js", () => ({
             throw new realSupabase.SnapshotConflictError(id);
         return fakeUpdateSavedMeal(id, fields, null);
     },
+    // Planned meals: the store behind the meal-plan tools. A confirm moves the
+    // plan into the meals the other stubs read, as the rpc does.
+    createPlannedMeal: async (
+        userId: string,
+        input: Record<string, unknown>,
+        items: MealItemValues[],
+    ) => {
+        // insert_planned_meal counts under a per-user lock and refuses at the cap.
+        if (db.plannedMeals.length >= MAX_PLANNED_MEALS_PER_USER)
+            throw new realSupabase.PlannedMealLimitError();
+        const row = plannedMealRow({
+            id: savedMealId(0xc00 + db.plannedMeals.length + 1),
+            user_id: userId,
+            planned_for: input.planned_for as string,
+            meal_type: input.meal_type as PlannedMealWithItems["meal_type"],
+            description: input.description as string,
+            notes: (input.notes as string | undefined) ?? null,
+            saved_meal_id: (input.saved_meal_id as string | undefined) ?? null,
+            ...Object.fromEntries(
+                MEAL_NUTRIENT_KEYS.map((k) => [
+                    k,
+                    (input[k] as number | null | undefined) ?? null,
+                ]),
+            ),
+            nutrient_sources:
+                (input.nutrient_sources as PlannedMealWithItems["nutrient_sources"]) ??
+                null,
+            source_detail:
+                (input.source_detail as PlannedMealWithItems["source_detail"]) ??
+                null,
+            items,
+        });
+        db.plannedMeals.push(row);
+        return row;
+    },
+    getPlannedMealsInRange: async (_userId: string, s: string, e: string) => {
+        db.plannedRangeArgs.push([s, e]);
+        return db.plannedMeals;
+    },
+    getPlannedMeal: async (_userId: string, id: string) =>
+        db.plannedMeals.find((p) => p.id === id) ?? null,
+    countPlannedMeals: async () =>
+        db.plannedCountSeen ?? db.plannedMeals.length,
+    summarizePlannedMealsBefore: async (_userId: string, beforeUtc: string) => {
+        const past = db.plannedMeals
+            .map((p) => p.planned_for)
+            .filter((at) => Date.parse(at) < Date.parse(beforeUtc))
+            .sort((a, b) => Date.parse(a) - Date.parse(b));
+        return {
+            count: past.length,
+            earliest: past[0] ?? null,
+            latest: past.at(-1) ?? null,
+        };
+    },
+    updatePlannedMeal: async (
+        _userId: string,
+        id: string,
+        fields: Record<string, unknown>,
+    ) => {
+        const current = db.plannedMeals.find((p) => p.id === id);
+        if (!current) return null;
+        const next = {
+            ...current,
+            ...Object.fromEntries(
+                Object.entries(fields).filter(([, v]) => v !== undefined),
+            ),
+        };
+        db.plannedMeals = db.plannedMeals.map((p) => (p.id === id ? next : p));
+        return next;
+    },
+    deletePlannedMeal: async (_userId: string, id: string) => {
+        const current = db.plannedMeals.find((p) => p.id === id);
+        if (!current) return null;
+        db.plannedMeals = db.plannedMeals.filter((p) => p.id !== id);
+        return current;
+    },
+    confirmPlannedMeal: async (
+        userId: string,
+        id: string,
+        input: Record<string, unknown>,
+    ) => {
+        if (!db.plannedMeals.some((p) => p.id === id)) return null;
+        db.plannedMeals = db.plannedMeals.filter((p) => p.id !== id);
+        db.confirmed.push(input);
+        // The real rpc dedupes on the key confirmPlannedMeal derives, which
+        // is scoped to the plan's id: mirror that so a test can tell two
+        // identical plans apart from a repeat of one.
+        const key = realSupabase.plannedMealIdempotencyKey(userId, id);
+        const repeat = confirmedPlanKeys.has(key);
+        confirmedPlanKeys.add(key);
+        const { items, ...row } = input;
+        const saved = storedMeal(row);
+        if (Array.isArray(items) && items.length > 0)
+            db.mealItems.set(saved.id, items as MealItemValues[]);
+        db.meals = [saved];
+        return { meal: saved, deduplicated: db.dedupe || repeat };
+    },
     deleteSavedMeal: async (_userId: string, id: string) => {
         const current = db.savedMeals.find((s) => s.id === id);
         if (!current) return null;
@@ -562,6 +666,11 @@ beforeEach(() => {
     db.savedMeals = [];
     db.savedMealWrites = [];
     db.savedMealUpdates = [];
+    db.plannedMeals = [];
+    db.plannedCountSeen = null;
+    db.plannedRangeArgs = [];
+    db.confirmed = [];
+    confirmedPlanKeys.clear();
     db.searchResults = [];
     db.foodRecords = new Map();
     db.foodCacheReads = [];
@@ -601,6 +710,7 @@ beforeEach(() => {
 registerMealSuites();
 registerNutrientSuites();
 registerSavedMealSuites();
+registerPlannedMealSuites();
 registerGoalSuites();
 registerMetricSuites();
 registerInsightSuites();

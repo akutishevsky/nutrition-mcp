@@ -83,6 +83,11 @@ Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Sin
 | `get_saved_meals`          | List saved meals with their values and ingredients, optionally filtered by name                                                                                                                                                                 |
 | `update_saved_meal`        | Change a saved meal's name, values or ingredients; meals already logged from it keep theirs                                                                                                                                                     |
 | `delete_saved_meal`        | Delete a saved meal; meals already logged from it keep their values                                                                                                                                                                             |
+| `plan_meal`                | Put a saved or described meal on the calendar ahead of time; it counts toward no total, goal or trend until confirmed                                                                                                                           |
+| `get_meal_plan`            | List planned meals by day (default today and the next 6 days, up to 31), each day projected with the meals already logged against the goals                                                                                                     |
+| `confirm_planned_meal`     | Log a planned meal as eaten, at its planned time once that has passed, and remove it from the plan                                                                                                                                              |
+| `update_planned_meal`      | Move a planned meal or change its meal type, description or notes                                                                                                                                                                               |
+| `delete_planned_meal`      | Remove a planned meal from the plan                                                                                                                                                                                                             |
 | `set_nutrition_goals`      | Set daily calorie, macro, fiber and water targets to reach, total-sugar/added-sugar/saturated-fat/alcohol/caffeine/sodium limits to stay under, plus an optional target weight                                                                  |
 | `get_nutrition_goals`      | Get the current daily targets and limits                                                                                                                                                                                                        |
 | `get_goal_progress`        | Get intake vs. targets and limits for a given day (default: today), plus latest weight vs. target                                                                                                                                               |
@@ -133,6 +138,7 @@ On hosts that support MCP Apps, the tools also draw a card in the chat. Each car
 - **Trends** (`get_trends`): a 7/14/30-day toggle and a nutrient switcher over a bar chart, with one card per nutrient.
 - **Weight trends** (`get_weight_trends`): weight over time, zoomed to 7 days, 30 days, 90 days, 1 year or all history.
 - **Digest** (`get_digest`): one period in collapsible sections — calories and nutrients against goals, trends, water and weight, meals or logging habits, and highlights.
+- **Meal plan** (`get_meal_plan`): one bar per day of the range, built from the day's meals, with logged meals solid and planned ones dashed, against the calorie goal. A day that goes over shows by how much and which limits it crosses, and a day with only a little planned is marked as not planned yet. Tap a day to see its meals.
 - **Import** (`start_meal_import`): the CSV importer. The file is read in the browser, mapped, and previewed before anything is saved.
 
 Cards follow the light or dark theme of the host and the language set with `set_language`. They are on by default; `set_widget_display` turns them off, and the text answers are unchanged. Its `expanded` option makes every card open with its Show more detail already showing.
@@ -244,9 +250,9 @@ The generated pages under `public/` (index, tools, privacy, terms, login, `/alte
 
 ```bash
 bun test                # run the test suite
-bun run format           # format with Prettier (4-space indentation)
-bun run format:check     # verify the tree is prettier-clean
-bun run typecheck        # typecheck src/
+bun run format           # format with bun fmt (4-space indentation)
+bun run format:check     # verify the tree is formatted
+bun run typecheck        # typecheck src/ (bun check)
 ```
 
 CI runs `format:check` and `typecheck` on every PR; `typecheck` is scoped to `src/`, so a type error in a test file or under `scripts/` won't be caught by it.
@@ -287,6 +293,7 @@ A second, separate shortcut, **Nutrition MCP Activity**, works the other way rou
 
 - `meals.csv` and `meal_items.csv` — every meal and its ingredients, with the source of each nutrient value. `meals.csv` uses the importer's column names, so it can be imported again.
 - `saved_meals.csv` and `saved_meal_items.csv` — saved meals and their ingredients.
+- `planned_meals.csv` and `planned_meal_items.csv` — the meal plan: meals planned ahead and not yet logged, and their ingredients.
 - `water.csv`, `active_calories.csv`, `weight.csv` and `body_measurements.csv` — every entry.
 - `goals.csv` and `goals_history.csv` — current targets and limits, and how they changed.
 - `profile.csv` and `account.csv` — settings and account details.

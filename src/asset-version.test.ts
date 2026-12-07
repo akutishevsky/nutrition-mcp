@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Hono } from "hono";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
     DEV_CACHE,
     IMMUTABLE_CACHE,
@@ -8,8 +9,12 @@ import {
     SHORT_CACHE,
     VERSIONED_ASSETS,
     assetFilePath,
+    FONT_FILE,
+    PUBLIC_DIR,
     assetHash,
     createAssetHandler,
+    createFontHandler,
+    fontFileUrl,
     ifNoneMatchHits,
     restampAssetVersions,
     versionedAssetUrl,
@@ -17,7 +22,11 @@ import {
 } from "./asset-version.js";
 import { renderDashboard } from "../scripts/gen-dashboard.js";
 import { renderWrapped } from "../scripts/gen-wrapped.js";
-import { BASE_HEAD_ASSETS, SITE_SCRIPT } from "../scripts/site-partials.js";
+import {
+    BASE_HEAD_ASSETS,
+    SITE_SCRIPT,
+    localeFontLinks,
+} from "../scripts/site-partials.js";
 
 const ASSETS = Object.keys(VERSIONED_ASSETS) as VersionedAsset[];
 const UNVERSIONED =
@@ -265,5 +274,124 @@ describe("restampAssetVersions", () => {
                 "<p>/site.js?v=bbbbbbbbbb in prose</p>",
             ].join("\n"),
         );
+    });
+});
+
+describe("self-hosted fonts", () => {
+    const FONTS = join(PUBLIC_DIR, "fonts");
+    const files = readdirSync(FONTS).filter((f) => f.endsWith(".woff2"));
+    const styles = readFileSync(assetFilePath("/styles.css"), "utf8");
+
+    test("each file is named by the hash of its bytes", () => {
+        expect(files.length).toBeGreaterThan(0);
+        for (const f of files) {
+            const m = FONT_FILE.exec(f);
+            expect({ f, ok: !!m }).toEqual({ f, ok: true });
+            expect({
+                f,
+                hash: assetHash(readFileSync(join(FONTS, f))),
+            }).toEqual({ f, hash: m![2]! });
+        }
+    });
+
+    test("styles.css names only files that exist, and uses every file", () => {
+        const named = [
+            ...styles.matchAll(
+                /url\("\/fonts\/([^"]+)"\)\s*format\("woff2"\)/g,
+            ),
+        ].map((m) => m[1]!);
+        expect(named.sort()).toEqual([...files].sort());
+        // Every real face swaps; fallback faces are local fonts.
+        const faces = styles.match(/@font-face \{[^}]*\}/g) ?? [];
+        for (const face of faces) {
+            if (face.includes("/fonts/"))
+                expect(face).toContain("font-display: swap;");
+            else expect(face).toMatch(/src:\s*local\(/);
+        }
+    });
+
+    test("the head preloads Urbanist's Latin face with crossorigin; /uk adds Mulish", () => {
+        const urbanist = fontFileUrl("urbanist-normal-latin");
+        expect(BASE_HEAD_ASSETS).toContain(`href="${urbanist}"`);
+        expect(BASE_HEAD_ASSETS).toMatch(
+            /rel="preload"\s+href="\/fonts\/urbanist-normal-latin\.[0-9a-f]{10}\.woff2"\s+as="font"\s+type="font\/woff2"\s+crossorigin/,
+        );
+        expect(localeFontLinks("uk")).toContain(
+            `href="${fontFileUrl("mulish-normal-cyrillic")}"`,
+        );
+        expect(localeFontLinks("en")).toBe("");
+        expect(localeFontLinks("ja")).toBe("");
+        expect(() => fontFileUrl("no-such-font")).toThrow();
+    });
+
+    test("no page head loads a third-party font or icon origin", () => {
+        for (const html of [
+            BASE_HEAD_ASSETS,
+            localeFontLinks("uk"),
+            renderDashboard("en"),
+            renderWrapped("uk"),
+        ]) {
+            expect(html).not.toMatch(
+                /fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net/,
+            );
+        }
+    });
+});
+
+describe("createFontHandler", () => {
+    const BYTES = new TextEncoder().encode("wOF2 fake font");
+    const HASH = assetHash(BYTES);
+    const reads = { n: 0 };
+    const app = new Hono();
+    app.get(
+        "/fonts/:file",
+        createFontHandler({
+            readFile: async (path) => {
+                if (!path.endsWith(`a-font.${HASH}.woff2`)) throw new Error();
+                reads.n++;
+                return BYTES;
+            },
+        }),
+    );
+
+    test("serves font/woff2, immutable over https when the name's hash matches", async () => {
+        const r = await app.request(`https://x/fonts/a-font.${HASH}.woff2`);
+        expect(r.status).toBe(200);
+        expect(r.headers.get("Content-Type")).toBe("font/woff2");
+        expect(r.headers.get("Cache-Control")).toBe(IMMUTABLE_CACHE);
+        expect(r.headers.get("ETag")).toBe(`"${HASH}"`);
+        expect(new Uint8Array(await r.arrayBuffer())).toEqual(BYTES);
+        const dev = await app.request(`http://x/fonts/a-font.${HASH}.woff2`);
+        expect(dev.headers.get("Cache-Control")).toBe(DEV_CACHE);
+        expect(reads.n).toBe(1);
+    });
+
+    test("a matching If-None-Match gets a 304", async () => {
+        const r = await app.request(`https://x/fonts/a-font.${HASH}.woff2`, {
+            headers: { "if-none-match": `"${HASH}"` },
+        });
+        expect(r.status).toBe(304);
+    });
+
+    test("bad names and missing files are 404s", async () => {
+        for (const name of [
+            "a-font.woff2",
+            "a-font.0123456789.ttf",
+            "..%2Fstyles.css",
+            "missing.0123456789.woff2",
+        ]) {
+            const r = await app.request(`https://x/fonts/${name}`);
+            expect({ name, status: r.status }).toEqual({ name, status: 404 });
+        }
+    });
+
+    test("the real route serves a real file", async () => {
+        const real = new Hono();
+        real.get("/fonts/:file", createFontHandler());
+        const url = fontFileUrl("urbanist-normal-latin");
+        const r = await real.request(`https://x${url}`);
+        expect(r.status).toBe(200);
+        expect(r.headers.get("Cache-Control")).toBe(IMMUTABLE_CACHE);
+        expect(MISMATCH_CACHE).not.toBe(IMMUTABLE_CACHE);
     });
 });

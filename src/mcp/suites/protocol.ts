@@ -745,13 +745,15 @@ export function registerProtocolSuites(): void {
                 "set_nutrition_goals",
                 "update_saved_meal",
                 "delete_saved_meal",
+                "update_planned_meal",
+                "delete_planned_meal",
             ]);
             const OPEN_WORLD = new Set([
                 "lookup_barcode",
                 "search_foods",
                 "get_food_macros",
             ]);
-            expect(tools.length).toBe(53);
+            expect(tools.length).toBe(58);
             for (const t of tools) {
                 const a = t.annotations;
                 expect(a?.title, t.name).toBeTruthy();
@@ -806,6 +808,34 @@ export function registerProtocolSuites(): void {
                 readOnlyHint: false,
                 destructiveHint: false,
                 idempotentHint: true,
+                openWorldHint: false,
+            });
+        });
+
+        // The first confirm removes the plan, so a repeat call with the same
+        // arguments is refused ("No planned meal found") rather than repeating
+        // the effect: it is not idempotent.
+        test("confirm_planned_meal is not annotated idempotent", async () => {
+            const server = new McpServer(
+                { name: "t", version: "0.0.0" },
+                { capabilities: { tools: {}, resources: {} } },
+            );
+            registerTools(server, "u1", true, null);
+            const [ct, st] = InMemoryTransport.createLinkedPair();
+            const client = new Client({ name: "c", version: "0.0.0" });
+            await Promise.all([server.connect(st), client.connect(ct)]);
+            const { tools } = await client.listTools();
+            await client.close();
+            await server.close();
+
+            const confirm = tools.find(
+                (t) => t.name === "confirm_planned_meal",
+            );
+            expect(confirm?.annotations).toEqual({
+                title: "Confirm Planned Meal",
+                readOnlyHint: false,
+                destructiveHint: false,
+                idempotentHint: false,
                 openWorldHint: false,
             });
         });
@@ -880,7 +910,7 @@ export function registerProtocolSuites(): void {
             } finally {
                 proto.registerTool = original;
             }
-            expect(inputs.size).toBe(53);
+            expect(inputs.size).toBe(58);
 
             const fields = new Map<string, ZodLike>();
             const descend = (tool: string, path: string, s: ZodLike) => {
@@ -1327,6 +1357,11 @@ export function registerProtocolSuites(): void {
                         resourceUri: "ui://widget/meal-logged.html",
                     });
                     expect(logMeal?.outputSchema?.type).toBe("object");
+                    const plan = tools.find((t) => t.name === "get_meal_plan");
+                    expect(plan?._meta?.ui).toEqual({
+                        resourceUri: "ui://widget/meal-plan.html",
+                    });
+                    expect(plan?.outputSchema?.type).toBe("object");
                 });
             },
         );
@@ -1988,7 +2023,7 @@ export function registerProtocolSuites(): void {
     // this test pass. A new tool's schema is added the same way, and is frozen
     // from its first deploy. To rewrite the file after such a decision:
     //   UPDATE_OUTPUT_SCHEMAS=1 bun test src/mcp.test.ts -t "output schemas"
-    // (which also runs prettier on the file, so format:check stays green).
+    // (which also runs bun fmt on the file, so format:check stays green).
     describe("output schemas are frozen once deployed", () => {
         const FROZEN_PATH = new URL(
             "../../output-schemas.frozen.json",
@@ -2026,8 +2061,8 @@ export function registerProtocolSuites(): void {
                     FROZEN_PATH,
                     JSON.stringify(current, null, 4) + "\n",
                 );
-                // The committed copy is prettier-clean (CI's format:check).
-                await Bun.$`bunx prettier --write ${Bun.fileURLToPath(FROZEN_PATH)}`.quiet();
+                // The committed copy is formatter-clean (CI's format:check).
+                await Bun.$`bun fmt ${Bun.fileURLToPath(FROZEN_PATH)}`.quiet();
             }
             const frozen = (await Bun.file(FROZEN_PATH).json()) as Record<
                 string,

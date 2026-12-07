@@ -301,9 +301,28 @@ export async function deleteAllUserData(userId: string): Promise<void> {
     if (exportErr)
         throw new Error(`Failed to delete exports: ${exportErr.message}`);
 
-    // Ingredients and saved meals go before the logged meals. A logged meal's
-    // saved_meal_id is set null by the database, so no other order is wrong,
-    // but naming each table keeps every table's rows in the deletion record.
+    // Ingredients, planned meals and saved meals go before the logged meals. A
+    // logged or planned meal's saved_meal_id is set null by the database, so
+    // no other order is wrong, but naming each table keeps every table's rows
+    // in the deletion record.
+    const { error: plannedItemsErr } = await sb
+        .from("planned_meal_items")
+        .delete()
+        .eq("user_id", userId);
+    if (plannedItemsErr)
+        throw new Error(
+            `Failed to delete planned meal items: ${plannedItemsErr.message}`,
+        );
+
+    const { error: plannedErr } = await sb
+        .from("planned_meals")
+        .delete()
+        .eq("user_id", userId);
+    if (plannedErr)
+        throw new Error(
+            `Failed to delete planned meals: ${plannedErr.message}`,
+        );
+
     const { error: mealItemsErr } = await sb
         .from("meal_items")
         .delete()

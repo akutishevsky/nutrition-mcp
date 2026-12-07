@@ -58,6 +58,7 @@ import {
     EMAIL_OFF_CLOSE,
     ICON_LINKS,
 } from "./site-partials.js";
+import { iconUrl, PAD_X_EM, PAD_Y_EM } from "./gen-icons.js";
 import { LOGIN, type LoginDoc } from "../src/copy/login.js";
 import { TOOLS_COPY } from "../src/copy/tools.js";
 
@@ -65,8 +66,8 @@ import { TOOLS_COPY } from "../src/copy/tools.js";
 // shared chrome and primitives come from public/styles.css; colours come
 // only from its tokens, which it redefines for both dark-mode paths.
 // Icons that oauth.ts emits (the error banner, a warning client notice)
-// can't carry an <i>, so they are drawn with Font Awesome 7's font in
-// ::before — same codepoints as fa-circle-exclamation / -triangle-.
+// can't carry an <i>, so their ::before draws fa-circle-exclamation /
+// fa-triangle-exclamation from the icon sprite (scripts/gen-icons.ts).
 const LOGIN_STYLE = `        <style>
             body.auth {
                 display: block;
@@ -168,11 +169,15 @@ const LOGIN_STYLE = `        <style>
                 color: var(--ink);
             }
             body.auth .auth-card .client-notice[data-warn]::before {
-                content: "\\f071";
-                font-family: "Font Awesome 7 Free";
-                font-weight: 900;
-                margin-right: 6px;
-                color: var(--cal-icon);
+                content: "";
+                display: inline-block;
+                width: ${1 + 2 * PAD_X_EM}em;
+                height: ${1 + 2 * PAD_Y_EM}em;
+                vertical-align: -0.125em;
+                margin: -${PAD_Y_EM}em calc(6px - ${PAD_X_EM}em) -${PAD_Y_EM}em -${PAD_X_EM}em;
+                background-color: var(--cal-icon);
+                -webkit-mask: ${iconUrl("fa-triangle-exclamation")} center / 100% 100% no-repeat;
+                mask: ${iconUrl("fa-triangle-exclamation")} center / 100% 100% no-repeat;
             }
 
             /* TRANSLATION_NOTICE token: compact, like the client notice. */
@@ -248,12 +253,17 @@ const LOGIN_STYLE = `        <style>
                 text-wrap: pretty;
                 animation: nm-rise 0.3s both;
             }
+            /* One line box tall (the banner's line-height), the icon's em
+               box centred in it, where the font glyph sat (widened by the
+               sprite's padding, which the negative margins take back). */
             body.auth .auth-card .error-banner::before {
-                content: "\\f06a";
-                font-family: "Font Awesome 7 Free";
-                font-weight: 900;
-                margin-top: 1px;
-                color: var(--fat-icon);
+                content: "";
+                width: ${1 + 2 * PAD_X_EM}em;
+                height: 1.5em;
+                margin: 1px -${PAD_X_EM}em 0;
+                background-color: var(--fat-icon);
+                -webkit-mask: ${iconUrl("fa-circle-exclamation")} center / 100% ${1 + 2 * PAD_Y_EM}em no-repeat;
+                mask: ${iconUrl("fa-circle-exclamation")} center / 100% ${1 + 2 * PAD_Y_EM}em no-repeat;
             }
 
             body.auth .auth-card .auth-consent {

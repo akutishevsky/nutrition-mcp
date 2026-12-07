@@ -4,6 +4,7 @@ import { INDEX } from "./copy/index.js";
 import { LANDING_JS_PREPAINT, LANDING_SCRIPT } from "../scripts/gen-index.js";
 import { LANDING_CSS } from "../scripts/landing-css.js";
 import { THEME_PREPAINT } from "../scripts/site-partials.js";
+import { assetHash } from "./asset-version.js";
 
 // The landing page's inline JS lives as one hand-escaped string constant
 // (LANDING_SCRIPT in scripts/gen-index.ts) that is embedded verbatim into all
@@ -56,7 +57,7 @@ async function landingPages(): Promise<Page[]> {
     return out;
 }
 
-/** Prettier splits long tags as `<span class="x"\n    >text</span\n>`, so the
+/** The formatter splits long tags as `<span class="x"\n    >text</span\n>`, so the
  *  closing `>` of the open tag cannot be assumed to sit on the same line. */
 function spanText(html: string, attr: string): string | null {
     const m = html.match(
@@ -264,8 +265,8 @@ test("the landing script parses", async () => {
 // importing the constant here does not regenerate the pages and repair the
 // drift before it is measured.
 //
-// A raw substring check is enough because prettier leaves the block alone:
-// LANDING_SCRIPT is already written in prettier's own style at the exact
+// A raw substring check is enough because the formatter leaves the block alone:
+// LANDING_SCRIPT is already written in the formatter's own style at the exact
 // indentation the <script> tag puts it at, so `bun run format` over the
 // generated HTML reproduces it byte for byte. If that ever stops being true
 // the failure is loud, and the fix is to compare collapsed whitespace here
@@ -483,4 +484,62 @@ test("the landing page sets html.js inline before paint, and only there", async 
         const main = html.indexOf('<main id="main">');
         expect(`${path}: ${at !== -1 && at < main}`).toBe(`${path}: true`);
     }
+});
+
+// The examples' widget cards (13 shadow roots, ~470 KB) made up most of the
+// landing page. All but the first slide's now ship apart, as
+// public/examples/{locale}.json, fetched when #try nears the screen or a tab
+// is used (scripts/gen-index.ts, EXAMPLE_CARDS_DIR).
+test("every landing page defers its later example cards to its own versioned file", async () => {
+    const pages = await landingPages();
+    expect(pages.length).toBeGreaterThan(0);
+    for (const { locale, path, html } of pages) {
+        const url = html.match(
+            /id="try-carousel"[^>]*\sdata-cards="([^"]*)"/,
+        )?.[1];
+        expect(url, `${path}: data-cards`).toMatch(
+            new RegExp(`^/examples/${locale}\\.json\\?v=[0-9a-f]{10}$`),
+        );
+        const file = `./public/examples/${locale}.json`;
+        const bytes = await Bun.file(file).bytes();
+        expect(url!.split("?v=")[1], `${file}: hash`).toBe(assetHash(bytes));
+        const cards = JSON.parse(new TextDecoder().decode(bytes)) as string[];
+        const slots = [
+            ...html.matchAll(
+                /<div class="lp-card-slot" data-card="(\d+)"><\/div>/g,
+            ),
+        ].map((m) => Number(m[1]));
+        expect(slots, `${path}: one empty slot per deferred card`).toEqual(
+            cards.map((_, i) => i),
+        );
+        for (const card of cards) {
+            expect(
+                card.startsWith(
+                    '<div class="nmw"><template shadowrootmode="open"',
+                ),
+            ).toBe(true);
+        }
+        // The first slide keeps its card in the page: it is what #try shows
+        // on arrival, and what a browser without JS gets.
+        const panels = html.split(/<div class="lp-ex-panel/).slice(1);
+        expect(panels.length).toBeGreaterThan(1);
+        expect(panels[0]!).toContain("<template shadowrootmode");
+        for (const p of panels.slice(1))
+            expect(p).not.toContain("<template shadowrootmode");
+    }
+});
+
+test("deferred example cards load lazily and attach their shadow roots", () => {
+    // Started by the #try observer or a tab, never straight from load.
+    expect(LANDING_SCRIPT).toContain('rootMargin: "150% 0px"');
+    expect(
+        LANDING_SCRIPT.match(
+            /function showExample\(i, focus\) \{[\s\S]*?\n {4}\}/,
+        )?.[0],
+    ).toContain("loadCards();");
+    // innerHTML leaves a declarative shadow root as an inert <template>.
+    expect(LANDING_SCRIPT).toContain("slot.setHTMLUnsafe(html)");
+    expect(LANDING_SCRIPT).toContain("host.attachShadow(");
+    // An empty slot takes no room in the thread.
+    expect(LANDING_CSS).toContain(".lp-card-slot:empty { display: none; }");
 });

@@ -11,6 +11,7 @@ import { dayCarries, type DailyBucket } from "../insights.js";
 import {
     MAX_ITEMS_PER_MEAL,
     MAX_ITEM_AMOUNT,
+    MAX_SERVINGS,
     MEAL_NUTRIENT_KEYS,
 } from "../meal-items.js";
 import { type AlcoholDisplay } from "../meal-listing.js";
@@ -115,6 +116,50 @@ export const MEAL_PROGRESS_OUTPUT_SCHEMA = z.object({
     goals: GOALS_ITEM.nullable(),
     totals: TOTALS_ITEM,
     meals: z.array(MEAL_BREAKDOWN_ITEM),
+});
+
+// get_meal_plan's payload for its widget (public/widgets/src/templates/
+// meal-plan.html): the range, and per day with a plan, the meals already
+// logged and the planned ones (calories only), the projected calories and
+// the limits the projection crosses. Frozen from its first deploy like every
+// outputSchema, so anything the widget needs later goes in `_meta`.
+const MEAL_PLAN_MEAL_ITEM = z.object({
+    // Local wall-clock time, "HH:MM" in the user's timezone.
+    time: z.string(),
+    meal_type: z.string().nullable(),
+    description: z.string(),
+    calories: z.number(),
+});
+
+export const MEAL_PLAN_OUTPUT_SCHEMA = z.object({
+    // The widget's UI language, as on MEAL_PROGRESS_OUTPUT_SCHEMA.
+    locale: z.string(),
+    start_date: z.string(),
+    end_date: z.string(),
+    // The user's local date when the call ran, so the widget can tell today
+    // apart without trusting the device clock.
+    today: z.string(),
+    calorie_goal: z.number().nullable(),
+    // Only the days with something planned, in date order; the widget draws
+    // the other dates of the range as empty.
+    days: z.array(
+        z.object({
+            date: z.string(),
+            logged: z.array(MEAL_PLAN_MEAL_ITEM),
+            planned: z.array(MEAL_PLAN_MEAL_ITEM.extend({ id: z.string() })),
+            logged_calories: z.number(),
+            projected_calories: z.number(),
+            // Goals other than calories the projection goes over, by totals
+            // key (fat_g, sugar_g, sodium_mg, ...), in the text's order.
+            over: z.array(
+                z.object({
+                    nutrient: z.string(),
+                    value: z.number(),
+                    goal: z.number(),
+                }),
+            ),
+        }),
+    ),
 });
 
 // Both payloads carry alcohol as a nullable number for the same reason
@@ -581,6 +626,46 @@ export const USER_STATED_INPUT = z
 
 // One ingredient. Every nutrient is optional in the schema; the handler names
 // the item that lacks one (validateItems), so the caller sees which item to fix.
+// log_saved_meal and plan_meal adjust a saved meal the same way.
+export const SERVINGS_INPUT = blankAsAbsent(
+    z.coerce
+        .number()
+        .positive()
+        .max(MAX_SERVINGS)
+        .optional()
+        .describe(
+            `How many servings this entry covers, 1 by default and at most ${MAX_SERVINGS}. Scales every total and every item's amount and nutrients; item_amounts is applied after it.`,
+        ),
+);
+
+export const ITEM_AMOUNTS_INPUT = z
+    .array(
+        z.object({
+            item: z
+                .string()
+                .min(1)
+                .describe("The item's position number or its exact name."),
+            amount: z.coerce
+                .number()
+                .positive()
+                .max(MAX_ITEM_AMOUNT)
+                .describe(
+                    "The amount of the item eaten in this entry, in the item's own unit. servings does not scale it further.",
+                ),
+        }),
+    )
+    .optional()
+    .describe(
+        "Items whose amount in this entry differs from the saved amount times servings: each amount is what this entry holds of the item, and the item's nutrients scale to it. An item saved without an amount can only be left out, and a saved meal without items cannot take this.",
+    );
+
+export const LEAVE_OUT_INPUT = z
+    .array(z.string().min(1))
+    .optional()
+    .describe(
+        "Items not eaten this time, by position number or exact name. At least one item stays in.",
+    );
+
 export const MEAL_ITEM_INPUT = z.object({
     name: z
         .string()

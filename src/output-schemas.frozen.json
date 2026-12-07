@@ -163,10 +163,251 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
     },
+    "confirm_planned_meal": {
+        "type": "object",
+        "properties": {
+            "action": {
+                "type": "string",
+                "enum": ["logged", "updated"]
+            },
+            "date": {
+                "type": "string"
+            },
+            "drink_unit": {
+                "anyOf": [
+                    {
+                        "type": "string",
+                        "enum": ["us", "uk"]
+                    },
+                    {
+                        "type": "null"
+                    }
+                ]
+            },
+            "locale": {
+                "type": "string"
+            },
+            "logged_meal": {
+                "type": "object",
+                "properties": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "meal_type": {
+                        "type": ["string", "null"]
+                    },
+                    "calories": {
+                        "type": ["number", "null"]
+                    },
+                    "protein_g": {
+                        "type": ["number", "null"]
+                    },
+                    "carbs_g": {
+                        "type": ["number", "null"]
+                    },
+                    "fat_g": {
+                        "type": ["number", "null"]
+                    },
+                    "fiber_g": {
+                        "type": ["number", "null"]
+                    },
+                    "sugar_g": {
+                        "type": ["number", "null"]
+                    },
+                    "alcohol_g": {
+                        "type": ["number", "null"]
+                    },
+                    "caffeine_mg": {
+                        "type": ["number", "null"]
+                    }
+                },
+                "required": [
+                    "description",
+                    "meal_type",
+                    "calories",
+                    "protein_g",
+                    "carbs_g",
+                    "fat_g",
+                    "fiber_g",
+                    "sugar_g",
+                    "alcohol_g",
+                    "caffeine_mg"
+                ],
+                "additionalProperties": false
+            },
+            "has_goals": {
+                "type": "boolean"
+            },
+            "goals": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "calories": {
+                                "type": ["number", "null"]
+                            },
+                            "protein_g": {
+                                "type": ["number", "null"]
+                            },
+                            "carbs_g": {
+                                "type": ["number", "null"]
+                            },
+                            "fat_g": {
+                                "type": ["number", "null"]
+                            },
+                            "fiber_g": {
+                                "type": ["number", "null"]
+                            },
+                            "sugar_g": {
+                                "type": ["number", "null"]
+                            },
+                            "alcohol_g": {
+                                "type": ["number", "null"]
+                            },
+                            "caffeine_mg": {
+                                "type": ["number", "null"]
+                            },
+                            "water_ml": {
+                                "type": ["number", "null"]
+                            }
+                        },
+                        "required": [
+                            "calories",
+                            "protein_g",
+                            "carbs_g",
+                            "fat_g",
+                            "fiber_g",
+                            "sugar_g",
+                            "alcohol_g",
+                            "caffeine_mg",
+                            "water_ml"
+                        ],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "null"
+                    }
+                ]
+            },
+            "totals": {
+                "type": "object",
+                "properties": {
+                    "calories": {
+                        "type": "number"
+                    },
+                    "protein_g": {
+                        "type": "number"
+                    },
+                    "carbs_g": {
+                        "type": "number"
+                    },
+                    "fat_g": {
+                        "type": "number"
+                    },
+                    "fiber_g": {
+                        "type": "number"
+                    },
+                    "sugar_g": {
+                        "type": "number"
+                    },
+                    "alcohol_g": {
+                        "type": ["number", "null"]
+                    },
+                    "caffeine_mg": {
+                        "type": ["number", "null"]
+                    },
+                    "water_ml": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "calories",
+                    "protein_g",
+                    "carbs_g",
+                    "fat_g",
+                    "fiber_g",
+                    "sugar_g",
+                    "alcohol_g",
+                    "caffeine_mg",
+                    "water_ml"
+                ],
+                "additionalProperties": false
+            },
+            "meals": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "description": {
+                            "type": "string"
+                        },
+                        "meal_type": {
+                            "type": ["string", "null"]
+                        },
+                        "date": {
+                            "type": ["string", "null"]
+                        },
+                        "calories": {
+                            "type": "number"
+                        },
+                        "protein_g": {
+                            "type": "number"
+                        },
+                        "carbs_g": {
+                            "type": "number"
+                        },
+                        "fat_g": {
+                            "type": "number"
+                        },
+                        "fiber_g": {
+                            "type": "number"
+                        },
+                        "sugar_g": {
+                            "type": "number"
+                        },
+                        "alcohol_g": {
+                            "type": ["number", "null"]
+                        },
+                        "caffeine_mg": {
+                            "type": ["number", "null"]
+                        }
+                    },
+                    "required": [
+                        "description",
+                        "meal_type",
+                        "date",
+                        "calories",
+                        "protein_g",
+                        "carbs_g",
+                        "fat_g",
+                        "fiber_g",
+                        "sugar_g",
+                        "alcohol_g",
+                        "caffeine_mg"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "required": [
+            "action",
+            "date",
+            "drink_unit",
+            "locale",
+            "logged_meal",
+            "has_goals",
+            "goals",
+            "totals",
+            "meals"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+    },
     "delete_account": null,
     "delete_active_calories": null,
     "delete_body_measurement": null,
     "delete_meal": null,
+    "delete_planned_meal": null,
     "delete_saved_meal": null,
     "delete_water": null,
     "delete_weight": null,
@@ -552,6 +793,139 @@
         "additionalProperties": false
     },
     "get_meal_patterns": null,
+    "get_meal_plan": {
+        "type": "object",
+        "properties": {
+            "locale": {
+                "type": "string"
+            },
+            "start_date": {
+                "type": "string"
+            },
+            "end_date": {
+                "type": "string"
+            },
+            "today": {
+                "type": "string"
+            },
+            "calorie_goal": {
+                "type": ["number", "null"]
+            },
+            "days": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "date": {
+                            "type": "string"
+                        },
+                        "logged": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "time": {
+                                        "type": "string"
+                                    },
+                                    "meal_type": {
+                                        "type": ["string", "null"]
+                                    },
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "calories": {
+                                        "type": "number"
+                                    }
+                                },
+                                "required": [
+                                    "time",
+                                    "meal_type",
+                                    "description",
+                                    "calories"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "planned": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "time": {
+                                        "type": "string"
+                                    },
+                                    "meal_type": {
+                                        "type": ["string", "null"]
+                                    },
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "calories": {
+                                        "type": "number"
+                                    },
+                                    "id": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "time",
+                                    "meal_type",
+                                    "description",
+                                    "calories",
+                                    "id"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "logged_calories": {
+                            "type": "number"
+                        },
+                        "projected_calories": {
+                            "type": "number"
+                        },
+                        "over": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "nutrient": {
+                                        "type": "string"
+                                    },
+                                    "value": {
+                                        "type": "number"
+                                    },
+                                    "goal": {
+                                        "type": "number"
+                                    }
+                                },
+                                "required": ["nutrient", "value", "goal"],
+                                "additionalProperties": false
+                            }
+                        }
+                    },
+                    "required": [
+                        "date",
+                        "logged",
+                        "planned",
+                        "logged_calories",
+                        "projected_calories",
+                        "over"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "required": [
+            "locale",
+            "start_date",
+            "end_date",
+            "today",
+            "calorie_goal",
+            "days"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+    },
     "get_meals_by_date": null,
     "get_meals_by_date_range": null,
     "get_meals_today": null,
@@ -1501,6 +1875,7 @@
     "log_water": null,
     "log_weight": null,
     "lookup_barcode": null,
+    "plan_meal": null,
     "save_meal": null,
     "search_foods": null,
     "search_meals": null,
@@ -1809,6 +2184,7 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
     },
+    "update_planned_meal": null,
     "update_saved_meal": null,
     "update_weight": null
 }

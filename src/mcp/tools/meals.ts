@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-    addedSugarError,
     addedSugarMissing,
     addedSugarMissingError,
 } from "../../added-sugar.js";
@@ -14,18 +13,10 @@ import {
     serializeImportResult,
     type BulkImportArgs,
 } from "../../import.js";
-import {
-    totalsSentWithItems,
-    totalsWithItemsError,
-    type MealItemValues,
-} from "../../meal-items.js";
+import { totalsSentWithItems, totalsWithItemsError } from "../../meal-items.js";
 import { formatMealFull, renderMealListing } from "../../meal-listing.js";
 import { MEAL_TYPES } from "../../meal-types.js";
-import {
-    parseFoodRef,
-    type NutrientSources,
-    type SourceDetail,
-} from "../../provenance.js";
+import { parseFoodRef } from "../../provenance.js";
 import { saturatedAboveFatNote } from "../../saturated-fat.js";
 import {
     formatMealSearchResults,
@@ -79,13 +70,11 @@ import {
     assertDateRange,
     buildMealProgress,
     checkedItemsWithSources,
-    labelRow,
-    loggedValuesOf,
+    describedMealValues,
     missingNutrientNoteFor,
     refuseLabelsWithoutValues,
     refuseMealLevelRefsWithItems,
     resolveWriteTimestamp,
-    totalsAsInput,
     updatedAddedSugarError,
     writePlainMealUpdate,
 } from "../helpers.js";
@@ -312,49 +301,21 @@ export function registerMealsTools(ctx: ToolContext): void {
                         user_stated: userStated,
                         ...fields
                     } = args;
-                    let input: typeof fields = fields;
-                    let items: MealItemValues[] | undefined;
-                    let labels: {
-                        sources: NutrientSources;
-                        detail: SourceDetail | null;
-                    };
-                    if (rawItems !== undefined) {
-                        const sent = totalsSentWithItems(fields);
-                        if (sent.length > 0) throw totalsWithItemsError(sent);
-                        refuseMealLevelRefsWithItems(foodRef, userStated);
-                        const checked = await checkedItemsWithSources(rawItems);
-                        items = checked.items;
-                        labels = {
-                            sources: checked.sources,
-                            detail: checked.detail,
-                        };
-                        input = { ...fields, ...totalsAsInput(checked.totals) };
-                    } else {
-                        // Before anything is read or written. Sugar without
-                        // added sugar first: the pair check below cannot fire
-                        // when added_sugar_g is absent, so the two never
-                        // compete.
-                        if (addedSugarRequiredNow() && addedSugarMissing(args))
-                            throw addedSugarMissingError();
-                        // A mismatch is the caller's to resolve, never clamped
-                        // (addedSugarError).
-                        const sugarError = addedSugarError(
-                            args.added_sugar_g,
-                            args.sugar_g,
-                        );
-                        if (sugarError) throw new ToolError(sugarError);
-                        labels = await labelRow(
+                    // Before anything is read or written.
+                    const { nutrients, items, labels } =
+                        await describedMealValues(
+                            fields,
+                            rawItems,
                             foodRef,
-                            loggedValuesOf(fields),
                             userStated,
                         );
-                    }
                     const { iso, note } = await resolveWriteTimestamp(
                         userId,
                         args.logged_at,
                     );
                     const { meal, deduplicated } = await insertMeal(userId, {
-                        ...input,
+                        ...fields,
+                        ...nutrients,
                         logged_at: iso,
                         ...(items ? { items } : {}),
                         nutrient_sources: labels.sources,

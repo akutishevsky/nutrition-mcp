@@ -25,7 +25,7 @@ import {
 } from "../src/routes.js";
 import { chromeFor, type ChromeCopy } from "../src/copy/chrome.js";
 import { DASHBOARD_VIEWS, dashboardFor } from "../src/copy/dashboard.js";
-import { versionedAssetUrl } from "../src/asset-version.js";
+import { fontFileUrl, versionedAssetUrl } from "../src/asset-version.js";
 
 export { versionedAssetUrl };
 
@@ -204,16 +204,21 @@ export function analyticsHead(): string {
  */
 export const ANALYTICS_ENABLED = !process.env.NOINDEX;
 
-const STYLE_ASSETS = `        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,400..900;1,400&family=Geist+Mono:wght@400..700&display=swap"
-            rel="stylesheet"
-        />
-        <link
-            rel="stylesheet"
-            href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"
+/**
+ * Fonts and icons are first-party (no third-party origin to connect to):
+ * the @font-face rules and the Font Awesome subset live in /styles.css
+ * (scripts/fetch-fonts.ts, scripts/gen-icons.ts), the font files under
+ * /fonts/ with content-hashed names. The preload is the one file the first
+ * screen sets in every locale but /uk: Urbanist's Latin subset, the variable
+ * file that covers every weight. `crossorigin` because font requests are
+ * CORS requests; without it the preload is not reused and downloads twice.
+ */
+const STYLE_ASSETS = `        <link
+            rel="preload"
+            href="${fontFileUrl("urbanist-normal-latin")}"
+            as="font"
+            type="font/woff2"
+            crossorigin
         />
         <link rel="stylesheet" href="${versionedAssetUrl("/styles.css")}" />`;
 
@@ -341,12 +346,14 @@ ${ogAlternates}${localeFontLinks(locale)}`;
  * Script fonts for the locales Urbanist can't set. Urbanist ships Latin only,
  * so /uk used to fall back to whatever the OS had. Mulish (Cyrillic) is the
  * closest Google Fonts match — single-storey a/g like Urbanist, x-height
- * 0.503em vs 0.501em. The weight range matches what the pages compute: 400
- * (unstyled body text) through 900 (`<b>` inside an 800 element computes
- * `bolder` = 900), plus 400 italic for `<em>` in prose. Geist Mono already
- * carries Cyrillic. Loaded only on the page that needs it, and the
- * public/styles.css `html[lang] body` overrides put it after Urbanist, so Latin
- * runs keep Urbanist and only Cyrillic glyphs come from here.
+ * 0.503em vs 0.501em. Its Cyrillic faces (400-900, plus 400 italic for `<em>`
+ * in prose) are declared in public/styles.css for every page, self-hosted
+ * like the rest (scripts/fetch-fonts.ts), and the `html[lang="uk"] body`
+ * override there puts Mulish after Urbanist, so Latin runs keep Urbanist and
+ * only Cyrillic glyphs come from Mulish. A browser downloads a face only when
+ * a character on the page needs it, so other pages never fetch it; /uk
+ * preloads its normal face here because its first screen is Cyrillic. Geist
+ * Mono already carries Cyrillic.
  *
  * /ja deliberately has no entry: it uses the visitor's system Japanese fonts
  * (Hiragino, Yu Gothic, Meiryo, Noto Sans CJK — chained in the
@@ -354,17 +361,20 @@ ${ogAlternates}${localeFontLinks(locale)}`;
  * ~1 MB across ~40 unicode-range slices per page. Called from localeHead() and
  * directly by gen-login.ts, which has no localeHead().
  */
-const LOCALE_FONT_FAMILY: Partial<Record<SiteLocale, string>> = {
-    uk: "Mulish:ital,wght@0,400..900;1,400",
+const LOCALE_FONT_FILE: Partial<Record<SiteLocale, string>> = {
+    uk: "mulish-normal-cyrillic",
 };
 
 export function localeFontLinks(locale: SiteLocale): string {
-    const family = LOCALE_FONT_FAMILY[locale];
-    if (!family) return "";
+    const stem = LOCALE_FONT_FILE[locale];
+    if (!stem) return "";
     return `
         <link
-            href="https://fonts.googleapis.com/css2?family=${family}&display=swap"
-            rel="stylesheet"
+            rel="preload"
+            href="${fontFileUrl(stem)}"
+            as="font"
+            type="font/woff2"
+            crossorigin
         />`;
 }
 
