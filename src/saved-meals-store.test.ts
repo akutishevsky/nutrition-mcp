@@ -35,6 +35,7 @@ import {
     deletePlannedMeal,
     getPlannedMeal,
     getPlannedMealsInRange,
+    plannedMealIdempotencyKey,
     updatePlannedMeal,
     updateMeal,
     updateSavedMealIfUnchanged,
@@ -1616,8 +1617,9 @@ describe("planned meals", () => {
         const p_meal = call.args.p_meal as Record<string, unknown>;
         expect(p_meal.calories).toBe(389);
         expect(p_meal.idempotency_key).toBe(
-            mealIdempotencyKey(USER, mealInput({ calories: 389 }), LOGGED_AT),
+            plannedMealIdempotencyKey(USER, created.id),
         );
+        expect(p_meal.idempotency_key).toMatch(/^plan:[0-9a-f]{64}$/);
         expect(tables.meals).toHaveLength(1);
         expect(tables.meal_items).toHaveLength(1);
         expect(tables.planned_meals).toHaveLength(0);
@@ -1628,14 +1630,53 @@ describe("planned meals", () => {
         expect(tables.meals).toHaveLength(1);
     });
 
-    test("a plan matching a meal already logged is removed without a second meal", async () => {
+    test("two identical plans at the same time are logged as two meals", async () => {
+        // Plans given as a bare date all sit at local noon, so two identical
+        // plans share a content digest; the plan-scoped key keeps them apart.
+        const first = await createPlannedMeal(USER, planned(), []);
+        const second = await createPlannedMeal(USER, planned(), []);
+
+        const a = await confirmPlannedMeal(USER, first.id, mealInput());
+        const b = await confirmPlannedMeal(USER, second.id, mealInput());
+        expect(a?.deduplicated).toBe(false);
+        expect(b?.deduplicated).toBe(false);
+        expect(a?.meal.id).not.toBe(b?.meal.id);
+        expect(tables.meals).toHaveLength(2);
+        expect(tables.planned_meals).toHaveLength(0);
+    });
+
+    test("a plan matching a meal logged by log_meal is still logged as its own meal", async () => {
         await insertMeal(USER, mealInput());
         const created = await createPlannedMeal(USER, planned(), []);
 
         const result = await confirmPlannedMeal(USER, created.id, mealInput());
-        expect(result?.deduplicated).toBe(true);
-        expect(tables.meals).toHaveLength(1);
+        expect(result?.deduplicated).toBe(false);
+        expect(tables.meals).toHaveLength(2);
         expect(tables.planned_meals).toHaveLength(0);
+    });
+
+    test("editing identical confirmed meals alike keeps their keys apart", async () => {
+        // An "auto:" key would be recomputed from content on edit, so two
+        // twins edited the same way (or one beside an identical log_meal
+        // meal) would share a digest and trip uniq_meals_user_idem.
+        const logged = await insertMeal(USER, mealInput());
+        const first = await createPlannedMeal(USER, planned(), []);
+        const second = await createPlannedMeal(USER, planned(), []);
+        const a = await confirmPlannedMeal(USER, first.id, mealInput());
+        const b = await confirmPlannedMeal(USER, second.id, mealInput());
+
+        const edited = await Promise.all(
+            [logged.meal.id, a!.meal.id, b!.meal.id].map((id) =>
+                updateMeal(USER, id, { notes: "x" }),
+            ),
+        );
+        const keys = edited.map((m) => m.idempotency_key);
+        expect(new Set(keys).size).toBe(3);
+        expect(keys[1]).toBe(plannedMealIdempotencyKey(USER, first.id));
+        expect(keys[2]).toBe(plannedMealIdempotencyKey(USER, second.id));
+        expect(
+            updatedMealIdempotencyKey(USER, edited[1]!, { notes: "y" }),
+        ).toBeNull();
     });
 
     test("a plan whose saved meal was just deleted is kept, with a message saying so", async () => {

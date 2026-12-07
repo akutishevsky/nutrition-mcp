@@ -38,6 +38,9 @@ import * as actualSupabase from "./supabase.js";
 // the next file the mock again. Restore from this copy.
 const realSupabase = { ...actualSupabase };
 
+// Plan-scoped idempotency keys confirmPlannedMeal's mock has logged.
+const confirmedPlanKeys = new Set<string>();
+
 /** A stored row no longer holds a write's guard (the fake's SnapshotConflictError
  *  test): compares every guarded column the way the real jsonb / IS NULL filter does. */
 function storedMoved(row: object, guard: object): boolean {
@@ -593,19 +596,25 @@ mock.module("./supabase.js", () => ({
         return current;
     },
     confirmPlannedMeal: async (
-        _userId: string,
+        userId: string,
         id: string,
         input: Record<string, unknown>,
     ) => {
         if (!db.plannedMeals.some((p) => p.id === id)) return null;
         db.plannedMeals = db.plannedMeals.filter((p) => p.id !== id);
         db.confirmed.push(input);
+        // The real rpc dedupes on the key confirmPlannedMeal derives, which
+        // is scoped to the plan's id: mirror that so a test can tell two
+        // identical plans apart from a repeat of one.
+        const key = realSupabase.plannedMealIdempotencyKey(userId, id);
+        const repeat = confirmedPlanKeys.has(key);
+        confirmedPlanKeys.add(key);
         const { items, ...row } = input;
         const saved = storedMeal(row);
         if (Array.isArray(items) && items.length > 0)
             db.mealItems.set(saved.id, items as MealItemValues[]);
         db.meals = [saved];
-        return { meal: saved, deduplicated: db.dedupe };
+        return { meal: saved, deduplicated: db.dedupe || repeat };
     },
     deleteSavedMeal: async (_userId: string, id: string) => {
         const current = db.savedMeals.find((s) => s.id === id);
@@ -644,6 +653,7 @@ beforeEach(() => {
     db.plannedMeals = [];
     db.plannedRangeArgs = [];
     db.confirmed = [];
+    confirmedPlanKeys.clear();
     db.searchResults = [];
     db.foodRecords = new Map();
     db.foodCacheReads = [];

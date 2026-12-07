@@ -7,6 +7,7 @@ import { zonedDayStartUtc, zonedNextDayStartUtc } from "../tz.js";
 import { toStoredInteger } from "../units.js";
 import {
     assertWindowComplete,
+    deriveIdempotencyKey,
     fetchAllPages,
     getSupabase,
     isUuid,
@@ -21,7 +22,6 @@ import {
     withProvenance,
 } from "./meal-helpers.js";
 import {
-    mealIdempotencyKey,
     mealRpcPayload,
     type MealInput,
     type MealInsertResult,
@@ -240,10 +240,31 @@ export async function deletePlannedMeal(
     return row ? plannedMealFromRow(row) : null;
 }
 
-/** The idempotency key is derived as insertMeal derives it, so a meal already
- *  logged with the same content and time comes back deduplicated instead of
- *  being written twice. Null when the plan is gone, including when a
- *  concurrent call confirmed it first. */
+/** The server-derived idempotency key for the meal a plan becomes. It is
+ *  scoped to the plan's id, not the meal's content: plans given as a bare
+ *  date all sit at local noon, so two identical plans for one day would share
+ *  a content digest (mealIdempotencyKey) and the second confirm would merge
+ *  into the first meal and drop its plan. A repeat confirm of the same plan is
+ *  already stopped by the rpc's delete-as-lock, so nothing else needs the
+ *  digest to match.
+ *
+ *  The "plan:" prefix (not "auto:") keeps updatedMealIdempotencyKey from
+ *  recomputing it from content on edit: two confirmed meals with identical
+ *  content and time, or one matching a log_meal meal, would otherwise both
+ *  land on the same content digest and the second edit would violate
+ *  uniq_meals_user_idem. */
+export function plannedMealIdempotencyKey(
+    userId: string,
+    plannedId: string,
+): string {
+    const derived = deriveIdempotencyKey(["planned_meal", userId, plannedId]);
+    return `plan:${derived.slice(derived.indexOf(":") + 1)}`;
+}
+
+/** Logs the plan through the confirm_planned_meal rpc with a plan-scoped
+ *  idempotency key (plannedMealIdempotencyKey), so each confirmed plan is its
+ *  own meal. Null when the plan is gone, including when a concurrent call
+ *  confirmed it first. */
 export async function confirmPlannedMeal(
     userId: string,
     plannedId: string,
@@ -261,7 +282,7 @@ export async function confirmPlannedMeal(
         p_meal: mealRpcPayload(
             meal,
             loggedAt,
-            mealIdempotencyKey(userId, meal, loggedAt),
+            plannedMealIdempotencyKey(userId, plannedId),
         ),
         p_items: (meal.items ?? []).map(itemPayload),
     });

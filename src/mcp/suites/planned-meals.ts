@@ -385,6 +385,41 @@ export function registerPlannedMealSuites(): void {
             });
         });
 
+        test("two identical plans for the same date are both logged", async () => {
+            const { today, yesterday } = setup();
+            const secondId = savedMealId(0xe05);
+            await withTools(null, async (call) => {
+                for (let i = 0; i < 2; i++) {
+                    const r = await call("plan_meal", {
+                        description: "Chicken and rice",
+                        meal_type: "lunch",
+                        calories: 600,
+                        planned_for: today,
+                    });
+                    expect(r.isError).toBeFalsy();
+                }
+                expect(db.plannedMeals).toHaveLength(2);
+                const [a, b] = db.plannedMeals;
+                expect(a!.planned_for).toBe(b!.planned_for);
+                // Distinct ids, as the database would assign them, and both
+                // plans' shared noon already past, so each is logged at it.
+                const past = `${yesterday}T12:00:00.000Z`;
+                db.plannedMeals = [
+                    { ...a!, planned_for: past },
+                    { ...b!, id: secondId, planned_for: past },
+                ];
+                for (const id of [a!.id, secondId]) {
+                    const r = await call("confirm_planned_meal", { id });
+                    expect(r.isError).toBeFalsy();
+                    expect(textOf(r)).toContain("Planned meal logged as eaten");
+                }
+                expect(db.confirmed).toHaveLength(2);
+                expect(db.confirmed[0]!.logged_at).toBe(past);
+                expect(db.confirmed[1]!.logged_at).toBe(past);
+                expect(db.plannedMeals).toHaveLength(0);
+            });
+        });
+
         test("says so when the plan matched a meal already logged", async () => {
             db.plannedMeals = [plannedMealRow()];
             db.dedupe = true;

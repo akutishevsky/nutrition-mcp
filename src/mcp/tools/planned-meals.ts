@@ -541,7 +541,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
         {
             title: "Confirm Planned Meal",
             description:
-                "Log a planned meal as eaten: it becomes an ordinary meal entry with the planned values and ingredients, and leaves the meal plan. Without logged_at the entry keeps its planned time once that time has passed, and is stamped with the current time when the plan is still ahead. A meal eaten differently from the plan can be changed afterwards with update_meal. When a meal with the same description, type, values and time is already logged, that meal is kept and no second copy is written.",
+                "Log a planned meal as eaten: it becomes an ordinary meal entry with the planned values and ingredients, and leaves the meal plan. Without logged_at the entry keeps its planned time once that time has passed, and is stamped with the current time when the plan is still ahead. A meal eaten differently from the plan can be changed afterwards with update_meal. Each confirmed plan becomes its own meal entry, even when a meal with the same description, type, values and time is already logged.",
             outputSchema: MEAL_PROGRESS_OUTPUT_SCHEMA,
             annotations: {
                 title: "Confirm Planned Meal",
