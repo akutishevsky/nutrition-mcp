@@ -57,7 +57,7 @@ async function landingPages(): Promise<Page[]> {
     return out;
 }
 
-/** Prettier splits long tags as `<span class="x"\n    >text</span\n>`, so the
+/** The formatter splits long tags as `<span class="x"\n    >text</span\n>`, so the
  *  closing `>` of the open tag cannot be assumed to sit on the same line. */
 function spanText(html: string, attr: string): string | null {
     const m = html.match(
@@ -265,8 +265,8 @@ test("the landing script parses", async () => {
 // importing the constant here does not regenerate the pages and repair the
 // drift before it is measured.
 //
-// A raw substring check is enough because prettier leaves the block alone:
-// LANDING_SCRIPT is already written in prettier's own style at the exact
+// A raw substring check is enough because the formatter leaves the block alone:
+// LANDING_SCRIPT is already written in the formatter's own style at the exact
 // indentation the <script> tag puts it at, so `bun run format` over the
 // generated HTML reproduces it byte for byte. If that ever stops being true
 // the failure is loud, and the fix is to compare collapsed whitespace here

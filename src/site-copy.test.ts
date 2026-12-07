@@ -277,7 +277,7 @@ test("the landing page's export card names every table in the archive", () => {
 
 test("tools.html documents export_all_data and what is in the ZIP", async () => {
     const tools = await Bun.file("./public/tools.html").text();
-    // Prettier wraps the tag when the name is long enough, so match the pair
+    // The formatter wraps the tag when the name is long enough, so match the pair
     // loosely rather than pinning today's line breaks.
     expect(tools).toMatch(
         /<code class="tool-name"\s*>\s*export_all_data\s*<\/code\s*>/,
@@ -290,7 +290,7 @@ test("tools.html documents export_all_data and what is in the ZIP", async () => 
     // The tool count in the title, the meta/OG descriptions and the count pill
     // is the number of cards below it, and a card added without touching those
     // five places is the classic way this page goes wrong.
-    // Counted on the normalized text: prettier wraps the opening tag once the
+    // Counted on the normalized text: the formatter wraps the opening tag once the
     // attributes get long, so the raw file spells this two different ways.
     const cardCount = [...normalized.matchAll(/<article class="tool-card"/g)]
         .length;

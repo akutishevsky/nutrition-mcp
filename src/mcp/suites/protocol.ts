@@ -2023,7 +2023,7 @@ export function registerProtocolSuites(): void {
     // this test pass. A new tool's schema is added the same way, and is frozen
     // from its first deploy. To rewrite the file after such a decision:
     //   UPDATE_OUTPUT_SCHEMAS=1 bun test src/mcp.test.ts -t "output schemas"
-    // (which also runs prettier on the file, so format:check stays green).
+    // (which also runs bun fmt on the file, so format:check stays green).
     describe("output schemas are frozen once deployed", () => {
         const FROZEN_PATH = new URL(
             "../../output-schemas.frozen.json",
@@ -2061,8 +2061,8 @@ export function registerProtocolSuites(): void {
                     FROZEN_PATH,
                     JSON.stringify(current, null, 4) + "\n",
                 );
-                // The committed copy is prettier-clean (CI's format:check).
-                await Bun.$`bunx prettier --write ${Bun.fileURLToPath(FROZEN_PATH)}`.quiet();
+                // The committed copy is formatter-clean (CI's format:check).
+                await Bun.$`bun fmt ${Bun.fileURLToPath(FROZEN_PATH)}`.quiet();
             }
             const frozen = (await Bun.file(FROZEN_PATH).json()) as Record<
                 string,

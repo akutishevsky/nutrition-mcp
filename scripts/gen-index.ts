@@ -59,7 +59,7 @@ import { assetHash } from "../src/asset-version.js";
 // The landing page's behaviour: hero replay, examples carousel, live stats
 // (odometers, deltas, Metric/Imperial, the world map), the GitHub star count
 // and the Patreon posts. Kept in its own .js file so it is ordinary,
-// prettier-formatted JavaScript rather than a hand-escaped string; it holds
+// formatter-clean JavaScript rather than a hand-escaped string; it holds
 // no copy (every word it shows is read out of the markup).
 //
 // Exported for src/landing-script.test.ts, which pins the ten generated
@@ -723,7 +723,7 @@ ${exampleThread(s, doc, locale, i === 0 ? undefined : deferred)}
                 </div>`;
         })
         .join("\n");
-    // Laid out as prettier lays out JSON (one card a line, 4-space indent,
+    // Laid out as bun fmt lays out JSON (one card a line, 4-space indent,
     // final newline), so `bun run format` leaves the bytes — and so the
     // hash in the page — as written.
     const cardsJson = `${JSON.stringify(deferred, null, 4)}\n`;

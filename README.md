@@ -250,8 +250,8 @@ The generated pages under `public/` (index, tools, privacy, terms, login, `/alte
 
 ```bash
 bun test                # run the test suite
-bun run format           # format with Prettier (4-space indentation)
-bun run format:check     # verify the tree is prettier-clean
+bun run format           # format with bun fmt (4-space indentation)
+bun run format:check     # verify the tree is formatted
 bun run typecheck        # typecheck src/
 ```
 
