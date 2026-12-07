@@ -811,6 +811,34 @@ export function registerProtocolSuites(): void {
                 openWorldHint: false,
             });
         });
+
+        // The first confirm removes the plan, so a repeat call with the same
+        // arguments is refused ("No planned meal found") rather than repeating
+        // the effect: it is not idempotent.
+        test("confirm_planned_meal is not annotated idempotent", async () => {
+            const server = new McpServer(
+                { name: "t", version: "0.0.0" },
+                { capabilities: { tools: {}, resources: {} } },
+            );
+            registerTools(server, "u1", true, null);
+            const [ct, st] = InMemoryTransport.createLinkedPair();
+            const client = new Client({ name: "c", version: "0.0.0" });
+            await Promise.all([server.connect(st), client.connect(ct)]);
+            const { tools } = await client.listTools();
+            await client.close();
+            await server.close();
+
+            const confirm = tools.find(
+                (t) => t.name === "confirm_planned_meal",
+            );
+            expect(confirm?.annotations).toEqual({
+                title: "Confirm Planned Meal",
+                readOnlyHint: false,
+                destructiveHint: false,
+                idempotentHint: false,
+                openWorldHint: false,
+            });
+        });
     });
 
     // #74: an optional numeric field built as z.coerce.number().optional()

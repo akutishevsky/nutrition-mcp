@@ -547,7 +547,9 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                 title: "Confirm Planned Meal",
                 readOnlyHint: false,
                 destructiveHint: false,
-                idempotentHint: true,
+                // Not idempotent: the first call removes the plan, so a repeat
+                // with the same arguments is refused as "No planned meal found".
+                idempotentHint: false,
                 openWorldHint: false,
             },
             inputSchema: z.object({
