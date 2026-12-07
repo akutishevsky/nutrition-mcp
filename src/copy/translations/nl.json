@@ -3720,7 +3720,7 @@
         "lead": "Hoe Nutrition MCP met je gegevens omgaat: wat we opslaan, waarvoor we het gebruiken, waar het staat en hoe je je account met alles erin op elk moment verwijdert.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "6 december 2026",
+        "lastUpdated": "7 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3811,7 +3811,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Omdat de site lettertypen en iconen laadt via Google Fonts en jsDelivr, krijgen die aanbieders je IP-adres te zien wanneer je deze pagina's bezoekt. Het aantal GitHub-sterren van het project wordt door onze server opgehaald, niet door je browser, dus GitHub ziet je bezoek nooit."
+                        "html": "Lettertypen en iconen komen van de site zelf, dus een bezoek aan deze pagina's stuurt geen verzoek naar een aanbieder van lettertypen of iconen. Het aantal GitHub-sterren van het project wordt door onze server opgehaald, niet door je browser, dus GitHub ziet je bezoek nooit."
                     }
                 ]
             },
@@ -3889,7 +3889,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Alles wat we opslaan, blijft in de hierboven genoemde EU-regio. Wat je AI-assistent via de tools leest, gaat naar de aanbieder van die assistent, die buiten de EU gevestigd kan zijn; dat valt onder je eigen overeenkomst met die aanbieder, niet onder de onze. Cloudflare (het netwerk waar elk verzoek doorheen gaat), Google en Microsoft (website-analyse, Google Sign-In) en Google en jsDelivr (de hierboven beschreven verzoeken voor lettertypen en iconen) zitten eveneens buiten de EU; waar zij persoonsgegevens van buiten de EU ontvangen, baseren ze zich op de standaardcontractbepalingen van de Europese Commissie of op het EU-VS-kader inzake gegevensbescherming (EU–US Data Privacy Framework). De synchronisatie met Apple Health voegt geen doorgifte van onze kant toe: de totalen gaan van onze server naar de opdracht op je iPhone, en wat Apple Health er daarna mee doet, hangt af van je eigen instellingen bij Apple. De optionele activiteitsopdracht voegt ook geen doorgifte toe: haar dagtotalen gaan van je iPhone naar onze server, in de hierboven genoemde EU-regio."
+                        "html": "Alles wat we opslaan, blijft in de hierboven genoemde EU-regio. Wat je AI-assistent via de tools leest, gaat naar de aanbieder van die assistent, die buiten de EU gevestigd kan zijn; dat valt onder je eigen overeenkomst met die aanbieder, niet onder de onze. Cloudflare (het netwerk waar elk verzoek doorheen gaat) en Google en Microsoft (website-analyse, Google Sign-In) zitten eveneens buiten de EU; waar zij persoonsgegevens van buiten de EU ontvangen, baseren ze zich op de standaardcontractbepalingen van de Europese Commissie of op het EU-VS-kader inzake gegevensbescherming (EU–US Data Privacy Framework). De synchronisatie met Apple Health voegt geen doorgifte van onze kant toe: de totalen gaan van onze server naar de opdracht op je iPhone, en wat Apple Health er daarna mee doet, hangt af van je eigen instellingen bij Apple. De optionele activiteitsopdracht voegt ook geen doorgifte toe: haar dagtotalen gaan van je iPhone naar onze server, in de hierboven genoemde EU-regio."
                     },
                     {
                         "type": "p",
@@ -3919,7 +3919,7 @@
         "lead": "De voorwaarden voor het gebruik van Nutrition MCP, de gratis, open source voedingstracker en remote MCP-server voor Claude en ChatGPT.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "6 december 2026",
+        "lastUpdated": "7 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -4065,7 +4065,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "De website zelf gebruikt daarnaast, met je toestemming, Google Analytics en Microsoft Clarity om het verkeer en het gebruik van de pagina's te meten, Google Fonts en het jsDelivr-CDN om lettertypen en iconen te laden, Google Sign-In als je op die manier inlogt, en de GitHub API, die onze server (niet je browser) raadpleegt voor het aantal sterren van het project, zodat er geen bezoekersgegevens bij GitHub terechtkomen. Bij het laden van een pagina worden dus verzoeken gedaan aan Google Fonts en jsDelivr, die je IP-adres en browser kunnen zien; Google Analytics en Microsoft Clarity worden pas benaderd nadat je met analyse hebt ingestemd."
+                        "html": "De website zelf gebruikt daarnaast, met je toestemming, Google Analytics en Microsoft Clarity om het verkeer en het gebruik van de pagina's te meten, Google Sign-In als je op die manier inlogt, en de GitHub API, die onze server (niet je browser) raadpleegt voor het aantal sterren van het project, zodat er geen bezoekersgegevens bij GitHub terechtkomen. Lettertypen en iconen komen van de site zelf; Google Analytics en Microsoft Clarity worden pas benaderd nadat je met analyse hebt ingestemd."
                     },
                     {
                         "type": "p",

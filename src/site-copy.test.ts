@@ -903,18 +903,33 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["December 6, 2026", "December 6, 2026"],
-        de: ["6. Dezember 2026", "6. Dezember 2026"],
-        es: ["6 de diciembre de 2026", "6 de diciembre de 2026"],
-        fr: ["6 décembre 2026", "6 décembre 2026"],
-        nl: ["6 december 2026", "6 december 2026"],
-        pl: ["6 grudnia 2026", "6 grudnia 2026"],
-        it: ["6 dicembre 2026", "6 dicembre 2026"],
-        uk: ["6 грудня 2026 року", "6 грудня 2026 року"],
-        ja: ["2026年12月6日", "2026年12月6日"],
-        tr: ["6 Aralık 2026", "6 Aralık 2026"],
+        en: ["December 7, 2026", "December 7, 2026"],
+        de: ["7. Dezember 2026", "7. Dezember 2026"],
+        es: ["7 de diciembre de 2026", "7 de diciembre de 2026"],
+        fr: ["7 décembre 2026", "7 décembre 2026"],
+        nl: ["7 december 2026", "7 december 2026"],
+        pl: ["7 grudnia 2026", "7 grudnia 2026"],
+        it: ["7 dicembre 2026", "7 dicembre 2026"],
+        uk: ["7 грудня 2026 року", "7 грудня 2026 року"],
+        ja: ["2026年12月7日", "2026年12月7日"],
+        tr: ["7 Aralık 2026", "7 Aralık 2026"],
     };
     expect(dates).toEqual(expected);
+});
+
+// Fonts and icons are self-hosted (public/fonts, /icons.svg), so no page
+// sends a visitor to a font or icon CDN; the policy and terms must not say
+// otherwise in any locale.
+test("no locale's privacy policy or terms names a font or icon CDN", () => {
+    const named: string[] = [];
+    for (const locale of SITE_LOCALES)
+        for (const [doc, text] of [
+            ["privacy", allText(PRIVACY[locale]!)],
+            ["terms", allText(TERMS[locale]!)],
+        ] as const)
+            if (/Google Fonts|jsDelivr/.test(text))
+                named.push(`${locale} ${doc}`);
+    expect(named).toEqual([]);
 });
 
 // Nutrition Wrapped, the yearly recap, reads the same account as the

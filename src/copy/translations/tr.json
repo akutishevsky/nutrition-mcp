@@ -3578,7 +3578,7 @@
         "lead": "Nutrition MCP verilerini nasıl işliyor: neleri saklıyoruz, nasıl kullanılıyor, nerede tutuluyor ve hesabını içindeki her şeyle birlikte dilediğin an nasıl silersin.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "6 Aralık 2026",
+        "lastUpdated": "7 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3669,7 +3669,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Site yazı tiplerini ve simgelerini Google Fonts ve jsDelivr üzerinden yüklediği için, bu sayfaları ziyaret etmek IP adresini bu sağlayıcılara açar. Projenin GitHub yıldız sayısını tarayıcın değil sunucumuz çeker, bu yüzden GitHub tarafı ziyaretini hiç görmez."
+                        "html": "Yazı tipleri ve simgeler doğrudan bu siteden sunulur, bu yüzden bu sayfaları ziyaret etmek hiçbir yazı tipi ya da simge sağlayıcısına istek göndermez. Projenin GitHub yıldız sayısını tarayıcın değil sunucumuz çeker, bu yüzden GitHub tarafı ziyaretini hiç görmez."
                     }
                 ]
             },
@@ -3747,7 +3747,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Sakladığımız her şey yukarıda adı geçen AB bölgesinde kalır. Yapay zekâ asistanının araçlar üzerinden okuduğu her şey, AB dışında olabilecek o asistanın sağlayıcısına gönderilir; bu, bizim değil senin onlarla olan sözleşmen kapsamında gerçekleşir. Cloudflare (her isteğin geçtiği ağ), Google ve Microsoft (web sitesi analizi, Google Sign-In) ile Google ve jsDelivr (yukarıda anlatılan yazı tipi ve simge istekleri) de AB dışındadır; AB dışından kişisel veri aldıkları ölçüde Avrupa Komisyonunun standart sözleşme maddelerine ya da AB–ABD Veri Gizliliği Çerçevesine dayanırlar. Apple Health eşitlemesi bizim tarafımızdan bir aktarım eklemez: toplamlar sunucumuzdan iPhone cihazındaki kısayola gider ve Apple Health uygulamasının bundan sonra onlarla ne yaptığı senin kendi Apple ayarlarına bağlıdır. İsteğe bağlı etkinlik kısayolu da bir aktarım eklemez: günlük toplamları iPhone cihazından sunucumuza gider ve bu, yukarıda adı geçen AB bölgesinde gerçekleşir."
+                        "html": "Sakladığımız her şey yukarıda adı geçen AB bölgesinde kalır. Yapay zekâ asistanının araçlar üzerinden okuduğu her şey, AB dışında olabilecek o asistanın sağlayıcısına gönderilir; bu, bizim değil senin onlarla olan sözleşmen kapsamında gerçekleşir. Cloudflare (her isteğin geçtiği ağ) ile Google ve Microsoft (web sitesi analizi, Google Sign-In) de AB dışındadır; AB dışından kişisel veri aldıkları ölçüde Avrupa Komisyonunun standart sözleşme maddelerine ya da AB–ABD Veri Gizliliği Çerçevesine dayanırlar. Apple Health eşitlemesi bizim tarafımızdan bir aktarım eklemez: toplamlar sunucumuzdan iPhone cihazındaki kısayola gider ve Apple Health uygulamasının bundan sonra onlarla ne yaptığı senin kendi Apple ayarlarına bağlıdır. İsteğe bağlı etkinlik kısayolu da bir aktarım eklemez: günlük toplamları iPhone cihazından sunucumuza gider ve bu, yukarıda adı geçen AB bölgesinde gerçekleşir."
                     },
                     {
                         "type": "p",
@@ -3777,7 +3777,7 @@
         "lead": "Nutrition MCP kullanımını düzenleyen koşullar — Claude ve ChatGPT için ücretsiz, açık kaynak beslenme takipçisi ve uzak MCP sunucusu.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "6 Aralık 2026",
+        "lastUpdated": "7 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3923,7 +3923,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Web sitesinin kendisi de izninle şunları kullanır: trafiği ve sayfaların nasıl kullanıldığını ölçmek için Google Analytics ve Microsoft Clarity, yazı tiplerini ve simgeleri yüklemek için Google Fonts ve jsDelivr CDN, bu yolla giriş yapmayı seçersen Google Sign-In ve projenin yıldız sayısı için GitHub API — bu sorguyu tarayıcın değil sunucumuz yapar, böylece GitHub tarafına hiçbir ziyaretçi verisi ulaşmaz. Bu nedenle bir sayfanın yüklenmesi Google Fonts ve jsDelivr tarafına istek gönderir; bunlar IP adresini ve tarayıcını görebilir. Google Analytics ve Microsoft Clarity ile ise yalnızca analizi kabul ettikten sonra iletişime geçilir."
+                        "html": "Web sitesinin kendisi de izninle şunları kullanır: trafiği ve sayfaların nasıl kullanıldığını ölçmek için Google Analytics ve Microsoft Clarity, bu yolla giriş yapmayı seçersen Google Sign-In ve projenin yıldız sayısı için GitHub API — bu sorguyu tarayıcın değil sunucumuz yapar, böylece GitHub tarafına hiçbir ziyaretçi verisi ulaşmaz. Yazı tipleri ve simgeler doğrudan bu siteden sunulur. Google Analytics ve Microsoft Clarity ile ise yalnızca analizi kabul ettikten sonra iletişime geçilir."
                     },
                     {
                         "type": "p",

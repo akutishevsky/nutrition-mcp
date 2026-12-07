@@ -3742,7 +3742,7 @@
         "tocLabel": "Na tej stronie",
         "metaDescription": "Jak Nutrition MCP przetwarza Twoje dane: co przechowujemy, do czego ich używamy, gdzie się znajdują i jak w każdej chwili usunąć konto ze wszystkimi danymi.",
         "ogDescription": "Jak Nutrition MCP przetwarza Twoje dane: co przechowujemy, do czego ich używamy, gdzie się znajdują i jak w każdej chwili usunąć konto ze wszystkimi danymi.",
-        "lastUpdated": "6 grudnia 2026",
+        "lastUpdated": "7 grudnia 2026",
         "backToHome": "Wróć na stronę główną",
         "sections": [
             {
@@ -3833,7 +3833,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Ponieważ strona wczytuje czcionki i ikony z Google Fonts i jsDelivr, przy odwiedzaniu tych stron Twój adres IP trafia do tych dostawców. Liczbę gwiazdek projektu w serwisie GitHub pobiera nasz serwer, a nie Twoja przeglądarka, więc GitHub nigdy nie widzi Twojej wizyty."
+                        "html": "Czcionki i ikony serwuje sama strona, więc odwiedzanie tych stron nie wysyła żadnych zapytań do dostawców czcionek ani ikon. Liczbę gwiazdek projektu w serwisie GitHub pobiera nasz serwer, a nie Twoja przeglądarka, więc GitHub nigdy nie widzi Twojej wizyty."
                     }
                 ]
             },
@@ -3911,7 +3911,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Wszystko, co przechowujemy, pozostaje we wskazanym wyżej regionie UE. To, co Twój asystent AI odczytuje za pomocą narzędzi, trafia do dostawcy tego asystenta, który może znajdować się poza UE; dzieje się to na podstawie Twojej własnej umowy z tym dostawcą, a nie naszej. Poza UE znajdują się również Cloudflare (sieć, przez którą przechodzi każde żądanie), Google i Microsoft (analityka strony, Google Sign-In) oraz Google i jsDelivr (opisane wyżej zapytania o czcionki i ikony); jeśli otrzymują dane osobowe poza UE, opierają się na standardowych klauzulach umownych Komisji Europejskiej albo na ramach ochrony danych UE–USA (EU–US Data Privacy Framework). Synchronizacja z Apple Health nie dodaje żadnego przekazywania danych z naszej strony: sumy trafiają z naszego serwera do skrótu w Twoim telefonie iPhone, a to, co Apple Health robi z nimi dalej, zależy od Twoich własnych ustawień Apple. Opcjonalny skrót aktywności także niczego nie dodaje: jego dzienne sumy trafiają z Twojego telefonu iPhone na nasz serwer, w regionie UE wskazanym wyżej."
+                        "html": "Wszystko, co przechowujemy, pozostaje we wskazanym wyżej regionie UE. To, co Twój asystent AI odczytuje za pomocą narzędzi, trafia do dostawcy tego asystenta, który może znajdować się poza UE; dzieje się to na podstawie Twojej własnej umowy z tym dostawcą, a nie naszej. Poza UE znajdują się również Cloudflare (sieć, przez którą przechodzi każde żądanie) oraz Google i Microsoft (analityka strony, Google Sign-In); jeśli otrzymują dane osobowe poza UE, opierają się na standardowych klauzulach umownych Komisji Europejskiej albo na ramach ochrony danych UE–USA (EU–US Data Privacy Framework). Synchronizacja z Apple Health nie dodaje żadnego przekazywania danych z naszej strony: sumy trafiają z naszego serwera do skrótu w Twoim telefonie iPhone, a to, co Apple Health robi z nimi dalej, zależy od Twoich własnych ustawień Apple. Opcjonalny skrót aktywności także niczego nie dodaje: jego dzienne sumy trafiają z Twojego telefonu iPhone na nasz serwer, w regionie UE wskazanym wyżej."
                     },
                     {
                         "type": "p",
@@ -3941,7 +3941,7 @@
         "tocLabel": "Na tej stronie",
         "metaDescription": "Zasady korzystania z Nutrition MCP — darmowej aplikacji open source do śledzenia odżywiania i zdalnego serwera MCP dla Claude i ChatGPT. Regulamin prostym językiem: konto, dopuszczalne korzystanie, Twoje dane i odpowiedzialność.",
         "ogDescription": "Zasady korzystania z Nutrition MCP — darmowej aplikacji open source do śledzenia odżywiania i zdalnego serwera MCP dla Claude i ChatGPT.",
-        "lastUpdated": "6 grudnia 2026",
+        "lastUpdated": "7 grudnia 2026",
         "backToHome": "Wróć na stronę główną",
         "sections": [
             {
@@ -4087,7 +4087,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Sama strona internetowa korzysta też: za Twoją zgodą z Google Analytics i Microsoft Clarity do pomiaru ruchu i sposobu korzystania ze stron, z Google Fonts i CDN jsDelivr do wczytywania czcionek i ikon, z Google Sign-In, jeśli wybierzesz ten sposób logowania, oraz z GitHub API, z którego liczbę gwiazdek projektu pobiera nasz serwer (a nie Twoja przeglądarka), dzięki czemu żadne dane odwiedzających nie trafiają do serwisu GitHub. Wczytanie strony wysyła więc zapytania do Google Fonts i jsDelivr, które mogą widzieć Twój adres IP i przeglądarkę; z Google Analytics i Microsoft Clarity strona łączy się dopiero po wyrażeniu przez Ciebie zgody na analitykę."
+                        "html": "Sama strona internetowa korzysta też: za Twoją zgodą z Google Analytics i Microsoft Clarity do pomiaru ruchu i sposobu korzystania ze stron, z Google Sign-In, jeśli wybierzesz ten sposób logowania, oraz z GitHub API, z którego liczbę gwiazdek projektu pobiera nasz serwer (a nie Twoja przeglądarka), dzięki czemu żadne dane odwiedzających nie trafiają do serwisu GitHub. Czcionki i ikony serwuje sama strona; z Google Analytics i Microsoft Clarity strona łączy się dopiero po wyrażeniu przez Ciebie zgody na analitykę."
                     },
                     {
                         "type": "p",

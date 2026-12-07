@@ -3569,7 +3569,7 @@
         "title": "Informativa sulla privacy",
         "metaDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "ogDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
-        "lastUpdated": "6 dicembre 2026",
+        "lastUpdated": "7 dicembre 2026",
         "backToHome": "Torna alla home",
         "lead": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "documentsLabel": "Documenti legali",
@@ -3663,7 +3663,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Poiché il sito carica font e icone da Google Fonts e jsDelivr, visitando queste pagine il tuo indirizzo IP viene comunicato a questi fornitori. Il numero di stelle del progetto su GitHub viene recuperato dal nostro server, non dal tuo browser, quindi GitHub non vede mai la tua visita."
+                        "html": "Font e icone sono forniti direttamente dal sito, quindi visitando queste pagine non viene inviata alcuna richiesta a fornitori di font o icone. Il numero di stelle del progetto su GitHub viene recuperato dal nostro server, non dal tuo browser, quindi GitHub non vede mai la tua visita."
                     }
                 ]
             },
@@ -3741,7 +3741,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Tutto ciò che conserviamo resta nella regione UE indicata sopra. Ciò che il tuo assistente IA legge tramite gli strumenti viene inviato al fornitore di quell'assistente, che può trovarsi al di fuori dell'UE; questo avviene in base al tuo accordo con quel fornitore, non al nostro. Anche Cloudflare (la rete attraverso cui passa ogni richiesta), Google e Microsoft (analisi del sito web, Google Sign-In) e Google e jsDelivr (le richieste di font e icone descritte sopra) si trovano al di fuori dell'UE; quando ricevono dati personali al di fuori dell'UE, si basano sulle clausole contrattuali standard della Commissione europea o sull'EU–US Data Privacy Framework. La sincronizzazione con Apple Health non aggiunge alcun trasferimento da parte nostra: i totali vanno dal nostro server al comando rapido sul tuo iPhone, e ciò che Apple Health ne fa in seguito dipende dalle tue impostazioni Apple. Anche il comando rapido facoltativo per l'attività non aggiunge trasferimenti: i suoi totali giornalieri vanno dal tuo iPhone al nostro server, nella regione UE indicata sopra."
+                        "html": "Tutto ciò che conserviamo resta nella regione UE indicata sopra. Ciò che il tuo assistente IA legge tramite gli strumenti viene inviato al fornitore di quell'assistente, che può trovarsi al di fuori dell'UE; questo avviene in base al tuo accordo con quel fornitore, non al nostro. Anche Cloudflare (la rete attraverso cui passa ogni richiesta) e Google e Microsoft (analisi del sito web, Google Sign-In) si trovano al di fuori dell'UE; quando ricevono dati personali al di fuori dell'UE, si basano sulle clausole contrattuali standard della Commissione europea o sull'EU–US Data Privacy Framework. La sincronizzazione con Apple Health non aggiunge alcun trasferimento da parte nostra: i totali vanno dal nostro server al comando rapido sul tuo iPhone, e ciò che Apple Health ne fa in seguito dipende dalle tue impostazioni Apple. Anche il comando rapido facoltativo per l'attività non aggiunge trasferimenti: i suoi totali giornalieri vanno dal tuo iPhone al nostro server, nella regione UE indicata sopra."
                     },
                     {
                         "type": "p",
@@ -3768,7 +3768,7 @@
         "title": "Termini di servizio",
         "metaDescription": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT. Termini in linguaggio semplice su account, uso consentito, i tuoi dati e responsabilità.",
         "ogDescription": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT.",
-        "lastUpdated": "6 dicembre 2026",
+        "lastUpdated": "7 dicembre 2026",
         "backToHome": "Torna alla home",
         "lead": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT.",
         "documentsLabel": "Documenti legali",
@@ -3917,7 +3917,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Il sito web stesso usa inoltre, con il tuo consenso, Google Analytics e Microsoft Clarity per misurare il traffico e il modo in cui vengono usate le pagine, Google Fonts e la CDN jsDelivr per caricare font e icone, Google Sign-In se scegli questo metodo di accesso, e l'API di GitHub, che il nostro server (non il tuo browser) interroga per ottenere il numero di stelle del progetto, così nessun dato dei visitatori arriva a GitHub. Il caricamento di una pagina comporta quindi richieste a Google Fonts e jsDelivr, che possono vedere il tuo indirizzo IP e il tuo browser; Google Analytics e Microsoft Clarity vengono contattati solo dopo che hai acconsentito all'analisi."
+                        "html": "Il sito web stesso usa inoltre, con il tuo consenso, Google Analytics e Microsoft Clarity per misurare il traffico e il modo in cui vengono usate le pagine, Google Sign-In se scegli questo metodo di accesso, e l'API di GitHub, che il nostro server (non il tuo browser) interroga per ottenere il numero di stelle del progetto, così nessun dato dei visitatori arriva a GitHub. Font e icone sono forniti dal sito stesso; Google Analytics e Microsoft Clarity vengono contattati solo dopo che hai acconsentito all'analisi."
                     },
                     {
                         "type": "p",
