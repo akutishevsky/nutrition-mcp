@@ -783,8 +783,70 @@
                 });
         });
     }
+    // Every slide's widget card but the first ships apart from the page
+    // (scripts/gen-index.ts, EXAMPLE_CARDS_DIR): a JSON array of card markup
+    // whose URL is the carousel's data-cards. Its slots wait empty
+    // (.lp-card-slot[data-card], hidden by :empty) inside panels that are
+    // themselves hidden, so a card arriving moves nothing on screen. Fetched
+    // once #try is within a screen or so, or as soon as a tab is used; a
+    // failed fetch is tried again on the next tab change.
+    var cardsUrl = exBox ? exBox.getAttribute("data-cards") : null;
+    var cardsState = cardsUrl ? 0 : 2; // 0 not asked, 1 loading, 2 done
+    var cardsRetries = 0;
+    // A card is a declarative shadow root, which innerHTML would leave as an
+    // inert <template>: setHTMLUnsafe parses it as the page's parser did,
+    // and where that is missing the template is attached by hand.
+    function mountCard(slot, html) {
+        if (slot.setHTMLUnsafe) {
+            slot.setHTMLUnsafe(html);
+            return;
+        }
+        slot.innerHTML = html;
+        [].slice
+            .call(slot.querySelectorAll("template[shadowrootmode]"))
+            .forEach(function (t) {
+                var host = t.parentNode;
+                if (!host.attachShadow || host.shadowRoot) return;
+                var root = host.attachShadow({
+                    mode: t.getAttribute("shadowrootmode"),
+                    clonable: true,
+                });
+                root.appendChild(t.content);
+                host.removeChild(t);
+            });
+    }
+    function loadCards() {
+        if (cardsState) return;
+        cardsState = 1;
+        fetch(cardsUrl)
+            .then(function (r) {
+                if (!r.ok) throw new Error(String(r.status));
+                return r.json();
+            })
+            .then(function (cards) {
+                [].slice
+                    .call(document.querySelectorAll(".lp-card-slot[data-card]"))
+                    .forEach(function (slot) {
+                        var html = cards[+slot.getAttribute("data-card")];
+                        if (typeof html !== "string") return;
+                        mountCard(slot, html);
+                        slot.removeAttribute("data-card");
+                    });
+                cardsState = 2;
+            })
+            .catch(function () {
+                // Try again a little later (and whenever the connection
+                // returns), so the visible slide gets its card without
+                // another tab change.
+                cardsState = 0;
+                if (cardsRetries++ < 3)
+                    setTimeout(loadCards, 3000 * cardsRetries);
+            });
+    }
+    window.addEventListener("online", loadCards);
     function showExample(i, focus) {
         if (!exTabs.length) return;
+        loadCards();
         exIdx = (i + exTabs.length) % exTabs.length;
         exTabs.forEach(function (t, k) {
             var on = k === exIdx;
@@ -852,10 +914,25 @@
                 { rootMargin: "200px 0px" },
             );
             nearTry.observe(exSec);
+            // Wider than the ring's margin: the cards are a download, and
+            // should be in before the reader gets to the tabs.
+            var cardsNear = new IntersectionObserver(
+                function (entries) {
+                    if (!entries[entries.length - 1].isIntersecting) return;
+                    cardsNear.disconnect();
+                    loadCards();
+                },
+                { rootMargin: "150% 0px" },
+            );
+            cardsNear.observe(exSec);
         } else if (document.readyState === "complete") {
             startRing();
+            loadCards();
         } else {
-            window.addEventListener("load", startRing);
+            window.addEventListener("load", function () {
+                startRing();
+                loadCards();
+            });
         }
         window.addEventListener("resize", function () {
             placeRing(false);

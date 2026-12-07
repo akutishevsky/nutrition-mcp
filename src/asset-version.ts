@@ -38,6 +38,18 @@ export const VERSIONED_ASSETS = {
     "/dashboard.js": "text/javascript; charset=utf-8",
     "/wrapped.js": "text/javascript; charset=utf-8",
     "/icons.svg": "image/svg+xml",
+    // The landing #try cards after slide 1, one array per site locale
+    // (written by scripts/gen-index.ts, fetched by landing-script.js).
+    "/examples/en.json": "application/json; charset=utf-8",
+    "/examples/de.json": "application/json; charset=utf-8",
+    "/examples/es.json": "application/json; charset=utf-8",
+    "/examples/fr.json": "application/json; charset=utf-8",
+    "/examples/nl.json": "application/json; charset=utf-8",
+    "/examples/pl.json": "application/json; charset=utf-8",
+    "/examples/it.json": "application/json; charset=utf-8",
+    "/examples/uk.json": "application/json; charset=utf-8",
+    "/examples/ja.json": "application/json; charset=utf-8",
+    "/examples/tr.json": "application/json; charset=utf-8",
 } as const;
 
 export type VersionedAsset = keyof typeof VERSIONED_ASSETS;

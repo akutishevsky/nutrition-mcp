@@ -137,6 +137,9 @@ html.js .lp-thread > .lp-new { animation: nm-msg .7s var(--ease-out) both; }
 /* Held with the replay while the hero is off screen (landing-script.js). */
 .lp-thread.lp-off .lp-typing span { animation-play-state: paused; }
 .lp-card-slot { align-self: stretch; width: 100%; }
+/* An example card not fetched yet (landing-script.js loadCards) takes no
+   room, and leaves no doubled gap in the thread. */
+.lp-card-slot:empty { display: none; }
 .lp-msg-link { display: block; margin-top: 6px; color: var(--acc-txt); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 
 /* ---------- demo widget cards ----------
