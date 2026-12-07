@@ -47,6 +47,17 @@ body {
     --bg2: #eeeef3;
     --panel: #ffffff;
     --glass: rgba(255, 255, 255, 0.66);
+    /* Soft glows (.nm-blobs, .nm-blob) fade through this mask instead of
+       filter: blur(). A 100px blur on a 600px circle needs a ~4000px GPU
+       texture on a 3x phone, and iOS Safari leaves tiles blank when it
+       runs out of them. */
+    --nm-soft: radial-gradient(
+        closest-side,
+        #000 0%,
+        rgba(0, 0, 0, 0.62) 38%,
+        rgba(0, 0, 0, 0.2) 70%,
+        transparent 100%
+    );
     /* ink */
     --ink: #101318;
     --ink2: #4b5260;
@@ -310,15 +321,6 @@ body[data-theme="dark"] {
     }
     70% {
         box-shadow: 0 0 0 9px transparent;
-    }
-}
-@keyframes nm-drift {
-    0%,
-    100% {
-        transform: translate(0, 0);
-    }
-    50% {
-        transform: translate(24px, -20px);
     }
 }
 /* The landing map's halo layers breathe: opacity only, one animation per
@@ -615,7 +617,9 @@ html.js [data-reveal="stagger"].in > :nth-child(n + 7) {
 .nm-blobs span {
     position: absolute;
     border-radius: 50%;
-    filter: blur(120px);
+    -webkit-mask-image: var(--nm-soft);
+    mask-image: var(--nm-soft);
+    scale: 1.7;
 }
 .nm-blobs .b1 {
     left: 8%;
@@ -624,7 +628,6 @@ html.js [data-reveal="stagger"].in > :nth-child(n + 7) {
     height: 620px;
     background: var(--car);
     opacity: 0.16;
-    animation: nm-drift 16s ease-in-out infinite;
 }
 .nm-blobs .b2 {
     right: 4%;
@@ -633,7 +636,6 @@ html.js [data-reveal="stagger"].in > :nth-child(n + 7) {
     height: 560px;
     background: var(--pro);
     opacity: 0.14;
-    animation: nm-drift 20s 2s ease-in-out infinite reverse;
 }
 .nm-blobs .b3 {
     left: 38%;
@@ -642,7 +644,6 @@ html.js [data-reveal="stagger"].in > :nth-child(n + 7) {
     height: 520px;
     background: var(--cal);
     opacity: 0.12;
-    animation: nm-drift 18s 1s ease-in-out infinite;
 }
 .nm-blobs::after {
     content: "";
@@ -1707,7 +1708,9 @@ html[data-consent-reopen] .consent-inner {
     border-radius: 50%;
     background: var(--c, var(--acc));
     opacity: 0.14;
-    filter: blur(50px);
+    -webkit-mask-image: var(--nm-soft);
+    mask-image: var(--nm-soft);
+    scale: 1.7;
     pointer-events: none;
 }
 /* A small colour dot (legend, list bullet). */

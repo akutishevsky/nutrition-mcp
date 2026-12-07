@@ -592,7 +592,6 @@ export const WRAPPED_STYLE = `        <style>
                 top: 18%;
                 border-radius: 50%;
                 background: radial-gradient(circle, color-mix(in srgb, var(--b) 45%, transparent), transparent 65%);
-                filter: blur(10px);
                 opacity: 0.8;
             }
             .wr-screen.is-in .wr-orb::before {

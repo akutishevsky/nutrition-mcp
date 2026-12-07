@@ -535,7 +535,9 @@ const ALT_CSS = `        <style>
                 border-radius: 50%;
                 background: var(--acc);
                 opacity: 0.28;
-                filter: blur(80px);
+                -webkit-mask-image: var(--nm-soft);
+                mask-image: var(--nm-soft);
+                scale: 1.7;
                 pointer-events: none;
             }
             body.alt .alt-compare h3 {
@@ -745,7 +747,9 @@ const ALT_CSS = `        <style>
                 width: 400px;
                 height: 400px;
                 border-radius: 50%;
-                filter: blur(90px);
+                -webkit-mask-image: var(--nm-soft);
+                mask-image: var(--nm-soft);
+                scale: 1.7;
                 pointer-events: none;
             }
             body.alt .alt-cta-blob-bl {
