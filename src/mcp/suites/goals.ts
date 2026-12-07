@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport, McpServer } from "@modelcontextprotocol/server";
 import { describe, expect, spyOn, test } from "bun:test";
+import { fileURLToPath } from "node:url";
 import { addedSugarExtra, type AddedSugarMeta } from "../../added-sugar.js";
 import {
     ADDED_SUGAR_META_KEY,
@@ -351,7 +352,8 @@ export function registerGoalSuites(): void {
                 await Bun.file(new URL("../../mcp.ts", import.meta.url)).text(),
             ];
             for await (const file of new Bun.Glob("*.ts").scan({
-                cwd: new URL("../tools", import.meta.url).pathname,
+                // fileURLToPath, not .pathname: the latter is "/C:/..." on Windows.
+                cwd: fileURLToPath(new URL("../tools", import.meta.url)),
             })) {
                 parts.push(
                     await Bun.file(
@@ -359,7 +361,8 @@ export function registerGoalSuites(): void {
                     ).text(),
                 );
             }
-            const src = parts.join("\n");
+            // CRLF checkouts (Windows, core.autocrlf) would defeat the "\n" splits.
+            const src = parts.join("\n").replace(/\r\n/g, "\n");
             const blocks = src.split("    server.registerTool(\n").slice(1);
             const linked = blocks.filter(
                 (b) =>
