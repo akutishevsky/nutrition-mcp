@@ -64,6 +64,9 @@
         },
         "navAriaLabel": "Pano",
         "pagesAriaLabel": "Pano sayfaları",
+        "wrapped": {
+            "badge": "Yeni"
+        },
         "signOut": "Çıkış yap",
         "signOutFailed": "Şu anda çıkış yapılamadı, bu tarayıcıda oturum hâlâ açık. Birazdan tekrar dene.",
         "sync": {

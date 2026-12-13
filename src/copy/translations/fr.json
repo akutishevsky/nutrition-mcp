@@ -62,6 +62,9 @@
         },
         "navAriaLabel": "Tableau de bord",
         "pagesAriaLabel": "Pages du tableau de bord",
+        "wrapped": {
+            "badge": "Nouveau"
+        },
         "signOut": "Se déconnecter",
         "signOutFailed": "Impossible de vous déconnecter pour le moment : ce navigateur est toujours connecté. Réessayez dans un instant.",
         "sync": {

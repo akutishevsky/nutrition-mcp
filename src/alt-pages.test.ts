@@ -699,6 +699,20 @@ test("the dashboard header carries its tabs, a sign-out form per menu and the lo
             expect(form).toContain(`>${d.signOut}</button>`);
         }
         expect(html, path).not.toContain("data-live-badge");
+        // The yearly recap: header, sheet menu and the phone link, all to
+        // this locale's page; every "New" badge is season-only.
+        const wrapped = [
+            ...html.matchAll(/<a [^>]*href="([^"]*\/wrapped)"[^>]*>/g),
+        ].map((m) => m[1]);
+        const href = pathFor(locale, "/wrapped");
+        expect(wrapped, path).toEqual([href, href, href]);
+        expect(
+            html.split(`<span class="nav-badge dash-new">${d.wrapped.badge}<`)
+                .length - 1,
+            path,
+        ).toBe(2);
+        expect(html, path).toContain('classList.add("yr-season")');
+        expect(html, path).toContain("html:not(.yr-season) .dash-new {");
     }
 });
 
