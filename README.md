@@ -19,6 +19,7 @@ A remote MCP server for personal nutrition tracking — log meals with calories,
     - [1. Supabase setup](#1-supabase-setup)
     - [2. Environment variables](#2-environment-variables)
     - [3. Google sign-in (optional)](#3-google-sign-in-optional)
+    - [Keeping the database on your own machine](#keeping-the-database-on-your-own-machine)
 - [Development](#development)
     - [Testing and quality](#testing-and-quality)
 - [Connect to Claude.ai](#connect-to-claudeai)
@@ -176,13 +177,15 @@ Requires Bun 1.x (matches the Dockerfile's `oven/bun:1` base image; no exact min
 
 ### 1. Supabase setup
 
+These steps use a hosted Supabase project. To run the database yourself, see [Keeping the database on your own machine](#keeping-the-database-on-your-own-machine).
+
 1. Create a [Supabase](https://supabase.com) project.
 2. Enable **Email Auth** (Authentication → Providers → Email) and disable email confirmation.
 3. Apply the schema. The full schema lives in [`supabase/migrations/`](supabase/migrations/). With the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started):
 
     ```bash
     supabase link --project-ref <your-project-ref>
-    supabase db push
+    supabase db push --remote   # on CLI versions before 3, leave out --remote
     ```
 
     This creates every table, index, RLS policy, and foreign key the app needs. No local Postgres is involved — migrations run against your hosted project.
@@ -235,6 +238,42 @@ follow [`docs/google-auth-setup.md`](docs/google-auth-setup.md) to create a
 Google OAuth client, enable the Google provider in Supabase, and set
 `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. This adds the `POST /authorize/google`
 and `GET /auth/google/callback` routes — see [API Endpoints](#api-endpoints).
+
+### Keeping the database on your own machine
+
+Supabase is Postgres plus auth and file storage, and all of it runs in Docker. The server uses all three, so a bare Postgres or SQLite database is not enough.
+
+**To try it out**, use the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) from the repository root:
+
+```bash
+supabase init     # creates supabase/config.jsonc
+supabase start    # starts the stack and applies supabase/migrations/
+```
+
+`supabase start` prints the API URL (port `54321`) and the secret key. This stack is meant for development: it uses well-known default credentials and listens on all network interfaces, so don't keep real data in it on a network you don't trust.
+
+**For long-term use**, set up [self-hosted Supabase](https://supabase.com/docs/guides/self-hosting/docker) with its own generated secrets. Set `ENABLE_EMAIL_AUTOCONFIRM=true` in its environment file so sign-up works without a mail server, then apply the schema from this repository (Supabase CLI 3):
+
+```bash
+supabase db push --remote='postgresql://postgres.<POOLER_TENANT_ID>:<POSTGRES_PASSWORD>@<host>:5432/postgres'
+```
+
+Run it again whenever you update, before starting the new version of the server.
+
+**Then start the server** against either one, here with the [prebuilt image](#prebuilt-image):
+
+```bash
+docker run -p 8080:8080 \
+    -e SUPABASE_URL=http://<your-lan-ip>:54321 \
+    -e SUPABASE_SECRET_KEY=<secret-key> \
+    -e PUBLIC_BASE_URL=http://localhost:8080 \
+    ghcr.io/akutishevsky/nutrition-mcp:latest
+```
+
+- The API port is `54321` for the CLI stack and `8000` for self-hosted Supabase.
+- `SUPABASE_URL` has to be reachable from both the container and your browser, because export download links are built from it. Inside the container, `localhost` is the container itself, so use the machine's LAN address or a domain name.
+- MCP clients on the same machine can connect to `http://localhost:8080/mcp`. Claude.ai connects from Anthropic's servers, so it needs the server on a public HTTPS address.
+- Your data is stored in your own database, but the AI client you connect still sees what it reads and writes, and barcode and USDA lookups still call those services.
 
 ## Development
 
