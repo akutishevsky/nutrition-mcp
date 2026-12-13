@@ -928,16 +928,18 @@ function renderSupport(doc: IndexDoc): string {
                         <a class="nm-btn nm-btn-ghost-dark" href="${REPO_URL}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i>${esc(doc.cta.secondary)}${stars()}</a>
                     </div>
                 </div>
-                <div class="patreon-updates" id="patreon-updates" hidden>
-                    <div class="lp-posts-head">
-                        <h3><i class="fa-brands fa-patreon" aria-hidden="true"></i>${esc(s.updatesTitle)}<span class="lp-free-badge">${esc(s.updatesBadge)}</span></h3>
-                        <span>${esc(s.updatesNote)}</span>
-                    </div>
-                    <div class="lp-posts" id="patreon-grid" data-link-label="${esc(s.postLinkLabel)}"></div>
-                    <div class="lp-pager" id="patreon-pager" hidden>
-                        <button class="lp-round" type="button" data-posts-dir="prev" aria-label="${esc(s.updatesPrevLabel)}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                        <div class="lp-dots" id="patreon-dots" data-dot-label="${esc(s.updatesDotLabel)}"></div>
-                        <button class="lp-round" type="button" data-posts-dir="next" aria-label="${esc(s.updatesNextLabel)}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                <div class="lp-updates" id="updates">
+                    <div class="patreon-updates" id="patreon-updates" hidden>
+                        <div class="lp-posts-head">
+                            <h3><i class="fa-brands fa-patreon" aria-hidden="true"></i>${esc(s.updatesTitle)}<span class="lp-free-badge">${esc(s.updatesBadge)}</span></h3>
+                            <span>${esc(s.updatesNote)}</span>
+                        </div>
+                        <div class="lp-posts" id="patreon-grid" data-link-label="${esc(s.postLinkLabel)}"></div>
+                        <div class="lp-pager" id="patreon-pager" hidden>
+                            <button class="lp-round" type="button" data-posts-dir="prev" aria-label="${esc(s.updatesPrevLabel)}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                            <div class="lp-dots" id="patreon-dots" data-dot-label="${esc(s.updatesDotLabel)}"></div>
+                            <button class="lp-round" type="button" data-posts-dir="next" aria-label="${esc(s.updatesNextLabel)}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
                     </div>
                 </div>
             </section>`;

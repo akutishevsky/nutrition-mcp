@@ -334,6 +334,19 @@ test("#patreon-updates renders hidden on every landing page", async () => {
     }
 });
 
+// /#updates is a link handed out to people. The browser looks for its target
+// before the posts have loaded, and cannot scroll to a hidden element, so the
+// id sits on a wrapper that is always rendered, around the hidden block.
+test("#updates is a visible wrapper around the hidden posts block", async () => {
+    const pages = await landingPages();
+    expect(pages.length).toBeGreaterThan(0);
+    for (const { path, html } of pages) {
+        expect(
+            `${path}: ${/<div class="lp-updates" id="updates">\s*<div class="patreon-updates" id="patreon-updates" hidden>/.test(html)}`,
+        ).toBe(`${path}: true`);
+    }
+});
+
 // ------------------------------------------------------------ performance
 //
 // A CDP trace of the production home page (mobile, 4x CPU throttle) had the
