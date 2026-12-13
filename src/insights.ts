@@ -1,3 +1,4 @@
+import { averageTarget, type CalorieTarget } from "./goals-history.js";
 import type { Meal, NutritionGoals, WaterEntry } from "./supabase.js";
 import { dateInTz, hourInTz } from "./tz.js";
 import { formatWeight, fromGrams, type WeightUnit } from "./units.js";
@@ -391,6 +392,7 @@ function formatStatLine(
     // report the same day as "165 mg" and "165.1 mg". The tenth is not real
     // precision either — no label, export or column in this database carries it.
     decimals = 1,
+    dailyTargets?: readonly (number | null)[],
 ): string | null {
     const { values, trailing, partial } = series;
     if (partial && values.length === 0) return null;
@@ -433,10 +435,12 @@ function formatStatLine(
         } else {
             // targetApplies(…, "floor") above already requires limit > 0, so
             // withinBand's own `target > 0` guard changes nothing here.
-            const daysOnTarget = values.filter((v) =>
-                withinBand(v, limit),
+            const daysOnTarget = values.filter((value, index) =>
+                withinBand(value, dailyTargets?.[index] ?? limit),
             ).length;
-            parts.push(`  Target: ${shownLimit}${unit}`);
+            parts.push(
+                `  ${dailyTargets ? "Average target including activity" : "Target"}: ${shownLimit}${unit}`,
+            );
             parts.push(`  Days within ±10% of target: ${daysOnTarget}${of}`);
         }
     }
@@ -449,10 +453,32 @@ function formatStatLine(
     return parts.join("\n");
 }
 
+function calorieComparison(
+    buckets: DailyBucket[],
+    goals: NutritionGoals | null,
+    calorieTarget?: CalorieTarget,
+) {
+    const target = calorieTarget
+        ? averageTarget(
+              buckets.map((day) => day.date),
+              calorieTarget,
+          )
+        : (goals?.daily_calories ?? null);
+    const distance = (day: DailyBucket) =>
+        Math.abs(day.calories - (calorieTarget?.(day.date) ?? target ?? 0));
+    return { target, distance };
+}
+
 export function computeTrends(
     buckets: DailyBucket[],
     goals: NutritionGoals | null,
+    calorieTarget?: CalorieTarget,
 ): string {
+    const { target, distance } = calorieComparison(
+        buckets,
+        goals,
+        calorieTarget,
+    );
     if (buckets.length === 0) return "No data in range.";
 
     const logged = buckets.filter(nonEmpty);
@@ -487,7 +513,10 @@ export function computeTrends(
             "Calories",
             " kcal",
             fullSeries(buckets, "calories"),
-            goals?.daily_calories ?? null,
+            target,
+            "floor",
+            1,
+            calorieTarget && buckets.map((day) => calorieTarget(day.date)),
         ),
     );
     push(
@@ -649,12 +678,11 @@ export function computeTrends(
     if (logged.length > 0) {
         let best: DailyBucket | null = null;
         let worst: DailyBucket | null = null;
-        const target = goals?.daily_calories ?? null;
         if (target != null && target > 0) {
             let bestDist = Infinity;
             let worstDist = -Infinity;
             for (const b of logged) {
-                const dist = Math.abs(b.calories - target);
+                const dist = distance(b);
                 if (dist < bestDist) {
                     bestDist = dist;
                     best = b;
@@ -933,7 +961,13 @@ export function computeMealPatterns(
 export function computeWeeklyDigest(
     buckets: DailyBucket[],
     goals: NutritionGoals | null,
+    calorieTarget?: CalorieTarget,
 ): string {
+    const { target, distance } = calorieComparison(
+        buckets,
+        goals,
+        calorieTarget,
+    );
     if (buckets.length === 0) return "No data in the past week.";
 
     const logged = buckets.filter(nonEmpty);
@@ -1019,7 +1053,12 @@ export function computeWeeklyDigest(
         return `  ${label}: ${val}${unit} / ${target}${unit} ${noun} (${pct}%)${note}`;
     };
     lines.push(
-        line("Calories", avgCals, " kcal", goals?.daily_calories ?? null),
+        line(
+            "Calories",
+            avgCals,
+            " kcal",
+            calorieTarget && target != null ? round(target) : target,
+        ),
     );
     lines.push(
         line("Protein", avgProtein, "g", goals?.daily_protein_g ?? null),
@@ -1157,19 +1196,14 @@ export function computeWeeklyDigest(
 
     // Best and worst day this week (by calorie target if set)
     if (logged.length > 0) {
-        const target = goals?.daily_calories ?? null;
         let best: DailyBucket;
         let worst: DailyBucket;
         if (target != null && target > 0) {
             best = logged.reduce((a, b) =>
-                Math.abs(a.calories - target) <= Math.abs(b.calories - target)
-                    ? a
-                    : b,
+                distance(a) <= distance(b) ? a : b,
             );
             worst = logged.reduce((a, b) =>
-                Math.abs(a.calories - target) >= Math.abs(b.calories - target)
-                    ? a
-                    : b,
+                distance(a) >= distance(b) ? a : b,
             );
         } else {
             best = logged.reduce((a, b) => (a.calories < b.calories ? a : b));

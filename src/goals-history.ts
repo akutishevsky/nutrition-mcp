@@ -27,13 +27,64 @@ export const GOAL_COLUMNS = [
 
 export type GoalColumn = (typeof GOAL_COLUMNS)[number];
 
-/** Every goal column. daily_saturated_fat_g and daily_sodium_mg are optional in
- * the type so a goal set written before the column existed still type-checks;
- * pickGoals always sets them (null when absent). */
-export type GoalValues = Record<
-    Exclude<GoalColumn, "daily_saturated_fat_g" | "daily_sodium_mg">,
-    number | null
-> &
+export type WeekdayCalories = Record<string, number>;
+
+export interface CalorieGoals {
+    daily_calories: number | null;
+    weekday_calories?: WeekdayCalories | null;
+}
+
+export function caloriesOnDate(
+    goals: CalorieGoals | null | undefined,
+    date: string,
+): number | null {
+    if (!goals?.weekday_calories) return goals?.daily_calories ?? null;
+    const weekday = new Date(date + "T00:00:00Z").getUTCDay() || 7;
+    return goals.weekday_calories[weekday] ?? goals.daily_calories;
+}
+
+export type CalorieTarget = (date: string) => number | null;
+
+export function calorieTargetResolver(
+    current: CalorieGoals | null | undefined,
+    history: readonly NutritionGoalsHistoryRow[],
+    today: string,
+    tz: string,
+): CalorieTarget {
+    const lookup = goalsOnDateResolver(history, tz);
+    return (date) => {
+        if (date < today || current === undefined) {
+            const row = lookup(date);
+            if (row) return row.goals.daily_calories;
+        }
+        return caloriesOnDate(current, date);
+    };
+}
+
+export function withCredit(target: number | null, credit = 0): number | null {
+    const kcal = Number(target);
+    return Number.isFinite(kcal) && kcal > 0 ? kcal + credit : null;
+}
+
+export function averageTarget(
+    dates: readonly string[],
+    target: CalorieTarget,
+): number | null {
+    if (!dates.length) return null;
+    let total = 0;
+    for (const date of dates) {
+        const value = target(date);
+        if (value == null || value <= 0) return null;
+        total += value;
+    }
+    return total / dates.length;
+}
+
+export type GoalValues = CalorieGoals &
+    Record<
+        Exclude<GoalColumn, "daily_saturated_fat_g" | "daily_sodium_mg">,
+        number | null
+    > &
     Partial<Record<"daily_saturated_fat_g" | "daily_sodium_mg", number | null>>;
 
 export interface NutritionGoalsHistoryRow extends GoalValues {
@@ -62,14 +113,7 @@ export function goalsOnDate(
     date: string,
     tz: string,
 ): GoalsOnDate | null {
-    if (history.length === 0) return null;
-    let found: NutritionGoalsHistoryRow | null = null;
-    for (const row of history) {
-        if (dateInTz(row.effective_at, tz) <= date) found = row;
-        else break;
-    }
-    if (found === null) return { goals: pickGoals(history[0]!), assumed: true };
-    return { goals: pickGoals(found), assumed: false };
+    return goalsOnDateResolver(history, tz)(date);
 }
 
 /**
@@ -115,15 +159,18 @@ export function goalsOnDateResolver(
         last = date;
         while (found + 1 < history.length && prefixMax[found + 1]! <= date)
             found++;
-        if (found < 0) return { goals: { ...goalsAt(0) }, assumed: true };
-        return { goals: { ...goalsAt(found) }, assumed: false };
+        const goals = goalsAt(Math.max(0, found));
+        return {
+            goals: { ...goals, daily_calories: caloriesOnDate(goals, date) },
+            assumed: found < 0,
+        };
     };
 }
 
 /** The goal columns of a row, with numeric strings (PostgREST returns
  * `numeric` columns as numbers, but be strict) coerced and anything else null. */
 export function pickGoals(
-    row: Partial<Record<GoalColumn, unknown>>,
+    row: Partial<Record<GoalColumn | "weekday_calories", unknown>>,
 ): GoalValues {
     const out = {} as GoalValues;
     for (const col of GOAL_COLUMNS) {
@@ -131,11 +178,17 @@ export function pickGoals(
         const n = typeof v === "string" ? Number(v) : v;
         out[col] = typeof n === "number" && Number.isFinite(n) ? n : null;
     }
+    if (row.weekday_calories != null)
+        out.weekday_calories = row.weekday_calories as WeekdayCalories;
     return out;
 }
 
 /** Whether two goal sets hold the same values, column by column. */
 export function sameGoals(a: GoalValues, b: GoalValues): boolean {
+    for (let day = 1; day <= 7; day++) {
+        if (a.weekday_calories?.[day] !== b.weekday_calories?.[day])
+            return false;
+    }
     return GOAL_COLUMNS.every((c) => a[c] === b[c]);
 }
 
@@ -173,7 +226,10 @@ export function sameGoals(a: GoalValues, b: GoalValues): boolean {
 export function withCurrentGoals(
     history: readonly NutritionGoalsHistoryRow[],
     current:
-        (Partial<Record<GoalColumn, unknown>> & { updated_at: string }) | null,
+        | (Partial<Record<GoalColumn | "weekday_calories", unknown>> & {
+              updated_at: string;
+          })
+        | null,
 ): NutritionGoalsHistoryRow[] {
     const rows = [...history];
     if (!current) return rows;

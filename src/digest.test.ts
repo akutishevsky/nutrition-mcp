@@ -265,6 +265,26 @@ describe("statuses, averages and the not-recorded rule", () => {
     });
 });
 
+test("each day in the streak uses its own target plus its own credit", () => {
+    const result = run({
+        period: "last_7_days",
+        meals: ["2026-10-21", "2026-10-22", "2026-10-23"].map((date) =>
+            meal(date, "12:00", {
+                calories: date === "2026-10-23" ? 2700 : 2000,
+            }),
+        ),
+        calorieTarget: (date) => (date === "2026-10-23" ? 2500 : 2000),
+        credit: new Map([["2026-10-23", 200]]),
+    });
+    expect(result.meta.calories).toMatchObject({ goal: 2167, met_days: 3 });
+    expect(result.meta.days.at(-1)).toMatchObject({
+        goal: 2500,
+        credit: 200,
+        status: "on",
+    });
+    expect(result.meta.highlights).toContainEqual({ code: "streak", days: 3 });
+});
+
 describe("no goals are ever invented", () => {
     test("without goals: no statuses, no score, no verdict, no rest of today", () => {
         const r = run({

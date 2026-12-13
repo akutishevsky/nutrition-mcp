@@ -94,6 +94,29 @@ async function card(key: string) {
 const plain = (html: string) =>
     html.replace(/<[^>]+>/g, "").replace(/[\u00a0\u202f]/g, " ");
 
+test("trends compares each day with its own budget and net goal", async () => {
+    const head = await script("trends");
+    const draw = new Function(`${head}
+        const data=SAMPLE.data;
+        const days=data.days.slice(-7);
+        const targets={};
+        const activity=[];
+        for (const [index,day] of days.entries()){
+            targets[day.date]=index===0?2500:2000;
+            day.calories=targets[day.date]+200;
+            day.meal_count=1;
+            activity.push({date:day.date,burned_kcal:400,credited_kcal:200});
+        }
+        STATE.model=buildModel(data,{"nutrition-mcp.com/calorie-targets":{v:1,days:targets},"nutrition-mcp.com/activity":{v:1,days:activity}});
+        const stat=key=>statOf(DEF.find(def=>def[0]===key),{n:7,endsToday:false});
+        return [stat("calories"),stat("net")];`);
+    const [intake, net] = draw();
+    expect(intake.targets).toEqual([2700, 2200, 2200, 2200, 2200, 2200, 2200]);
+    expect(net.targets).toEqual([2500, 2000, 2000, 2000, 2000, 2000, 2000]);
+    expect(intake.onT).toBe(7);
+    expect(net.onT).toBe(7);
+});
+
 describe("meal-logged card", async () => {
     const { draw, panel, SAMPLE } = await card("meal-logged");
     const data = {

@@ -1293,6 +1293,24 @@ describe("goals history", () => {
         expect(rows.map((r) => r.daily_added_sugar_g)).toEqual([25, 0, null]);
     });
 
+    test("weekday edits, retries, omission and removal round trip through history", async () => {
+        const base = { daily_calories: 2000 };
+        const saturday = { ...base, weekday_calories: { "6": 2500 } };
+        await upsertNutritionGoals(USER, base);
+        await upsertNutritionGoals(USER, saturday);
+        await upsertNutritionGoals(USER, saturday);
+        const unchanged = await upsertNutritionGoals(USER, base);
+        expect(unchanged.weekday_calories).toEqual(saturday.weekday_calories);
+        await upsertNutritionGoals(USER, { ...base, weekday_calories: {} });
+        const rows = await getNutritionGoalsHistory(USER);
+        expect(rows.map((row) => row.weekday_calories)).toEqual([
+            undefined,
+            { "6": 2500 },
+            {},
+        ]);
+        expect(historyInserts).toHaveLength(3);
+    });
+
     test("a change inserts a row", async () => {
         await upsertNutritionGoals(USER, { daily_calories: 2000 });
         await upsertNutritionGoals(USER, { daily_calories: 1800 });

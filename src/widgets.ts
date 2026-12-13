@@ -177,6 +177,7 @@ export const SODIUM_META_KEY = "nutrition-mcp.com/sodium";
  * plus the day's credit (#270).
  */
 export const ACTIVITY_META_KEY = "nutrition-mcp.com/activity";
+export const CALORIE_TARGETS_META_KEY = "nutrition-mcp.com/calorie-targets";
 
 /**
  * `_meta` key for each breakdown row's local clock time, on log_meal,

@@ -31,6 +31,30 @@ const HISTORY = [
 ];
 
 describe("goalsOnDate", () => {
+    test("weekday-only edits and removals take effect on the local date", () => {
+        const initial = row("2026-10-01T00:00:00Z", { daily_calories: 2000 });
+        const changed = {
+            ...initial,
+            weekday_calories: { "6": 2500 },
+            updated_at: "2026-11-08T01:00:00Z",
+        };
+        const history = withCurrentGoals([initial], changed);
+        const removed = withCurrentGoals(history, {
+            ...changed,
+            weekday_calories: {},
+            updated_at: "2026-11-10T12:00:00Z",
+        });
+        expect(removed).toHaveLength(3);
+        const resolve = goalsOnDateResolver(removed, "America/Los_Angeles");
+        expect(resolve("2026-11-07")?.goals.daily_calories).toBe(2500);
+        expect(resolve("2026-11-08")?.goals.daily_calories).toBe(2000);
+        expect(resolve("2026-11-14")?.goals.daily_calories).toBe(2000);
+        expect(resolve("2026-11-07")?.goals.daily_calories).toBe(2500);
+        expect(
+            goalsOnDate(removed, "2026-11-07", "UTC")?.goals.daily_calories,
+        ).toBe(2000);
+        expect(history[1]?.daily_calories).toBe(2000);
+    });
     test("no history at all means no targets", () => {
         expect(goalsOnDate([], "2026-03-05", "UTC")).toBeNull();
     });

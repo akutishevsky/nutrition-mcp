@@ -128,6 +128,8 @@ import {
 } from "./schemas.js";
 import {
     activityMetaEntry,
+    creditedGoals,
+    scheduledCalories,
     mealBreakdown,
     nutrientPresence,
     sumMeals,
@@ -268,7 +270,7 @@ export async function buildMealProgress(
     const tz = timezoneFromProfile(profile) ?? "UTC";
     const locale = localeFromProfile(profile) ?? "en";
     const mealDate = dateInTz(meal.logged_at, tz);
-    const [meals, waterEntries, goals, activity] = await Promise.all([
+    const [meals, waterEntries, current, activity] = await Promise.all([
         getMealsByDate(userId, mealDate, tz),
         getWaterByDate(userId, mealDate, tz),
         getNutritionGoals(userId),
@@ -287,6 +289,11 @@ export async function buildMealProgress(
                 return [];
             }),
     ]);
+    const target = await scheduledCalories(userId, current, tz, mealDate);
+    const goals =
+        target && current
+            ? { ...current, daily_calories: target(mealDate) }
+            : current;
     const totals = sumMeals(meals);
     totals.water_ml = sumWater(waterEntries);
     const present = nutrientPresence(meals);
@@ -302,7 +309,7 @@ export async function buildMealProgress(
             : "";
 
     const progressSection = goals
-        ? `\n\nDaily progress (${mealDate}):\n${formatProgress(totals, goals, alcohol, present)}${activityText}`
+        ? `\n\nDaily progress (${mealDate}):\n${formatProgress(totals, creditedGoals(goals, sumActivity(activity).credited_kcal), alcohol, present)}${activityText}`
         : "\n\nNo nutrition goals set — use the set_nutrition_goals tool to track progress against daily targets.";
 
     const structuredContent = {

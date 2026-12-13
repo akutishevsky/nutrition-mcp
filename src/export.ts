@@ -788,7 +788,11 @@ export function buildGoalsHistoryCsv(
     history: readonly NutritionGoalsHistoryRow[],
     tz: string,
 ): string {
-    const rows = [GOALS_HISTORY_CSV_COLUMNS.join(",")];
+    const scheduled = history.some((row) => row.weekday_calories != null);
+    const rows = [
+        GOALS_HISTORY_CSV_COLUMNS.join(",") +
+            (scheduled ? ",weekday_calories" : ""),
+    ];
     for (const h of history) {
         rows.push(
             [
@@ -807,6 +811,9 @@ export function buildGoalsHistoryCsv(
                 csvEscape(h.daily_sodium_mg),
                 csvEscape(h.daily_water_ml),
                 csvEscape(h.target_weight_g),
+                ...(scheduled
+                    ? [csvEscape(JSON.stringify(h.weekday_calories ?? {}))]
+                    : []),
             ].join(","),
         );
     }
@@ -822,7 +829,10 @@ export function buildGoalsCsv(
     goals: NutritionGoals | null,
     tz: string,
 ): string {
-    const rows = [GOALS_CSV_COLUMNS.join(",")];
+    const scheduled = goals?.weekday_calories != null;
+    const rows = [
+        GOALS_CSV_COLUMNS.join(",") + (scheduled ? ",weekday_calories" : ""),
+    ];
     if (goals) {
         rows.push(
             [
@@ -841,6 +851,9 @@ export function buildGoalsCsv(
                 csvEscape(goals.target_weight_g),
                 csvEscape(formatLocalDateTime(goals.updated_at, tz)),
                 csvEscape(tz),
+                ...(scheduled
+                    ? [csvEscape(JSON.stringify(goals.weekday_calories))]
+                    : []),
             ].join(","),
         );
     }

@@ -112,6 +112,7 @@ function emptyReaders(): DashboardReaders {
         getLastLoggedAt: async () => null,
         getMealsInRange: async () => [],
         getWaterInRange: async () => [],
+        getActivityInRange: async () => [],
         getNutritionGoals: async () => null,
         getNutritionGoalsHistory: async () => [],
         searchMeals: async () => [],
@@ -722,6 +723,23 @@ describe("status", () => {
 });
 
 describe("calendar", () => {
+    test("local Saturday uses the override plus credit and Sunday falls back", () => {
+        const days = buildCalendarDays({
+            from: "2026-11-07",
+            to: "2026-11-08",
+            today: "2026-11-07",
+            tz: "America/Los_Angeles",
+            history: [],
+            water: [],
+            meals: [{ logged_at: "2026-11-08T03:00:00Z", calories: 2700 }],
+            goals: { daily_calories: 2000, weekday_calories: { "6": 2500 } },
+            activity: new Map([
+                ["2026-11-07", { burned_kcal: 400, credited_kcal: 200 }],
+            ]),
+        });
+        expect(days[0]).toMatchObject({ goal: 2700, status: "on" });
+        expect(days[1]?.goal).toBe(2000);
+    });
     test("validates from and to", async () => {
         for (const q of [
             "",

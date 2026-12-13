@@ -8,6 +8,8 @@ import {
 } from "../../activity.js";
 import { addedSugarExtra, buildAddedSugarMeta } from "../../added-sugar.js";
 import { withAnalytics } from "../../analytics.js";
+import { ToolError } from "../../errors.js";
+import { averageTarget } from "../../goals-history.js";
 import { dateDiffDays } from "../../insights.js";
 import { type MealItemValues } from "../../meal-items.js";
 import { buildMealTimesMeta } from "../../meal-times.js";
@@ -82,6 +84,9 @@ import {
     emptyMealContributors,
     emptyTotals,
     goalsForDate,
+    creditedGoals,
+    calorieMetaEntry,
+    scheduledCalories,
     mealBreakdown,
     nutrientPresence,
     pastDayGoalHistory,
@@ -213,18 +218,32 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 tz,
                             ),
                         ]);
-                    // A single past day is judged against the goal in effect on
-                    // that day; a range keeps the current goal, as it always has.
-                    const goals = goalsForDate(
-                        userId,
-                        start_date,
-                        tz,
-                        currentGoals,
-                        goalHistory,
-                    );
+                    const target =
+                        start_date === end_date
+                            ? undefined
+                            : await scheduledCalories(
+                                  userId,
+                                  currentGoals,
+                                  tz,
+                                  start_date,
+                              );
+                    const goals =
+                        start_date === end_date
+                            ? goalsForDate(
+                                  userId,
+                                  start_date,
+                                  tz,
+                                  currentGoals,
+                                  goalHistory,
+                              )
+                            : currentGoals;
+                    const goalsOn = (date: string) =>
+                        target && goals
+                            ? { ...goals, daily_calories: target(date) }
+                            : goals;
                     const activityByDay = activityByDate(activity, tz);
-
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
+                    if (target && goalsPayload) goalsPayload.calories = null;
 
                     // Activity alone never makes a day logged: logged_days and
                     // the averages count meal or water days only, as before
@@ -237,7 +256,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 ? `\n${activityDayLine({
                                       totals: dayActivity,
                                       intakeKcal: null,
-                                      goalKcal: goals?.daily_calories ?? null,
+                                      goalKcal:
+                                          goalsOn(date)?.daily_calories ?? null,
                                   })}`
                                 : ""
                         }`;
@@ -376,11 +396,12 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                       dateMeals.length > 0
                                           ? totals.calories
                                           : null,
-                                  goalKcal: goals?.daily_calories ?? null,
+                                  goalKcal:
+                                      goalsOn(date)?.daily_calories ?? null,
                               })}`
                             : "";
                         sections.push(
-                            `${header}\n${formatProgress(totals, goals, alcohol, present)}${activityText}`,
+                            `${header}\n${formatProgress(totals, creditedGoals(goalsOn(date), dayActivity?.credited_kcal ?? 0), alcohol, present)}${activityText}`,
                         );
                         days.push({
                             date,
@@ -397,6 +418,14 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     // Per-day means, rounded by totalsPayloadOf like every other
                     // payload (water stays whole millilitres there). See
                     // rangeAverages for which denominator each nutrient uses.
+                    if (target && goalsPayload) {
+                        const average = averageTarget(
+                            days.map((day) => day.date),
+                            target,
+                        );
+                        goalsPayload.calories =
+                            average == null ? null : Math.round(average);
+                    }
                     const { averages: rawAverages, recordedDays } =
                         rangeAverages(perDay);
                     const averages = totalsPayloadOf(
@@ -526,6 +555,10 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             meals: breakdown.meals,
                         },
                         _meta: {
+                            ...calorieMetaEntry(
+                                days.map((day) => day.date),
+                                target,
+                            ),
                             [MEAL_CONTRIBUTORS_META_KEY]:
                                 breakdown.contributors,
                             // Same object, beside the contributors: `meals`
@@ -616,6 +649,21 @@ export function registerGoalsTools(ctx: ToolContext): void {
                 // Bounded in the schema for the same reason as log_meal, with
                 // the gram ceiling set by the numeric(6,2) goal columns rather
                 // than by what a plausible meal carries.
+                weekday_calories: z
+                    .partialRecord(
+                        z.enum(["1", "2", "3", "4", "5", "6", "7"]),
+                        z
+                            .number()
+                            .int()
+                            .positive()
+                            .max(MAX_CALORIES)
+                            .nullable(),
+                    )
+                    .nullable()
+                    .optional()
+                    .describe(
+                        "Absolute kcal by local ISO weekday (1 Monday through 7 Sunday). Requires a positive daily_calories default. Omitted days keep their values, a null day restores the default, and null clears all overrides.",
+                    ),
                 daily_calories: blankStringAsAbsent(
                     z.coerce
                         .number()
@@ -786,7 +834,22 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         assertPlausibleWeight(target_weight_g, writeUnit);
                     }
                     const displayUnit = args.unit ?? preferredUnit ?? "kg";
+                    const schedule =
+                        args.weekday_calories === null
+                            ? {}
+                            : { ...existing?.weekday_calories };
+                    for (const [day, kcal] of Object.entries(
+                        args.weekday_calories ?? {},
+                    )) {
+                        if (kcal == null) delete schedule[day];
+                        else schedule[day] = kcal;
+                    }
                     const merged = {
+                        weekday_calories:
+                            existing?.weekday_calories != null ||
+                            Object.keys(schedule).length
+                                ? schedule
+                                : null,
                         daily_calories:
                             args.daily_calories === undefined
                                 ? (existing?.daily_calories ?? null)
@@ -837,6 +900,13 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 : args.daily_water_ml,
                         target_weight_g,
                     };
+                    if (
+                        Object.keys(schedule).length &&
+                        Math.round(merged.daily_calories ?? 0) <= 0
+                    )
+                        throw new ToolError(
+                            "Weekday targets require a positive daily_calories default. Setting weekday_calories to null clears all overrides.",
+                        );
                     const goals = await upsertNutritionGoals(userId, merged);
                     // An alcohol target set by someone who has alcohol tracking
                     // off is saved but invisible everywhere else, so say so here
@@ -984,7 +1054,10 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     const header = `Progress for ${targetDate} (${meals.length} meal${meals.length === 1 ? "" : "s"}, ${water.length} water entr${water.length === 1 ? "y" : "ies"})`;
                     const body = formatProgress(
                         totals,
-                        goals,
+                        creditedGoals(
+                            goals,
+                            sumActivity(activity).credited_kcal,
+                        ),
                         alcohol,
                         present,
                     );

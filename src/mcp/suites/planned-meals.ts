@@ -310,6 +310,31 @@ export function registerPlannedMealSuites(): void {
     });
 
     describe("get_meal_plan", () => {
+        test("different daily projections do not advertise a single calorie goal", async () => {
+            db.goals = goals({ weekday_calories: { "6": 2500 } });
+            db.plannedMeals = ["2030-01-05", "2030-01-06"].map((date, index) =>
+                plannedMealRow({
+                    id: savedMealId(0xe01 + index),
+                    planned_for: date + "T12:00:00Z",
+                    calories: 700,
+                }),
+            );
+            await withTools(null, async (call) => {
+                const result = await call("get_meal_plan", {
+                    start_date: "2030-01-05",
+                    end_date: "2030-01-06",
+                });
+                expect(result.structuredContent?.calorie_goal).toBeNull();
+                expect(
+                    result._meta?.["nutrition-mcp.com/calorie-targets"],
+                ).toEqual({
+                    v: 1,
+                    days: { "2030-01-05": 2500, "2030-01-06": 2000 },
+                });
+                expect(textOf(result)).toContain("700 / 2500 kcal");
+                expect(textOf(result)).toContain("700 / 2000 kcal");
+            });
+        });
         test("lists each day's plan and projects it onto the meals already logged", async () => {
             const { tomorrow, dayAfter } = setup();
             db.goals = goals();

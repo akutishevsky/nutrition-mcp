@@ -20,6 +20,11 @@
 // goal a metric carries no status, and without any goals the digest carries
 // no verdict and no score.
 
+import {
+    averageTarget,
+    withCredit,
+    type CalorieTarget,
+} from "./goals-history.js";
 import type { DrinkUnit } from "./alcohol.js";
 import type { MealItemValues } from "./meal-items.js";
 import type {
@@ -158,6 +163,7 @@ export interface DigestInput {
     /** Ingredients of the reported day's meals, by meal id. */
     items: ReadonlyMap<string, readonly MealItemValues[]>;
     goals: NutritionGoals | null;
+    calorieTarget?: CalorieTarget;
     /** The drink unit, or null when alcohol tracking is off — then alcohol
      * appears nowhere in the digest. */
     alcohol: DrinkUnit | null;
@@ -417,6 +423,7 @@ export interface DigestDay {
     /** The day's credited active kcal, present only when above 0; the
      * status already counts it against the intake. */
     credit?: number;
+    goal?: number | null;
     water_ml: number | null;
     meals: { time: string; name: string; calories: number }[];
 }
@@ -666,6 +673,13 @@ export function computeDigest(input: DigestInput): DigestResult {
 
     const G = {} as Record<DigestMetric, number | null>;
     for (const k of DIGEST_METRICS) G[k] = goalOf(goals, k);
+    const calRecDays = cur.filter((d) => d.logged && d.v.calories != null);
+    const target = input.calorieTarget;
+    if (target)
+        G.calories = averageTarget(
+            (calRecDays.length ? calRecDays : cur).map((day) => day.date),
+            target,
+        );
     const hasGoals = metrics.some((k) => G[k] != null);
 
     // Credited activity (#270): each day's food is judged against the calorie
@@ -673,7 +687,9 @@ export function computeDigest(input: DigestInput): DigestResult {
     // meta.calories.goal and structuredContent carry it as set.
     const cG = G.calories;
     const creditOn = (date: string) => input.credit?.get(date) ?? 0;
-    const goalOn = (date: string) => (cG ?? 0) + creditOn(date);
+    const baseOn = (date: string) => (target ? target(date) : cG);
+    const goalOn = (date: string) =>
+        withCredit(baseOn(date), creditOn(date)) ?? 0;
 
     const A = {} as Record<DigestMetric, Agg>;
     const AP = {} as Record<DigestMetric, Agg>;
@@ -690,7 +706,6 @@ export function computeDigest(input: DigestInput): DigestResult {
     // The credit beside the calorie figure: the day's own, or for a range the
     // average over the days the calorie average is taken over (logged days
     // that record calories), like the intake it is set against.
-    const calRecDays = cur.filter((d) => d.logged && d.v.calories != null);
     const calCredit = isDay
         ? creditOn(cur[0]!.date)
         : calRecDays.length
@@ -793,7 +808,12 @@ export function computeDigest(input: DigestInput): DigestResult {
             if (count(ser) > 0 || key !== "weight") few.push(key);
             continue;
         }
-        const g = key === "weight" ? weightGoal : G[key];
+        const g =
+            key === "weight"
+                ? weightGoal
+                : key === "calories" && target
+                  ? null
+                  : G[key];
         const dv = a - b;
         const rel =
             key === "weight"
@@ -1057,13 +1077,14 @@ export function computeDigest(input: DigestInput): DigestResult {
                   status:
                       kc == null
                           ? "nr"
-                          : cG == null
+                          : baseOn(d.date) == null
                             ? "none"
                             : kc > goalOn(d.date) + 0.5
                               ? "over"
                               : digestMet("calories", kc, goalOn(d.date))
                                 ? "on"
                                 : "under",
+                  ...(target ? { goal: target(d.date) } : {}),
                   ...(credit > 0 ? { credit } : {}),
                   water_ml: d.v.water_ml == null ? null : r0(d.v.water_ml),
                   meals: dayMeals(d),
@@ -1343,6 +1364,7 @@ export function computeDigest(input: DigestInput): DigestResult {
                     const d = dayAt(i);
                     if (
                         d.logged &&
+                        goalOn(d.date) > 0 &&
                         digestMet("calories", d.v.calories ?? 0, goalOn(d.date))
                     )
                         streak++;

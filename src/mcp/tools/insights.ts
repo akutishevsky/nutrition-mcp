@@ -1,3 +1,4 @@
+import { withCredit } from "../../goals-history.js";
 import { z } from "zod";
 import {
     activityByDate,
@@ -68,6 +69,8 @@ import {
     SATURATED_FAT_META_KEY,
     SODIUM_META_KEY,
     activityMetaEntry,
+    scheduledCalories,
+    calorieMetaEntry,
     gateAlcohol,
 } from "../totals.js";
 
@@ -186,6 +189,12 @@ export function registerInsightsTools(ctx: ToolContext): void {
                     }
                     const result = computeDigest({
                         period: which,
+                        calorieTarget: await scheduledCalories(
+                            userId,
+                            goals,
+                            tz,
+                            start,
+                        ),
                         now,
                         tz,
                         meals,
@@ -327,11 +336,41 @@ export function registerInsightsTools(ctx: ToolContext): void {
                     const textBuckets = allBuckets.slice(-windowDays);
                     const seriesBuckets = allBuckets.slice(-30);
 
+                    const target = await scheduledCalories(
+                        userId,
+                        goals,
+                        tz,
+                        startDate,
+                        history,
+                    );
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
+                    if (target && goalsPayload) goalsPayload.calories = null;
+                    const activityDays = activityByDate(activity, tz);
+                    if (target && group_by && mealStart < startDate) {
+                        const earlier = await getActivityInRange(
+                            userId,
+                            mealStart,
+                            shiftLocalDate(startDate, -1),
+                            tz,
+                        );
+                        for (const [date, totals] of activityByDate(
+                            countedActivity(earlier, tz),
+                            tz,
+                        ))
+                            activityDays.set(date, totals);
+                    }
+                    const budget =
+                        target &&
+                        ((date: string) =>
+                            withCredit(
+                                target(date),
+                                activityDays.get(date)?.credited_kcal,
+                            ));
 
                     let text = computeTrends(
                         gateAlcohol(textBuckets, alcohol),
                         goals,
+                        budget,
                     );
                     // Activity over the text's own window. Burned and credited
                     // are averaged over every calendar day of it; net intake is
@@ -370,6 +409,7 @@ export function registerInsightsTools(ctx: ToolContext): void {
                             group_by,
                             tz,
                             loggedBefore ? spanStart : null,
+                            budget,
                         );
                         text += `\n\n${formatPeriodContent(
                             meta.periods[group_by],
@@ -400,6 +440,10 @@ export function registerInsightsTools(ctx: ToolContext): void {
                         content: [{ type: "text", text }],
                         _meta: {
                             ...periodMeta,
+                            ...calorieMetaEntry(
+                                seriesBuckets.map((day) => day.date),
+                                target,
+                            ),
                             [ADDED_SUGAR_META_KEY]: buildAddedSugarMeta({
                                 goal: goals?.daily_added_sugar_g,
                                 days: seriesMeals,

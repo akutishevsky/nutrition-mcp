@@ -33,6 +33,7 @@ import {
     db,
     ERAS,
     goals,
+    historyRow,
     ingredient,
     meal,
     MEAL_ID,
@@ -45,6 +46,119 @@ import {
 } from "../test-harness.js";
 
 export function registerGoalSuites(): void {
+    describe("weekday calorie targets", () => {
+        test("partial updates preserve other days until explicitly cleared", async () => {
+            await withTools(null, async (call) => {
+                const result = await call("set_nutrition_goals", {
+                    daily_calories: 2000,
+                    weekday_calories: { "6": 2500, "7": 2200 },
+                });
+                expect(textOf(result)).toContain("Saturday: 2500 kcal");
+                await call("set_nutrition_goals", { daily_protein_g: 90 });
+                expect(db.goals?.weekday_calories).toEqual({
+                    "6": 2500,
+                    "7": 2200,
+                });
+                await call("set_nutrition_goals", {
+                    weekday_calories: { "7": null },
+                });
+                expect(textOf(await call("get_nutrition_goals"))).toContain(
+                    "Saturday: 2500 kcal",
+                );
+                const progress = async (date: string) =>
+                    (await call("get_goal_progress", { date }))
+                        .structuredContent;
+                expect(await progress("2030-01-05")).toMatchObject({
+                    goals: { calories: 2500 },
+                });
+                expect(await progress("2030-01-06")).toMatchObject({
+                    goals: { calories: 2000 },
+                });
+                await call("set_nutrition_goals", { weekday_calories: null });
+                expect(await progress("2030-01-05")).toMatchObject({
+                    goals: { calories: 2000 },
+                });
+            });
+        });
+        test("invalid weekdays, kcal and missing default are rejected before saving", async () => {
+            await withTools(null, async (call) => {
+                for (const schedule of [
+                    { "8": 1000 },
+                    { "0": 1 },
+                    { "6": 0 },
+                    { "6": 1.5 },
+                    { "6": 20001 },
+                ]) {
+                    expect(
+                        (
+                            await call("set_nutrition_goals", {
+                                daily_calories: 2000,
+                                weekday_calories: schedule,
+                            })
+                        ).isError,
+                    ).toBe(true);
+                }
+                expect(
+                    (
+                        await call("set_nutrition_goals", {
+                            weekday_calories: { "6": 2500 },
+                        })
+                    ).isError,
+                ).toBe(true);
+                expect(db.goals).toBeNull();
+            });
+        });
+        test("past summary and trends use each historical day and count activity once", async () => {
+            db.goals = goals({ weekday_calories: {} });
+            db.goalsHistory = [
+                historyRow("2026-06-01T00:00:00Z", {
+                    daily_calories: 2000,
+                    weekday_calories: { "6": 2500 },
+                }),
+                historyRow("2026-07-01T00:00:00Z", {
+                    daily_calories: 2000,
+                    weekday_calories: {},
+                }),
+            ];
+            const logged_at = "2026-06-06T12:00:00Z";
+            db.meals = [
+                meal({ logged_at, calories: 2700 }),
+                meal({ logged_at: "2026-06-07T12:00:00Z", calories: 2000 }),
+            ];
+            db.activeEntries = [
+                {
+                    id: "a1",
+                    user_id: "u1",
+                    logged_at,
+                    kcal: 400,
+                    credit_pct: 50,
+                    notes: null,
+                    idempotency_key: null,
+                    created_at: logged_at,
+                },
+            ];
+            await withTools(null, async (call) => {
+                const summary = await call("get_nutrition_summary", {
+                    start_date: "2026-06-06",
+                    end_date: "2026-06-07",
+                });
+                expect(summary.structuredContent).toMatchObject({
+                    goals: { calories: 2250 },
+                });
+                expect(textOf(summary)).toContain("2700 / 2700 kcal");
+                expect(textOf(summary)).toContain("2000 / 2000 kcal");
+                const trends = await call("get_trends", {
+                    days: 7,
+                    end_date: "2026-06-07",
+                    group_by: "week",
+                });
+                expect(textOf(trends)).toContain(
+                    "Days within ±10% of target: 2/7",
+                );
+                expect(textOf(trends)).toContain("on target 2/2");
+            });
+        });
+    });
     describe("set_nutrition_goals accepts a caffeine limit", () => {
         test("the limit is stored in milligrams and echoed back", async () => {
             await withTools(null, async (call) => {

@@ -1,7 +1,16 @@
 import { z } from "zod";
-import { activityMetaFromDays, type ActivityTotals } from "../activity.js";
+import {
+    activityByDate,
+    countedActivity,
+    activityMetaFromDays,
+    type ActivityTotals,
+} from "../activity.js";
 import {
     goalsOnDate,
+    caloriesOnDate,
+    calorieTargetResolver,
+    withCredit,
+    type CalorieTarget,
     type GoalValues,
     type NutritionGoalsHistoryRow,
 } from "../goals-history.js";
@@ -15,6 +24,7 @@ import { clipDescription, type AlcoholDisplay } from "../meal-listing.js";
 import {
     activityCreditPctFromProfile,
     getNutritionGoalsHistory,
+    getActivityInRange,
     type Meal,
     type NutritionGoals,
     type Profile,
@@ -23,6 +33,7 @@ import {
 import { dateInTz, todayInTz } from "../tz.js";
 import {
     ACTIVITY_META_KEY,
+    CALORIE_TARGETS_META_KEY,
     ADDED_SUGAR_META_KEY,
     LOCAL_TODAY_META_KEY,
     MEAL_BREAKDOWN_TOP_N,
@@ -273,15 +284,78 @@ export function goalsForDate(
     current: NutritionGoals | null,
     history: NutritionGoalsHistoryRow[] | null,
 ): NutritionGoals | null {
-    if (history === null) return current;
-    const on = goalsOnDate(history, date, tz);
-    if (!on) return current;
+    const on = history && goalsOnDate(history, date, tz);
+    if (!on)
+        return (
+            current && {
+                ...current,
+                daily_calories: caloriesOnDate(current, date),
+            }
+        );
     const values: GoalValues = on.goals;
     return {
         ...values,
+        weekday_calories:
+            values.weekday_calories ?? (current?.weekday_calories ? {} : null),
         user_id: userId,
         updated_at: current?.updated_at ?? "",
     };
+}
+
+export async function scheduledCalories(
+    userId: string,
+    current: NutritionGoals | null,
+    tz: string,
+    start: string,
+    history?: NutritionGoalsHistoryRow[] | null,
+): Promise<CalorieTarget | undefined> {
+    if (current?.weekday_calories == null) return undefined;
+    const today = todayInTz(tz);
+    const rows =
+        history ??
+        (start < today ? await getNutritionGoalsHistory(userId) : []);
+    return calorieTargetResolver(current, rows, today, tz);
+}
+
+export async function scheduledBudget(
+    userId: string,
+    current: NutritionGoals | null,
+    tz: string,
+    start: string,
+    end: string,
+) {
+    const target = await scheduledCalories(userId, current, tz, start);
+    if (!target) return undefined;
+    const activity = activityByDate(
+        countedActivity(await getActivityInRange(userId, start, end, tz), tz),
+        tz,
+    );
+    return (date: string) =>
+        withCredit(target(date), activity.get(date)?.credited_kcal);
+}
+
+export function creditedGoals(
+    goals: NutritionGoals | null,
+    credit: number,
+): NutritionGoals | null {
+    if (!goals?.weekday_calories || !credit) return goals;
+    return {
+        ...goals,
+        daily_calories: withCredit(goals.daily_calories, credit),
+    };
+}
+
+export function calorieMetaEntry(dates: string[], target?: CalorieTarget) {
+    return target
+        ? {
+              [CALORIE_TARGETS_META_KEY]: {
+                  v: 1,
+                  days: Object.fromEntries(
+                      dates.map((date) => [date, target(date)]),
+                  ),
+              },
+          }
+        : {};
 }
 
 // The `_meta` entry for active calories, from per-day totals; present only when

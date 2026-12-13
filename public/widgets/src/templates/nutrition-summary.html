@@ -596,6 +596,7 @@
                 // averages intake: over the logged days, counting only their
                 // own credit, so a day with activity and no log cannot offset
                 // food eaten on another day (activityTrendsLine's rule).
+                const targets = m["nutrition-mcp.com/calorie-targets"];
                 const act = activityPayload(m[ACTIVITY_META_KEY]);
                 const span =
                     Number(data.days_in_range) ||
@@ -838,6 +839,13 @@
                         label: dayLabel(dt, false),
                         logged: byDate.has(dt),
                         vals: dayVals(dt),
+                        calorieGoal:
+                            targets?.v === 1 &&
+                            Number.isFinite(targets.days?.[dt]) &&
+                            targets.days[dt] > 0
+                                ? targets.days[dt] +
+                                  (act ? activityCreditOn(act, dt) : 0)
+                                : null,
                     })),
                     contributors,
                     // data.meals is bounded to each metric's top 8, so a ranked

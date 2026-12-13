@@ -1,7 +1,8 @@
 import type { Meal } from "./supabase.js";
 import { buildDailyBuckets, withinBand } from "./insights.js";
 import {
-    goalsOnDate,
+    goalsOnDateResolver,
+    type CalorieTarget,
     type GoalValues,
     type NutritionGoalsHistoryRow,
 } from "./goals-history.js";
@@ -270,6 +271,7 @@ function isLogged(day: DayTotals | undefined): day is DayTotals {
 }
 
 interface DayGoals {
+    scheduled: boolean;
     targets: PeriodTargets;
     assumed: boolean;
 }
@@ -291,6 +293,8 @@ function buildRow(
     // same order and arithmetic as get_nutrition_summary's rangeAverages.
     // Calories divide by every logged day; each macro only by the logged days
     // that carry it.
+    const calorieTargets = { sum: 0, days: 0 };
+    let scheduled = false;
     let cal = 0;
     const pro = { sum: 0, days: 0 };
     const carb = { sum: 0, days: 0 };
@@ -315,6 +319,7 @@ function buildRow(
         days++;
         const goals = goalsFor(d);
         lastGoals = goals;
+        if (goals?.scheduled) scheduled = true;
         if (goals) {
             // An assumption about targets matters only where there are any.
             if (goals.assumed && hasAnyTarget(goals.targets)) assumed = true;
@@ -327,6 +332,7 @@ function buildRow(
         if (!isLogged(day)) continue;
         loggedDays++;
         cal += day.calories;
+        add(calorieTargets, goals?.targets.calories ?? null);
         add(pro, day.protein_g);
         add(carb, day.carbs_g);
         add(fat, day.fat_g);
@@ -342,6 +348,10 @@ function buildRow(
         }
     }
 
+    const targets = lastGoals && { ...lastGoals.targets };
+    if (targets && scheduled)
+        targets.calories =
+            calorieTargets.days === loggedDays ? mean(calorieTargets) : null;
     return {
         key,
         start,
@@ -361,10 +371,7 @@ function buildRow(
         // Null, not an all-null object, when none of the four macros has a
         // target (history holding only water, fiber or a target weight), so
         // "no targets" is one test for every reader.
-        targets:
-            lastGoals && hasAnyTarget(lastGoals.targets)
-                ? lastGoals.targets
-                : null,
+        targets: targets && hasAnyTarget(targets) ? targets : null,
         targets_changed: changed,
         targets_assumed: assumed,
         on_target_days: anyTarget ? onTarget : null,
@@ -375,13 +382,20 @@ function buildRow(
 function goalsResolver(
     history: readonly NutritionGoalsHistoryRow[],
     tz: string,
+    budget?: CalorieTarget,
 ): (date: string) => DayGoals | null {
+    const lookup = goalsOnDateResolver(history, tz);
     const cache = new Map<string, DayGoals | null>();
     return (date) => {
         if (cache.has(date)) return cache.get(date)!;
-        const found = goalsOnDate(history, date, tz);
+        const found = lookup(date);
+        if (found && budget) found.goals.daily_calories = budget(date);
         const out = found
-            ? { targets: targetsOf(found.goals), assumed: found.assumed }
+            ? {
+                  targets: targetsOf(found.goals),
+                  assumed: found.assumed,
+                  scheduled: !!budget || found.goals.weekday_calories != null,
+              }
             : null;
         cache.set(date, out);
         return out;
@@ -458,9 +472,10 @@ export function buildPeriodAveragesMeta(
     groupBy: Granularity,
     tz: string,
     loggedFrom: string | null = null,
+    budget?: CalorieTarget,
 ): PeriodAveragesMeta {
     const { byDate, firstLogged } = indexDays(days, endDate, loggedFrom);
-    const goalsFor = goalsResolver(history, tz);
+    const goalsFor = goalsResolver(history, tz, budget);
     const periods = {} as Record<Granularity, PeriodRow[]>;
     for (const g of GRANULARITIES) {
         periods[g] = rowsFor(byDate, firstLogged, goalsFor, endDate, g);

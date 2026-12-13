@@ -23,7 +23,9 @@
 // flagged `partial`.
 import { calendarStatus } from "./calendar-status.js";
 import {
-    goalsOnDateResolver,
+    calorieTargetResolver,
+    withCredit,
+    type CalorieGoals,
     type NutritionGoalsHistoryRow,
 } from "./goals-history.js";
 import type { MealItemValues } from "./meal-items.js";
@@ -31,7 +33,6 @@ import {
     alcoholTrackingEnabledFromProfile,
     preferredWeightUnitFromProfile,
     type Meal,
-    type NutritionGoals,
     type Profile,
     type WaterEntry,
 } from "./supabase.js";
@@ -107,7 +108,8 @@ export interface WrappedInput {
      * the dashboard calendar judges today (and any later date) against the
      * current goal rather than history; when omitted, history decides every
      * day, which matches except while two goal saves race. */
-    goals?: Pick<NutritionGoals, "daily_calories"> | null;
+    goals?: CalorieGoals | null;
+    activity?: ReadonlyMap<string, { credited_kcal: number }>;
     /** Weigh-ins of the year, plus up to TREND_WARMUP_DAYS before it to warm
      * the trend up (rows after the range are ignored). */
     weights: readonly WeightRow[];
@@ -376,22 +378,22 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
     // Number(x) || 0 and rounded, the day's meal count, and the positive
     // calorie goal in effect (from history before today; the current goal,
     // when given, for today).
-    const currentGoal =
-        input.goals === undefined
-            ? undefined
-            : positive(input.goals?.daily_calories);
     const everGoal =
         input.history.some((row) => positive(row.daily_calories) !== null) ||
-        (currentGoal ?? null) !== null;
+        positive(input.goals?.daily_calories) !== null;
     const metDates = new Set<string>();
     if (everGoal) {
-        const goalsOn = goalsOnDateResolver(input.history, tz);
-        const useHistory = input.history.length > 0;
+        const target = calorieTargetResolver(
+            input.goals,
+            input.history,
+            today,
+            tz,
+        );
         for (const b of logged) {
-            const g =
-                currentGoal !== undefined && !(b.date < today && useHistory)
-                    ? currentGoal
-                    : positive(goalsOn(b.date)?.goals.daily_calories);
+            const g = withCredit(
+                target(b.date),
+                input.activity?.get(b.date)?.credited_kcal,
+            );
             if (calendarStatus(Math.round(b.kcal), b.meals, g) === "on")
                 metDates.add(b.date);
         }
