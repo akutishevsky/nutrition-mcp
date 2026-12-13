@@ -64,6 +64,9 @@
         },
         "navAriaLabel": "Panel",
         "pagesAriaLabel": "Páginas del panel",
+        "wrapped": {
+            "badge": "Nuevo"
+        },
         "signOut": "Cerrar sesión",
         "signOutFailed": "No hemos podido cerrar la sesión ahora mismo, así que este navegador sigue con la sesión iniciada. Vuelve a intentarlo en un momento.",
         "sync": {

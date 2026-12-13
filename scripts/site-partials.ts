@@ -733,6 +733,23 @@ ${menuTheme}
     );
 }
 
+// Landing page and dashboard pre-paint: from Dec 1 to Jan 15 (the visitor's
+// local date) it puts `yr-season` on <html>, which is what shows the landing
+// hero's /wrapped sticker (.lp-yr in scripts/landing-css.ts) and, on the
+// dashboard, the "New" badge on the Wrapped link and the phone link
+// (.dash-yr in scripts/gen-dashboard.ts). Runs before paint so neither pops
+// in late. src/site-copy.test.ts evaluates it under fake dates; it must not
+// mention #facts-live (src/landing-script.test.ts picks LANDING_SCRIPT out
+// of the page by that).
+export const WRAPPED_SEASON_PREPAINT = `        <script>
+            (function () {
+                var d = new Date();
+                var m = d.getMonth();
+                if (m === 11 || (m === 0 && d.getDate() <= 15))
+                    document.documentElement.classList.add("yr-season");
+            })();
+        </script>`;
+
 /**
  * The sign-out control, in the header pill and the sheet menu. A real POST
  * form (src/dashboard-auth.ts checks the Origin and the `csrf` field); the
@@ -784,6 +801,11 @@ function dashboardHeader(
         (v) =>
             `                <a href="#${v}" data-dash-tab="${v}"><span>${esc(d.tabs[v])}</span><span class="dash-menu-end"><span class="dash-menu-dot" aria-hidden="true"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></a>`,
     ).join("\n");
+    // The yearly recap, a page of its own rather than a fifth view: it takes
+    // no data-dash-tab, so dashboard.js never marks it current. The link is
+    // there all year; CSS shows its badge only under html.yr-season.
+    const wrappedHref = pathFor(locale, "/wrapped");
+    const wrappedLabel = `${esc(d.wrapped.label)}<span class="nav-badge dash-new">${esc(d.wrapped.badge)}</span>`;
     // The language links keep their lang= but drop hreflang=: the dashboard
     // is signed-in and unindexed, so it advertises no alternates at all
     // (src/alt-pages.test.ts checks app pages carry no hreflang).
@@ -797,6 +819,7 @@ function dashboardHeader(
                     <nav class="head-nav" aria-label="${esc(d.navAriaLabel)}">
                         <span class="nav-ind" aria-hidden="true"></span>
 ${tabs}
+                        <a href="${wrappedHref}">${wrappedLabel}</a>
                     </nav>
                     <button
                         class="menu-btn"
@@ -831,6 +854,7 @@ ${signOutForm("head-cta", d.signOut, "                    ", locale)}
         <div class="site-menu" id="site-menu" hidden>
             <nav aria-label="${esc(c.landmarks.menu)}" class="menu-nav">
 ${menuTabs}
+                <a href="${wrappedHref}"><span class="menu-label">${wrappedLabel}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
             </nav>${noHreflang(parts.menuLangGroup)}
             <div class="menu-group">
                 <span class="menu-group-label" aria-hidden="true">${esc(c.theme.title)}</span>

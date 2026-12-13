@@ -65,6 +65,9 @@
         },
         "navAriaLabel": "Panel",
         "pagesAriaLabel": "Strony panelu",
+        "wrapped": {
+            "badge": "Nowość"
+        },
         "signOut": "Wyloguj się",
         "signOutFailed": "Nie udało się teraz wylogować, więc ta przeglądarka jest nadal zalogowana. Spróbuj ponownie za chwilę.",
         "sync": {

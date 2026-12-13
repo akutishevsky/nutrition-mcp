@@ -41,6 +41,7 @@ import {
     SITE_SCRIPT,
     THEME_COLOR_LIGHT,
     THEME_PREPAINT,
+    WRAPPED_SEASON_PREPAINT,
     esc,
     footer,
     generatedBanner,
@@ -54,6 +55,7 @@ import {
     DASHBOARD_VIEWS,
     dashboardFor,
 } from "../src/copy/dashboard.js";
+import { INDEX } from "../src/copy/index.js";
 
 /** The page route (APP_PAGE_ROUTES key in src/routes.ts). */
 const SUFFIX = "/dashboard";
@@ -250,6 +252,43 @@ export const DASHBOARD_STYLE = `        <style>
     }
     @media (min-width: 1060px) {
         html:not(.nav-tight) .dash-pages {
+            display: none;
+        }
+    }
+
+    /* The "New" badge on the header's and sheet's Wrapped link, and the
+       phone's own link under the page switcher: Dec 1 - Jan 15 only
+       (html.yr-season, WRAPPED_SEASON_PREPAINT). */
+    html:not(.yr-season) .dash-new {
+        display: none;
+    }
+    .dash-yr {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 700;
+    }
+    html.yr-season .dash-yr {
+        display: flex;
+    }
+    .dash-yr .fa-wand-magic-sparkles {
+        color: var(--acc-txt);
+    }
+    .dash-yr .fa-arrow-right {
+        margin-left: auto;
+        font-size: 13px;
+        color: var(--ink3);
+    }
+    @media (min-width: 1060px) {
+        html.yr-season:not(.nav-tight) .dash-yr {
             display: none;
         }
     }
@@ -1139,6 +1178,8 @@ export function renderDashboard(locale: SiteLocale): string {
         (v) =>
             `                <a href="#${v}" data-dash-tab="${v}">${esc(d.tabs[v])}</a>`,
     ).join("\n");
+    // The landing hero's sticker line, already translated.
+    const sticker = (INDEX[locale] ?? INDEX.en!).wrappedSticker;
     const notice = translationNotice(locale, SUFFIX);
     return `<!doctype html>
 <html lang="${HTML_LANG[locale]}">
@@ -1160,6 +1201,7 @@ ${DASHBOARD_STYLE}
 ${generatedBanner("scripts/gen-dashboard.ts")}
 ${EMAIL_OFF_OPEN}
 ${THEME_PREPAINT}
+${WRAPPED_SEASON_PREPAINT}
 
 ${nav(locale, SUFFIX, undefined, { app: "dashboard", consent: false, blobs: "compact" })}
 
@@ -1167,6 +1209,7 @@ ${nav(locale, SUFFIX, undefined, { app: "dashboard", consent: false, blobs: "com
 ${notice ? `${notice}\n` : ""}            <nav class="dash-pages" aria-label="${esc(d.pagesAriaLabel)}">
 ${switcher}
             </nav>
+            <a class="dash-yr" href="${pathFor(locale, "/wrapped")}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>${esc(sticker.label)}</span><span class="nav-badge">${esc(d.wrapped.badge)}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
             <div id="dash-view" class="dash-view"></div>
             <noscript><p class="dash-noscript">${esc(d.noScript)}</p></noscript>
         </main>

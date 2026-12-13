@@ -56,6 +56,9 @@
             "body": "Lichaam"
         },
         "pagesAriaLabel": "Dashboardpagina's",
+        "wrapped": {
+            "badge": "Nieuw"
+        },
         "signOut": "Uitloggen",
         "signOutFailed": "Uitloggen lukte nu niet, dus deze browser is nog ingelogd. Probeer het zo opnieuw.",
         "sync": {

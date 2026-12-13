@@ -66,6 +66,9 @@
         },
         "navAriaLabel": "ダッシュボード",
         "pagesAriaLabel": "ダッシュボードのページ",
+        "wrapped": {
+            "badge": "新着"
+        },
         "signOut": "サインアウト",
         "signOutFailed": "現在サインアウトできませんでした。このブラウザはまだサインインしたままです。しばらくしてからもう一度お試しください。",
         "sync": {

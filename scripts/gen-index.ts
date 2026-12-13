@@ -31,6 +31,7 @@ import {
     HEAD_ASSETS,
     SITE_SCRIPT,
     THEME_PREPAINT,
+    WRAPPED_SEASON_PREPAINT,
     THEME_COLOR_LIGHT,
     EMAIL_OFF_OPEN,
     EMAIL_OFF_CLOSE,
@@ -70,21 +71,6 @@ import { assetHash } from "../src/asset-version.js";
 export const LANDING_SCRIPT: string = await Bun.file(
     new URL("./landing-script.js", import.meta.url),
 ).text();
-
-// Landing-only pre-paint: from Dec 1 to Jan 15 (the visitor's local date) it
-// puts `yr-season` on <html>, which is what shows the hero's /wrapped
-// sticker (.lp-yr in scripts/landing-css.ts). Runs before paint so the
-// sticker never pops in late. src/site-copy.test.ts evaluates it under fake
-// dates; it must not mention #facts-live (src/landing-script.test.ts picks
-// LANDING_SCRIPT out of the page by that).
-export const WRAPPED_SEASON_PREPAINT = `        <script>
-            (function () {
-                var d = new Date();
-                var m = d.getMonth();
-                if (m === 11 || (m === 0 && d.getDate() <= 15))
-                    document.documentElement.classList.add("yr-season");
-            })();
-        </script>`;
 
 // Landing-only, right after the theme pre-paint: puts `js` on <html> before
 // first paint, as gen-login.ts does for its card, rather than when the

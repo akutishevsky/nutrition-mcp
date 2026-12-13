@@ -60,6 +60,9 @@
             "body": "Corpo"
         },
         "pagesAriaLabel": "Pagine della dashboard",
+        "wrapped": {
+            "badge": "Novità"
+        },
         "signOut": "Esci",
         "signOutFailed": "Non è stato possibile uscire in questo momento, quindi questo browser ha ancora l'accesso. Riprova tra poco.",
         "sync": {
