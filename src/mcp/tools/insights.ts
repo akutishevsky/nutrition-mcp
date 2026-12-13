@@ -1,4 +1,3 @@
-import { withCredit } from "../../goals-history.js";
 import { z } from "zod";
 import {
     activityByDate,
@@ -344,33 +343,11 @@ export function registerInsightsTools(ctx: ToolContext): void {
                         history,
                     );
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
-                    if (target && goalsPayload) goalsPayload.calories = null;
-                    const activityDays = activityByDate(activity, tz);
-                    if (target && group_by && mealStart < startDate) {
-                        const earlier = await getActivityInRange(
-                            userId,
-                            mealStart,
-                            shiftLocalDate(startDate, -1),
-                            tz,
-                        );
-                        for (const [date, totals] of activityByDate(
-                            countedActivity(earlier, tz),
-                            tz,
-                        ))
-                            activityDays.set(date, totals);
-                    }
-                    const budget =
-                        target &&
-                        ((date: string) =>
-                            withCredit(
-                                target(date),
-                                activityDays.get(date)?.credited_kcal,
-                            ));
 
                     let text = computeTrends(
                         gateAlcohol(textBuckets, alcohol),
                         goals,
-                        budget,
+                        target,
                     );
                     // Activity over the text's own window. Burned and credited
                     // are averaged over every calendar day of it; net intake is
@@ -409,7 +386,6 @@ export function registerInsightsTools(ctx: ToolContext): void {
                             group_by,
                             tz,
                             loggedBefore ? spanStart : null,
-                            budget,
                         );
                         text += `\n\n${formatPeriodContent(
                             meta.periods[group_by],

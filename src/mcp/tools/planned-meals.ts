@@ -83,7 +83,7 @@ import {
     USER_STATED_INPUT,
 } from "../schemas.js";
 import {
-    scheduledBudget,
+    scheduledCalories,
     calorieMetaEntry,
     nutrientPresence,
     sumMeals,
@@ -610,16 +610,15 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         tz,
                     );
                     const goals = await getNutritionGoals(userId);
-                    const budget = await scheduledBudget(
+                    const target = await scheduledCalories(
                         userId,
                         goals,
                         tz,
                         start,
-                        end,
                     );
                     const goalsOn = (date: string) =>
-                        goals && budget
-                            ? { ...goals, daily_calories: budget(date) }
+                        goals && target
+                            ? { ...goals, daily_calories: target(date) }
                             : goals;
 
                     const plannedByDate = new Map<
@@ -671,11 +670,10 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         : "";
                     // The widget gets every planned day of the range, even
                     // those past the text's budget.
-                    const calorieGoal = budget
-                        ? dates.length === 1
-                            ? budget(dates[0]!)
-                            : null
-                        : (goals?.daily_calories ?? null);
+                    const calorieGoal =
+                        target && start === end
+                            ? target(start)
+                            : (goals?.daily_calories ?? null);
                     const structuredContent: MealPlanPayload = {
                         ...base,
                         calorie_goal: hasActiveTarget(calorieGoal)
@@ -700,8 +698,8 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                             },
                         ],
                         structuredContent,
-                        ...(budget
-                            ? { _meta: calorieMetaEntry(dates, budget) }
+                        ...(target
+                            ? { _meta: calorieMetaEntry(dates, target) }
                             : {}),
                     };
                 },

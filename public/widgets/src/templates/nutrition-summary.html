@@ -610,7 +610,20 @@
                             0,
                         ) / Math.max(nLogged, 1)
                       : activityCreditOn(act, theDay);
-                const gBase = Number(goal.calories) || 0;
+                const targetOn = (date) => {
+                    const kcal = targets?.v === 1 && targets.days?.[date];
+                    return Number.isFinite(kcal) && kcal > 0 ? kcal : null;
+                };
+                const scheduled =
+                    isRange &&
+                    nLogged &&
+                    dates.every((date) => targetOn(date) != null);
+                const gBase = scheduled
+                    ? Math.round(
+                          dates.reduce((sum, date) => sum + targetOn(date), 0) /
+                              nLogged,
+                      )
+                    : Number(goal.calories) || 0;
                 const credited = gBase > 0 ? Math.round(credit) : 0;
                 const g = gBase > 0 ? gBase + credited : 0;
                 // "2,000 + 400 active", or "2,000" with no credit.
@@ -839,13 +852,7 @@
                         label: dayLabel(dt, false),
                         logged: byDate.has(dt),
                         vals: dayVals(dt),
-                        calorieGoal:
-                            targets?.v === 1 &&
-                            Number.isFinite(targets.days?.[dt]) &&
-                            targets.days[dt] > 0
-                                ? targets.days[dt] +
-                                  (act ? activityCreditOn(act, dt) : 0)
-                                : null,
+                        calorieGoal: targetOn(dt),
                     })),
                     contributors,
                     // data.meals is bounded to each metric's top 8, so a ranked

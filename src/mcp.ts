@@ -37,7 +37,7 @@ import { registerMetricsTools } from "./mcp/tools/metrics.js";
 import { registerProfileTools } from "./mcp/tools/profile.js";
 import { registerPlannedMealsTools } from "./mcp/tools/planned-meals.js";
 import { registerSavedMealsTools } from "./mcp/tools/saved-meals.js";
-import { gateAlcohol, scheduledBudget } from "./mcp/totals.js";
+import { gateAlcohol, scheduledCalories } from "./mcp/totals.js";
 import { type AlcoholDisplay } from "./meal-listing.js";
 import {
     alcoholTrackingEnabledFromProfile,
@@ -358,12 +358,11 @@ export function registerTools(
                             text: computeWeeklyDigest(
                                 gateAlcohol(buckets, alcohol),
                                 goals,
-                                await scheduledBudget(
+                                await scheduledCalories(
                                     userId,
                                     goals,
                                     tz,
                                     startDate,
-                                    endDate,
                                 ),
                             ),
                         },

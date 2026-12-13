@@ -1112,15 +1112,18 @@ test("body_measurements.csv keeps an inch entry as typed beside its millimetres"
 });
 
 test("current and historical weekday targets survive CSV export", () => {
-    const weekday_calories = { "6": 2500, "7": 2200 };
+    const weekday_goals = {
+        "6": { daily_calories: 2500 },
+        "7": { daily_calories: 2200 },
+    };
     const current = fieldsByName(
-        buildGoalsCsv(goals({ weekday_calories }), "UTC"),
+        buildGoalsCsv(goals({ weekday_goals }), "UTC"),
     );
     const past = fieldsByName(
-        buildGoalsHistoryCsv([goalsHistoryRow({ weekday_calories })], "UTC"),
+        buildGoalsHistoryCsv([goalsHistoryRow({ weekday_goals })], "UTC"),
     );
-    expect(current.weekday_calories).toBe(JSON.stringify(weekday_calories));
-    expect(past.weekday_calories).toEqual(current.weekday_calories);
+    expect(current.weekday_goals).toBe(JSON.stringify(weekday_goals));
+    expect(past.weekday_goals).toEqual(current.weekday_goals);
 });
 
 test("goals.csv is header-only when the account has never set goals", () => {

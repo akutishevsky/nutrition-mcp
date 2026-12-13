@@ -316,11 +316,13 @@ export function formatGoals(
         "Saturday",
         "Sunday",
     ];
-    if (Object.keys(goals.weekday_calories ?? {}).length)
+    if (Object.keys(goals.weekday_goals ?? {}).length)
         parts.push(
             "  Weekday overrides (all other days use the default above):",
         );
-    for (const [day, kcal] of Object.entries(goals.weekday_calories ?? {}))
+    for (const [day, { daily_calories: kcal }] of Object.entries(
+        goals.weekday_goals ?? {},
+    ))
         parts.push(`  - ${weekdays[Number(day) - 1]}: ${kcal} kcal`);
     parts.push(`- Protein: ${floor(goals.daily_protein_g, (n) => `${n}g`)}`);
     parts.push(`- Carbs: ${floor(goals.daily_carbs_g, (n) => `${n}g`)}`);

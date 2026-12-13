@@ -41,16 +41,7 @@ import {
     type DashboardErrorMeta,
 } from "./analytics.js";
 import { newErrorRef } from "./errors.js";
-import {
-    calorieTargetResolver,
-    withCredit,
-    type CalorieGoals,
-} from "./goals-history.js";
-import {
-    activityByDate,
-    countedActivity,
-    type ActivityTotals,
-} from "./activity.js";
+import { calorieTargetResolver, type CalorieGoals } from "./goals-history.js";
 import { dateDiffDays } from "./insights.js";
 import { isCalendarDate } from "./health-sync.js";
 import { buildMcpServer, type RegistrationFilter } from "./mcp.js";
@@ -64,7 +55,6 @@ import {
     getAllBodyMeasurements,
     getMealItems,
     getMealsInRange,
-    getActivityInRange,
     getNutritionGoals,
     getNutritionGoalsHistory,
     getProfile,
@@ -450,7 +440,6 @@ export function buildCalendarDays(input: {
     meals: readonly Pick<Meal, "logged_at" | "calories">[];
     water: readonly Pick<WaterEntry, "logged_at" | "amount_ml">[];
     goals: CalorieGoals | null;
-    activity?: ReadonlyMap<string, ActivityTotals>;
     history: readonly NutritionGoalsHistoryRow[] | null;
 }): CalendarDay[] {
     const kcal = new Map<string, number>();
@@ -476,10 +465,7 @@ export function buildCalendarDays(input: {
     for (let d = input.from; d <= input.to; d = shiftLocalDate(d, 1)) {
         const mealCount = count.get(d) ?? 0;
         const calories = mealCount > 0 ? Math.round(kcal.get(d)!) : null;
-        const goal = withCredit(
-            target(d),
-            input.activity?.get(d)?.credited_kcal,
-        );
+        const goal = positiveOrNull(target(d));
         days.push({
             date: d,
             calories,
@@ -490,6 +476,11 @@ export function buildCalendarDays(input: {
         });
     }
     return days;
+}
+
+function positiveOrNull(v: unknown): number | null {
+    const n = typeof v === "string" ? Number(v) : v;
+    return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null;
 }
 
 export interface SearchMealRow {
@@ -682,7 +673,6 @@ export function parseSearchQuery(raw: string | undefined): string {
 
 /** The reads the plain-JSON routes use; every one injectable for tests. */
 export interface DashboardReaders {
-    getActivityInRange: typeof getActivityInRange;
     getProfile: (userId: string) => Promise<Profile | null>;
     getLastLoggedAt: (userId: string) => Promise<string | null>;
     getMealsInRange: (
@@ -724,21 +714,7 @@ export interface DashboardReaders {
     ) => Promise<WeightEntry[]>;
 }
 
-async function scheduledActivity(
-    readers: DashboardReaders,
-    goals: NutritionGoals | null,
-    userId: string,
-    from: string,
-    to: string,
-    tz: string,
-) {
-    if (goals?.weekday_calories == null) return undefined;
-    const entries = await readers.getActivityInRange(userId, from, to, tz);
-    return activityByDate(countedActivity(entries, tz), tz);
-}
-
 const supabaseReaders: DashboardReaders = {
-    getActivityInRange,
     getProfile,
     getLastLoggedAt,
     getMealsInRange,
@@ -961,16 +937,6 @@ export function createDashboardApiRouter(deps: DashboardApiDeps = {}) {
                 );
                 return ok(c, {
                     days: buildCalendarDays({
-                        activity: await io(
-                            scheduledActivity(
-                                readers,
-                                goals,
-                                userId,
-                                from,
-                                to,
-                                tz,
-                            ),
-                        ),
                         from,
                         to,
                         tz,
@@ -1129,16 +1095,6 @@ export function createDashboardApiRouter(deps: DashboardApiDeps = {}) {
                           )
                         : new Map<string, MealItemValues[]>();
                 const stats = computeWrapped({
-                    activity: await io(
-                        scheduledActivity(
-                            readers,
-                            goals,
-                            userId,
-                            start,
-                            end,
-                            tz,
-                        ),
-                    ),
                     year,
                     today,
                     tz,

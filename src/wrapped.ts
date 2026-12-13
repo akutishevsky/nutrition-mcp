@@ -24,7 +24,6 @@
 import { calendarStatus } from "./calendar-status.js";
 import {
     calorieTargetResolver,
-    withCredit,
     type CalorieGoals,
     type NutritionGoalsHistoryRow,
 } from "./goals-history.js";
@@ -109,7 +108,6 @@ export interface WrappedInput {
      * current goal rather than history; when omitted, history decides every
      * day, which matches except while two goal saves race. */
     goals?: CalorieGoals | null;
-    activity?: ReadonlyMap<string, { credited_kcal: number }>;
     /** Weigh-ins of the year, plus up to TREND_WARMUP_DAYS before it to warm
      * the trend up (rows after the range are ignored). */
     weights: readonly WeightRow[];
@@ -390,10 +388,7 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
             tz,
         );
         for (const b of logged) {
-            const g = withCredit(
-                target(b.date),
-                input.activity?.get(b.date)?.credited_kcal,
-            );
+            const g = positive(target(b.date));
             if (calendarStatus(Math.round(b.kcal), b.meals, g) === "on")
                 metDates.add(b.date);
         }

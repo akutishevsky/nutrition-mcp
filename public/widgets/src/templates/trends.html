@@ -1920,12 +1920,7 @@
                         ? days.map((day) => {
                               const target = schedule.days?.[day.date];
                               if (!isNum(target) || target <= 0) return null;
-                              return {
-                                  net: target,
-                                  calories:
-                                      target +
-                                      (act?.get(day.date)?.credited ?? 0),
-                              };
+                              return target;
                           })
                         : null;
                 const today = todayFrom(meta) || deviceToday();
@@ -1960,9 +1955,7 @@
                 const vals = all30.slice(-W.n);
                 const targets =
                     M.dailyGoals && (key === "calories" || key === "net")
-                        ? M.dailyGoals
-                              .slice(-W.n)
-                              .map((day) => day?.[key] ?? null)
+                        ? M.dailyGoals.slice(-W.n)
                         : null;
                 const isPart = (i) => W.endsToday && i === W.n - 1;
                 const rec = vals.filter((v) => v != null);

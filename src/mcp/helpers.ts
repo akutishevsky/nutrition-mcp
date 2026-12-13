@@ -128,7 +128,6 @@ import {
 } from "./schemas.js";
 import {
     activityMetaEntry,
-    creditedGoals,
     scheduledCalories,
     mealBreakdown,
     nutrientPresence,
@@ -309,7 +308,7 @@ export async function buildMealProgress(
             : "";
 
     const progressSection = goals
-        ? `\n\nDaily progress (${mealDate}):\n${formatProgress(totals, creditedGoals(goals, sumActivity(activity).credited_kcal), alcohol, present)}${activityText}`
+        ? `\n\nDaily progress (${mealDate}):\n${formatProgress(totals, goals, alcohol, present)}${activityText}`
         : "\n\nNo nutrition goals set — use the set_nutrition_goals tool to track progress against daily targets.";
 
     const structuredContent = {

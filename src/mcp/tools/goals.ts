@@ -9,7 +9,6 @@ import {
 import { addedSugarExtra, buildAddedSugarMeta } from "../../added-sugar.js";
 import { withAnalytics } from "../../analytics.js";
 import { ToolError } from "../../errors.js";
-import { averageTarget } from "../../goals-history.js";
 import { dateDiffDays } from "../../insights.js";
 import { type MealItemValues } from "../../meal-items.js";
 import { buildMealTimesMeta } from "../../meal-times.js";
@@ -84,7 +83,6 @@ import {
     emptyMealContributors,
     emptyTotals,
     goalsForDate,
-    creditedGoals,
     calorieMetaEntry,
     scheduledCalories,
     mealBreakdown,
@@ -243,7 +241,6 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             : goals;
                     const activityByDay = activityByDate(activity, tz);
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
-                    if (target && goalsPayload) goalsPayload.calories = null;
 
                     // Activity alone never makes a day logged: logged_days and
                     // the averages count meal or water days only, as before
@@ -401,7 +398,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                               })}`
                             : "";
                         sections.push(
-                            `${header}\n${formatProgress(totals, creditedGoals(goalsOn(date), dayActivity?.credited_kcal ?? 0), alcohol, present)}${activityText}`,
+                            `${header}\n${formatProgress(totals, goalsOn(date), alcohol, present)}${activityText}`,
                         );
                         days.push({
                             date,
@@ -418,14 +415,6 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     // Per-day means, rounded by totalsPayloadOf like every other
                     // payload (water stays whole millilitres there). See
                     // rangeAverages for which denominator each nutrient uses.
-                    if (target && goalsPayload) {
-                        const average = averageTarget(
-                            days.map((day) => day.date),
-                            target,
-                        );
-                        goalsPayload.calories =
-                            average == null ? null : Math.round(average);
-                    }
                     const { averages: rawAverages, recordedDays } =
                         rangeAverages(perDay);
                     const averages = totalsPayloadOf(
@@ -837,19 +826,17 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     const schedule =
                         args.weekday_calories === null
                             ? {}
-                            : { ...existing?.weekday_calories };
+                            : { ...existing?.weekday_goals };
                     for (const [day, kcal] of Object.entries(
                         args.weekday_calories ?? {},
                     )) {
                         if (kcal == null) delete schedule[day];
-                        else schedule[day] = kcal;
+                        else schedule[day] = { daily_calories: kcal };
                     }
                     const merged = {
-                        weekday_calories:
-                            existing?.weekday_calories != null ||
-                            Object.keys(schedule).length
-                                ? schedule
-                                : null,
+                        weekday_goals: Object.keys(schedule).length
+                            ? schedule
+                            : null,
                         daily_calories:
                             args.daily_calories === undefined
                                 ? (existing?.daily_calories ?? null)
@@ -1054,10 +1041,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     const header = `Progress for ${targetDate} (${meals.length} meal${meals.length === 1 ? "" : "s"}, ${water.length} water entr${water.length === 1 ? "y" : "ies"})`;
                     const body = formatProgress(
                         totals,
-                        creditedGoals(
-                            goals,
-                            sumActivity(activity).credited_kcal,
-                        ),
+                        goals,
                         alcohol,
                         present,
                     );

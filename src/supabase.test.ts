@@ -1295,18 +1295,21 @@ describe("goals history", () => {
 
     test("weekday edits, retries, omission and removal round trip through history", async () => {
         const base = { daily_calories: 2000 };
-        const saturday = { ...base, weekday_calories: { "6": 2500 } };
+        const saturday = {
+            ...base,
+            weekday_goals: { "6": { daily_calories: 2500 } },
+        };
         await upsertNutritionGoals(USER, base);
         await upsertNutritionGoals(USER, saturday);
         await upsertNutritionGoals(USER, saturday);
         const unchanged = await upsertNutritionGoals(USER, base);
-        expect(unchanged.weekday_calories).toEqual(saturday.weekday_calories);
-        await upsertNutritionGoals(USER, { ...base, weekday_calories: {} });
+        expect(unchanged.weekday_goals).toEqual(saturday.weekday_goals);
+        await upsertNutritionGoals(USER, { ...base, weekday_goals: null });
         const rows = await getNutritionGoalsHistory(USER);
-        expect(rows.map((row) => row.weekday_calories)).toEqual([
+        expect(rows.map((row) => row.weekday_goals)).toEqual([
             undefined,
-            { "6": 2500 },
-            {},
+            { "6": { daily_calories: 2500 } },
+            undefined,
         ]);
         expect(historyInserts).toHaveLength(3);
     });

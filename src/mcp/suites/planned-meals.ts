@@ -310,8 +310,10 @@ export function registerPlannedMealSuites(): void {
     });
 
     describe("get_meal_plan", () => {
-        test("different daily projections do not advertise a single calorie goal", async () => {
-            db.goals = goals({ weekday_calories: { "6": 2500 } });
+        test("multi-day plans retain the default alongside per-date projections", async () => {
+            db.goals = goals({
+                weekday_goals: { "6": { daily_calories: 2500 } },
+            });
             db.plannedMeals = ["2030-01-05", "2030-01-06"].map((date, index) =>
                 plannedMealRow({
                     id: savedMealId(0xe01 + index),
@@ -324,7 +326,7 @@ export function registerPlannedMealSuites(): void {
                     start_date: "2030-01-05",
                     end_date: "2030-01-06",
                 });
-                expect(result.structuredContent?.calorie_goal).toBeNull();
+                expect(result.structuredContent?.calorie_goal).toBe(2000);
                 expect(
                     result._meta?.["nutrition-mcp.com/calorie-targets"],
                 ).toEqual({

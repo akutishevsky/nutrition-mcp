@@ -35,13 +35,13 @@ describe("goalsOnDate", () => {
         const initial = row("2026-10-01T00:00:00Z", { daily_calories: 2000 });
         const changed = {
             ...initial,
-            weekday_calories: { "6": 2500 },
+            weekday_goals: { "6": { daily_calories: 2500 } },
             updated_at: "2026-11-08T01:00:00Z",
         };
         const history = withCurrentGoals([initial], changed);
         const removed = withCurrentGoals(history, {
             ...changed,
-            weekday_calories: {},
+            weekday_goals: null,
             updated_at: "2026-11-10T12:00:00Z",
         });
         expect(removed).toHaveLength(3);

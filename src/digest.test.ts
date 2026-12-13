@@ -276,6 +276,7 @@ test("each day in the streak uses its own target plus its own credit", () => {
         calorieTarget: (date) => (date === "2026-10-23" ? 2500 : 2000),
         credit: new Map([["2026-10-23", 200]]),
     });
+    expect(result.structured.goals?.calories).toBe(2000);
     expect(result.meta.calories).toMatchObject({ goal: 2167, met_days: 3 });
     expect(result.meta.days.at(-1)).toMatchObject({
         goal: 2500,

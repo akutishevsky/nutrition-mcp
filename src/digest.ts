@@ -20,11 +20,7 @@
 // goal a metric carries no status, and without any goals the digest carries
 // no verdict and no score.
 
-import {
-    averageTarget,
-    withCredit,
-    type CalorieTarget,
-} from "./goals-history.js";
+import { averageTarget, type CalorieTarget } from "./goals-history.js";
 import type { DrinkUnit } from "./alcohol.js";
 import type { MealItemValues } from "./meal-items.js";
 import type {
@@ -688,8 +684,7 @@ export function computeDigest(input: DigestInput): DigestResult {
     const cG = G.calories;
     const creditOn = (date: string) => input.credit?.get(date) ?? 0;
     const baseOn = (date: string) => (target ? target(date) : cG);
-    const goalOn = (date: string) =>
-        withCredit(baseOn(date), creditOn(date)) ?? 0;
+    const goalOn = (date: string) => (baseOn(date) ?? 0) + creditOn(date);
 
     const A = {} as Record<DigestMetric, Agg>;
     const AP = {} as Record<DigestMetric, Agg>;
@@ -1364,7 +1359,7 @@ export function computeDigest(input: DigestInput): DigestResult {
                     const d = dayAt(i);
                     if (
                         d.logged &&
-                        goalOn(d.date) > 0 &&
+                        (baseOn(d.date) ?? 0) > 0 &&
                         digestMet("calories", d.v.calories ?? 0, goalOn(d.date))
                     )
                         streak++;
@@ -1560,6 +1555,8 @@ export function computeDigest(input: DigestInput): DigestResult {
               ]),
           ) as DigestGoals)
         : null;
+    if (!isDay && target && goalsOut)
+        goalsOut.calories = goalOf(goals, "calories");
     const startDate = dateAt(curIdx[0]!);
     const endDate = dateAt(curIdx[curIdx.length - 1]!);
 

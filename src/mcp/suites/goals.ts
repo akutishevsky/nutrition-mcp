@@ -55,9 +55,9 @@ export function registerGoalSuites(): void {
                 });
                 expect(textOf(result)).toContain("Saturday: 2500 kcal");
                 await call("set_nutrition_goals", { daily_protein_g: 90 });
-                expect(db.goals?.weekday_calories).toEqual({
-                    "6": 2500,
-                    "7": 2200,
+                expect(db.goals?.weekday_goals).toEqual({
+                    "6": { daily_calories: 2500 },
+                    "7": { daily_calories: 2200 },
                 });
                 await call("set_nutrition_goals", {
                     weekday_calories: { "7": null },
@@ -74,7 +74,15 @@ export function registerGoalSuites(): void {
                 expect(await progress("2030-01-06")).toMatchObject({
                     goals: { calories: 2000 },
                 });
+                await call("set_nutrition_goals", {
+                    weekday_calories: { "6": null },
+                });
+                expect(db.goals?.weekday_goals).toBeNull();
+                await call("set_nutrition_goals", {
+                    weekday_calories: { "6": 2500 },
+                });
                 await call("set_nutrition_goals", { weekday_calories: null });
+                expect(db.goals?.weekday_goals).toBeNull();
                 expect(await progress("2030-01-05")).toMatchObject({
                     goals: { calories: 2000 },
                 });
@@ -108,16 +116,18 @@ export function registerGoalSuites(): void {
                 expect(db.goals).toBeNull();
             });
         });
-        test("past summary and trends use each historical day and count activity once", async () => {
-            db.goals = goals({ weekday_calories: {} });
+        test("ranges keep the default and show credit separately from each historical target", async () => {
+            db.goals = goals({
+                weekday_goals: { "6": { daily_calories: 2300 } },
+            });
             db.goalsHistory = [
                 historyRow("2026-06-01T00:00:00Z", {
                     daily_calories: 2000,
-                    weekday_calories: { "6": 2500 },
+                    weekday_goals: { "6": { daily_calories: 2500 } },
                 }),
                 historyRow("2026-07-01T00:00:00Z", {
                     daily_calories: 2000,
-                    weekday_calories: {},
+                    weekday_goals: { "6": { daily_calories: 2300 } },
                 }),
             ];
             const logged_at = "2026-06-06T12:00:00Z";
@@ -143,9 +153,24 @@ export function registerGoalSuites(): void {
                     end_date: "2026-06-07",
                 });
                 expect(summary.structuredContent).toMatchObject({
-                    goals: { calories: 2250 },
+                    goals: { calories: 2000 },
                 });
-                expect(textOf(summary)).toContain("2700 / 2700 kcal");
+                expect(
+                    summary._meta?.["nutrition-mcp.com/calorie-targets"],
+                ).toMatchObject({
+                    days: { "2026-06-06": 2500, "2026-06-07": 2000 },
+                });
+                const weekend = db.meals;
+                db.meals = weekend.slice(0, 1);
+                const progress = await call("get_goal_progress", {
+                    date: "2026-06-06",
+                });
+                db.meals = weekend;
+                for (const response of [summary, progress]) {
+                    expect(textOf(response)).toContain("2700 / 2500 kcal");
+                    expect(textOf(response)).toContain("credited 200");
+                    expect(textOf(response)).toContain("at the 2,500 goal");
+                }
                 expect(textOf(summary)).toContain("2000 / 2000 kcal");
                 const trends = await call("get_trends", {
                     days: 7,
@@ -156,6 +181,34 @@ export function registerGoalSuites(): void {
                     "Days within ±10% of target: 2/7",
                 );
                 expect(textOf(trends)).toContain("on target 2/2");
+                expect(trends.structuredContent).toMatchObject({
+                    goals: { calories: 2000 },
+                });
+                await call("set_nutrition_goals", { weekday_calories: null });
+                const reads = db.goalsHistoryReads;
+                const plainTrends = await call("get_trends", {
+                    days: 7,
+                    end_date: "2026-06-07",
+                });
+                const plainRange = await call("get_nutrition_summary", {
+                    start_date: "2026-06-06",
+                    end_date: "2026-06-07",
+                });
+                for (const result of [plainTrends, plainRange]) {
+                    expect(result.structuredContent).toMatchObject({
+                        goals: { calories: 2000 },
+                    });
+                    expect(
+                        result._meta?.["nutrition-mcp.com/calorie-targets"],
+                    ).toBeUndefined();
+                }
+                expect(db.goalsHistoryReads).toBe(reads);
+                const historical = await call("get_goal_progress", {
+                    date: "2026-06-06",
+                });
+                expect(historical.structuredContent).toMatchObject({
+                    goals: { calories: 2500 },
+                });
             });
         });
     });

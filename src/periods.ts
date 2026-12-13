@@ -2,7 +2,6 @@ import type { Meal } from "./supabase.js";
 import { buildDailyBuckets, withinBand } from "./insights.js";
 import {
     goalsOnDateResolver,
-    type CalorieTarget,
     type GoalValues,
     type NutritionGoalsHistoryRow,
 } from "./goals-history.js";
@@ -382,19 +381,17 @@ function buildRow(
 function goalsResolver(
     history: readonly NutritionGoalsHistoryRow[],
     tz: string,
-    budget?: CalorieTarget,
 ): (date: string) => DayGoals | null {
     const lookup = goalsOnDateResolver(history, tz);
     const cache = new Map<string, DayGoals | null>();
     return (date) => {
         if (cache.has(date)) return cache.get(date)!;
         const found = lookup(date);
-        if (found && budget) found.goals.daily_calories = budget(date);
         const out = found
             ? {
                   targets: targetsOf(found.goals),
                   assumed: found.assumed,
-                  scheduled: !!budget || found.goals.weekday_calories != null,
+                  scheduled: found.goals.weekday_goals != null,
               }
             : null;
         cache.set(date, out);
@@ -472,10 +469,9 @@ export function buildPeriodAveragesMeta(
     groupBy: Granularity,
     tz: string,
     loggedFrom: string | null = null,
-    budget?: CalorieTarget,
 ): PeriodAveragesMeta {
     const { byDate, firstLogged } = indexDays(days, endDate, loggedFrom);
-    const goalsFor = goalsResolver(history, tz, budget);
+    const goalsFor = goalsResolver(history, tz);
     const periods = {} as Record<Granularity, PeriodRow[]>;
     for (const g of GRANULARITIES) {
         periods[g] = rowsFor(byDate, firstLogged, goalsFor, endDate, g);

@@ -5,7 +5,7 @@ import {
     sameGoals,
     withCurrentGoals,
     type NutritionGoalsHistoryRow,
-    type WeekdayCalories,
+    type WeekdayGoals,
 } from "../goals-history.js";
 import { toStoredInteger } from "../units.js";
 import { assertWindowComplete, fetchAllPages, getSupabase } from "./client.js";
@@ -15,7 +15,7 @@ import { assertWindowComplete, fetchAllPages, getSupabase } from "./client.js";
 export interface NutritionGoals {
     user_id: string;
     daily_calories: number | null;
-    weekday_calories?: WeekdayCalories | null;
+    weekday_goals?: WeekdayGoals | null;
     daily_protein_g: number | null;
     daily_carbs_g: number | null;
     daily_fat_g: number | null;
@@ -43,7 +43,7 @@ export interface NutritionGoals {
 
 export interface NutritionGoalsInput {
     daily_calories?: number | null;
-    weekday_calories?: WeekdayCalories | null;
+    weekday_goals?: WeekdayGoals | null;
     daily_protein_g?: number | null;
     daily_carbs_g?: number | null;
     daily_fat_g?: number | null;
@@ -81,10 +81,10 @@ export async function upsertNutritionGoals(
                 // gram targets are numeric(6,2) and daily_caffeine_mg is
                 // numeric(7,2). See toStoredInteger — a water goal converted
                 // from "half a gallon" arrives fractional.
-                weekday_calories:
-                    input.weekday_calories === undefined
-                        ? prior?.weekday_calories
-                        : input.weekday_calories,
+                weekday_goals:
+                    input.weekday_goals === undefined
+                        ? prior?.weekday_goals
+                        : input.weekday_goals,
                 daily_calories:
                     input.daily_calories == null
                         ? null
@@ -153,7 +153,7 @@ async function recordGoalsHistory(
         const { data: latestData, error: readErr } = await getSupabase()
             .from("nutrition_goals_history")
             .select(
-                ["effective_at", "weekday_calories", ...GOAL_COLUMNS].join(","),
+                ["effective_at", "weekday_goals", ...GOAL_COLUMNS].join(","),
             )
             .eq("user_id", userId)
             .order("effective_at", { ascending: false })
@@ -250,7 +250,7 @@ async function getStoredGoalsHistory(
                     [
                         "id",
                         "effective_at",
-                        "weekday_calories",
+                        "weekday_goals",
                         ...GOAL_COLUMNS,
                     ].join(","),
                     from === 0 ? { count: "exact" } : undefined,

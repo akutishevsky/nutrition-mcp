@@ -1,15 +1,9 @@
 import { z } from "zod";
-import {
-    activityByDate,
-    countedActivity,
-    activityMetaFromDays,
-    type ActivityTotals,
-} from "../activity.js";
+import { activityMetaFromDays, type ActivityTotals } from "../activity.js";
 import {
     goalsOnDate,
     caloriesOnDate,
     calorieTargetResolver,
-    withCredit,
     type CalorieTarget,
     type GoalValues,
     type NutritionGoalsHistoryRow,
@@ -24,7 +18,6 @@ import { clipDescription, type AlcoholDisplay } from "../meal-listing.js";
 import {
     activityCreditPctFromProfile,
     getNutritionGoalsHistory,
-    getActivityInRange,
     type Meal,
     type NutritionGoals,
     type Profile,
@@ -295,8 +288,6 @@ export function goalsForDate(
     const values: GoalValues = on.goals;
     return {
         ...values,
-        weekday_calories:
-            values.weekday_calories ?? (current?.weekday_calories ? {} : null),
         user_id: userId,
         updated_at: current?.updated_at ?? "",
     };
@@ -309,40 +300,12 @@ export async function scheduledCalories(
     start: string,
     history?: NutritionGoalsHistoryRow[] | null,
 ): Promise<CalorieTarget | undefined> {
-    if (current?.weekday_calories == null) return undefined;
+    if (!current?.weekday_goals) return undefined;
     const today = todayInTz(tz);
     const rows =
         history ??
         (start < today ? await getNutritionGoalsHistory(userId) : []);
     return calorieTargetResolver(current, rows, today, tz);
-}
-
-export async function scheduledBudget(
-    userId: string,
-    current: NutritionGoals | null,
-    tz: string,
-    start: string,
-    end: string,
-) {
-    const target = await scheduledCalories(userId, current, tz, start);
-    if (!target) return undefined;
-    const activity = activityByDate(
-        countedActivity(await getActivityInRange(userId, start, end, tz), tz),
-        tz,
-    );
-    return (date: string) =>
-        withCredit(target(date), activity.get(date)?.credited_kcal);
-}
-
-export function creditedGoals(
-    goals: NutritionGoals | null,
-    credit: number,
-): NutritionGoals | null {
-    if (!goals?.weekday_calories || !credit) return goals;
-    return {
-        ...goals,
-        daily_calories: withCredit(goals.daily_calories, credit),
-    };
 }
 
 export function calorieMetaEntry(dates: string[], target?: CalorieTarget) {

@@ -439,7 +439,7 @@ function formatStatLine(
                 withinBand(value, dailyTargets?.[index] ?? limit),
             ).length;
             parts.push(
-                `  ${dailyTargets ? "Average target including activity" : "Target"}: ${shownLimit}${unit}`,
+                `  ${dailyTargets ? "Average target" : "Target"}: ${shownLimit}${unit}`,
             );
             parts.push(`  Days within ±10% of target: ${daysOnTarget}${of}`);
         }
