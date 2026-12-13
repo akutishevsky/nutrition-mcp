@@ -82,7 +82,13 @@ import {
     SERVINGS_INPUT,
     USER_STATED_INPUT,
 } from "../schemas.js";
-import { nutrientPresence, sumMeals, type DailyTotals } from "../totals.js";
+import {
+    scheduledCalories,
+    calorieMetaEntry,
+    nutrientPresence,
+    sumMeals,
+    type DailyTotals,
+} from "../totals.js";
 
 const MEAL_TYPE_DESCRIPTION =
     "The meal's place in the user's own day, as the user names it: breakfast, second_breakfast (a mid-morning meal), lunch, afternoon_snack, dinner (the main evening meal), supper (a later, lighter meal after dinner, including late-night eating), pre_workout, post_workout, or snack. The same clock time is a different meal in different cultures.";
@@ -604,6 +610,16 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         tz,
                     );
                     const goals = await getNutritionGoals(userId);
+                    const target = await scheduledCalories(
+                        userId,
+                        goals,
+                        tz,
+                        start,
+                    );
+                    const goalsOn = (date: string) =>
+                        goals && target
+                            ? { ...goals, daily_calories: target(date) }
+                            : goals;
 
                     const plannedByDate = new Map<
                         string,
@@ -636,7 +652,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                             date,
                             plannedByDate.get(date)!,
                             loggedByDate.get(date) ?? [],
-                            goals,
+                            goalsOn(date),
                             alcohol,
                             tz,
                         );
@@ -654,7 +670,10 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         : "";
                     // The widget gets every planned day of the range, even
                     // those past the text's budget.
-                    const calorieGoal = goals?.daily_calories ?? null;
+                    const calorieGoal =
+                        target && start === end
+                            ? target(start)
+                            : (goals?.daily_calories ?? null);
                     const structuredContent: MealPlanPayload = {
                         ...base,
                         calorie_goal: hasActiveTarget(calorieGoal)
@@ -665,7 +684,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                                 date,
                                 plannedByDate.get(date)!,
                                 loggedByDate.get(date) ?? [],
-                                goals,
+                                goalsOn(date),
                                 alcohol,
                                 tz,
                             ),
@@ -679,6 +698,9 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                             },
                         ],
                         structuredContent,
+                        ...(target
+                            ? { _meta: calorieMetaEntry(dates, target) }
+                            : {}),
                     };
                 },
                 analytics,

@@ -68,6 +68,8 @@ import {
     SATURATED_FAT_META_KEY,
     SODIUM_META_KEY,
     activityMetaEntry,
+    scheduledCalories,
+    calorieMetaEntry,
     gateAlcohol,
 } from "../totals.js";
 
@@ -186,6 +188,12 @@ export function registerInsightsTools(ctx: ToolContext): void {
                     }
                     const result = computeDigest({
                         period: which,
+                        calorieTarget: await scheduledCalories(
+                            userId,
+                            goals,
+                            tz,
+                            start,
+                        ),
                         now,
                         tz,
                         meals,
@@ -327,11 +335,19 @@ export function registerInsightsTools(ctx: ToolContext): void {
                     const textBuckets = allBuckets.slice(-windowDays);
                     const seriesBuckets = allBuckets.slice(-30);
 
+                    const target = await scheduledCalories(
+                        userId,
+                        goals,
+                        tz,
+                        startDate,
+                        history,
+                    );
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
 
                     let text = computeTrends(
                         gateAlcohol(textBuckets, alcohol),
                         goals,
+                        target,
                     );
                     // Activity over the text's own window. Burned and credited
                     // are averaged over every calendar day of it; net intake is
@@ -400,6 +416,10 @@ export function registerInsightsTools(ctx: ToolContext): void {
                         content: [{ type: "text", text }],
                         _meta: {
                             ...periodMeta,
+                            ...calorieMetaEntry(
+                                seriesBuckets.map((day) => day.date),
+                                target,
+                            ),
                             [ADDED_SUGAR_META_KEY]: buildAddedSugarMeta({
                                 goal: goals?.daily_added_sugar_g,
                                 days: seriesMeals,

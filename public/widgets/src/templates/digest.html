@@ -2944,6 +2944,7 @@
                         date: S(x.date),
                         logged: x.logged === true,
                         kcal: N(x.calories),
+                        goal: N(x.goal) > 0 ? N(x.goal) : null,
                         n: N(x.meal_count) || 0,
                         status:
                             STATUSES.includes(x.status) ||
@@ -3027,7 +3028,11 @@
                             ...(base != null
                                 ? days
                                       .filter((x) => x.logged)
-                                      .map((x) => base + (x.credit || 0))
+                                      .map(
+                                          (x) =>
+                                              (x.goal ?? base) +
+                                              (x.credit || 0),
+                                      )
                                 : []),
                             1,
                         ) * 1.12;
@@ -3070,9 +3075,14 @@
                             '" aria-label="' +
                             esc(aria) +
                             '"><span class="ctrk">' +
-                            (base != null && !miss && x.credit > 0
+                            (base != null &&
+                            !miss &&
+                            (x.credit > 0 || x.goal != null)
                                 ? '<i class="ccr" style="bottom:' +
-                                  (((base + x.credit) / mx) * 100).toFixed(2) +
+                                  (
+                                      (((x.goal ?? base) + x.credit) / mx) *
+                                      100
+                                  ).toFixed(2) +
                                   '%"></i>'
                                 : "") +
                             '<span class="cfill" style="height:' +
@@ -3100,13 +3110,15 @@
                     // The shared line, band and label stay at the goal as
                     // set: credit belongs to each day (its own .ccr tick),
                     // not to the line, as in the summary card's strip.
-                    const gB = goal ? ((base / mx) * 100).toFixed(2) : null;
+                    const uniform =
+                        goal && !days.some((day) => day.goal != null);
+                    const gB = uniform ? ((base / mx) * 100).toFixed(2) : null;
                     out +=
                         '<div class="ch ' +
                         (n > 7 ? "n30" : "n7") +
-                        (goal ? "" : " ng") +
+                        (uniform ? "" : " ng") +
                         '"><div class="cbody"><div class="cyl" aria-hidden="true">' +
-                        (goal
+                        (uniform
                             ? '<span class="num" style="bottom:' +
                               gB +
                               '%">' +
@@ -3114,7 +3126,7 @@
                               "</span>"
                             : "") +
                         '</div><div class="cplot">' +
-                        (goal
+                        (uniform
                             ? '<div class="cband" style="bottom:' +
                               ((0.9 * base * 100) / mx).toFixed(2) +
                               "%;height:" +
@@ -3201,7 +3213,11 @@
                                       ? tpl(D.range.popOver, {
                                             // Against that day's own goal +
                                             // credit, not the range average.
-                                            x: nf0(x.kcal - (base + x.credit)),
+                                            x: nf0(
+                                                x.kcal -
+                                                    ((x.goal ?? base) +
+                                                        x.credit),
+                                            ),
                                         })
                                       : "",
                               ]

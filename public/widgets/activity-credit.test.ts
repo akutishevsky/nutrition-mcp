@@ -94,6 +94,29 @@ async function card(key: string) {
 const plain = (html: string) =>
     html.replace(/<[^>]+>/g, "").replace(/[\u00a0\u202f]/g, " ");
 
+test("trends keeps the same daily target for intake and net, with credit applied only to net", async () => {
+    const head = await script("trends");
+    const draw = new Function(`${head}
+        const data=SAMPLE.data;
+        const days=data.days.slice(-7);
+        const targets={};
+        const activity=[];
+        for (const [index,day] of days.entries()){
+            targets[day.date]=index===0?2500:2000;
+            day.calories=targets[day.date]+400;
+            day.meal_count=1;
+            activity.push({date:day.date,burned_kcal:500,credited_kcal:400});
+        }
+        STATE.model=buildModel(data,{"nutrition-mcp.com/calorie-targets":{v:1,days:targets},"nutrition-mcp.com/activity":{v:1,days:activity}});
+        const stat=key=>statOf(DEF.find(def=>def[0]===key),{n:7,endsToday:false});
+        return [stat("calories"),stat("net")];`);
+    const [intake, net] = draw();
+    expect(intake.targets).toEqual(net.targets);
+    expect(net.targets).toEqual([2500, 2000, 2000, 2000, 2000, 2000, 2000]);
+    expect(intake.onT).toBe(0);
+    expect(net.onT).toBe(7);
+});
+
 describe("meal-logged card", async () => {
     const { draw, panel, SAMPLE } = await card("meal-logged");
     const data = {
@@ -232,6 +255,27 @@ describe("nutrition-summary card, one day", async () => {
                 credited_kcal: c,
             })),
         },
+    });
+
+    test("range widget averages daily targets while a host without metadata gets the default", () => {
+        const input = {
+            ...range(1900),
+            logged_days: 2,
+            days: [{ ...day, date: "2026-07-25" }, day],
+        };
+        const meta = {
+            ...META,
+            "nutrition-mcp.com/calorie-targets": {
+                v: 1,
+                days: { "2026-07-25": 2500, [DAY]: 2000 },
+            },
+        };
+        expect(plain(draw(input, meta).hero.gauge.glab)).toBe(
+            "avg/day of 2,250 + 200 active",
+        );
+        expect(plain(draw(input, META).hero.gauge.glab)).toBe(
+            "avg/day of 2,000 + 200 active",
+        );
     });
 
     test("a range counts the logged days' own credit, averaged over them", () => {

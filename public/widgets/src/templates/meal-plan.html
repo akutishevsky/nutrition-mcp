@@ -770,7 +770,7 @@
                 ];
             }
 
-            function render(data) {
+            function render(data, meta) {
                 setLocale(pickLocale(data.locale, null));
                 const S = T.mealPlan;
                 const root = document.getElementById("root");
@@ -779,6 +779,11 @@
                     data.calorie_goal > 0
                         ? data.calorie_goal
                         : null;
+                const targets = meta?.["nutrition-mcp.com/calorie-targets"];
+                const goalOn = (date) => {
+                    const kcal = targets?.v === 1 && targets.days?.[date];
+                    return Number.isFinite(kcal) && kcal > 0 ? kcal : goal;
+                };
                 const today = data.today || "";
                 const byDate = {};
                 for (const d of data.days || []) byDate[d.date] = d;
@@ -802,17 +807,27 @@
                 const totals = (data.days || []).map(
                     (d) => Number(d.projected_calories) || 0,
                 );
-                const scale = Math.max(goal || 0, ...totals, 1) * 1.06;
+                const scale =
+                    Math.max(
+                        goal || 0,
+                        ...(data.days || []).map(
+                            (day) => goalOn(day.date) || 0,
+                        ),
+                        ...totals,
+                        1,
+                    ) * 1.06;
                 const pct = (v) => (v / scale) * 100;
                 const goalPct = goal ? pct(goal) : 100 / 1.06;
                 // A later day with under half the goal planned is unfinished,
                 // not light.
                 const isPartial = (date, tot) =>
-                    goal != null && date > today && tot < goal / 2;
+                    goalOn(date) != null &&
+                    date > today &&
+                    tot < goalOn(date) / 2;
 
                 // Cut a day into pieces; a piece crossing the goal splits so its
                 // part past the goal takes the over colour.
-                function pieces(list) {
+                function pieces(list, goal) {
                     const out = [];
                     let acc = 0;
                     list.forEach((m, i) => {
@@ -854,13 +869,15 @@
                 }
 
                 function bar(date, d, r) {
+                    const goal = goalOn(date);
+                    const goalPct = goal ? pct(goal) : 100 / 1.06;
                     const list = dayMeals(d);
                     const tot = Number(d.projected_calories) || 0;
                     const partial = isPartial(date, tot);
                     let h = `<span class="trk" style="width:${goalPct}%"></span>`;
                     if (partial)
                         h += `<span class="gap" style="left:${pct(tot)}%;width:${goalPct - pct(tot)}%"><span class="l">${esc(S.restNotPlanned)}</span><span class="s">${esc(S.restNotPlannedShort)}</span></span>`;
-                    pieces(list).forEach((p, k, all) => {
+                    pieces(list, goal).forEach((p, k, all) => {
                         const last =
                             k === all.length - 1 || all[k + 1].i !== p.i
                                 ? 2
@@ -884,6 +901,7 @@
                 }
 
                 function note(date, d) {
+                    const goal = goalOn(date);
                     const tot = Number(d.projected_calories) || 0;
                     if (goal != null && tot > goal) {
                         const names = [
@@ -921,6 +939,7 @@
                 }
 
                 function opened(date, d) {
+                    const goal = goalOn(date);
                     const tot = Number(d.projected_calories) || 0;
                     const ateCal = Number(d.logged_calories) || 0;
                     const over = goal != null && tot > goal;
@@ -982,9 +1001,13 @@
 
                 let h = `<div class="panel">${head}`;
                 h += `<div class="week anim" role="list" aria-label="${esc(plural(S.listAria, planned))}">`;
-                if (goal != null)
+                if (
+                    goal != null &&
+                    dates.every((date) => goalOn(date) === goal)
+                )
                     h += `<div class="grid axis" aria-hidden="true"><span></span><span class="lab"><b style="left:${goalPct}%">${esc(kcText(goal))}</b></span></div>`;
                 dates.forEach((date, r) => {
+                    const goal = goalOn(date);
                     const d = byDate[date];
                     const isTodayRow = date === today;
                     const label = isTodayRow

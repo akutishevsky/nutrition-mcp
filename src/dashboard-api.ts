@@ -41,7 +41,7 @@ import {
     type DashboardErrorMeta,
 } from "./analytics.js";
 import { newErrorRef } from "./errors.js";
-import { goalsOnDate } from "./goals-history.js";
+import { calorieTargetResolver, type CalorieGoals } from "./goals-history.js";
 import { dateDiffDays } from "./insights.js";
 import { isCalendarDate } from "./health-sync.js";
 import { buildMcpServer, type RegistrationFilter } from "./mcp.js";
@@ -439,7 +439,7 @@ export function buildCalendarDays(input: {
     today: string;
     meals: readonly Pick<Meal, "logged_at" | "calories">[];
     water: readonly Pick<WaterEntry, "logged_at" | "amount_ml">[];
-    goals: Pick<NutritionGoals, "daily_calories"> | null;
+    goals: CalorieGoals | null;
     history: readonly NutritionGoalsHistoryRow[] | null;
 }): CalendarDay[] {
     const kcal = new Map<string, number>();
@@ -454,17 +454,18 @@ export function buildCalendarDays(input: {
         const d = dateInTz(w.logged_at, input.tz);
         water.set(d, (water.get(d) ?? 0) + (Number(w.amount_ml) || 0));
     }
-    const currentGoal = positiveOrNull(input.goals?.daily_calories);
+    const target = calorieTargetResolver(
+        input.goals,
+        input.history ?? [],
+        input.today,
+        input.tz,
+    );
 
     const days: CalendarDay[] = [];
     for (let d = input.from; d <= input.to; d = shiftLocalDate(d, 1)) {
         const mealCount = count.get(d) ?? 0;
         const calories = mealCount > 0 ? Math.round(kcal.get(d)!) : null;
-        let goal = currentGoal;
-        if (d < input.today && input.history && input.history.length > 0) {
-            const on = goalsOnDate(input.history, d, input.tz);
-            if (on) goal = positiveOrNull(on.goals.daily_calories);
-        }
+        const goal = positiveOrNull(target(d));
         days.push({
             date: d,
             calories,

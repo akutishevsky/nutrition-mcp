@@ -788,7 +788,11 @@ export function buildGoalsHistoryCsv(
     history: readonly NutritionGoalsHistoryRow[],
     tz: string,
 ): string {
-    const rows = [GOALS_HISTORY_CSV_COLUMNS.join(",")];
+    const scheduled = history.some((row) => row.weekday_goals != null);
+    const rows = [
+        GOALS_HISTORY_CSV_COLUMNS.join(",") +
+            (scheduled ? ",weekday_goals" : ""),
+    ];
     for (const h of history) {
         rows.push(
             [
@@ -807,6 +811,9 @@ export function buildGoalsHistoryCsv(
                 csvEscape(h.daily_sodium_mg),
                 csvEscape(h.daily_water_ml),
                 csvEscape(h.target_weight_g),
+                ...(scheduled
+                    ? [csvEscape(JSON.stringify(h.weekday_goals))]
+                    : []),
             ].join(","),
         );
     }
@@ -822,7 +829,10 @@ export function buildGoalsCsv(
     goals: NutritionGoals | null,
     tz: string,
 ): string {
-    const rows = [GOALS_CSV_COLUMNS.join(",")];
+    const scheduled = goals?.weekday_goals != null;
+    const rows = [
+        GOALS_CSV_COLUMNS.join(",") + (scheduled ? ",weekday_goals" : ""),
+    ];
     if (goals) {
         rows.push(
             [
@@ -841,6 +851,9 @@ export function buildGoalsCsv(
                 csvEscape(goals.target_weight_g),
                 csvEscape(formatLocalDateTime(goals.updated_at, tz)),
                 csvEscape(tz),
+                ...(scheduled
+                    ? [csvEscape(JSON.stringify(goals.weekday_goals))]
+                    : []),
             ].join(","),
         );
     }
@@ -1321,7 +1334,7 @@ export function buildExportReadme(opts: {
         `active_calories.csv ${rows(counts.activeCalories)} — every entry of energy burned in exercise (active calories) as logged: the kilocalories burned, the credit_pct share that counted against intake at the time it was logged, and credited_kcal (that share of the burn, rounded). Burned energy is kept beside your intake and never changed your calorie goal. A row with source "apple_health" is a whole day's Active Energy total that the Nutrition MCP Activity shortcut read from Apple Health and sent, for the date in source_date; it is replaced on every sync, and on that date it is the day's total in place of any entries logged by hand. Both columns are empty for an entry logged by hand.`,
         `weight.csv   ${rows(counts.weight)} — every weigh-in, as stored grams and as ${weightUnit}.`,
         `body_measurements.csv ${rows(counts.bodyMeasurements)} — every body measurement (waist, hips, neck, chest, shoulders, upper arm, forearm, thigh, calf): the stored millimetres, and the value exactly as entered with its unit (cm or in).`,
-        "goals.csv    your current daily targets — one row, or a header alone if you have never set goals.",
+        "goals.csv    your current daily targets — one row, or a header alone if you have never set goals. Where present, weekday_goals is JSON keyed by ISO weekday (1 Monday to 7 Sunday).",
         `goals_history.csv ${rows(counts.goalsHistory)} — every change to your daily targets, oldest first: when the new values took effect (effective_at) and the targets from then on, in the same columns and units as goals.csv. Goals set before this history was kept appear once, as of their last change.`,
         "profile.csv  your settings: timezone, preferred weight, length and drink units (empty preferred_length_unit = never chosen), display toggles (widgets_enabled; widgets_expanded = widgets open with their detail already shown), widget language and activity_credit_pct (the share of active calories that counts against intake for entries logged from now on; empty = never chosen, which counts as 100) — one row, or a header alone if you have no profile yet. An empty locale means no widget language was ever chosen, so widgets use English.",
         'account.csv  your sign-in account: one "account" row (account id, email address, when the account was created, when the email was confirmed, last sign-in, sign-in methods) and one "identity" row per sign-in method (the provider, the provider\'s id for you, and any name or picture it sent — Google accounts created before September 27, 2026 may still hold them).',
