@@ -9,6 +9,9 @@ const TOKEN_URL = "https://www.patreon.com/api/oauth2/token";
 const PATREON_ORIGIN = "https://www.patreon.com";
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_POSTS = 12;
+// Safety stop for the pagination loop in fetchAllPosts, not a tuning knob:
+// Patreon serves about 20 posts a page, so this allows roughly 1,000.
+const MAX_PAGES = 50;
 // Refresh proactively once the stored token is this close to expiring, so a
 // posts fetch never races an access token going stale mid-request.
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;
@@ -63,8 +66,16 @@ interface PatreonPostAttributes {
     is_paid: boolean;
 }
 
+interface PatreonPostResource {
+    id: string;
+    type: string;
+    attributes: PatreonPostAttributes;
+}
+
 interface PatreonPostsResponse {
-    data: { id: string; type: string; attributes: PatreonPostAttributes }[];
+    data: PatreonPostResource[];
+    // `next` is null or absent on the last page.
+    meta?: { pagination?: { cursors?: { next?: string | null } } };
 }
 
 interface PatreonTokenResponse {
@@ -229,6 +240,45 @@ async function getValidAccessToken(
     return refreshed.accessToken;
 }
 
+// Every post of the campaign, following Patreon's cursor to the last page.
+// Reading only the first page is not enough: the endpoint returns the OLDEST
+// posts first and ignores a `sort` parameter, so once a campaign outgrows one
+// page it is the newest posts that go missing. A failure on any page throws
+// rather than returning what was read so far, for the same reason — the
+// caller's last-good cache is fresher than a list without its newest posts.
+async function fetchAllPosts(
+    accessToken: string,
+    campaignId: string,
+): Promise<PatreonPostResource[]> {
+    const posts: PatreonPostResource[] = [];
+    const baseUrl =
+        `${POSTS_URL_BASE}/${campaignId}/posts` +
+        `?fields[post]=title,content,url,published_at,is_public,is_paid`;
+    let cursor: string | null = null;
+
+    for (let page = 0; page < MAX_PAGES; page++) {
+        const url: string = cursor
+            ? `${baseUrl}&page[cursor]=${encodeURIComponent(cursor)}`
+            : baseUrl;
+        const res = await fetch(url, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        if (!res.ok) {
+            throw new Error(`Patreon posts request failed: ${res.status}`);
+        }
+        const body = (await res.json()) as PatreonPostsResponse;
+        posts.push(...(body.data ?? []));
+        cursor = body.meta?.pagination?.cursors?.next ?? null;
+        if (!cursor) return posts;
+    }
+
+    console.warn(
+        `Patreon: stopped after ${MAX_PAGES} pages of posts; the newest ones may be missing.`,
+    );
+    return posts;
+}
+
 /**
  * Up to MAX_POSTS of the creator's recent public Patreon posts about
  * Nutrition MCP specifically (public AND tag-marked, see TAG_MARKER), newest
@@ -245,27 +295,15 @@ export async function getRecentPosts(
     const accessToken = await getValidAccessToken(store, config);
     if (!accessToken) return [];
 
-    const url =
-        `${POSTS_URL_BASE}/${config.campaignId}/posts` +
-        `?fields[post]=title,content,url,published_at,is_public,is_paid&sort=-published_at`;
-    const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (!res.ok) {
-        throw new Error(`Patreon posts request failed: ${res.status}`);
-    }
-    const body = (await res.json()) as PatreonPostsResponse;
+    const allPosts = await fetchAllPosts(accessToken, config.campaignId);
 
     // is_public is Patreon's own "safe to show everyone" signal. is_paid is
     // orthogonal and must NOT be used as a stronger gate — a post can be both
     // public and paid-tier-flagged. hasTagMarker is the separate "is this
     // post actually about Nutrition MCP" gate — see TAG_MARKER above.
     //
-    // The API is asked to sort by -published_at already; sorting again here
-    // is cheap and removes a dependency on the API actually honoring that
-    // param.
-    const publicPosts = (body.data ?? []).filter(
+    // Sorted here because the API returns oldest first (see fetchAllPosts).
+    const publicPosts = allPosts.filter(
         (post) => post.attributes.is_public === true,
     );
     const taggedPosts = publicPosts.filter((post) =>
