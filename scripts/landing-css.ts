@@ -407,7 +407,8 @@ html.js .lp-ex-panel.is-on .lp-ex-thread > * { animation: nm-rise .35s both; }
 .lp-paid-ctas .nm-btn { height: 50px; padding: 0 20px; font-size: 16px; }
 .lp-pop { background: var(--pop); color: var(--pop-ink); }
 .lp-pop:hover { color: var(--pop-ink); filter: brightness(1.05); }
-.lp-support .patreon-updates { grid-column: 1 / -1; max-width: none; margin: 20px 0 0; display: grid; gap: 14px; }
+.lp-updates { grid-column: 1 / -1; min-width: 0; }
+.lp-support .patreon-updates { max-width: none; margin: 20px 0 0; display: grid; gap: 14px; }
 .lp-support .patreon-updates[hidden] { display: none; }
 .lp-posts-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; padding: 0 4px; }
 .lp-posts-head h3 { margin: 0; display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }

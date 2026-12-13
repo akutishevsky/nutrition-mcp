@@ -148,6 +148,28 @@ function mockFetch(opts: {
     };
 }
 
+/** Stubs the posts endpoint with one response per page, in request order; the
+ *  last page repeats if more are requested. */
+function mockPagedFetch(
+    pages: { posts: PostFixture[]; next: string | null; status?: number }[],
+) {
+    const urls: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+        const page = pages[Math.min(urls.length, pages.length - 1)]!;
+        urls.push(String(input));
+        return Promise.resolve(
+            jsonResponse(
+                {
+                    ...postsBody(page.posts),
+                    meta: { pagination: { cursors: { next: page.next } } },
+                },
+                page.status,
+            ),
+        );
+    }) as unknown as typeof fetch;
+    return { urls };
+}
+
 afterEach(() => {
     globalThis.fetch = realFetch;
 });
@@ -225,6 +247,63 @@ describe("getRecentPosts", () => {
         const store = new FakeStore(freshTokens(60));
         const posts = await getRecentPosts(store, CONFIG);
         expect(posts.map((p) => p.title)).toEqual(["Newer", "Middle", "Older"]);
+    });
+
+    // Patreon returns the oldest posts first, so reading only page 1 silently
+    // hid every release after the campaign outgrew it.
+    test("follows the cursor so the newest post on the last page is included", async () => {
+        const post = (title: string, date: string): PostFixture => ({
+            id: title,
+            title,
+            url: `https://patreon.com/posts/${title}`,
+            published_at: date,
+            is_public: true,
+        });
+        const { urls } = mockPagedFetch([
+            { posts: [post("oldest", "2026-01-01T00:00:00Z")], next: "a+b/c=" },
+            { posts: [post("middle", "2026-02-01T00:00:00Z")], next: "c3" },
+            { posts: [post("newest", "2026-03-01T00:00:00Z")], next: null },
+        ]);
+        const posts = await getRecentPosts(
+            new FakeStore(freshTokens(60)),
+            CONFIG,
+        );
+        expect(posts.map((p) => p.title)).toEqual([
+            "newest",
+            "middle",
+            "oldest",
+        ]);
+        expect(
+            urls.map((u) => new URL(u).searchParams.get("page[cursor]")),
+        ).toEqual([null, "a+b/c=", "c3"]);
+        // Later pages must still request the fields, or attributes come back empty.
+        for (const u of urls) {
+            expect(new URL(u).searchParams.get("fields[post]")).toContain(
+                "published_at",
+            );
+        }
+    });
+
+    test("throws when a later page fails instead of returning a partial list", async () => {
+        mockPagedFetch([
+            { posts: [], next: "c2" },
+            { posts: [], next: null, status: 500 },
+        ]);
+        await expect(
+            getRecentPosts(new FakeStore(freshTokens(60)), CONFIG),
+        ).rejects.toThrow("Patreon posts request failed: 500");
+    });
+
+    test("stops and warns when the cursor never ends", async () => {
+        const warnSpy = spyOn(console, "warn").mockImplementation(() => {});
+        try {
+            const { urls } = mockPagedFetch([{ posts: [], next: "again" }]);
+            await getRecentPosts(new FakeStore(freshTokens(60)), CONFIG);
+            expect(urls).toHaveLength(50);
+            expect(warnSpy).toHaveBeenCalledTimes(1);
+        } finally {
+            warnSpy.mockRestore();
+        }
     });
 
     test("caps to 12 posts even when the API returns more", async () => {
