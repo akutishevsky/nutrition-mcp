@@ -55,6 +55,10 @@ export interface DashboardDoc {
     navAriaLabel: string;
     /** aria-label on the phone page switcher at the top of <main>. */
     pagesAriaLabel: string;
+    /** The link to the yearly recap at /wrapped, after the tabs. `label` is
+     * the page's name, kept in English everywhere; `badge` is a one-word
+     * "New", shown only from Dec 1 to Jan 15. */
+    wrapped: { label: string; badge: string };
     signOut: string;
     /** Sign-out could not end the session on the server; the page offers
      * error.retry. */
@@ -203,6 +207,7 @@ export const DASHBOARD_EN: DashboardDoc = {
     },
     navAriaLabel: "Dashboard",
     pagesAriaLabel: "Dashboard pages",
+    wrapped: { label: "Wrapped", badge: "New" },
     signOut: "Sign out",
     signOutFailed:
         "Couldn't sign you out just now, so this browser is still signed in. Try again in a moment.",

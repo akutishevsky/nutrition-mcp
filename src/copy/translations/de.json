@@ -60,6 +60,9 @@
             "body": "Körper"
         },
         "pagesAriaLabel": "Dashboard-Seiten",
+        "wrapped": {
+            "badge": "Neu"
+        },
         "signOut": "Abmelden",
         "signOutFailed": "Die Abmeldung hat gerade nicht geklappt, dieser Browser ist also noch angemeldet. Versuche es gleich noch einmal.",
         "sync": {
