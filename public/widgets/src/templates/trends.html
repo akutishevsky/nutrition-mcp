@@ -1914,9 +1914,19 @@
                     burned: null,
                     net: goalOf(g.calories),
                 };
+                const schedule = meta?.["nutrition-mcp.com/calorie-targets"];
+                const dailyGoals =
+                    schedule?.v === 1
+                        ? days.map((day) => {
+                              const target = schedule.days?.[day.date];
+                              if (!isNum(target) || target <= 0) return null;
+                              return target;
+                          })
+                        : null;
                 const today = todayFrom(meta) || deviceToday();
                 return {
                     days,
+                    dailyGoals,
                     dates: days.map((d) => d.date),
                     logged,
                     series,
@@ -1943,7 +1953,10 @@
                 const M = STATE.model;
                 const all30 = M.series[key] || M.days.map(() => null);
                 const vals = all30.slice(-W.n);
-                const g = M.goals[key];
+                const targets =
+                    M.dailyGoals && (key === "calories" || key === "net")
+                        ? M.dailyGoals.slice(-W.n)
+                        : null;
                 const isPart = (i) => W.endsToday && i === W.n - 1;
                 const rec = vals.filter((v) => v != null);
                 const fullV = vals.filter((v, i) => v != null && !isPart(i));
@@ -1954,16 +1967,39 @@
                 const avg = nr
                     ? null
                     : full.reduce((a, b) => a + b, 0) / full.length;
+                const recordedTargets = targets?.filter(
+                    (_, index) =>
+                        vals[index] != null &&
+                        (!fullV.length || !isPart(index)),
+                );
+                const g = recordedTargets
+                    ? recordedTargets.length &&
+                      recordedTargets.every((value) => value != null)
+                        ? recordedTargets.reduce(
+                              (sum, value) => sum + value,
+                              0,
+                          ) / recordedTargets.length
+                        : null
+                    : M.goals[key];
                 const hasGoal = g != null && !nr;
                 const band = key === "calories" || key === "net" ? 1.1 : 1;
                 const over = hasGoal && ceil && avg > g * band;
-                const nearT = (v) => Math.abs(v - g) <= 0.1 * g;
+                const nearT = (value, index) => {
+                    const target = recordedTargets?.[index] ?? g;
+                    return Math.abs(value - target) <= 0.1 * target;
+                };
                 const limitLike = ceil && key !== "calories" && key !== "net";
                 const onT = hasGoal
-                    ? full.filter((v) => (limitLike ? v <= g : nearT(v))).length
+                    ? full.filter((v, index) =>
+                          limitLike ? v <= g : nearT(v, index),
+                      ).length
                     : 0;
                 const overN =
-                    hasGoal && ceil ? full.filter((v) => v > g).length : 0;
+                    hasGoal && ceil
+                        ? full.filter(
+                              (v, index) => v > (recordedTargets?.[index] ?? g),
+                          ).length
+                        : 0;
                 // Trend: the second half of the window against the first,
                 // finished days only.
                 const tv = vals.map((v, i) => (isPart(i) ? null : v));
@@ -1992,6 +2028,7 @@
                     emoji,
                     ceil,
                     mode,
+                    targets,
                     g,
                     vals,
                     rec,
@@ -2011,6 +2048,11 @@
                     inTitle: T.trends.metricInTitle[sk],
                 };
             }
+            const forDay = (metric, index) => {
+                if (!metric.targets) return metric;
+                const goal = metric.targets[index];
+                return { ...metric, g: goal, hasGoal: goal != null };
+            };
             const isOv = (m, v) =>
                 v != null &&
                 m.hasGoal &&
@@ -2056,6 +2098,7 @@
                 const mx =
                     Math.max(
                         ...m.vals.map((v) => v || 0),
+                        ...(m.targets || []),
                         m.hasGoal ? m.g : 0,
                         0.0001,
                     ) * 1.1;
@@ -2063,7 +2106,7 @@
                 const bars = m.vals
                     .map((v, i) => {
                         const s = i === sel;
-                        const ov = isOv(m, v);
+                        const ov = isOv(forDay(m, i), v);
                         // A negative value (net intake below credited activity)
                         // has no bar: the readout and aria label carry the
                         // signed figure, and the fill is left out rather than
@@ -2092,12 +2135,15 @@
                         const fill = neg
                             ? ""
                             : `<span class="cfill" style="height: ${h}%; animation-delay: ${delay}s"></span>`;
-                        return `<button type="button" class="reset cb${cls}" data-act="day" data-i="${i}" data-fid="${kind}-day-${i}" aria-pressed="${s}" aria-label="${esc(aria)}"><span class="ctrk">${fill}</span></button>`;
+                        const tick = m.targets?.[i]
+                            ? `<span class="cgoal" style="bottom:${(100 * m.targets[i]) / mx}%"></span>`
+                            : "";
+                        return `<button type="button" class="reset cb${cls}" data-act="day" data-i="${i}" data-fid="${kind}-day-${i}" aria-pressed="${s}" aria-label="${esc(aria)}"><span class="ctrk">${fill}${tick}</span></button>`;
                     })
                     .join("");
                 const sv = m.vals[sel];
                 const td = W.endsToday && sel === n - 1;
-                const pct = pctOf(m, sv);
+                const pct = pctOf(forDay(m, sel), sv);
                 const rDay =
                     td && sv != null
                         ? tpl(T.trends.daySoFar, { day: dayName(W, sel) })
@@ -2112,10 +2158,10 @@
                 const title = tpl(T.trends.chartTitle, { metric: m.label });
                 return `
           <div class="ch ${kind} ${ncls}" role="group" aria-label="${esc(tpl(T.trends.chartAria, { metric: m.label, n }))}">
-            <div class="chd"><span class="chl">${esc(title)}</span><span class="chr num">${esc(rDay)} · <b class="${isOv(m, sv) ? "over" : ""}">${esc(sv == null ? "—" : fmtU(m.u, sv))}</b> ${esc(rUnit)}</span></div>
+            <div class="chd"><span class="chl">${esc(title)}</span><span class="chr num">${esc(rDay)} · <b class="${isOv(forDay(m, sel), sv) ? "over" : ""}">${esc(sv == null ? "—" : fmtU(m.u, sv))}</b> ${esc(rUnit)}</span></div>
             <div class="cbody">
-              <div class="cyl" aria-hidden="true">${m.hasGoal ? `<span class="num" style="bottom: ${goalY}%">${esc(fmtU(m.u, m.g))}</span>` : ""}</div>
-              <div class="cplot">${m.hasGoal ? `<div class="cgoal" style="bottom: ${goalY}%"></div>` : ""}<div class="cbars" style="grid-template-columns: repeat(${n}, minmax(0, 1fr))">${bars}</div></div>
+              <div class="cyl" aria-hidden="true">${m.hasGoal && !m.targets ? `<span class="num" style="bottom: ${goalY}%">${esc(fmtU(m.u, m.g))}</span>` : ""}</div>
+              <div class="cplot">${m.hasGoal && !m.targets ? `<div class="cgoal" style="bottom: ${goalY}%"></div>` : ""}<div class="cbars" style="grid-template-columns: repeat(${n}, minmax(0, 1fr))">${bars}</div></div>
             </div>
             <div class="cx num" aria-hidden="true" style="grid-template-columns: repeat(${n}, minmax(0, 1fr))">${xLabels(W)}</div>
           </div>`;
@@ -2185,13 +2231,14 @@
                 requestAnimationFrame(step);
             }
 
-            function dayList(m, W) {
+            function dayList(metric, W) {
                 const n = W.n;
                 const idx = W.dates.map((d, i) => i).reverse();
                 const shown = STATE.all || n <= 7 ? idx : idx.slice(0, 7);
                 const OTHERS = ["calories", "protein", "carbs", "fat", "water"];
                 const rows = shown
                     .map((i) => {
+                        const m = forDay(metric, i);
                         const v = m.vals[i];
                         const td = W.endsToday && i === n - 1;
                         const lg = W.logged[i];
@@ -2248,7 +2295,7 @@
                                     const def = DEF.find((d) => d[0] === k);
                                     const o = statOf(def, W);
                                     const ov = o.vals[i];
-                                    const p = pctOf(o, ov);
+                                    const p = pctOf(forDay(o, i), ov);
                                     const im =
                                         ov == null
                                             ? T.trends.notRecorded
@@ -2289,10 +2336,14 @@
                 const chip = (cls, s, vars) =>
                     `<span class="${cls}">${tplHtml(s, vars)}</span>`;
                 const out = [
-                    chip(isOv(m, hi[0]) ? "bad" : "", T.trends.chipHigh, {
-                        value: `<b>${esc(withU(m.u, hi[0]))}</b>`,
-                        day: esc(dayOf(hi[1])),
-                    }),
+                    chip(
+                        isOv(forDay(m, hi[1]), hi[0]) ? "bad" : "",
+                        T.trends.chipHigh,
+                        {
+                            value: `<b>${esc(withU(m.u, hi[0]))}</b>`,
+                            day: esc(dayOf(hi[1])),
+                        },
+                    ),
                 ];
                 if (hi[1] !== lo[1])
                     out.push(
@@ -2445,7 +2496,7 @@
                                               (v / smx) * 100,
                                               v > 0 ? 16 : 0,
                                           ).toFixed(1);
-                                return `<span class="${td}${v == null ? " nr" : ""}${isOv(m, v) ? " ov" : ""}" style="height: ${h}%"></span>`;
+                                return `<span class="${td}${v == null ? " nr" : ""}${isOv(forDay(m, i), v) ? " ov" : ""}" style="height: ${h}%"></span>`;
                             })
                             .join("");
                         let body = "";

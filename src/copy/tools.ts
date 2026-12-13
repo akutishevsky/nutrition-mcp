@@ -570,6 +570,7 @@ export const TOOLS: ToolIdentity[] = [
         badges: ["setting"],
         params: [
             { name: "daily_calories", required: false },
+            { name: "weekday_calories", required: false },
             { name: "daily_protein_g", required: false },
             { name: "daily_carbs_g", required: false },
             { name: "daily_fat_g", required: false },
@@ -1451,7 +1452,10 @@ const TOOLS_EN: ToolsDoc = {
             description:
                 "Set your daily calorie, macro, saturated fat, fiber, sugar, added sugar, alcohol, caffeine, sodium and water goals, plus an optional target body weight. Calories, protein, carbs, fat, fiber and water are targets to reach; saturated fat, total sugar, added sugar, alcohol, caffeine and sodium are limits to stay under, and progress is worded accordingly. Update only the fields you name; the rest stay put.",
             params: {
-                daily_calories: "Daily calorie target (kcal). Null to clear.",
+                daily_calories:
+                    "Default daily calorie target (kcal). Null to clear.",
+                weekday_calories:
+                    "Optional kcal by weekday (1 Monday to 7 Sunday). For example, 2,500 on Saturday and a default of 2,000 gives Sunday 2,000. A null day restores the default. Null clears all overrides.",
                 daily_protein_g: "Daily protein target (grams). Null to clear.",
                 daily_carbs_g: "Daily carbs target (grams). Null to clear.",
                 daily_fat_g: "Daily fat target (grams). Null to clear.",

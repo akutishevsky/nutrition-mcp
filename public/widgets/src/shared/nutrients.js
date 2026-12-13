@@ -469,7 +469,15 @@ function nvStripHtml(V, key, k, goal, kind) {
     const rec = vals.filter((x) => x != null);
     if (!rec.length) return "";
     const g = nvGoalActive(kind, goal) && goal > 0 ? goal : null;
-    const mx = Math.max(...rec, g || 0, 0.0001) * 1.08;
+    const variable =
+        key === "calories" && days.some((day) => day.calorieGoal != null);
+    const mx =
+        Math.max(
+            ...rec,
+            g || 0,
+            ...(variable ? days.map((day) => day.calorieGoal || 0) : []),
+            0.0001,
+        ) * 1.08;
     const pk = Math.max(...rec);
     const bars = days
         .map((d, j) => {
@@ -482,11 +490,15 @@ function nvStripHtml(V, key, k, goal, kind) {
                 (ov ? " ov" : "") +
                 (!miss && v === pk ? " peak" : "");
             const h = miss ? 0 : Math.max((v / mx) * 100, v > 0 ? 4 : 2);
-            return `<span class="${cls}"><i style="height:${h.toFixed(1)}%"></i></span>`;
+            const tick =
+                variable && d.calorieGoal && !miss
+                    ? `<span class="dgl" style="bottom:calc((100% - 6px) * ${(d.calorieGoal / mx).toFixed(4)})"></span>`
+                    : "";
+            return `<span class="${cls}"><i style="height:${h.toFixed(1)}%"></i>${tick}</span>`;
         })
         .join("");
     const gl =
-        g != null
+        g != null && !variable
             ? `<span class="dgl" style="bottom:calc((100% - 6px) * ${(g / mx).toFixed(4)})"><em>${esc(S.goalLine)}</em></span>`
             : "";
     const labels =

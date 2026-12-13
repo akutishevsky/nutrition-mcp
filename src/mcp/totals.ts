@@ -2,6 +2,9 @@ import { z } from "zod";
 import { activityMetaFromDays, type ActivityTotals } from "../activity.js";
 import {
     goalsOnDate,
+    caloriesOnDate,
+    calorieTargetResolver,
+    type CalorieTarget,
     type GoalValues,
     type NutritionGoalsHistoryRow,
 } from "../goals-history.js";
@@ -23,6 +26,7 @@ import {
 import { dateInTz, todayInTz } from "../tz.js";
 import {
     ACTIVITY_META_KEY,
+    CALORIE_TARGETS_META_KEY,
     ADDED_SUGAR_META_KEY,
     LOCAL_TODAY_META_KEY,
     MEAL_BREAKDOWN_TOP_N,
@@ -273,15 +277,48 @@ export function goalsForDate(
     current: NutritionGoals | null,
     history: NutritionGoalsHistoryRow[] | null,
 ): NutritionGoals | null {
-    if (history === null) return current;
-    const on = goalsOnDate(history, date, tz);
-    if (!on) return current;
+    const on = history && goalsOnDate(history, date, tz);
+    if (!on)
+        return (
+            current && {
+                ...current,
+                daily_calories: caloriesOnDate(current, date),
+            }
+        );
     const values: GoalValues = on.goals;
     return {
         ...values,
         user_id: userId,
         updated_at: current?.updated_at ?? "",
     };
+}
+
+export async function scheduledCalories(
+    userId: string,
+    current: NutritionGoals | null,
+    tz: string,
+    start: string,
+    history?: NutritionGoalsHistoryRow[] | null,
+): Promise<CalorieTarget | undefined> {
+    if (!current?.weekday_goals) return undefined;
+    const today = todayInTz(tz);
+    const rows =
+        history ??
+        (start < today ? await getNutritionGoalsHistory(userId) : []);
+    return calorieTargetResolver(current, rows, today, tz);
+}
+
+export function calorieMetaEntry(dates: string[], target?: CalorieTarget) {
+    return target
+        ? {
+              [CALORIE_TARGETS_META_KEY]: {
+                  v: 1,
+                  days: Object.fromEntries(
+                      dates.map((date) => [date, target(date)]),
+                  ),
+              },
+          }
+        : {};
 }
 
 // The `_meta` entry for active calories, from per-day totals; present only when

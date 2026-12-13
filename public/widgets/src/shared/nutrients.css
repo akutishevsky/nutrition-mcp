@@ -305,6 +305,10 @@
     z-index: 2;
     pointer-events: none;
 }
+.gcard .db .dgl {
+    left: 0;
+    right: 0;
+}
 .gcard .dgl em {
     position: absolute;
     right: 0;

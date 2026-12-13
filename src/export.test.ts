@@ -1111,6 +1111,21 @@ test("body_measurements.csv keeps an inch entry as typed beside its millimetres"
     expect(f.entered_unit).toBe("in");
 });
 
+test("current and historical weekday targets survive CSV export", () => {
+    const weekday_goals = {
+        "6": { daily_calories: 2500 },
+        "7": { daily_calories: 2200 },
+    };
+    const current = fieldsByName(
+        buildGoalsCsv(goals({ weekday_goals }), "UTC"),
+    );
+    const past = fieldsByName(
+        buildGoalsHistoryCsv([goalsHistoryRow({ weekday_goals })], "UTC"),
+    );
+    expect(current.weekday_goals).toBe(JSON.stringify(weekday_goals));
+    expect(past.weekday_goals).toEqual(current.weekday_goals);
+});
+
 test("goals.csv is header-only when the account has never set goals", () => {
     // Header-only, not absent and not empty: the archive always has the same
     // six files with the same headers, so a reader never has to discover which
