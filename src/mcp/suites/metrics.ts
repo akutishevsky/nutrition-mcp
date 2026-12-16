@@ -1225,6 +1225,43 @@ export function registerMetricSuites(): void {
                 });
             });
 
+            test("log_meal keeps Saturday's local goal separate from activity credit", async () => {
+                // Sunday in UTC, still Saturday in São Paulo.
+                const logged_at = "2026-07-26T01:00:00Z";
+                db.profile = { ...PROFILE_BASE, timezone: "America/Sao_Paulo" };
+                db.goals = goals({
+                    daily_calories: 2000,
+                    weekday_goals: { "6": { daily_calories: 2500 } },
+                });
+                db.activeEntries = [
+                    ACTIVE_ROW({ logged_at, kcal: 600, credit_pct: 50 }),
+                ];
+                await withTools(null, async (call) => {
+                    const r = await call("log_meal", {
+                        description: "Pasta",
+                        meal_type: "dinner",
+                        calories: 1640,
+                        logged_at,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(r.structuredContent).toMatchObject({
+                        date: "2026-07-25",
+                        goals: { calories: 2500 },
+                        totals: { calories: 1640 },
+                    });
+                    expect(r._meta?.[ACTIVITY_META_KEY]).toEqual({
+                        v: 1,
+                        days: [
+                            {
+                                date: "2026-07-25",
+                                burned_kcal: 600,
+                                credited_kcal: 300,
+                            },
+                        ],
+                    });
+                });
+            });
+
             test("update_meal carries them too", async () => {
                 db.meals = [meal({ calories: 700 })];
                 db.goals = goals({ daily_calories: 2000 });

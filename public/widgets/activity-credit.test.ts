@@ -64,7 +64,12 @@ type View = {
             small: string;
             over?: boolean;
         }[];
-        gauge: { glab: string; aria: string; over: boolean };
+        gauge: {
+            glab: string;
+            aria: string;
+            over: boolean;
+            basePct?: number | null;
+        };
     };
 };
 
@@ -144,6 +149,31 @@ describe("meal-logged card", async () => {
         ).toHaveLength(2);
         const ja = hero(draw({ ...data, locale: "ja" }, META));
         expect(ja).toContain('<span class="gcredit-label">+ 活動 400</span>');
+    });
+
+    test("the gauge uses Saturday's resolved goal even if the host drops activity metadata", () => {
+        const date = "2026-07-25";
+        const saturday = {
+            ...data,
+            date,
+            goals: { ...data.goals, calories: 2500 },
+            totals: { ...data.totals, calories: 1640 },
+        };
+        const v = draw(saturday, {
+            [ACTIVITY]: {
+                v: 1,
+                days: [{ date, burned_kcal: 600, credited_kcal: 300 }],
+            },
+        });
+        expect(plain(v.hero.gauge.glab)).toBe("of 2,500 + 300 active");
+        expect(v.hero.gauge.basePct).toBeCloseTo(89.29);
+        expect(plain(v.hero.deltaHtml)).toContain("1,160 kcal left");
+        expect(hero(v)).toContain('class="gcredit"');
+
+        const fallback = draw(saturday, null);
+        expect(plain(fallback.hero.gauge.glab)).toBe("of 2,500 kcal");
+        expect(plain(fallback.hero.deltaHtml)).toContain("860 kcal left");
+        expect(hero(fallback)).not.toContain("gcredit");
     });
 
     test("a burn with zero credit renders exactly like no activity", () => {
