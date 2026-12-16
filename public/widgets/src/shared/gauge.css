@@ -126,6 +126,19 @@
     stroke-width: 38;
     pointer-events: none;
 }
+.gw .gcredit {
+    fill: var(--gauge-credit);
+    pointer-events: none;
+}
+.gw .gbase {
+    stroke: var(--text);
+    stroke-width: 2;
+    stroke-linecap: butt;
+    pointer-events: none;
+}
+.gcredit-label {
+    color: var(--gauge-credit);
+}
 .gw .gpre {
     stroke: color-mix(in oklab, var(--gauge-fill) 48%, var(--gauge-track));
     stroke-width: 28;
@@ -309,6 +322,18 @@
     font-weight: 500;
     color: var(--text-dim);
     white-space: nowrap;
+}
+/* The active addend can otherwise run into the remaining figure. */
+.gstats:has(.gcredit-label) {
+    grid-template-columns: 1fr 1.25fr 1fr;
+    column-gap: 12px;
+}
+.gstats:has(.gcredit-label) b,
+.gstats .gcredit-label {
+    white-space: normal;
+}
+.gstats .gcredit-label {
+    display: block;
 }
 .gstats b.over {
     color: var(--over);

@@ -180,7 +180,31 @@ function gaugeReels(str) {
         .join("");
 }
 
-// The gauge block. `g`: { over, pre, add, addOff, segs, pctTxt, numTxt,
+// The extra target is part of the 38-wide track, behind the 28-wide intake
+// stroke. Keep the rounded end and mark the base even when intake passes it.
+function gaugeCreditTrack(basePct) {
+    if (!(basePct > 0 && basePct < 100)) return "";
+    const half = 19; // Half the .gtrk stroke width.
+    const ro = GAUGE_GEO.r + half;
+    const ri = GAUGE_GEO.r - half;
+    const outer = gaugePoint(ro, basePct);
+    const inner = gaugePoint(ri, basePct);
+    const d = `M ${outer} A ${ro} ${ro} 0 0 1 ${gaugePoint(ro, 100)}
+        A ${half} ${half} 0 0 1 ${gaugePoint(ri, 100)}
+        A ${ri} ${ri} 0 0 0 ${inner} Z`;
+    return `<path class="gcredit" d="${d}"></path>
+    <path class="gbase" d="M ${inner} L ${outer}"></path>`;
+}
+
+// ofGoalActive and goalPlusActive use "+" across locales. Keep the whole
+// translated addend together, including languages that put the unit first.
+function gaugeLabel(text, hasCredit) {
+    const split = hasCredit ? text.indexOf("+") : -1;
+    if (split < 0) return esc(text);
+    return `${esc(text.slice(0, split))}<span class="gcredit-label">${esc(text.slice(split))}</span>`;
+}
+
+// The gauge block. `g`: { basePct, over, pre, add, addOff, segs, pctTxt, numTxt,
 // glab, aria, btnLabel, calOpen, picked (segment index or -1) } — pre / add /
 // addOff in arc percent.
 function gaugeHtml(g) {
@@ -212,7 +236,7 @@ function gaugeHtml(g) {
     // panel, so it is plain text rather than a button that does nothing.
     const face = `<span class="gemo" aria-hidden="true">🔥</span>
     <span class="gnum num" aria-hidden="true">${gaugeReels(g.numTxt)}</span>
-    <span class="glab num" aria-hidden="true">${esc(g.glab)}</span>`;
+    <span class="glab num" aria-hidden="true">${gaugeLabel(g.glab, g.basePct > 0)}</span>`;
     const centre = g.inert
         ? `<div class="gbtn">${face}</div>`
         : `<button type="button" class="reset gbtn" data-act="cal" data-fk="cal" aria-expanded="${g.calOpen ? "true" : "false"}" aria-label="${esc(g.btnLabel)}">${face}</button>`;
@@ -221,7 +245,7 @@ function gaugeHtml(g) {
     // a screen reader.
     return `<div class="${cls}">
   <svg viewBox="11 6 278 160" role="img" aria-label="${esc(g.aria)}">
-    <path class="gtrk" pathLength="100" d="${GAUGE_ARC}"></path>${pre}${add}${segPaths}
+    <path class="gtrk" pathLength="100" d="${GAUGE_ARC}"></path>${gaugeCreditTrack(g.basePct)}${pre}${add}${segPaths}
     ${pill ? `<path class="gcap" pathLength="100" d="${GAUGE_ARC}" style="stroke-dasharray:${pill.dash};stroke-dashoffset:${pill.off}"></path>` : ""}
   </svg>
   ${pill ? `<span class="gpt2 num" aria-hidden="true" style="left:${pill.x}%;top:${pill.y}%;transform:translate(-50%,-50%) rotate(${pill.rot}deg)">${gaugeReels(g.pctTxt)}</span>` : ""}
@@ -234,12 +258,12 @@ function gaugePillButton(open) {
     return `<button type="button" class="reset bigchev" data-act="tog" data-fk="tog" aria-expanded="${open ? "true" : "false"}"><span class="bctxt">${esc(open ? T.nutritionSummary.showLess : T.nutritionSummary.showMore)}</span><svg width="14" height="9" viewBox="0 0 34 22" aria-hidden="true"><path d="M5 5l12 12 12-12"></path></svg></button>`;
 }
 
-// The desktop stat row: [{ label, value, small, over }].
+// The desktop stat row: [{ label, value, small, hasCredit, over }].
 function gaugeStatsHtml(stats) {
     return `<div class="gstats">${stats
         .map(
             (s) =>
-                `<div class="gs"><span class="gsl">${esc(s.label)}</span><b class="num${s.over ? " over" : ""}">${esc(s.value)}${s.small ? ` <small>${esc(s.small)}</small>` : ""}</b></div>`,
+                `<div class="gs"><span class="gsl">${esc(s.label)}</span><b class="num${s.over ? " over" : ""}">${esc(s.value)}${s.small ? ` <small>${gaugeLabel(s.small, s.hasCredit)}</small>` : ""}</b></div>`,
         )
         .join("")}</div>`;
 }

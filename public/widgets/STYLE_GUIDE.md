@@ -137,7 +137,7 @@ Design variable → token (values live only in `tokens.css`):
     --status-nr; --status-nr-ink;
 
     /* Calorie gauge and the show-more pill */
-    --gauge-track; --gauge-fill; --gauge-ink; --gauge-cap;
+    --gauge-track; --gauge-credit; --gauge-fill; --gauge-ink; --gauge-cap;
     --gauge-over-track; --gauge-over-fill; --gauge-over-ink;
     --pill-bg; --pill-bg-hover;
 
@@ -1513,6 +1513,10 @@ and `DRINK_GRAMS`; its strip and its click handlers are never used.
   snack merges rather than drawing a sliver) and giving up past 8 segments.
   meal-logged draws what was eaten before the meal light (`pre`) and the meal
   itself strong (`add`); a range draws the average against its peak day.
+  On meal-logged, positive activity credit extends the track from the base
+  goal to the adjusted goal. A divider marks the base. The extension and
+  the credited amount share `--gauge-credit` in both themes. Zero or absent
+  credit leaves the track and label unchanged.
 - **`shared/nutrients.js` owns the rules both widgets share.** A template
   builds one view object `V` from its payload and `_meta` and calls
   `nvMount(root, V)`. The controller keeps its state on `root.__nv` and binds

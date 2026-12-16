@@ -77,6 +77,7 @@ async function card(key: string) {
          nvMount = (root, V) => { __view = V; };
          return {
              draw(data, meta) { __view = null; render(data, meta); return __view; },
+             hero(V) { return nvHeroHtml(V, { open: false, sel: null }); },
              // The opened calories panel's header (shared/nutrients.js).
              panel(V) { return nvPanelHtml(V, { sel: "calories" }, false); },
              SAMPLE,
@@ -84,6 +85,7 @@ async function card(key: string) {
     );
     return factory() as {
         draw: (data: unknown, meta: unknown) => View;
+        hero: (V: View) => string;
         panel: (V: View) => string;
         SAMPLE: Record<string, unknown>;
     };
@@ -118,7 +120,7 @@ test("trends keeps the same daily target for intake and net, with credit applied
 });
 
 describe("meal-logged card", async () => {
-    const { draw, panel, SAMPLE } = await card("meal-logged");
+    const { draw, hero, panel, SAMPLE } = await card("meal-logged");
     const data = {
         ...SAMPLE,
         date: DAY,
@@ -129,6 +131,33 @@ describe("meal-logged card", async () => {
         totals: { ...(SAMPLE.totals as object), calories: 1900 },
         logged_meal: { ...(SAMPLE.logged_meal as object), calories: 600 },
     };
+
+    test("the track and both labels use only the credited portion", () => {
+        const html = hero(draw(data, META));
+        // 2,000 / 2,400 places the divider at 150 degrees along the arc.
+        expect(html).toContain('class="gcredit"');
+        expect(html).toContain(
+            'class="gbase" d="M 237.47 95.50 L 270.38 76.50"',
+        );
+        expect(
+            html.match(/<span class="gcredit-label">\+ 400 active<\/span>/g),
+        ).toHaveLength(2);
+        const ja = hero(draw({ ...data, locale: "ja" }, META));
+        expect(ja).toContain('<span class="gcredit-label">+ 活動 400</span>');
+    });
+
+    test("a burn with zero credit renders exactly like no activity", () => {
+        const zero = {
+            [ACTIVITY]: {
+                v: 1,
+                days: [{ date: DAY, burned_kcal: 500, credited_kcal: 0 }],
+            },
+        };
+        const html = hero(draw(data, zero));
+        expect(html).toBe(hero(draw(data, {})));
+        expect(html).not.toContain("gcredit");
+        expect(html).not.toContain("gbase");
+    });
 
     test("counts the day's credited activity in what is left", () => {
         const v = draw(data, META);
@@ -180,6 +209,7 @@ describe("meal-logged card", async () => {
             META,
         );
         expect(v.hero.gauge.over).toBe(true);
+        expect(hero(v)).toContain('class="gcredit"');
         expect(plain(v.hero.deltaHtml)).toContain("200 kcal over that day");
     });
 
