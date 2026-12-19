@@ -180,20 +180,40 @@ function gaugeReels(str) {
         .join("");
 }
 
-// The extra target is part of the 38-wide track, behind the 28-wide intake
-// stroke. Keep the rounded end and mark the base even when intake passes it.
-function gaugeCreditTrack(basePct) {
-    if (!(basePct > 0 && basePct < 100)) return "";
-    const half = 19; // Half the .gtrk stroke width.
-    const ro = GAUGE_GEO.r + half;
-    const ri = GAUGE_GEO.r - half;
-    const outer = gaugePoint(ro, basePct);
-    const inner = gaugePoint(ri, basePct);
-    const d = `M ${outer} A ${ro} ${ro} 0 0 1 ${gaugePoint(ro, 100)}
-        A ${half} ${half} 0 0 1 ${gaugePoint(ri, 100)}
-        A ${ri} ${ri} 0 0 0 ${inner} Z`;
-    return `<path class="gcredit" d="${d}"></path>
-    <path class="gbase" d="M ${inner} L ${outer}"></path>`;
+// The arc of a day with credited activity, in the same segments as the
+// summary's meals: what was eaten before this meal, this meal, and the credit
+// from the base goal to the end. The credit is whole whatever was eaten; the
+// pill carries the progress across it. `pre` and `end` are the intake before
+// and after the meal, all in arc percent. Returns the markup and where the
+// credit segment starts.
+function gaugeCreditArc(basePct, pre, end) {
+    const hg = 0.55; // Half the gap between two segments, as between meals.
+    // The shortest segment with room for both its corners.
+    const min = 2 * gaugeCornerP(GAUGE_GEO.r - GAUGE_GEO.w) + 0.6 + hg;
+    const at = Math.min(Math.max(basePct, min), 100 - min);
+    const seg = (cls, i, p0, p1, rs, re) =>
+        `<path class="gpart ${cls}" style="--i:${i}"${cls === "gnow" ? ' data-act="cal"' : ""} d="${gaugeSegPath(p0, p1, rs, re)}"></path>`;
+    // The intake ends round while it has room to, else square at the gap.
+    const round = (GAUGE_GEO.w / GAUGE_GEO.r) * (180 / Math.PI / 1.8);
+    const re = end + round + hg <= at - hg;
+    const stop = re ? end : Math.min(Math.max(end, min), at - hg);
+    let eaten = "";
+    if (pre >= basePct) {
+        // The goal was used up before this meal.
+        eaten = seg("gwas", 0, 0, stop, true, re);
+    } else if (end > 0) {
+        // Too short to stand alone, either part joins the other.
+        const b = Math.min(pre, stop - min);
+        eaten =
+            pre > 0 && b >= min
+                ? seg("gwas", 0, 0, b - hg, true, false) +
+                  seg("gnow", 1, b + hg, stop, false, re)
+                : seg("gnow", 0, 0, stop, true, re);
+    }
+    return {
+        html: eaten + seg("gcredit", 2, at + hg, 100, false, true),
+        at,
+    };
 }
 
 // ofGoalActive and goalPlusActive use "+" across locales. Keep the whole
@@ -204,14 +224,29 @@ function gaugeLabel(text, hasCredit) {
     return `${esc(text.slice(0, split))}<span class="gcredit-label">${esc(text.slice(split))}</span>`;
 }
 
-// The gauge block. `g`: { basePct, over, pre, add, addOff, segs, pctTxt, numTxt,
-// glab, aria, btnLabel, calOpen, picked (segment index or -1) } — pre / add /
-// addOff in arc percent.
+// The gauge block. `g`: { basePct (where the base goal ends on the arc when
+// activity credit extends it, meal-logged only), hasCredit (tint the label's
+// addend), over, pre, add, addOff, segs, pctTxt, numTxt, glab, aria,
+// btnLabel, calOpen, picked (segment index or -1) } — pre / add / addOff in
+// arc percent.
 function gaugeHtml(g) {
     const segs = Array.isArray(g.segs) ? g.segs : null;
     const fillEnd = segs ? g.add : g.addOff != null ? -g.addOff + g.add : g.add;
+    const credit =
+        g.basePct > 0 && g.basePct < 100
+            ? gaugeCreditArc(g.basePct, g.pre, fillEnd)
+            : null;
+    const inCredit = !!credit && fillEnd > g.basePct;
+    let pillEnd = fillEnd;
+    if (credit && g.pctTxt) {
+        // Keep the pill, round ends included, on one side of the gap.
+        const len = Math.max(g.pctTxt.length * 9.5 - 8, 1) / 3.77;
+        pillEnd = inCredit
+            ? Math.max(fillEnd, credit.at + 4 + len)
+            : Math.min(fillEnd, credit.at - 4);
+    }
     // No calorie goal: no percent, so no pill.
-    const pill = g.pctTxt ? gaugePill(g.pctTxt, fillEnd) : null;
+    const pill = g.pctTxt ? gaugePill(g.pctTxt, pillEnd) : null;
     const segPaths = segs
         ? segs
               .map(
@@ -231,12 +266,13 @@ function gaugeHtml(g) {
     const cls =
         "gw" +
         (g.over ? " over" : "") +
+        (inCredit ? " in-credit" : "") +
         (segs && g.picked >= 0 ? " picked" : "");
     // The centre opens the calories panel; with nothing logged there is no
     // panel, so it is plain text rather than a button that does nothing.
     const face = `<span class="gemo" aria-hidden="true">🔥</span>
     <span class="gnum num" aria-hidden="true">${gaugeReels(g.numTxt)}</span>
-    <span class="glab num" aria-hidden="true">${gaugeLabel(g.glab, g.basePct > 0)}</span>`;
+    <span class="glab num" aria-hidden="true">${gaugeLabel(g.glab, g.hasCredit)}</span>`;
     const centre = g.inert
         ? `<div class="gbtn">${face}</div>`
         : `<button type="button" class="reset gbtn" data-act="cal" data-fk="cal" aria-expanded="${g.calOpen ? "true" : "false"}" aria-label="${esc(g.btnLabel)}">${face}</button>`;
@@ -245,7 +281,7 @@ function gaugeHtml(g) {
     // a screen reader.
     return `<div class="${cls}">
   <svg viewBox="11 6 278 160" role="img" aria-label="${esc(g.aria)}">
-    <path class="gtrk" pathLength="100" d="${GAUGE_ARC}"></path>${gaugeCreditTrack(g.basePct)}${pre}${add}${segPaths}
+    <path class="gtrk" pathLength="100" d="${GAUGE_ARC}"></path>${credit ? credit.html : pre + add + segPaths}
     ${pill ? `<path class="gcap" pathLength="100" d="${GAUGE_ARC}" style="stroke-dasharray:${pill.dash};stroke-dashoffset:${pill.off}"></path>` : ""}
   </svg>
   ${pill ? `<span class="gpt2 num" aria-hidden="true" style="left:${pill.x}%;top:${pill.y}%;transform:translate(-50%,-50%) rotate(${pill.rot}deg)">${gaugeReels(g.pctTxt)}</span>` : ""}
