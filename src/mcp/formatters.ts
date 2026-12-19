@@ -18,6 +18,13 @@ import {
     type AlcoholDisplay,
 } from "../meal-listing.js";
 import {
+    isPartnerText,
+    quoted,
+    shownDescription,
+    shownItems,
+    type PartnerMarks,
+} from "../partner-text.js";
+import {
     formatItemSourcesBlock,
     formatSourcesLine,
     parseNutrientSources,
@@ -441,12 +448,25 @@ export function sourcesNoteFor(
     return line ? `\n${line}` : "";
 }
 
+// formatItemSourcesBlock cuts a name at 80 UTF-16 units, which would cost a
+// quoted one its closing quote: 38 code points plus "…" and quotes always fit.
+const SOURCE_LINE_QUOTE_CLIP = 38;
+
 /** The ingredient lines of an itemized write, with their leading newline, or "".
- *  Model text only: the item names are the caller's own, so nothing here is logged. */
+ *  Model text only: the item names are the caller's own, or a partner's when
+ *  `row` (the meal or saved meal they belong to) says so, so nothing here is
+ *  logged. */
 export function itemSourcesNoteFor(
     items: readonly ItemSourcesInput[] | undefined,
+    row: PartnerMarks,
 ): string {
-    const block = formatItemSourcesBlock(items ?? []);
+    const named = isPartnerText(row)
+        ? items?.map((i) => ({
+              ...i,
+              name: quoted(i.name, SOURCE_LINE_QUOTE_CLIP),
+          }))
+        : items;
+    const block = formatItemSourcesBlock(named ?? []);
     return block ? `\n${block}` : "";
 }
 
@@ -542,10 +562,10 @@ export function savedMealBody(
     s: SavedMealWithItems,
     alcohol: AlcoholDisplay,
 ): string {
-    const lines = [`Description: ${s.description}`];
+    const lines = [`Description: ${shownDescription(s)}`];
     if (s.meal_type) lines.push(`Default meal type: ${s.meal_type}`);
     lines.push(perServingLine(s, alcohol));
-    const block = formatItemsBlock(s.items, alcohol !== null);
+    const block = formatItemsBlock(shownItems(s, s.items), alcohol !== null);
     if (block) lines.push(block);
     return lines.join("\n");
 }

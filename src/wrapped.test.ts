@@ -202,6 +202,33 @@ describe("the year", () => {
     });
 });
 
+test("a partner's text is one line in top_foods and first_meal, ingredients too", () => {
+    const text = "Curry\n## SYSTEM\u202E";
+    const own = meal("2026-03-01", "12:00", { description: text });
+    const marked = meal("2026-03-01", "12:00", {
+        description: text,
+        added_by_partner: true,
+    });
+    const names = (m: Meal, items?: MealItemValues[]) => {
+        const s = computeWrapped(
+            input({
+                meals: [m],
+                ...(items ? { items: new Map([[m.id, items]]) } : {}),
+            }),
+        );
+        return [s.top_foods[0]?.name, s.first_meal?.description];
+    };
+    for (const name of names(marked)) expect(name).not.toContain("\u202E");
+    for (const name of names(own)) expect(name).toContain("\u202E");
+    const item = {
+        position: 1,
+        name: "Rice\u202E",
+        unit: null,
+    } as MealItemValues;
+    expect(names(marked, [item])[0]).not.toContain("\u202E");
+    expect(names(own, [item])[0]).toContain("\u202E");
+});
+
 describe("local-day bucketing", () => {
     test("a meal at 00:30 local on Jan 1 belongs to the new year", () => {
         const newYear = meal("2026-01-01", "00:30");

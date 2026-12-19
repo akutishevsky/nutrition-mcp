@@ -1,6 +1,7 @@
 import type { MealItemValues } from "./meal-items.js";
 import type { Meal, WaterEntry } from "./supabase.js";
 import { localClock } from "./meal-times.js";
+import { lineDescription, lineItems } from "./partner-text.js";
 
 /**
  * The goal-progress widget's day detail, under GOAL_DAY_META_KEY
@@ -159,7 +160,7 @@ export function historyFoods(
 ): GoalDayFood[] {
     const sources: Candidate[] = [];
     for (const m of meals) {
-        const list = items.get(m.id);
+        const list = lineItems(m, items.get(m.id));
         if (list && list.length) {
             for (const it of list) {
                 sources.push(
@@ -168,7 +169,7 @@ export function historyFoods(
             }
         } else {
             sources.push(
-                candidateOf(m, m.description, null, null, m.logged_at),
+                candidateOf(m, lineDescription(m), null, null, m.logged_at),
             );
         }
     }

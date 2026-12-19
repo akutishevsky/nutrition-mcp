@@ -51,6 +51,8 @@ import {
 } from "./provenance.js";
 import { DASHBOARD_CLIENT_ID } from "./dashboard-client.js";
 import { formatLocalDateTime, validateTz } from "./tz.js";
+import { isPartnerText, type PartnerMarks } from "./partner-text.js";
+import { configuredSite } from "./site.js";
 import { creditedKcal, type ActivityEntry } from "./activity.js";
 import { fromGrams, isWeightUnit, type WeightUnit } from "./units.js";
 import { buildZip, type ZipEntry } from "./zip.js";
@@ -290,6 +292,8 @@ export interface SavedMealExportRow extends ExportNutrients {
     name: string;
     description: string;
     meal_type: string | null;
+    /** Its description and ingredients are a meal partner's text. */
+    added_by_partner?: boolean;
     created_at: string;
     updated_at: string;
     nutrient_sources?: NutrientSources | null;
@@ -330,18 +334,23 @@ const MEAL_ITEMS_CSV_COLUMNS = [
 
 /**
  * Build meal_items.csv: one row per ingredient of every meal logged with items.
- * Header-only when no meal has items.
+ * Header-only when no meal has items. The names and units of the meals in
+ * `partnerMealIds` are a partner's text, and are defused.
  */
-export function buildMealItemsCsv(items: MealItemExportRow[]): string {
+export function buildMealItemsCsv(
+    items: MealItemExportRow[],
+    partnerMealIds: ReadonlySet<string> = new Set(),
+): string {
     const rows = [MEAL_ITEMS_CSV_COLUMNS.join(",")];
     for (const i of items) {
+        const text = partnerMealIds.has(i.meal_id) ? csvThirdParty : csvEscape;
         rows.push(
             [
                 csvEscape(i.meal_id),
                 csvEscape(i.position),
-                csvEscape(i.name),
+                text(i.name),
                 csvEscape(i.amount),
-                csvEscape(i.unit),
+                text(i.unit),
                 ...nutrientCells(i),
                 ...provenanceCells(i.nutrient_sources, i.source_detail),
             ].join(","),
@@ -364,10 +373,12 @@ const SAVED_MEALS_CSV_COLUMNS = [
     "created_at",
     "updated_at",
     "timezone",
+    "added_by_partner",
     ...PROVENANCE_CSV_COLUMNS,
 ] as const;
 
-/** Build saved_meals.csv, timestamps in `tz`. Header-only when there are none. */
+/** Build saved_meals.csv, timestamps in `tz`. Header-only when there are none.
+ *  The description of one copied from a partner's text is defused. */
 export function buildSavedMealsCsv(
     saved: SavedMealExportRow[],
     tz: string,
@@ -378,12 +389,15 @@ export function buildSavedMealsCsv(
             [
                 csvEscape(s.id),
                 csvEscape(s.name),
-                csvEscape(s.description),
+                isPartnerText(s)
+                    ? csvThirdParty(s.description)
+                    : csvEscape(s.description),
                 csvEscape(s.meal_type),
                 ...nutrientCells(s),
                 csvEscape(formatLocalDateTime(s.created_at, tz)),
                 csvEscape(formatLocalDateTime(s.updated_at, tz)),
                 csvEscape(tz),
+                csvEscape(isPartnerText(s)),
                 ...provenanceCells(s.nutrient_sources, s.source_detail),
             ].join(","),
         );
@@ -407,20 +421,25 @@ const SAVED_MEAL_ITEMS_CSV_COLUMNS = [
 
 /**
  * Build saved_meal_items.csv: one row per ingredient of every saved meal that
- * has ingredients. Header-only when none do.
+ * has ingredients. Header-only when none do. `partnerSavedIds` as in
+ * buildMealItemsCsv.
  */
 export function buildSavedMealItemsCsv(
     items: SavedMealItemExportRow[],
+    partnerSavedIds: ReadonlySet<string> = new Set(),
 ): string {
     const rows = [SAVED_MEAL_ITEMS_CSV_COLUMNS.join(",")];
     for (const i of items) {
+        const text = partnerSavedIds.has(i.saved_meal_id)
+            ? csvThirdParty
+            : csvEscape;
         rows.push(
             [
                 csvEscape(i.saved_meal_id),
                 csvEscape(i.position),
-                csvEscape(i.name),
+                text(i.name),
                 csvEscape(i.amount),
-                csvEscape(i.unit),
+                text(i.unit),
                 ...nutrientCells(i),
                 ...provenanceCells(i.nutrient_sources, i.source_detail),
             ].join(","),
@@ -437,6 +456,11 @@ export interface PlannedMealExportRow extends ExportNutrients {
     description: string;
     notes: string | null;
     saved_meal_id: string | null;
+    /** A meal partner added the plan, a former one included. Exported only
+     *  as this yes or no; the planned_by id stays out. */
+    added_by_partner: boolean;
+    /** The user planned it from a saved meal holding a partner's text. */
+    partner_text?: boolean;
     created_at: string;
     updated_at: string;
     nutrient_sources?: NutrientSources | null;
@@ -457,6 +481,8 @@ export interface PlannedMealItemExportRow extends ExportNutrients {
 /**
  * Column order for planned_meals.csv. Parallel array with the row builder
  * below. planned_for is a wall clock in `tz`, like logged_at in meals.csv.
+ * The two partner columns sit before the provenance columns, which every
+ * nutrient-bearing file ends with; nothing reads this file back in.
  */
 const PLANNED_MEALS_CSV_COLUMNS = [
     "id",
@@ -469,10 +495,16 @@ const PLANNED_MEALS_CSV_COLUMNS = [
     "saved_meal_id",
     "created_at",
     "updated_at",
+    "added_by_partner",
+    "partner_text",
     ...PROVENANCE_CSV_COLUMNS,
 ] as const;
 
-/** Build planned_meals.csv, timestamps in `tz`. Header-only when there are none. */
+/**
+ * Build planned_meals.csv, timestamps in `tz`. Header-only when there are none.
+ * The description of a plan holding a partner's text is defused like any other
+ * third party's.
+ */
 export function buildPlannedMealsCsv(
     planned: PlannedMealExportRow[],
     tz: string,
@@ -485,12 +517,16 @@ export function buildPlannedMealsCsv(
                 csvEscape(formatLocalDateTime(p.planned_for, tz)),
                 csvEscape(tz),
                 csvEscape(p.meal_type),
-                csvEscape(p.description),
+                isPartnerText(p)
+                    ? csvThirdParty(p.description)
+                    : csvEscape(p.description),
                 ...nutrientCells(p),
                 csvEscape(p.notes),
                 csvEscape(p.saved_meal_id),
                 csvEscape(formatLocalDateTime(p.created_at, tz)),
                 csvEscape(formatLocalDateTime(p.updated_at, tz)),
+                csvEscape(p.added_by_partner),
+                csvEscape(p.partner_text === true),
                 ...provenanceCells(p.nutrient_sources, p.source_detail),
             ].join(","),
         );
@@ -512,19 +548,27 @@ const PLANNED_MEAL_ITEMS_CSV_COLUMNS = [
     ...PROVENANCE_CSV_COLUMNS,
 ] as const;
 
-/** Build planned_meal_items.csv. Header-only when no planned meal has items. */
+/**
+ * Build planned_meal_items.csv. Header-only when no planned meal has items.
+ * `partnerPlanIds` are the planned meals holding a partner's text: their ingredient
+ * names and units are the partner's text, and are defused.
+ */
 export function buildPlannedMealItemsCsv(
     items: PlannedMealItemExportRow[],
+    partnerPlanIds: ReadonlySet<string> = new Set(),
 ): string {
     const rows = [PLANNED_MEAL_ITEMS_CSV_COLUMNS.join(",")];
     for (const i of items) {
+        const text = partnerPlanIds.has(i.planned_meal_id)
+            ? csvThirdParty
+            : csvEscape;
         rows.push(
             [
                 csvEscape(i.planned_meal_id),
                 csvEscape(i.position),
-                csvEscape(i.name),
+                text(i.name),
                 csvEscape(i.amount),
-                csvEscape(i.unit),
+                text(i.unit),
                 ...nutrientCells(i),
                 ...provenanceCells(i.nutrient_sources, i.source_detail),
             ].join(","),
@@ -1262,6 +1306,114 @@ export function buildHealthSyncCsv(
     return out.join("\n");
 }
 
+/** The ids of the rows whose text is a partner's (isPartnerText). */
+function idsOfPartnerText(
+    rows: readonly (PartnerMarks & { id: string })[],
+): Set<string> {
+    return new Set(rows.filter(isPartnerText).map((r) => r.id));
+}
+
+/** The user's meal partner and stored invite, as the export sees them. */
+export interface PartnerExport {
+    link: {
+        partner_name: string;
+        created_at: string;
+        seen_at: string | null;
+    } | null;
+    invite: {
+        inviter_name: string;
+        created_at: string;
+        expires_at: string;
+    } | null;
+}
+
+/**
+ * The user's own partner_links row and stored invite, an expired one the
+ * hourly sweep has not removed yet included. Selects neither the partner's
+ * account id nor the invite's token hash.
+ */
+export async function getPartnerForExport(
+    userId: string,
+): Promise<PartnerExport> {
+    const [link, invite] = await Promise.all([
+        getSupabase()
+            .from("partner_links")
+            .select("partner_name, created_at, seen_at")
+            .eq("user_id", userId)
+            .maybeSingle(),
+        getSupabase()
+            .from("partner_invites")
+            .select("inviter_name, created_at, expires_at")
+            .eq("inviter_id", userId)
+            .maybeSingle(),
+    ]);
+    if (link.error)
+        throw new Error(`Failed to get partner: ${link.error.message}`);
+    if (invite.error)
+        throw new Error(
+            `Failed to get partner invite: ${invite.error.message}`,
+        );
+    return {
+        link: link.data as PartnerExport["link"],
+        invite: invite.data as PartnerExport["invite"],
+    };
+}
+
+/** Column order for partner.csv. Parallel array with the row builder below. */
+const PARTNER_CSV_COLUMNS = [
+    "kind",
+    "partner_name",
+    "since",
+    "seen_at",
+    "invite_name",
+    "invite_created_at",
+    "invite_expires_at",
+    "timezone",
+    "meal_id",
+] as const;
+
+/**
+ * Build partner.csv: a "connection" row with a partner or an invite, then a
+ * "meal_text" row for each logged meal holding a partner's text. Those ids are
+ * here because meals.csv is the re-import file and keeps its bytes. The
+ * partner's name is the only thing about them in the archive; they may have
+ * typed it, so it is defused. invite_name is the user's own.
+ */
+export function buildPartnerCsv(
+    partner: PartnerExport,
+    tz: string,
+    partnerMealIds: Iterable<string> = [],
+): string {
+    const rows = [PARTNER_CSV_COLUMNS.join(",")];
+    const { link, invite } = partner;
+    if (link || invite) {
+        rows.push(
+            [
+                "connection",
+                csvThirdParty(link?.partner_name),
+                csvEscape(localOrNull(link?.created_at, tz)),
+                csvEscape(localOrNull(link?.seen_at, tz)),
+                csvEscape(invite?.inviter_name),
+                csvEscape(localOrNull(invite?.created_at, tz)),
+                csvEscape(localOrNull(invite?.expires_at, tz)),
+                csvEscape(tz),
+                "",
+            ].join(","),
+        );
+    }
+    for (const id of partnerMealIds)
+        rows.push(
+            PARTNER_CSV_COLUMNS.map((c) =>
+                c === "kind"
+                    ? "meal_text"
+                    : c === "meal_id"
+                      ? csvEscape(id)
+                      : "",
+            ).join(","),
+        );
+    return rows.join("\n");
+}
+
 /**
  * The archive's contents, in order. Exported so callers that describe the
  * export to a human — the tool's response text, the site copy and its test —
@@ -1274,6 +1426,7 @@ export const EXPORT_ARCHIVE_FILES = [
     "saved_meal_items.csv",
     "planned_meals.csv",
     "planned_meal_items.csv",
+    "partner.csv",
     "water.csv",
     "active_calories.csv",
     "weight.csv",
@@ -1304,6 +1457,8 @@ export function buildExportReadme(opts: {
     counts: ExportCounts;
 }): string {
     const { generatedAt, tz, tzConfigured, weightUnit, counts } = opts;
+    // This deployment's own site, not the canonical one.
+    const siteHost = new URL(configuredSite()).host;
     const rows = (n: number) => `${n} row${n === 1 ? "" : "s"}`;
 
     // Stated outright rather than left to inference: an unconfigured timezone
@@ -1326,10 +1481,11 @@ export function buildExportReadme(opts: {
         "-----",
         `meals.csv    ${rows(counts.meals)} — every meal you have logged: time, description, calories and macros, saved_meal_id, the saved meal it was logged from (empty when it was not logged from one), and the nutrient_sources and source_detail columns described under "Where the values came from".`,
         `meal_items.csv ${rows(counts.mealItems)} — the ingredients of meals you logged with an itemised list: one row per ingredient with its amount, unit and nutrients. Joined to meals.csv by meal_id; position orders the ingredients within a meal. A meal's totals in meals.csv are the sum of its ingredients, with calories rounded to a whole number and the other values to two decimals, so a calorie total can differ from the sum of the ingredients' calories by up to half a calorie.`,
-        `saved_meals.csv ${rows(counts.savedMeals)} — your saved meals: name, description, default meal type and the values for one serving, when each was created and last changed (in its "timezone" column's zone). Editing or deleting a saved meal does not change meals you already logged from it.`,
+        `saved_meals.csv ${rows(counts.savedMeals)} — your saved meals: name, description, default meal type and the values for one serving, when each was created and last changed (in its "timezone" column's zone). Editing or deleting a saved meal does not change meals you already logged from it. added_by_partner is true for one you copied from a meal whose description and ingredients a meal partner wrote.`,
         `saved_meal_items.csv ${rows(counts.savedMealItems)} — the ingredients of saved meals, one row per ingredient, joined to saved_meals.csv by saved_meal_id. When a saved meal has ingredients, its values in saved_meals.csv are their sum, rounded the same way: calories to a whole number, the other values to two decimals. Each ingredient carries its own nutrient_sources and source_detail, as described under "Where the values came from".`,
-        `planned_meals.csv ${rows(counts.plannedMeals)} — your meal plan: meals put on the calendar ahead of time and not yet logged as eaten, with the time each is planned for (planned_for, a wall clock in its "timezone" column's zone), its values, notes, the saved meal it was planned from (saved_meal_id, empty when none) and when it was created and last changed. A planned meal is in none of your totals; once you confirm it, it moves to meals.csv and leaves this file.`,
+        `planned_meals.csv ${rows(counts.plannedMeals)} — your meal plan: meals put on the calendar ahead of time and not yet logged as eaten, with the time each is planned for (planned_for, a wall clock in its "timezone" column's zone), its values, notes, the saved meal it was planned from (saved_meal_id, empty when none) and when it was created and last changed. A planned meal is in none of your totals; once you confirm it, it moves to meals.csv and leaves this file. added_by_partner is true for a plan a meal partner put there, including a partner you have since disconnected from, and false for your own. partner_text is true for a plan you made yourself from a saved meal whose description and ingredients a meal partner wrote. In this file, saved_meals.csv and the three ingredient files, a leading apostrophe is added to a partner's text where a spreadsheet would otherwise read it as a formula.`,
         `planned_meal_items.csv ${rows(counts.plannedMealItems)} — the ingredients of planned meals, one row per ingredient, joined to planned_meals.csv by planned_meal_id. When a planned meal has ingredients, its values in planned_meals.csv are their sum.`,
+        `partner.csv ${rows(counts.partner)} — your meal partner. A row of kind "connection" if you paired with one at ${siteHost}/partner, or have an open invite: the name you see for them (partner_name), when you paired (since) and when you first opened the partner page afterwards (seen_at). If you have an invite that nobody has accepted, the invite_ columns hold the name you put on it and when it was created and expires. Then a row of kind "meal_text" for each logged meal whose description and ingredients a meal partner wrote (one you confirmed from a plan they added, or logged from a saved meal copied from one), a partner you have since disconnected from included: its meal_id is the id in meals.csv. That mark stays if you edit the meal. A header alone if there is none of this. Nothing else about your partner is in this archive: not their account, their plan or their goals.`,
         `water.csv    ${rows(counts.water)} — every water entry, in millilitres.`,
         `active_calories.csv ${rows(counts.activeCalories)} — every entry of energy burned in exercise (active calories) as logged: the kilocalories burned, the credit_pct share that counted against intake at the time it was logged, and credited_kcal (that share of the burn, rounded). Burned energy is kept beside your intake and never changed your calorie goal. A row with source "apple_health" is a whole day's Active Energy total that the Nutrition MCP Activity shortcut read from Apple Health and sent, for the date in source_date; it is replaced on every sync, and on that date it is the day's total in place of any entries logged by hand. Both columns are empty for an entry logged by hand.`,
         `weight.csv   ${rows(counts.weight)} — every weigh-in, as stored grams and as ${weightUnit}.`,
@@ -1339,7 +1495,7 @@ export function buildExportReadme(opts: {
         "profile.csv  your settings: timezone, preferred weight, length and drink units (empty preferred_length_unit = never chosen), display toggles (widgets_enabled; widgets_expanded = widgets open with their detail already shown), widget language and activity_credit_pct (the share of active calories that counts against intake for entries logged from now on; empty = never chosen, which counts as 100) — one row, or a header alone if you have no profile yet. An empty locale means no widget language was ever chosen, so widgets use English.",
         'account.csv  your sign-in account: one "account" row (account id, email address, when the account was created, when the email was confirmed, last sign-in, sign-in methods) and one "identity" row per sign-in method (the provider, the provider\'s id for you, and any name or picture it sent — Google accounts created before September 27, 2026 may still hold them).',
         `telemetry.csv ${rows(counts.telemetry)} — one per tool call your AI app made: which tool, when, whether it succeeded, how long it took, the error category if it failed, the date-range length asked for, the MCP session id, the protocol revision and the app name it reported. None of it contains what you logged.`,
-        `connections.csv ${rows(counts.connections)} — the sign-in grants that keep your AI apps connected: each access token, refresh token and pending authorization code, with the app it was issued to where recorded, when it was issued and when it expires. The tokens themselves are not included — we store them only as one-way hashes. Access tokens do not record which app they belong to, so their client columns are empty. If Apple Health sync is connected, its link is one more row of kind "health_sync": when it was created, last used and last synced, when it expires, which totals it sends (synced_fields), the first day it may send (sync_start_date) and the iPhone's own timezone (device_timezone, a saved setting — the timestamps are still in the "timezone" column's zone). Its token is not included either. If the Nutrition MCP Activity shortcut is connected, its link is a row of kind "health_activity_sync" with the same dates and device_timezone; it sends nothing to Apple Health, so synced_fields and sync_start_date are empty, and its token is not included. Each web dashboard session (a browser signed in at nutrition-mcp.com/dashboard) is a row of kind "dashboard_session": when you signed in (created_at), when it was last used (last_used_at, updated at most hourly) and when it ends if not used again (expires_at, 7 days after last use; a session also ends 30 days after sign-in at the latest, and the moment you sign out). Its cookie value is not included — we store it only as a one-way hash.`,
+        `connections.csv ${rows(counts.connections)} — the sign-in grants that keep your AI apps connected: each access token, refresh token and pending authorization code, with the app it was issued to where recorded, when it was issued and when it expires. The tokens themselves are not included — we store them only as one-way hashes. Access tokens do not record which app they belong to, so their client columns are empty. If Apple Health sync is connected, its link is one more row of kind "health_sync": when it was created, last used and last synced, when it expires, which totals it sends (synced_fields), the first day it may send (sync_start_date) and the iPhone's own timezone (device_timezone, a saved setting — the timestamps are still in the "timezone" column's zone). Its token is not included either. If the Nutrition MCP Activity shortcut is connected, its link is a row of kind "health_activity_sync" with the same dates and device_timezone; it sends nothing to Apple Health, so synced_fields and sync_start_date are empty, and its token is not included. Each web dashboard session (a browser signed in at ${siteHost}/dashboard) is a row of kind "dashboard_session": when you signed in (created_at), when it was last used (last_used_at, updated at most hourly) and when it ends if not used again (expires_at, 7 days after last use; a session also ends 30 days after sign-in at the latest, and the moment you sign out). Its cookie value is not included — we store it only as a one-way hash.`,
         `health_sync.csv ${rows(counts.healthSync)} — what Apple Health sync sent to your iPhone, one row per day, kept for ${HEALTH_SYNC_RETENTION_DAYS} days: the daily totals sent (${HEALTH_SYNC_FIELDS.join(", ")}), how many later top-ups were sent for the day (topup_seq) and when the first and last were sent. Each row is in its own "timezone" — the zone the day was counted in, which can differ from your account's if your phone was elsewhere — and its date and times are wall clocks there. An empty value was not sent; a row with no values was offered but not yet confirmed by the phone. Alcohol is never sent.`,
         "README.txt   this file.",
         "",
@@ -1367,7 +1523,7 @@ export function buildExportReadme(opts: {
         "Re-importing",
         "------------",
         "Only meals.csv can be read back in. Hand it to start_meal_import (which parses it in your browser) or to bulk_import_meals; its column names are exactly the ones the importer expects, and re-importing the same file twice is a no-op rather than a set of duplicates.",
-        "Every other file is export-only — there is no import path for meal ingredients, saved meals, planned meals, water, active calories, weight, body measurements, goals, profile, account, telemetry, connections or Apple Health sync, so keep this archive if you want that history back.",
+        "Every other file is export-only — there is no import path for meal ingredients, saved meals, planned meals, your meal partner, water, active calories, weight, body measurements, goals, profile, account, telemetry, connections or Apple Health sync, so keep this archive if you want that history back.",
         "",
         "Not in this archive",
         "-------------------",
@@ -1376,6 +1532,8 @@ export function buildExportReadme(opts: {
         "  * our providers' own short-lived operational logs (including the sign-in provider's audit records) and their rolling backups, which age out on their own schedule;",
         "  * values kept only as one-way hashes for security: your password (held by the sign-in provider, which never returns it) and your tokens and sign-in codes, including the Apple Health sync token (which also sits, unhashed, in the shortcut on your own devices) and the web dashboard's session cookie (which also sits, unhashed, in your browser);",
         "  * internal bookkeeping: the de-duplication keys stored beside meals, water, active calories, weight and body measurement entries, the PKCE challenge of a pending sign-in, and Apple Health sync's lock against two syncs at once, its per-day count of how often a day was offered and its record of which notices were shown;",
+        "  * what sits in a meal partner's account: planned meals you added to their plan, which are part of their plan and their export, and the name they see for you;",
+        "  * the code in a partner invite link, which is kept only as a one-way hash;",
         "  * a pending Apple Health sync connect request, which lasts at most 30 minutes and is deleted once the shortcut finishes connecting;",
         "  * a sign-in session record at our sign-in provider (IP address and browser), if one was ever left behind after sign-in; it is deleted with your account.",
         "",
@@ -1394,6 +1552,9 @@ export interface ExportCounts {
     plannedMeals: number;
     /** Rows in planned_meal_items.csv: ingredients of planned meals. */
     plannedMealItems: number;
+    /** Rows in partner.csv: one with a partner or a stored invite, and one per
+     *  logged meal holding a partner's text. */
+    partner: number;
     water: number;
     /** Rows in active_calories.csv. */
     activeCalories: number;
@@ -1420,9 +1581,9 @@ export interface FullExportResult {
 
 /**
  * Build the whole-account archive — every log (meals and their ingredients,
- * saved meals and their ingredients, water, weight and body measurements), the
- * goals and their history, the profile, the
- * Auth account, the tool telemetry, the OAuth grants, the Apple Health sync
+ * saved meals and their ingredients, planned meals and their ingredients,
+ * water, weight and body measurements), the meal partner and invite, the
+ * goals and their history, the profile, the Auth account, the tool telemetry, the OAuth grants, the Apple Health sync
  * link with its record of what was sent, and the web dashboard sessions —
  * upload it to the private `exports` bucket under a fixed per-user path (so
  * each export overwrites the previous one), and return a signed download link
@@ -1442,6 +1603,7 @@ export async function exportAllData(
         getDashboardSessions?: (
             userId: string,
         ) => Promise<DashboardSessionExportRow[]>;
+        getPartner?: (userId: string) => Promise<PartnerExport>;
     } = {},
 ): Promise<FullExportResult> {
     const healthSync = deps.healthSync ?? createSupabaseHealthSyncStore();
@@ -1450,6 +1612,7 @@ export async function exportAllData(
     const getGoalsHistory = deps.getGoalsHistory ?? getNutritionGoalsHistory;
     const getDashboardSessions =
         deps.getDashboardSessions ?? getDashboardSessionsForExport;
+    const getPartner = deps.getPartner ?? getPartnerForExport;
     // One round of independent queries rather than each awaited in turn: an
     // account with years of history pages through meals, water, weight and
     // telemetry, and serialising those pushes the tool past the point where a
@@ -1461,6 +1624,7 @@ export async function exportAllData(
         savedMealItems,
         plannedMeals,
         plannedMealItems,
+        partner,
         water,
         activeCalories,
         weight,
@@ -1482,6 +1646,7 @@ export async function exportAllData(
         getAllSavedMealItems(userId),
         getAllPlannedMeals(userId),
         getAllPlannedMealItems(userId),
+        getPartner(userId),
         getAllWater(userId),
         getAllActiveCalories(userId),
         getAllWeight(userId),
@@ -1498,6 +1663,7 @@ export async function exportAllData(
         getDashboardSessions(userId),
     ]);
 
+    const partnerMealIds = idsOfPartnerText(meals);
     const counts: ExportCounts = {
         meals: meals.length,
         mealItems: mealItems.length,
@@ -1505,6 +1671,7 @@ export async function exportAllData(
         savedMealItems: savedMealItems.length,
         plannedMeals: plannedMeals.length,
         plannedMealItems: plannedMealItems.length,
+        partner: (partner.link || partner.invite ? 1 : 0) + partnerMealIds.size,
         water: water.length,
         activeCalories: activeCalories.length,
         weight: weight.length,
@@ -1556,11 +1723,18 @@ export async function exportAllData(
         // importer's column aliases, so a column renamed for the look of it
         // here breaks a re-import silently.
         "meals.csv": buildMealsCsv(meals, tz),
-        "meal_items.csv": buildMealItemsCsv(mealItems),
+        "meal_items.csv": buildMealItemsCsv(mealItems, partnerMealIds),
         "saved_meals.csv": buildSavedMealsCsv(savedMeals, tz),
-        "saved_meal_items.csv": buildSavedMealItemsCsv(savedMealItems),
+        "saved_meal_items.csv": buildSavedMealItemsCsv(
+            savedMealItems,
+            idsOfPartnerText(savedMeals),
+        ),
         "planned_meals.csv": buildPlannedMealsCsv(plannedMeals, tz),
-        "planned_meal_items.csv": buildPlannedMealItemsCsv(plannedMealItems),
+        "planned_meal_items.csv": buildPlannedMealItemsCsv(
+            plannedMealItems,
+            idsOfPartnerText(plannedMeals),
+        ),
+        "partner.csv": buildPartnerCsv(partner, tz, partnerMealIds),
         "water.csv": buildWaterCsv(water, tz),
         "active_calories.csv": buildActiveCaloriesCsv(activeCalories, tz),
         "weight.csv": buildWeightCsv(weight, tz, weightUnit),

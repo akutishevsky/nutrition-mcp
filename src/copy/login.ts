@@ -182,7 +182,7 @@ const LOGIN_CLIENT_NOTICE_EN: LoginClientNotice = {
     healthSync:
         "Signing in connects Apple Health sync on the device that opened this page. If you did not start this from the Nutrition MCP shortcut on your own iPhone just now, close this page.",
     dashboard:
-        "Signing in opens your Nutrition MCP dashboard in this browser. If you did not just open the dashboard here yourself, close this page.",
+        "Signing in opens your Nutrition MCP dashboard or meal partner page in this browser. If you did not just open one of them here yourself, close this page.",
 };
 
 export const LOGIN_CLIENT_NOTICE: Record<SiteLocale, LoginClientNotice> =

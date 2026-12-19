@@ -8,6 +8,8 @@ import {
     checkDashboardRateLimit,
     checkWrappedRateLimit,
     WRAPPED_LIMIT_PER_WINDOW,
+    checkPartnerWriteRateLimit,
+    PARTNER_WRITE_LIMIT_PER_WINDOW,
     _resetBuckets,
 } from "./rate-limit.js";
 
@@ -272,4 +274,19 @@ test("the wrapped limiter allows 10 a minute per user, in its own bucket", () =>
     expect(checkWrappedRateLimit("user-c").allowed).toBe(false);
     _resetBuckets();
     expect(checkWrappedRateLimit("user-c").allowed).toBe(true);
+});
+
+test("the partner write limiter allows 20 a minute per user, in its own bucket", () => {
+    expect(PARTNER_WRITE_LIMIT_PER_WINDOW).toBe(20);
+    for (let i = 0; i < PARTNER_WRITE_LIMIT_PER_WINDOW; i++)
+        expect(checkPartnerWriteRateLimit("user-a").allowed).toBe(true);
+    const over = checkPartnerWriteRateLimit("user-a");
+    expect(over.allowed).toBe(false);
+    expect(over.retryAfterSeconds).toBe(60);
+    expect(checkPartnerWriteRateLimit("user-b").allowed).toBe(true);
+    expect(checkDashboardRateLimit("user-a").allowed).toBe(true);
+    advance(MINUTE + 1);
+    expect(checkPartnerWriteRateLimit("user-a").allowed).toBe(true);
+    _resetBuckets();
+    expect(checkPartnerWriteRateLimit("user-a").remaining).toBe(19);
 });

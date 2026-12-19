@@ -30,6 +30,7 @@ import type {
     WeightEntry,
 } from "./supabase.js";
 import { localClock } from "./meal-times.js";
+import { lineDescription, lineItems } from "./partner-text.js";
 import { dateInTz, shiftLocalDate } from "./tz.js";
 import { daysBetween } from "./weight-trend.js";
 import { fromGrams, type WeightUnit } from "./units.js";
@@ -1056,7 +1057,7 @@ export function computeDigest(input: DigestInput): DigestResult {
     const dayMeals = (d: DayVals) =>
         d.meals.slice(0, DIGEST_MEALS_PER_DAY).map((m) => ({
             time: localClock(m.logged_at, tz),
-            name: clip(m.description),
+            name: clip(lineDescription(m)),
             calories: r0(m.calories ?? 0),
         }));
     const days: DigestDay[] = isDay
@@ -1155,11 +1156,11 @@ export function computeDigest(input: DigestInput): DigestResult {
     const day0 = cur[0]!;
     const meals: DigestMeal[] = isDay
         ? day0.meals.slice(0, DIGEST_MEALS_PER_DAY).map((m) => {
-              const its = input.items.get(m.id);
+              const its = lineItems(m, input.items.get(m.id));
               return {
                   time: localClock(m.logged_at, tz),
                   meal_type: m.meal_type,
-                  name: clip(m.description),
+                  name: clip(lineDescription(m)),
                   calories: r0(m.calories ?? 0),
                   protein_g: r1(m.protein_g ?? 0),
                   carbs_g: r1(m.carbs_g ?? 0),
@@ -1218,7 +1219,7 @@ export function computeDigest(input: DigestInput): DigestResult {
         for (const m of allMeals) {
             const k = nameKey(m.description);
             const e = byName.get(k) ?? {
-                name: clip(m.description),
+                name: clip(lineDescription(m)),
                 count: 0,
                 calories: 0,
             };
@@ -1326,7 +1327,7 @@ export function computeDigest(input: DigestInput): DigestResult {
             if (v > 0) {
                 const k = nameKey(m.description);
                 const e = sugarBy.get(k) ?? {
-                    name: clip(m.description),
+                    name: clip(lineDescription(m)),
                     v: 0,
                     c: 0,
                 };
@@ -1413,7 +1414,7 @@ export function computeDigest(input: DigestInput): DigestResult {
                         if (!v) continue;
                         const k = nameKey(m.description);
                         const e = by.get(k) ?? {
-                            name: clip(m.description),
+                            name: clip(lineDescription(m)),
                             v: 0,
                             c: 0,
                             one: v,
@@ -1633,7 +1634,12 @@ function richestLogged(
         seen.add(k);
         const s = v / (kc + 40);
         if (!best || s > best.s)
-            best = { name: clip(m.description), amount: v, calories: kc, s };
+            best = {
+                name: clip(lineDescription(m)),
+                amount: v,
+                calories: kc,
+                s,
+            };
     }
     return best
         ? { name: best.name, amount: best.amount, calories: best.calories }

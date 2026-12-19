@@ -36,6 +36,7 @@ import {
 } from "./health-sync.js";
 import { SITE_LOCALES, pathFor, type SiteLocale } from "./routes.js";
 import { WRAPPED } from "./copy/wrapped.js";
+import { PARTNER } from "./copy/partner.js";
 import { esc } from "../scripts/site-partials.js";
 
 // The public pages are the only place the product describes ITSELF, and they
@@ -215,6 +216,7 @@ const ARCHIVE_FILES = [
     "telemetry.csv",
     "connections.csv",
     "health_sync.csv",
+    "partner.csv",
     "README.txt",
 ];
 // The tables behind those CSVs, as the prose names them.
@@ -903,16 +905,16 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["December 7, 2026", "December 7, 2026"],
-        de: ["7. Dezember 2026", "7. Dezember 2026"],
-        es: ["7 de diciembre de 2026", "7 de diciembre de 2026"],
-        fr: ["7 décembre 2026", "7 décembre 2026"],
-        nl: ["7 december 2026", "7 december 2026"],
-        pl: ["7 grudnia 2026", "7 grudnia 2026"],
-        it: ["7 dicembre 2026", "7 dicembre 2026"],
-        uk: ["7 грудня 2026 року", "7 грудня 2026 року"],
-        ja: ["2026年12月7日", "2026年12月7日"],
-        tr: ["7 Aralık 2026", "7 Aralık 2026"],
+        en: ["December 19, 2026", "December 19, 2026"],
+        de: ["19. Dezember 2026", "19. Dezember 2026"],
+        es: ["19 de diciembre de 2026", "19 de diciembre de 2026"],
+        fr: ["19 décembre 2026", "19 décembre 2026"],
+        nl: ["19 december 2026", "19 december 2026"],
+        pl: ["19 grudnia 2026", "19 grudnia 2026"],
+        it: ["19 dicembre 2026", "19 dicembre 2026"],
+        uk: ["19 грудня 2026 року", "19 грудня 2026 року"],
+        ja: ["2026年12月19日", "2026年12月19日"],
+        tr: ["19 Aralık 2026", "19 Aralık 2026"],
     };
     expect(dates).toEqual(expected);
 });
@@ -2280,39 +2282,139 @@ test("every /tools card has a copy-link button for its own anchor, in every loca
     }
 });
 
+const copyTokens = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
+const walkCopy = (en: unknown, tr: unknown, at: string, locale: string) => {
+    if (typeof en === "string") {
+        expect(typeof tr, `${locale} ${at}`).toBe("string");
+        expect(`${locale} ${at}: ${copyTokens(tr as string)}`).toBe(
+            `${locale} ${at}: ${copyTokens(en)}`,
+        );
+        expect(
+            `${locale} ${at}: ${/<[a-z/]|&[a-z#]+;/i.test(tr as string)}`,
+        ).toBe(`${locale} ${at}: false`);
+        return;
+    }
+    if (en && typeof en === "object") {
+        for (const k of Object.keys(en as object)) {
+            const e = (en as Record<string, unknown>)[k];
+            const t = (tr as Record<string, unknown>)[k];
+            // Plural categories differ per language; check what exists.
+            if (t === undefined && ["one", "few", "many"].includes(k)) continue;
+            walkCopy(e, t, `${at}.${k}`, locale);
+        }
+    }
+};
+
 // Nutrition Wrapped's copy is inlined as JSON and set with textContent or
 // drawn on a canvas by public/wrapped.js, which fills {tokens} itself. A
 // translation that drops or renames a token prints it literally; one that
 // adds markup prints the tags. Every locale keeps English's tokens, string
 // for string, and no string carries markup or entities.
 test("every locale's WrappedDoc keeps English's {tokens} and carries no markup", () => {
-    const tokens = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
-    const walk = (en: unknown, tr: unknown, at: string, locale: string) => {
-        if (typeof en === "string") {
-            expect(typeof tr, `${locale} ${at}`).toBe("string");
-            expect(`${locale} ${at}: ${tokens(tr as string)}`).toBe(
-                `${locale} ${at}: ${tokens(en)}`,
-            );
-            expect(
-                `${locale} ${at}: ${/<[a-z/]|&[a-z#]+;/i.test(tr as string)}`,
-            ).toBe(`${locale} ${at}: false`);
-            return;
-        }
-        if (en && typeof en === "object") {
-            for (const k of Object.keys(en as object)) {
-                const e = (en as Record<string, unknown>)[k];
-                const t = (tr as Record<string, unknown>)[k];
-                // Plural categories differ per language; check what exists.
-                if (t === undefined && ["one", "few", "many"].includes(k))
-                    continue;
-                walk(e, t, `${at}.${k}`, locale);
-            }
-        }
-    };
     for (const locale of SITE_LOCALES) {
         const doc = WRAPPED[locale];
         expect(doc, locale).toBeTruthy();
-        walk(WRAPPED.en, doc, "wrapped", locale);
+        walkCopy(WRAPPED.en, doc, "wrapped", locale);
         expect(doc.intro.title, locale).toContain("{year}");
     }
+});
+
+// The meal partner page's copy is used the same way by public/partner.js.
+test("every locale's PartnerDoc keeps English's {tokens} and carries no markup", () => {
+    for (const locale of SITE_LOCALES)
+        walkCopy(PARTNER.en, PARTNER[locale], "partner", locale);
+});
+
+// The meal partner page (scripts/gen-partner.ts) also opens signed out, so
+// its Sign out forms ship hidden and it names nobody.
+test("every partner page has its own sign-in link, config and hidden sign-out", async () => {
+    for (const locale of SITE_LOCALES) {
+        const path = `./public${pathFor(locale, "/partner")}.html`;
+        const html = await Bun.file(path).text();
+        const json =
+            /<script type="application\/json" id="partner-strings">(.*?)<\/script>/.exec(
+                html,
+            );
+        const cfg = JSON.parse(json![1]!);
+        expect(cfg.strings, path).toEqual(PARTNER[locale]);
+        expect(cfg.loginHref).toBe(
+            "/dashboard/login?return=partner" +
+                (locale === "en" ? "" : `&locale=${locale}`),
+        );
+        expect(cfg.dashboardHref).toBe(pathFor(locale, "/dashboard"));
+        expect(
+            html.match(/<form class="dash-signout"[^>]* hidden>/g)?.length,
+            path,
+        ).toBe(2);
+        expect(html, path).toContain(
+            `href="${pathFor(locale, "/dashboard")}#today"`,
+        );
+        expect(html, path).toMatch(/src="\/partner\.js\?v=[0-9a-f]{10}"/);
+        const dash = await Bun.file(
+            `./public${pathFor(locale, "/dashboard")}.html`,
+        ).text();
+        expect(
+            dash.split(`href="${pathFor(locale, "/partner")}"`).length - 1,
+            `${locale} dashboard links`,
+        ).toBe(2);
+    }
+});
+
+// The first lines of public/partner.js, run for real: with no page elements
+// to fill, the script stops right after it has dealt with the invite token.
+test("partner.js moves an invite token out of the URL before anything else", async () => {
+    const js = await Bun.file("./public/partner.js").text();
+    const open = (hash: string, saved: string | null, broken = false) => {
+        const urls: string[] = [];
+        let token = saved;
+        const fail = () => {
+            if (broken) throw new Error("storage is off");
+        };
+        new Function("location", "history", "sessionStorage", "document", js)(
+            { hash, pathname: "/de/partner", search: "?x=1" },
+            { replaceState: (_: null, __: string, u: string) => urls.push(u) },
+            {
+                getItem: () => (fail(), token),
+                setItem: (_: string, v: string) => {
+                    fail();
+                    token = v;
+                },
+                removeItem: () => {
+                    fail();
+                    token = null;
+                },
+            },
+            { getElementById: () => null },
+        );
+        return { urls, token };
+    };
+    expect(open("#invite=abc_-123", null)).toEqual({
+        urls: ["/de/partner?x=1"],
+        token: "abc_-123",
+    });
+    // A new link replaces an older one; other fragments are left alone.
+    expect(open("#invite=new", "old").token).toBe("new");
+    expect(open("#main", "old")).toEqual({ urls: [], token: "old" });
+    // Without storage the URL is still cleaned.
+    expect(open("#invite=abc", null, true).urls).toEqual(["/de/partner?x=1"]);
+});
+
+test("partner.js sets text only, asks inside the page and logs nothing", async () => {
+    const js = (await Bun.file("./public/partner.js").text()).replace(
+        /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+        "",
+    );
+    for (const banned of [
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "confirm(",
+        "alert(",
+        "console.",
+        "localStorage",
+    ])
+        expect({ banned, used: js.includes(banned) }).toEqual({
+            banned,
+            used: false,
+        });
 });

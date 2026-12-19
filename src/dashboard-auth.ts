@@ -14,8 +14,9 @@
 //   and required at /dashboard/callback. It IS the started flow: its value is
 //   `<PKCE verifier>.<locale>.<expiry ms>`, or
 //   `<PKCE verifier>.<locale>.<return target>.<expiry ms>` when the sign-in
-//   returns somewhere other than the dashboard (`?return=wrapped`, an
-//   allowlisted key from RETURN_TARGETS in src/routes.ts, never a URL), and
+//   returns somewhere other than the dashboard (`?return=wrapped` or
+//   `?return=partner`, an allowlisted key from RETURN_TARGETS in
+//   src/routes.ts, never a URL), and
 //   the flow's `state` is
 //   hashSecret("dashboard-state:" + value), so the callback rebuilds the flow
 //   from the cookie and checks it against the state, with nothing held in
@@ -40,6 +41,8 @@
 // stored: hashSecret("dashboard-csrf:" + raw). It is stable across tabs and
 // unknowable without the HttpOnly cookie; GET /api/dashboard/session hands it
 // to the page script, and logout also requires a same-origin Origin header.
+// The partner page's POSTs (src/partner-api.ts) make the same two checks with
+// isSameOriginRequest and dashboardCsrfMatches.
 //
 // Failed cookie lookups are throttled (src/rate-limit.ts): a well-formed
 // cookie no session matches costs a database read, so past
@@ -90,6 +93,7 @@ import {
 } from "./rate-limit.js";
 import {
     HTML_LANG,
+    RETURN_TARGETS,
     SITE_LOCALES,
     pathFor,
     returnPath,
@@ -144,11 +148,12 @@ const START_COOKIE_NAME = /^(?:__Host-)?nm_dash_start_[0-9a-f]{16}$/;
 // The flow's state: hashSecret() of the start cookie's value.
 const STATE = /^[0-9a-f]{64}$/;
 // The start cookie: `<verifier>.<locale>.<expiry ms>`, or
-// `<verifier>.<locale>.wrapped.<expiry ms>` for a sign-in that returns to
-// /wrapped; the verifier being newOpaqueToken() (32 random bytes in
-// base64url). A dashboard flow keeps the original three-part value.
+// `<verifier>.<locale>.<wrapped|partner>.<expiry ms>` for a sign-in that
+// returns to /wrapped or /partner; the verifier being newOpaqueToken() (32
+// random bytes in base64url). A dashboard flow keeps the original three-part
+// value.
 const START_VALUE =
-    /^([A-Za-z0-9_-]{43})\.([a-z]{2})(?:\.(wrapped))?\.(\d{1,15})$/;
+    /^([A-Za-z0-9_-]{43})\.([a-z]{2})(?:\.(wrapped|partner))?\.(\d{1,15})$/;
 const SESSION_VALUE = new RegExp(
     `^${DASHBOARD_SESSION_PREFIX}[A-Za-z0-9_-]{43}$`,
 );
@@ -181,14 +186,17 @@ export interface DashboardAuthDeps {
 const LOCALE_DASHBOARD_PATHS = new Set(
     SITE_LOCALES.filter((l) => l !== "en").map((l) => `/${l}/dashboard`),
 );
+const PARTNER_PATHS = new Set(SITE_LOCALES.map((l) => pathFor(l, "/partner")));
 
-/** Every path the dashboard owns: the pages, its sign-in routes and its JSON
- * API. src/index.ts keeps these out of the global CORS middleware. */
+/** Every path the dashboard owns: the pages (the partner page included), its
+ * sign-in routes and its JSON API. src/index.ts keeps these out of the global
+ * CORS middleware. */
 export function isDashboardPath(path: string): boolean {
     return (
         path === "/dashboard" ||
         path.startsWith("/dashboard/") ||
         LOCALE_DASHBOARD_PATHS.has(path) ||
+        PARTNER_PATHS.has(path) ||
         path === "/api/dashboard" ||
         path.startsWith("/api/dashboard/")
     );
@@ -208,10 +216,13 @@ function localeParam(value: unknown): SiteLocale {
         : "en";
 }
 
-/** The `?return` value as an allowlisted target: exactly "wrapped" is the
- * Wrapped page; anything else (absent, a URL, another case) the dashboard. */
+/** The `?return` value as an allowlisted target: exactly a RETURN_TARGETS key
+ * ("wrapped", "partner"); anything else (absent, a URL, another case) is the
+ * dashboard. */
 export function returnTargetParam(value: unknown): ReturnTarget {
-    return value === "wrapped" ? "wrapped" : "dashboard";
+    return typeof value === "string" && Object.hasOwn(RETURN_TARGETS, value)
+        ? (value as ReturnTarget)
+        : "dashboard";
 }
 
 /** Where a signed-in browser lands: /dashboard, or /{locale}/dashboard. */
@@ -341,6 +352,28 @@ function hashesEqual(a: string, b: string): boolean {
 /** The CSRF value for a session cookie: derived, never stored. */
 export function dashboardCsrf(rawToken: string): string {
     return hashSecret(`dashboard-csrf:${rawToken}`);
+}
+
+/** Whether `csrf` is the value derived from this request's session cookie. */
+export function dashboardCsrfMatches(c: Context, csrf: unknown): boolean {
+    const token = readSessionCookie(c);
+    return (
+        token !== undefined &&
+        typeof csrf === "string" &&
+        hashesEqual(csrf, dashboardCsrf(token))
+    );
+}
+
+/** Whether a POST comes from this site: the Origin header names it, or, when
+ * a browser sends `Origin: null` (a form post from a page whose
+ * Referrer-Policy is no-referrer, as the Fetch spec requires),
+ * `Sec-Fetch-Site: same-origin`. */
+export function isSameOriginRequest(c: Context): boolean {
+    const origin = c.req.header("origin");
+    return (
+        origin === getBaseUrl(c) ||
+        (origin === "null" && c.req.header("sec-fetch-site") === "same-origin")
+    );
 }
 
 /** How long a validated session may pass a throttled lookup without a read
@@ -933,12 +966,10 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
     // ---- POST /dashboard/logout ----
     // A same-origin form post (the header's Sign out button). Requires the
     // request to be same-origin and the body's `csrf` to be the value derived
-    // from the session cookie. Same-origin is the Origin header naming this
-    // site, or, when a browser sends `Origin: null` (a form post from a page
-    // whose Referrer-Policy is no-referrer, as the Fetch spec requires),
-    // `Sec-Fetch-Site: same-origin`. `locale` (body or query) picks the
-    // landing page to return to. The session ends only once its row is
-    // deleted: if that fails the cookie stays and a retry page answers 503.
+    // from the session cookie (isSameOriginRequest, dashboardCsrf). `locale`
+    // (body or query) picks the landing page to return to. The session ends
+    // only once its row is deleted: if that fails the cookie stays and a
+    // retry page answers 503.
     // A same-origin browser form post whose csrf does not match (a tab left
     // open across a sign-in in another tab) gets the same retry page, 403,
     // carrying the csrf for the cookie the browser holds now; a JSON caller
@@ -956,12 +987,7 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
                 403,
             );
         };
-        const origin = c.req.header("origin");
-        const sameOrigin =
-            origin === getBaseUrl(c) ||
-            (origin === "null" &&
-                c.req.header("sec-fetch-site") === "same-origin");
-        if (!sameOrigin) {
+        if (!isSameOriginRequest(c)) {
             return forbidden("origin_mismatch");
         }
 
@@ -995,10 +1021,7 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
             c.get("dashboardAuthNote").result = "no_session";
             return c.redirect(landing, 303);
         }
-        if (
-            typeof csrf !== "string" ||
-            !hashesEqual(csrf, dashboardCsrf(token))
-        ) {
+        if (!dashboardCsrfMatches(c, csrf)) {
             if (!isFormPost) return forbidden("csrf_mismatch");
             // Same-origin was checked above, so handing this browser the
             // csrf for its own cookie is what GET /api/dashboard/session

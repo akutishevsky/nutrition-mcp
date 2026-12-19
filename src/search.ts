@@ -1,3 +1,4 @@
+import { isPartnerText, quoted, shownDescription } from "./partner-text.js";
 import type { Meal } from "./supabase.js";
 import { dateInTz } from "./tz.js";
 
@@ -24,7 +25,9 @@ export function tokenizeQuery(query: string): string[] {
 export interface MealVariation {
     /** Normalized description used as the grouping key. */
     key: string;
-    /** Description of the most recent meal in the group (original casing). */
+    /** Description of the most recent meal in the group (original casing), as
+     *  it is printed: quoted when any meal in the group is a partner's text,
+     *  since they all share it. */
     label: string;
     count: number;
     /** ISO timestamp of the newest entry in the group. */
@@ -125,7 +128,9 @@ export function groupMealVariations(meals: Meal[]): MealVariation[] {
         );
         variations.push({
             key,
-            label: newest.description,
+            label: group.some(isPartnerText)
+                ? quoted(newest.description)
+                : newest.description,
             count: group.length,
             lastLoggedAt: newest.logged_at,
             typicalCalories: medianOf(group, (m) => m.calories, Math.round),
@@ -195,7 +200,7 @@ function formatRecentEntry(meal: Meal, tz: string): string {
     const date = dateInTz(meal.logged_at, tz);
     const type = meal.meal_type ? ` ${meal.meal_type}` : "";
     const kcal = meal.calories !== null ? ` — ${meal.calories} kcal` : "";
-    return `- ${date}${type}: ${meal.description}${kcal} [id: ${meal.id}]`;
+    return `- ${date}${type}: ${shownDescription(meal)}${kcal} [id: ${meal.id}]`;
 }
 
 /**

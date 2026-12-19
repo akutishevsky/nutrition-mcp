@@ -1094,6 +1094,99 @@ describe("Nutrition Wrapped pages", () => {
     });
 });
 
+// The meal-partner page (scripts/gen-partner.ts) and its API
+// (src/partner-api.ts). An invite link is /partner#invite=<token>, and the
+// fragment only survives if the page itself answers a signed-out visit.
+describe("partner pages", () => {
+    const PATHS = ["/partner", "/de/partner", "/ja/partner"];
+
+    test("serves the page signed out, with no session lookup and no redirect", async () => {
+        let checks = 0;
+        const h = new Hono();
+        h.get(
+            "/p",
+            createAppPageHandler("de", "/shell.html", {
+                requireSession: false,
+                readUserId: async () => {
+                    checks++;
+                    return null;
+                },
+                readFile: async () => "shell",
+            }),
+        );
+        const r = await h.request("http://x/p");
+        expect(r.status).toBe(200);
+        expect(await r.text()).toBe("shell");
+        const etag = r.headers.get("ETag")!;
+        const again = await h.request("http://x/p", {
+            headers: { "If-None-Match": etag },
+        });
+        expect(again.status).toBe(304);
+        expect(checks).toBe(0);
+    });
+
+    test("every locale's real page: 200 signed out, noindex, no CORS, not frameable", async () => {
+        for (const path of PATHS) {
+            const r = await app.request(`http://x${path}`, {
+                headers: { Origin: "http://localhost:3000" },
+            });
+            expect({ path, status: r.status }).toEqual({ path, status: 200 });
+            expect(r.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+            expect(r.headers.get("Cache-Control")).toBe("private, no-cache");
+            expect(r.headers.get("Referrer-Policy")).toBe("same-origin");
+            expect(r.headers.get("X-Frame-Options")).toBe("DENY");
+            expect(r.headers.get("Content-Security-Policy")).toBe(SITE_CSP);
+            expect(r.headers.get("Access-Control-Allow-Origin")).toBeNull();
+        }
+    });
+
+    test("the trailing-slash variants redirect", async () => {
+        for (const path of PATHS) {
+            const r = await app.request(`http://x${path}/`);
+            expect(r.status).toBe(301);
+            expect(r.headers.get("Location")).toBe(path);
+        }
+    });
+
+    test("serves partner.js as JavaScript", async () => {
+        const r = await app.request("http://x/partner.js");
+        expect(r.status).toBe(200);
+        expect(r.headers.get("Content-Type")).toBe(
+            "text/javascript; charset=utf-8",
+        );
+    });
+
+    test("the API is mounted: signed out, cross-origin, no CORS, and the shutdown gate", async () => {
+        const url = "http://x/api/dashboard/partner";
+        const read = await app.request(url, {
+            headers: { Origin: "http://localhost:3000" },
+        });
+        expect(read.status).toBe(401);
+        expect(read.headers.get("Access-Control-Allow-Origin")).toBeNull();
+        expect(await read.json()).toMatchObject({
+            ok: false,
+            error: "unauthenticated",
+        });
+        const post = (origin: string) =>
+            app.request(`${url}/disconnect`, {
+                method: "POST",
+                headers: { Origin: origin, "content-type": "application/json" },
+                body: "{}",
+            });
+        const foreign = await post("http://localhost:3000");
+        expect(foreign.status).toBe(403);
+        expect(foreign.headers.get("Access-Control-Allow-Origin")).toBeNull();
+        expect((await post("http://x")).status).toBe(401);
+        setShuttingDownForTest(true);
+        const down = await app.request(url);
+        expect(down.status).toBe(503);
+        expect(await down.json()).toMatchObject({
+            ok: false,
+            error: "unavailable",
+        });
+    });
+});
+
 // The first-party CSS/JS (src/asset-version.ts). Without a Cache-Control of
 // their own, DigitalOcean marked them `private` and Cloudflare re-fetched the
 // render-blocking styles.css on every navigation.

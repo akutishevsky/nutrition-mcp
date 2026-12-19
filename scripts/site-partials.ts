@@ -539,9 +539,12 @@ export function nav(
          * dashboardHeader() below) — its four view tabs in place of the
          * marketing links, and a Sign out form in place of Connect. Every
          * other caller leaves this unset and gets exactly the markup it
-         * always did.
+         * always did. "partner": the same header on the meal partner page,
+         * where the tabs link to the dashboard's views and the Sign out
+         * forms ship hidden, since that page also opens signed out
+         * (public/partner.js shows them once it knows there is a session).
          */
-        app?: "dashboard";
+        app?: "dashboard" | "partner";
     },
 ): string {
     const p = (id: string) => pathFor(locale, id);
@@ -611,8 +614,8 @@ export function nav(
 ${menuLangItems}
                 </div>
             </div>`;
-    if (opts?.app === "dashboard") {
-        return dashboardHeader(locale, {
+    if (opts?.app) {
+        return dashboardHeader(locale, opts.app, {
             lead: `        <a class="skip" href="#main">${esc(c.skipToContent)}</a>${blobsHtml}${banner}`,
             switcher: opts.dynamicSwitcher
                 ? "                    {{LANG_SWITCHER}}"
@@ -763,8 +766,9 @@ function signOutForm(
     label: string,
     indent: string,
     locale: SiteLocale,
+    hidden: boolean,
 ): string {
-    return `${indent}<form class="dash-signout" method="post" action="/dashboard/logout">
+    return `${indent}<form class="dash-signout" method="post" action="/dashboard/logout"${hidden ? " hidden" : ""}>
 ${indent}    <input type="hidden" name="csrf" value="" data-dash-csrf />
 ${indent}    <input type="hidden" name="locale" value="${locale}" />
 ${indent}    <button type="submit" class="${cls}">${esc(label)}</button>
@@ -773,16 +777,19 @@ ${indent}</form>`;
 
 /**
  * nav()'s `app: "dashboard"` header: the same two glass pills, sheet menu,
- * language switcher (linking to /{locale}/dashboard) and theme control that
+ * language switcher (linking to the same page in each locale) and theme control that
  * public/site.js already drives, with the dashboard's four view tabs in
  * place of the marketing links and a Sign out form in place of Connect. The
  * tabs are same-page hash links (#today …): public/dashboard.js routes on
  * location.hash and marks the active one aria-current="page", which is what
- * site.js's sliding .nav-ind follows. No live-stats badge and no GitHub star
+ * site.js's sliding .nav-ind follows. On the meal partner page
+ * (`app: "partner"`) they are plain links to /{locale}/dashboard#today …, and
+ * that page's own link is the current one. No live-stats badge and no GitHub star
  * count — the signed-in page makes no calls it does not need.
  */
 function dashboardHeader(
     locale: SiteLocale,
+    app: "dashboard" | "partner",
     parts: {
         lead: string;
         switcher: string;
@@ -793,19 +800,26 @@ function dashboardHeader(
 ): string {
     const c = chromeFor(locale);
     const d = dashboardFor(locale);
+    const onDashboard = app === "dashboard";
+    const tabAttrs = (v: (typeof DASHBOARD_VIEWS)[number]) =>
+        onDashboard
+            ? `href="#${v}" data-dash-tab="${v}"`
+            : `href="${pathFor(locale, "/dashboard")}#${v}"`;
     const tabs = DASHBOARD_VIEWS.map(
         (v) =>
-            `                        <a href="#${v}" data-dash-tab="${v}">${esc(d.tabs[v])}</a>`,
+            `                        <a ${tabAttrs(v)}>${esc(d.tabs[v])}</a>`,
     ).join("\n");
     const menuTabs = DASHBOARD_VIEWS.map(
         (v) =>
-            `                <a href="#${v}" data-dash-tab="${v}"><span>${esc(d.tabs[v])}</span><span class="dash-menu-end"><span class="dash-menu-dot" aria-hidden="true"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></a>`,
+            `                <a ${tabAttrs(v)}><span>${esc(d.tabs[v])}</span><span class="dash-menu-end"><span class="dash-menu-dot" aria-hidden="true"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></a>`,
     ).join("\n");
     // The yearly recap, a page of its own rather than a fifth view: it takes
     // no data-dash-tab, so dashboard.js never marks it current. The link is
     // there all year; CSS shows its badge only under html.yr-season.
     const wrappedHref = pathFor(locale, "/wrapped");
     const wrappedLabel = `${esc(d.wrapped.label)}<span class="nav-badge dash-new">${esc(d.wrapped.badge)}</span>`;
+    // Meal partner, a page of its own too (scripts/gen-partner.ts).
+    const partnerAttrs = `href="${pathFor(locale, "/partner")}"${onDashboard ? "" : ' aria-current="page"'}`;
     // The language links keep their lang= but drop hreflang=: the dashboard
     // is signed-in and unindexed, so it advertises no alternates at all
     // (src/alt-pages.test.ts checks app pages carry no hreflang).
@@ -820,6 +834,7 @@ function dashboardHeader(
                         <span class="nav-ind" aria-hidden="true"></span>
 ${tabs}
                         <a href="${wrappedHref}">${wrappedLabel}</a>
+                        <a ${partnerAttrs}>${esc(d.partner.label)}</a>
                     </nav>
                     <button
                         class="menu-btn"
@@ -847,7 +862,7 @@ ${noHreflang(parts.switcher)}
                     <div class="theme-seg" role="group" aria-label="${esc(c.theme.ariaLabel)}" title="${esc(c.theme.title)}">
 ${parts.themeSeg}
                     </div>
-${signOutForm("head-cta", d.signOut, "                    ", locale)}
+${signOutForm("head-cta", d.signOut, "                    ", locale, !onDashboard)}
                 </div>
             </div>
         </header>
@@ -855,6 +870,7 @@ ${signOutForm("head-cta", d.signOut, "                    ", locale)}
             <nav aria-label="${esc(c.landmarks.menu)}" class="menu-nav">
 ${menuTabs}
                 <a href="${wrappedHref}"><span class="menu-label">${wrappedLabel}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                <a ${partnerAttrs}><span>${esc(d.partner.label)}</span><span class="dash-menu-end"><span class="dash-menu-dot" aria-hidden="true"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></a>
             </nav>${noHreflang(parts.menuLangGroup)}
             <div class="menu-group">
                 <span class="menu-group-label" aria-hidden="true">${esc(c.theme.title)}</span>
@@ -864,7 +880,7 @@ ${parts.menuTheme}
             </div>
             <div class="menu-foot">
                 <a class="menu-gh" href="${REPO_URL}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i>${esc(c.menu.github)}</a>
-${signOutForm("menu-cta", d.signOut, "                ", locale)}
+${signOutForm("menu-cta", d.signOut, "                ", locale, !onDashboard)}
             </div>
         </div>`;
 }

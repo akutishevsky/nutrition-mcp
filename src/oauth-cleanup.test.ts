@@ -3,6 +3,7 @@ import {
     CLIENT_SWEEP_FLOOR_ISO,
     HEALTH_SYNC_DAYS_KEPT,
     sweepHealthSync,
+    sweepPartnerInvites,
     UNUSED_CLIENT_MAX_AGE_MS,
     deletableClients,
     sweepOAuth,
@@ -435,6 +436,49 @@ describe("sweepHealthSync", () => {
         } finally {
             warn.mockRestore();
             log.mockRestore();
+        }
+    });
+});
+
+describe("sweepPartnerInvites", () => {
+    test("deletes up to now and logs a count only", async () => {
+        const args: string[] = [];
+        const log = spyOn(console, "log").mockImplementation(() => {});
+        try {
+            const store = {
+                deleteExpired: async (nowIso: string) => {
+                    args.push(nowIso);
+                    return args.length === 1 ? 2 : 0;
+                },
+            };
+            expect(await sweepPartnerInvites(store, NOW)).toBe(2);
+            expect(await sweepPartnerInvites(store, NOW)).toBe(0);
+            expect(args[0]).toBe(new Date(NOW).toISOString());
+            expect(log.mock.calls.map((c) => String(c[0]))).toEqual([
+                "[partner] cleanup invites=2",
+            ]);
+        } finally {
+            log.mockRestore();
+        }
+    });
+
+    test("a failure is logged, not thrown", async () => {
+        const warn = spyOn(console, "warn").mockImplementation(() => {});
+        try {
+            const n = await sweepPartnerInvites(
+                {
+                    deleteExpired: async () => {
+                        throw new Error("boom");
+                    },
+                },
+                NOW,
+            );
+            expect(n).toBe(0);
+            expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([
+                "[partner] cleanup failed table=partner_invites: boom",
+            ]);
+        } finally {
+            warn.mockRestore();
         }
     });
 });

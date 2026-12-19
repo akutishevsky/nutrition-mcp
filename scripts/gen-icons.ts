@@ -69,6 +69,7 @@ const SOURCE_GLOBS = [
     "public/site.js",
     "public/dashboard.js",
     "public/wrapped.js",
+    "public/partner.js",
     "public/widgets/src/**/*.{ts,js,html,css}",
 ];
 /** This script and its test name icons only as examples. */

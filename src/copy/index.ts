@@ -1457,7 +1457,7 @@ const INDEX_EN: IndexDoc = {
         {
             question: "Is my data private?",
             visibleHtml:
-                'Your logs are stored in the EU and linked to your own account, which you reach through the AI apps you connect. Nutrition MCP never sells your data, never shares it with third parties, apart from the food names it sends to USDA FoodData Central or Open Food Facts to look a food up, and never uses it for advertising; the home page shows only anonymous site-wide totals. Whatever your AI reads through the tools is sent to that AI\'s provider under your own agreement with them. You can export everything we store about you, or delete your account and all its data, at any time — the <a href="/privacy" data-link="privacy">privacy policy</a> has the details.',
+                'Your logs are stored in the EU and linked to your own account, which you reach through the AI apps you connect. Nutrition MCP never sells your data, never shares it with third parties, apart from the food names it sends to USDA FoodData Central or Open Food Facts to look a food up, and never uses it for advertising; the home page shows only anonymous site-wide totals. If you choose to pair with a meal partner, that one person sees your planned meals and your calorie, protein, carbs and fat goals, never what you logged. Whatever your AI reads through the tools is sent to that AI\'s provider under your own agreement with them. You can export everything we store about you, or delete your account and all its data, at any time — the <a href="/privacy" data-link="privacy">privacy policy</a> has the details.',
         },
     ],
 };

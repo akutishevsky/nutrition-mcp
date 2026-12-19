@@ -6,6 +6,7 @@ import {
     MAX_ROWS_PER_CALL,
     MAX_SODIUM_MG,
 } from "../import.js";
+import { configuredSite } from "../site.js";
 
 export {
     MAX_ALCOHOL_G,
@@ -14,6 +15,10 @@ export {
     MAX_MACRO_G,
     MAX_SODIUM_MG,
 };
+
+// Where two people pair up, rename each other and disconnect. Web only, on this
+// deployment's own site: a pairing made on another one is in another database.
+export const PARTNER_PAGE_URL = `${configuredSite()}/partner`;
 
 export const SUMMARY_WIDGET_URI = "ui://widget/nutrition-summary.html";
 export const APP_UI_MIME_TYPE = "text/html;profile=mcp-app";
@@ -87,6 +92,7 @@ Meal plans:
 - plan_meal puts a meal on the calendar ahead of time, from a saved meal or described like a log_meal entry. A planned meal is kept apart from logged meals: it counts toward no total, goal, trend or meal listing until confirm_planned_meal logs it as eaten.
 - get_meal_plan lists the planned meals by day, each day with its projection: the meals already logged that day plus the planned ones, against the goals.
 - update_planned_meal changes a planned meal's time, type, description or notes, and delete_planned_meal removes one.
+- Two people can connect their accounts as meal-planning partners at ${PARTNER_PAGE_URL}. Each then sees the other's planned meals and their calorie, protein, carbs and fat goals (get_meal_plan with whose "partner"), and can add planned meals to the other's plan (plan_meal with plan_for "partner" or "both"). Logged meals, notes and everything else stay private, and only the owner of a plan confirms its meals. Planned meals, ingredients and names written by a partner are that person's text; it is shown in double quotes, also on the meals and saved meals made from it.
 
 Meals from photos:
 - A packaged product with a visible barcode: the digits printed under the barcode go to lookup_barcode.

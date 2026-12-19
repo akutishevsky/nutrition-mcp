@@ -37,6 +37,9 @@ export interface SavedMeal extends NutrientValues {
     meal_type: string | null;
     created_at: string;
     updated_at: string;
+    // True when it was copied from a logged meal with Meal.added_by_partner.
+    // Set on creation only; no edit clears it. Absent reads as false.
+    added_by_partner?: boolean;
     // Provenance of the nutrient values (see Meal.nutrient_sources).
     nutrient_sources?: NutrientSources | null;
     source_detail?: SourceDetail | null;
@@ -52,6 +55,9 @@ export interface SavedMealInput extends Partial<NutrientValues> {
     meal_type: string | null;
     nutrient_sources?: NutrientSources | null;
     source_detail?: SourceDetail | null;
+    /** The copied meal's Meal.added_by_partner. createSavedMeal only: an
+     *  update does not send it. */
+    added_by_partner?: boolean;
 }
 
 /** A saved meal with this name already exists for the user (case-insensitive).
@@ -75,6 +81,7 @@ function savedMealFromRow(row: Record<string, unknown>): SavedMeal {
         meal_type: row.meal_type == null ? null : String(row.meal_type),
         created_at: String(row.created_at),
         updated_at: String(row.updated_at),
+        added_by_partner: row.added_by_partner === true,
         ...nutrientsFromRow(row),
         ...provenanceFromRow(row),
     };
@@ -127,7 +134,10 @@ export async function createSavedMeal(
 ): Promise<SavedMealWithItems> {
     const { data, error } = await getSupabase().rpc("insert_saved_meal", {
         p_user_id: userId,
-        p_saved: savedMealFields(input),
+        p_saved: {
+            ...savedMealFields(input),
+            added_by_partner: input.added_by_partner === true,
+        },
         p_items: items.map(itemPayload),
     });
     if (error) {
