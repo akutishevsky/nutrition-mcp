@@ -14,6 +14,7 @@ import type {
     LoginDoc,
     LoginErrors,
 } from "./login.js";
+import type { PartnerDoc } from "./partner.js";
 import type { ToolsDoc } from "./tools.js";
 import type { WidgetStrings } from "./widgets.js";
 import type { WrappedDoc } from "./wrapped.js";
@@ -48,6 +49,7 @@ export interface TranslationBundle {
     privacy?: DeepPartial<LegalDoc>;
     terms?: DeepPartial<LegalDoc>;
     wrapped?: DeepPartial<WrappedDoc>;
+    partner?: DeepPartial<PartnerDoc>;
 }
 
 export const TRANSLATIONS: Record<NonEnLocale, TranslationBundle> = {

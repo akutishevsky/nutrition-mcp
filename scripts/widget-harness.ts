@@ -48,7 +48,10 @@
 //                       real _meta builders (scripts/trends-scenarios.ts);
 //                       ?drinkUnit=off turns alcohol tracking off
 //   ?mp=long            meal-plan: typical (default), long (a 98-character
-//                       meal name), nogoal, empty, month (31 days)
+//                       meal name), nogoal, empty, month (31 days), partner
+//                       and partner-empty (a meal-planning partner's plan),
+//                       added (own plan with meals the partner added),
+//                       nometa (a host that drops _meta)
 //   ?groupBy=week       trends: the period fixture instead, opening on that
 //                       `group_by` (week/month/quarter/year); ?noMeta=1
 //                       shows its plain 7/14/30 day view, as without group_by
@@ -128,7 +131,7 @@ import {
     trendsScenario,
     type TrendsScenario,
 } from "./trends-scenarios.js";
-import { mealPlanFixture } from "./harness-meal-plan.js";
+import { mealPlanFixture, mealPlanMeta } from "./harness-meal-plan.js";
 import { digestFixture } from "./digest-fixture.js";
 import { buildDailyBuckets } from "../src/insights.js";
 import {
@@ -1738,12 +1741,13 @@ function hostPage(widget: string, params: URLSearchParams): string {
     }
 
     // get_meal_plan's payload (scripts/harness-meal-plan.ts; ?mp=typical|
-    // long|nogoal|empty|month, ?locale=).
+    // long|nogoal|empty|month|partner|partner-empty|added|nometa, ?locale=).
     if (widget === "meal-plan") {
         RESULTS["meal-plan"] = mealPlanFixture(
             params.get("mp") ?? "typical",
             locale ?? "en",
         );
+        METAS["meal-plan"] = mealPlanMeta(params.get("mp") ?? "typical");
     }
 
     // The digest's own fixture: a 61-day log run through computeDigest

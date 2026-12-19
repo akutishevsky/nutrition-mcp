@@ -27,6 +27,7 @@ import {
     createDashboardWidgetRoute,
     WIDGET_CSP,
 } from "./dashboard-api.js";
+import { createPartnerRouter } from "./partner-api.js";
 import { startExportCleanup } from "./export.js";
 import { startOAuthCleanup } from "./oauth-cleanup.js";
 import {
@@ -44,6 +45,7 @@ import {
     APP_PAGE_ROUTES,
     LOCALES,
     PAGE_ROUTES,
+    SIGNED_OUT_APP_PAGES,
     SITE_LOCALES,
     pathFor,
 } from "./routes.js";
@@ -222,9 +224,10 @@ app.use(
 // sends no Origin, the connect and callback pages are top-level navigations,
 // and no web page — not even a localhost or ALLOWED_ORIGINS one — has any
 // business reading a sync response or a link token cross-origin. Not on the
-// dashboard paths (isDashboardPath) either: its pages are top-level
-// navigations and its JSON is read by same-origin dashboard.js with the
-// session cookie, so no other origin may read it. Skipping the middleware
+// dashboard paths (isDashboardPath, the partner page included) either: its
+// pages are top-level navigations and its JSON is read by same-origin
+// dashboard.js and partner.js with the session cookie, so no other origin may
+// read it. Skipping the middleware
 // there means no Access-Control-* header is ever sent for them, and a
 // preflight simply finds no OPTIONS route.
 const corsMiddleware = cors({
@@ -362,10 +365,13 @@ app.route("/", createHealthSyncRouter());
 // (/dashboard/login, /dashboard/callback), sign-out and /api/dashboard/session;
 // the cookie-only JSON API under /api/dashboard/*; and the public widget HTML
 // at /dashboard/widget/:key that the page frames. Never Bearer: /mcp does not
-// read the session cookie, and these do not read Authorization.
+// read the session cookie, and these do not read Authorization. The partner
+// page's JSON API (src/partner-api.ts) sits under /api/dashboard/partner on the
+// same session; its POSTs are the only browser writes besides sign-out.
 app.route("/", createDashboardAuthRouter());
 app.route("/", createDashboardApiRouter());
 app.route("/", createDashboardWidgetRoute());
+app.route("/", createPartnerRouter());
 
 // MCP endpoint (protected). banRepeatAuthFailures runs first so a client stuck
 // in a failed-auth retry loop is rejected before any token verification.
@@ -599,9 +605,9 @@ for (const locale of LOCALES) {
     }
 }
 
-// Signed-in app pages (APP_PAGE_ROUTES: the dashboard), in English and every
-// locale. The HTML is a static shell with no user data in it, but a signed-out
-// visit is sent to sign-in (302, so the browser never caches the hop) rather
+// Signed-in app pages (APP_PAGE_ROUTES: the dashboard, the partner page), in
+// English and every locale. The HTML is a static shell with no user data in
+// it, but a signed-out visit is sent to sign-in (302, so the browser never caches the hop) rather
 // than shown an empty app: /dashboard/login starts the OAuth flow and comes
 // back to this locale's page. noindex as a header too, not only the page's
 // meta tag: a crawler that never parses the HTML still sees it, and so does a
@@ -609,6 +615,11 @@ for (const locale of LOCALES) {
 // no-referrer: under no-referrer a browser sends `Origin: null` on a form post
 // (Fetch spec, "append a request Origin header"), and the Sign out form is
 // one. Cross-site requests still get no referrer.
+//
+// SIGNED_OUT_APP_PAGES (the partner page) are served to everyone, with no
+// session lookup at all: an invite link's token is in the URL fragment, which
+// only the page's script can read, and it must do that before any hop to
+// sign-in. partner.js finds out who is signed in from the API.
 //
 // The shell is read from disk once per locale and kept in memory with its
 // ETag. The 200 is `private, no-cache`: the browser may keep the shell but
@@ -628,6 +639,9 @@ const APP_PAGE_OK_HEADERS = {
 } as const;
 
 export interface AppPageDeps {
+    /** False serves the page to signed-out visitors too, without looking the
+     * session up. Defaults to true: signed out is a redirect to sign-in. */
+    requireSession?: boolean;
     readUserId?: (c: Context) => Promise<string | null>;
     readFile?: (path: string) => Promise<string>;
 }
@@ -640,6 +654,7 @@ export function createAppPageHandler(
 ) {
     const readUserId = deps.readUserId ?? ((c) => readDashboardUserId(c));
     const readFile = deps.readFile ?? ((path: string) => Bun.file(path).text());
+    const requireSession = deps.requireSession ?? true;
     let cached: { html: string; etag: string } | null = null;
     const load = async () => {
         if (cached) return cached;
@@ -651,7 +666,16 @@ export function createAppPageHandler(
         cached = { html, etag: `"${digest}"` };
         return cached;
     };
+    const serve = async (c: Context) => {
+        const { html, etag } = await load();
+        const headers = { ...APP_PAGE_OK_HEADERS, ETag: etag };
+        if (ifNoneMatchHits(c.req.header("if-none-match"), etag)) {
+            return c.body(null, 304, headers);
+        }
+        return c.html(html, 200, headers);
+    };
     return async (c: Context) => {
+        if (!requireSession) return serve(c);
         let userId: string | null;
         try {
             userId = await readUserId(c);
@@ -682,12 +706,7 @@ export function createAppPageHandler(
                 c.header(k, v);
             return c.redirect(`/dashboard/login?locale=${locale}`, 302);
         }
-        const { html, etag } = await load();
-        const headers = { ...APP_PAGE_OK_HEADERS, ETag: etag };
-        if (ifNoneMatchHits(c.req.header("if-none-match"), etag)) {
-            return c.body(null, 304, headers);
-        }
-        return c.html(html, 200, headers);
+        return serve(c);
     };
 }
 
@@ -696,14 +715,19 @@ for (const locale of SITE_LOCALES) {
         const path = pathFor(locale, suffix);
         const diskPath =
             locale === "en" ? `./public/${file}` : `./public/${locale}/${file}`;
-        app.get(path, createAppPageHandler(locale, diskPath));
+        app.get(
+            path,
+            createAppPageHandler(locale, diskPath, {
+                requireSession: !SIGNED_OUT_APP_PAGES.has(suffix),
+            }),
+        );
         app.get(`${path}/`, (c) => c.redirect(path, 301));
     }
 }
 
 // The shared CSS, the shared site script (theme toggle, header, mobile menu,
-// scroll effects), the dashboard's client app, the Wrapped page's script and
-// the icon sprite (scripts/gen-icons.ts).
+// scroll effects), the dashboard's client app, the Wrapped and partner pages'
+// scripts and the icon sprite (scripts/gen-icons.ts).
 // Every generated page links them as `/styles.css?v=<content hash>`
 // (src/asset-version.ts): served from memory with a strong ETag, and cached
 // for a year (immutable) only when `v` is the hash of the bytes served here

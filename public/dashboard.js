@@ -2159,6 +2159,93 @@
     }
 
     /* ------------------------------------------------------------------ */
+    /* new meal partner                                                     */
+    /* ------------------------------------------------------------------ */
+
+    // Someone accepted this user's invite and they have not opened /partner
+    // since: one banner above every view, linking there (opening that page is
+    // what marks the pairing seen). Dismissing hides it in this browser for
+    // this pairing only, remembered by the pairing's date. Optional on
+    // purpose: a failed call shows nothing and never signs anyone out.
+    var PARTNER_KEY = "dash-partner-dismissed";
+    var partnerBanner = null;
+    function dropPartnerBanner() {
+        if (partnerBanner) partnerBanner.remove();
+        partnerBanner = null;
+    }
+    function dismissPartner(since) {
+        try {
+            localStorage.setItem(PARTNER_KEY, since);
+        } catch (e) {}
+        dropPartnerBanner();
+        mount.setAttribute("tabindex", "-1");
+        mount.focus({ preventScroll: true });
+    }
+    function checkPartner() {
+        fetch("/api/dashboard/partner", {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { accept: "application/json" },
+        })
+            .then(function (r) {
+                return r.ok ? r.json() : null;
+            })
+            .then(
+                function (j) {
+                    if (!j || j.ok !== true) return;
+                    dropPartnerBanner();
+                    var p = j.partner;
+                    if (!p || p.isNew !== true) return;
+                    var since = String(p.since);
+                    try {
+                        if (localStorage.getItem(PARTNER_KEY) === since) return;
+                    } catch (e) {}
+                    partnerBanner = el(
+                        "div",
+                        { class: "dash-partner", role: "status" },
+                        [
+                            el("i", {
+                                class: "fa-solid fa-utensils",
+                                "aria-hidden": "true",
+                            }),
+                            el("p", null, [
+                                el("b", {
+                                    text: fill(S.partner.newTitle, {
+                                        name: p.name,
+                                    }),
+                                }),
+                                " " + S.partner.newBody,
+                            ]),
+                            el("div", { class: "dash-partner-acts" }, [
+                                el("a", {
+                                    class: "dash-btn-line",
+                                    href: CFG.partnerHref,
+                                    text: S.partner.open,
+                                }),
+                                el("button", {
+                                    type: "button",
+                                    class: "dash-btn-line",
+                                    text: S.partner.dismiss,
+                                    on: {
+                                        click: function () {
+                                            dismissPartner(since);
+                                        },
+                                    },
+                                }),
+                            ]),
+                        ],
+                    );
+                    mount.parentNode.insertBefore(partnerBanner, mount);
+                },
+                function () {},
+            );
+    }
+    // Back from /partner out of the back/forward cache: it has been seen.
+    window.addEventListener("pageshow", function (e) {
+        if (e.persisted) checkPartner();
+    });
+
+    /* ------------------------------------------------------------------ */
     /* boot                                                                 */
     /* ------------------------------------------------------------------ */
 
@@ -2186,6 +2273,7 @@
 
     window.addEventListener("hashchange", route);
     route();
+    checkPartner();
 
     setInterval(function () {
         if (document.visibilityState !== "visible" || !app.view) return;

@@ -4,6 +4,8 @@
 // Tuesday is planned past the goal, Wednesday and Saturday have no plan and
 // Thursday has one meal so far.
 
+import { PARTNER_META_KEY } from "../src/widgets.js";
+
 type Meal = {
     time: string;
     meal_type: string | null;
@@ -148,6 +150,45 @@ function monthDays(): Day[] {
     return out;
 }
 
+/** The result's `_meta`: "partner" and "partner-empty" are a partner's plan,
+ *  "added" the user's own with two meals the partner put on it, "nometa" a host
+ *  that drops `_meta`, and every other scenario the user's own with no partner. */
+export function mealPlanMeta(scenario: string) {
+    const goals = {
+        daily_protein_g: 120,
+        daily_carbs_g: 220,
+        daily_fat_g: 70,
+    };
+    switch (scenario) {
+        case "partner":
+        case "partner-empty":
+            return {
+                [PARTNER_META_KEY]: {
+                    v: 1,
+                    view: "partner",
+                    name: "Sam",
+                    added: scenario === "partner" ? ["p2", "p7"] : [],
+                    goals,
+                },
+            };
+        case "added":
+            return {
+                [PARTNER_META_KEY]: {
+                    v: 1,
+                    view: "own",
+                    name: "Sam",
+                    added: ["p2", "p7"],
+                },
+            };
+        case "nometa":
+            return null;
+        default:
+            return {
+                [PARTNER_META_KEY]: { v: 1, view: "own", name: "", added: [] },
+            };
+    }
+}
+
 export function mealPlanFixture(scenario: string, locale: string) {
     nextId = 1;
     const base = {
@@ -160,6 +201,20 @@ export function mealPlanFixture(scenario: string, locale: string) {
     switch (scenario) {
         case "empty":
             return { ...base, calorie_goal: null, days: [] };
+        // A partner's plan: no logged meals reach it, and only carbs and fat
+        // can be over. "nometa" is that same result without the `_meta` that
+        // says whose it is.
+        case "partner":
+        case "nometa":
+            return {
+                ...base,
+                days: typicalDays(false).map((d) => ({
+                    ...day(d.date, [], d.planned),
+                    over: d.over.filter((o) => o.nutrient === "fat_g"),
+                })),
+            };
+        case "partner-empty":
+            return { ...base, days: [] };
         case "nogoal":
             return {
                 ...base,

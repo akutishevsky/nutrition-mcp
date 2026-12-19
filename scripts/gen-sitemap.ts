@@ -64,9 +64,9 @@ function priorityFor(suffix: string): string {
 // Bump an entry here by hand when that page's real content changes.
 const LASTMOD: Record<string, string> = {
     "": "2026-10-10",
-    "/tools": "2026-12-06",
-    "/privacy": "2026-10-10",
-    "/terms": "2026-10-10",
+    "/tools": "2026-12-19",
+    "/privacy": "2026-12-19",
+    "/terms": "2026-12-19",
     // The hub renders none of the saved-meal copy that re-dated the
     // comparison pages (they take the fallback below).
     "/alternatives": "2026-10-02",

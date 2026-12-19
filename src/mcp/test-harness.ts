@@ -14,6 +14,9 @@ import type {
     BodyMeasurementEntry,
     Meal,
     NutritionGoals,
+    Partner,
+    PartnerGoals,
+    PartnerPlannedMeal,
     PlannedMealWithItems,
     SavedMealWithItems,
     WaterEntry,
@@ -269,6 +272,23 @@ export const db = {
     plannedCountSeen: null as number | null,
     plannedRangeArgs: [] as [string, string][],
     confirmed: [] as Record<string, unknown>[],
+    // The meal-planning partner, and the partner's side as the store holds it.
+    // Null partner: getPartnerMealPlan returns null and a partner write throws
+    // NoPartnerError, like the rpc.
+    partner: null as Partner | null,
+    // When true, getPartner rejects, as on a database error.
+    partnerReadFails: false,
+    // Null: the partner never saved a timezone, so the store answers with UTC
+    // and says it is not saved.
+    partnerTz: "UTC" as string | null,
+    partnerGoals: null as PartnerGoals | null,
+    partnerPlans: [] as PartnerPlannedMeal[],
+    partnerRangeArgs: [] as [string, string][],
+    // createPartnerPlannedMeals' witnesses: the drafts exactly as handed over.
+    partnerWrites: [] as {
+        own: actualSupabase.PlannedMealDraft | null;
+        partner: actualSupabase.PlannedMealDraft;
+    }[],
     // searchMeals' rows, staged by the test.
     searchResults: [] as Meal[],
     // food_cache rows the provenance reader finds, keyed "source:id", and the
@@ -591,9 +611,53 @@ export function plannedMealRow(
         caffeine_mg: null,
         notes: null,
         saved_meal_id: null,
+        planned_by: null,
+        // As the rpc stores it: set together with planned_by.
+        added_by_partner: over.planned_by != null,
+        partner_text: false,
         created_at: "2026-10-01T00:00:00.000Z",
         updated_at: "2026-10-01T00:00:00.000Z",
         items: [],
+        ...over,
+    };
+}
+
+export const PARTNER_ID = "22222222-2222-4222-8222-222222222222";
+
+/** The user's partner, as getPartner returns it. */
+export function partnerRow(over: Partial<Partner> = {}): Partner {
+    return {
+        partnerId: PARTNER_ID,
+        name: "Sam",
+        since: "2026-09-20T10:00:00.000Z",
+        seen: true,
+        ...over,
+    };
+}
+
+export const PARTNER_PLAN_ID = savedMealId(0xd1);
+
+/** A plan on the partner's calendar, as getPartnerMealPlan returns it: a
+ *  500 kcal dinner the partner planned themselves unless overridden. */
+export function partnerPlanRow(
+    over: Partial<PartnerPlannedMeal> = {},
+): PartnerPlannedMeal {
+    return {
+        id: PARTNER_PLAN_ID,
+        planned_for: "2026-10-01T18:00:00.000Z",
+        meal_type: "dinner",
+        description: "Lentil soup",
+        calories: 500,
+        protein_g: 25,
+        carbs_g: 60,
+        fat_g: 15,
+        fiber_g: 12,
+        sugar_g: 6,
+        added_sugar_g: 0,
+        alcohol_g: null,
+        caffeine_mg: null,
+        items: [],
+        added_by_me: false,
         ...over,
     };
 }

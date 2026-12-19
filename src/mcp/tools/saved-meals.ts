@@ -17,6 +17,7 @@ import {
 } from "../../meal-items.js";
 import { MEAL_LISTING_MAX_CHARS, formatMealFull } from "../../meal-listing.js";
 import { MEAL_TYPES } from "../../meal-types.js";
+import { shownItems } from "../../partner-text.js";
 import {
     parseFoodRef,
     parseNutrientSources,
@@ -353,6 +354,10 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                                 source_detail: parseSourceDetail(
                                     source.source_detail ?? null,
                                 ),
+                                // So is whose text it is, even when a new
+                                // description is sent: the ingredients stay.
+                                added_by_partner:
+                                    source.added_by_partner === true,
                             },
                             sourceItems,
                         );
@@ -422,7 +427,7 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                         content: [
                             {
                                 type: "text",
-                                text: `Saved meal "${saved.name}" [saved meal id: ${saved.id}]\n${savedMealBody(saved, alcohol)}${sourcesNoteFor(saved, args.food_ref !== undefined || (args.items ?? []).some((i) => i.food_ref !== undefined))}${itemSourcesNoteFor(saved.items)}${alcoholNote}`,
+                                text: `Saved meal "${saved.name}" [saved meal id: ${saved.id}]\n${savedMealBody(saved, alcohol)}${sourcesNoteFor(saved, args.food_ref !== undefined || (args.items ?? []).some((i) => i.food_ref !== undefined))}${itemSourcesNoteFor(saved.items, saved)}${alcoholNote}`,
                             },
                         ],
                     };
@@ -606,13 +611,13 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                         );
                     const block =
                         items && !deduplicated
-                            ? `\n${formatItemsBlock(items, alcohol !== null)}`
+                            ? `\n${formatItemsBlock(shownItems(saved, items), alcohol !== null)}`
                             : "";
                     return {
                         content: [
                             {
                                 type: "text",
-                                text: `${header} (${tz} time):\n${formatMealFull(meal, alcohol, tz)}\n\nFrom saved meal "${saved.name}".${block}${progressSection}${sourcesNoteFor(meal, false)}${deduplicated ? "" : itemSourcesNoteFor(items)}${alcoholHiddenNote(
+                                text: `${header} (${tz} time):\n${formatMealFull(meal, alcohol, tz)}\n\nFrom saved meal "${saved.name}".${block}${progressSection}${sourcesNoteFor(meal, false)}${deduplicated ? "" : itemSourcesNoteFor(items, saved)}${alcoholHiddenNote(
                                     (meal.alcohol_g ?? 0) > 0,
                                     alcohol,
                                     "Alcohol saved with this meal",

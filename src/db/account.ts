@@ -1,4 +1,5 @@
 import { getSupabase, selectAllForUser } from "./client.js";
+import { cancelPartnerInvite, disconnectPartner } from "./partners.js";
 
 /** One tool_analytics row, as the export reads it back. */
 export interface ToolAnalyticsRow {
@@ -189,6 +190,14 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         throw new Error(
             `Failed to delete dashboard sessions: ${dashErr.message}`,
         );
+
+    // Then the meal-planning partner, so the other person stops seeing the plan
+    // while it is being deleted. Removes both rows of the pair and clears
+    // planned_by on the plans each added for the other: the ones this user
+    // added stay on the partner's plan, as the partner's own. The invite goes
+    // too, or its link could still pair someone with the account.
+    await cancelPartnerInvite(userId);
+    await disconnectPartner(userId, null);
 
     // Apple Health sync first: removing the link stops the Shortcut syncing
     // (and writing another sent-values row) while the rest is being deleted.

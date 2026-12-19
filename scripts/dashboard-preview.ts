@@ -25,11 +25,35 @@
 //   ?variant=empty      an account with nothing logged
 //   ?variant=signedout  every call answers 401: dashboard.js goes to sign-in
 //
+//   ?partner=new        (beside any variant) someone just accepted this
+//                       user's invite: the meal partner banner
+//
+// The meal partner page (scripts/gen-partner.ts, public/partner.js) is at
+// http://localhost:8788/partner, with a fake pairing that really changes as
+// you use it (one per ?state=, started over on every load of the page):
+//
+//   ?state=none         no partner, no invite (default): create a link
+//   ?state=invited      an invite is out, its link no longer shown
+//   ?state=paired       a partner
+//   ?state=new          the same, accepted since the last visit
+//   ?state=longname     a partner with a 40-character name
+//   ?state=signedout    every call answers 401
+//   ?state=unavailable  every call answers 503
+//   ?state=ratelimited  every call answers 429
+//   ?state=failing      the page loads, every change answers 503
+//   ?state=loading      every call hangs
+//
+// Add an invite link's fragment to open one: #invite=ok shows the accept
+// step, #invite=own your own link, anything else an invite that no longer
+// works (/partner?state=paired#invite=ok: one opened while already paired;
+// ?state=paired#invite=used: the used link of this pair, opened again).
+//
 // Locales: /de/dashboard etc. render that locale (English strings until its
 // dashboard.<locale>.ts exists). Nothing here is served by the production
 // app; scripts/ is dev-only.
 
 import { renderDashboard } from "./gen-dashboard.js";
+import { renderPartner } from "./gen-partner.js";
 import { summaryScenario } from "./harness-day-view.js";
 import { goalProgressFixture } from "./goal-progress-fixtures.js";
 import { trendsScenario } from "./trends-scenarios.js";
@@ -366,6 +390,125 @@ function toolResult(
     return null;
 }
 
+// ---------- the meal partner page ----------
+
+const PARTNER_STATES = [
+    "none",
+    "invited",
+    "paired",
+    "new",
+    "longname",
+    "signedout",
+    "unavailable",
+    "ratelimited",
+    "failing",
+    "loading",
+] as const;
+type PartnerState = (typeof PARTNER_STATES)[number];
+
+interface FakePairing {
+    partner: { name: string; since: string; isNew: boolean } | null;
+    invite: { expiresAt: string } | null;
+}
+const pairings = new Map<PartnerState, FakePairing>();
+const inADay = () => new Date(Date.now() + 864e5).toISOString();
+
+function freshPairing(state: PartnerState): FakePairing {
+    const since = "2026-12-19T09:30:00.000Z";
+    const partner =
+        state === "paired" || state === "new" || state === "failing"
+            ? { name: "Maria", since, isNew: state === "new" }
+            : state === "longname"
+              ? {
+                    name: "Maximiliane-Alexandra von Hohenstaufenxx",
+                    since,
+                    isNew: false,
+                }
+              : null;
+    return {
+        partner,
+        invite: state === "invited" ? { expiresAt: inADay() } : null,
+    };
+}
+
+function partnerState(search: URLSearchParams | undefined): PartnerState {
+    const v = search?.get("state") ?? "";
+    return (PARTNER_STATES as readonly string[]).includes(v)
+        ? (v as PartnerState)
+        : "none";
+}
+
+/** The fake /api/dashboard/partner*, answering like src/partner-api.ts. */
+async function partnerResponse(req: Request, url: URL): Promise<Response> {
+    const ref = req.headers.get("referer");
+    const search = ref ? new URL(ref).searchParams : undefined;
+    const refuse = (status: number, error: string) =>
+        json({ ok: false, error, message: "Preview." }, status);
+    if (url.pathname === "/api/dashboard/partner" && !search?.has("state")) {
+        // Asked by the dashboard, or by /partner without a state.
+        if (search?.get("partner") === "new")
+            return json({ ok: true, ...freshPairing("new") });
+    }
+    const state = partnerState(search);
+    await Bun.sleep(150);
+    if (state === "loading") await new Promise(() => {});
+    if (state === "signedout") return refuse(401, "unauthenticated");
+    if (state === "unavailable") return refuse(503, "unavailable");
+    if (state === "ratelimited") return refuse(429, "rate_limited");
+    const p = pairings.get(state) ?? freshPairing(state);
+    pairings.set(state, p);
+    if (req.method === "GET") return json({ ok: true, ...p });
+    if (state === "failing") return refuse(503, "unavailable");
+    const body = (await req.json()) as Record<string, unknown>;
+    const name = String(body.name ?? "").trim();
+    switch (url.pathname.slice("/api/dashboard/partner/".length)) {
+        case "invite":
+            if (p.partner) return refuse(409, "already_paired");
+            p.invite = { expiresAt: inADay() };
+            return json({
+                ok: true,
+                token: "Pv3wT0kenPv3wT0kenPv3wT0kenPv3wT0kenPv3wT0k",
+                ...p.invite,
+            });
+        case "invite/cancel":
+            p.invite = null;
+            return json({ ok: true });
+        case "preview":
+        case "accept":
+            if (body.token === "own") return refuse(409, "own_invite");
+            if (body.token !== "ok") return refuse(404, "invalid_invite");
+            if (p.partner) return refuse(409, "already_paired");
+            if (url.pathname.endsWith("/preview"))
+                return json({
+                    ok: true,
+                    inviterName: "Maria",
+                    expiresAt: inADay(),
+                });
+            p.partner = {
+                name: "Maria",
+                since: new Date().toISOString(),
+                isNew: false,
+            };
+            p.invite = null;
+            return json({ ok: true });
+        case "rename":
+            if (!p.partner) return refuse(400, "bad_request");
+            if (body.since !== p.partner.since)
+                return refuse(409, "partner_changed");
+            p.partner.name = name;
+            return json({ ok: true });
+        case "seen":
+            if (p.partner) p.partner.isNew = false;
+            return json({ ok: true });
+        case "disconnect":
+            if (p.partner && body.since !== p.partner.since)
+                return refuse(409, "partner_changed");
+            p.partner = null;
+            return json({ ok: true });
+    }
+    return refuse(404, "bad_request");
+}
+
 // ---------- server ----------
 
 const JSON_HEADERS = {
@@ -391,11 +534,19 @@ const staleSeen = new Map<string, number>();
 async function apiResponse(req: Request, url: URL): Promise<Response> {
     const variant = variantOf(req);
     const path = url.pathname;
-    if (variant === "signedout")
+    const ref = req.headers.get("referer");
+    const signedOut =
+        ref !== null && new URL(ref).searchParams.get("state") === "signedout";
+    if (variant === "signedout" || signedOut)
         return json(
             { ok: false, error: "unauthenticated", message: "Sign in again." },
             401,
         );
+    if (
+        path === "/api/dashboard/partner" ||
+        path.startsWith("/api/dashboard/partner/")
+    )
+        return partnerResponse(req, url);
     if (path === "/api/dashboard/session")
         return json({
             ok: true,
@@ -490,7 +641,9 @@ async function apiResponse(req: Request, url: URL): Promise<Response> {
 
 const STATIC: Record<string, string> = {
     "/dashboard.js": "application/javascript; charset=utf-8",
+    "/partner.js": "application/javascript; charset=utf-8",
     "/site.js": "application/javascript; charset=utf-8",
+    "/icons.svg": "image/svg+xml",
     "/styles.css": "text/css; charset=utf-8",
     "/favicon.ico": "image/x-icon",
     "/favicon.svg": "image/svg+xml",
@@ -522,6 +675,13 @@ Bun.serve({
             staleSeen.clear();
             return html(renderDashboard(m[1] as SiteLocale));
         }
+        const pm = path.match(/^(?:\/([a-z]{2}))?\/partner$/);
+        if (pm && (!pm[1] || (LOCALES as readonly string[]).includes(pm[1]))) {
+            pairings.delete(partnerState(url.searchParams));
+            return html(renderPartner((pm[1] ?? "en") as SiteLocale));
+        }
+        if (/^\/fonts\/[\w.-]+\.woff2$/.test(path))
+            return new Response(Bun.file(`./public${path}`));
         if (path.startsWith("/api/dashboard/")) return apiResponse(req, url);
         // The footer's GitHub link asks site.js for a star count.
         if (path === "/api/github-stars") return json({ stars: 128 });
@@ -541,7 +701,7 @@ Bun.serve({
         }
         if (path === "/dashboard/login")
             return html(
-                `<!doctype html><meta charset="utf-8"><title>Sign in (preview)</title><p style="font:16px system-ui;padding:40px">Preview: dashboard.js sent you to sign-in (${url.search}). <a href="/dashboard">Back</a></p>`,
+                `<!doctype html><meta charset="utf-8"><title>Sign in (preview)</title><p style="font:16px system-ui;padding:40px">Preview: the page sent you to sign-in (${url.searchParams.get("return") === "partner" ? "return=partner" : "dashboard"}). <a href="${url.searchParams.get("return") === "partner" ? "/partner" : "/dashboard"}">Back, signed in</a></p>`,
             );
         if (path === "/dashboard/logout" && req.method === "POST") {
             const form = await req.formData();
@@ -564,3 +724,5 @@ Bun.serve({
 
 console.log(`dashboard preview on http://localhost:${PORT}/dashboard`);
 console.log(`variants: ${VARIANTS.map((v) => `?variant=${v}`).join(" ")}`);
+console.log(`meal partner page on http://localhost:${PORT}/partner`);
+console.log(`states: ${PARTNER_STATES.map((v) => `?state=${v}`).join(" ")}`);

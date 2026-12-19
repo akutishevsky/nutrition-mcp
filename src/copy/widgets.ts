@@ -1104,6 +1104,32 @@ export interface WidgetStrings {
         /** A meal row's state, for its icon's accessible name. */
         eaten: string;
         planned: string;
+        /** The strings below are for a meal-planning partner. {name} is what
+         * the user sees that person called, so it can be any name.
+         * Title over the partner's plan. Placeholder: {name}. */
+        partnerTitle: string;
+        /** The partner has nothing planned. Placeholders: {name}, {range}. */
+        partnerEmpty: string;
+        /** The goals the partner shares. Placeholder: {list}
+         * ("2,200 kcal · Protein 120 g"). */
+        partnerGoals: string;
+        /** Under the partner's plan: what the bars leave out. Placeholder:
+         * {name}. */
+        partnerHint: string;
+        /** A day of the partner's plan below the goal: the calories no meal
+         * is planned for. "Left" would claim to know what they ate. Also used
+         * when the host did not say whose plan it is, so it must hold for the
+         * user's own too. Placeholder: {amount}. */
+        unplanned: string;
+        /** aria-label of a day's bar on the partner's plan, or on a plan not
+         * known to be the user's own. Placeholders: {planned} (a count),
+         * {total}. */
+        barAriaPartner: string;
+        /** On a planned meal the partner added to the user's plan.
+         * Placeholder: {name}. */
+        addedBy: string;
+        /** On a planned meal the user added to the partner's plan. */
+        addedByYou: string;
     };
 
     /** templates/trends.html's own top matter (the toggle header and chart;
@@ -2254,6 +2280,14 @@ export const WIDGET_STRINGS_EN: WidgetStrings = {
         showMeals: "Show meals",
         eaten: "eaten",
         planned: "planned",
+        partnerTitle: "{name}'s meal plan",
+        partnerEmpty: "{name} has no meals planned for {range}.",
+        partnerGoals: "Goals: {list}",
+        partnerHint: "Planned meals only. What {name} has eaten isn't shared.",
+        unplanned: "{amount} not planned",
+        barAriaPartner: "{planned} planned, {total} kcal",
+        addedBy: "added by {name}",
+        addedByYou: "added by you",
     },
     trends: {
         loading: "Loading your trends…",

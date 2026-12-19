@@ -180,6 +180,19 @@ export const ACTIVITY_META_KEY = "nutrition-mcp.com/activity";
 export const CALORIE_TARGETS_META_KEY = "nutrition-mcp.com/calorie-targets";
 
 /**
+ * `_meta` key for the meal-planning partner on get_meal_plan (PartnerMeta in
+ * src/mcp/partner.ts). `{ v: 1, view: "partner", name, added, goals }` on the
+ * partner's plan: whose it is, the ids of the plans the user added there, and
+ * the shared protein, carbs and fat goals. structuredContent's `logged` is
+ * empty and `logged_calories` 0 in that view only because the frozen schema
+ * requires them; logged meals are not shared, and the widget reads this key to
+ * say so instead of claiming nothing was eaten. On the user's own plan
+ * `{ v: 1, view: "own", name, added }`, always: `name: ""` and `added: []` when
+ * no partner added anything. The meal-plan template repeats this literal.
+ */
+export const PARTNER_META_KEY = "nutrition-mcp.com/partner";
+
+/**
  * `_meta` key for each breakdown row's local clock time, on log_meal,
  * update_meal, log_saved_meal and get_nutrition_summary:
  * `{ v: 1, times: ["HH:MM", …], current? }` built by buildMealTimesMeta

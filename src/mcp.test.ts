@@ -7,6 +7,7 @@ import { registerInsightSuites } from "./mcp/suites/insights.js";
 import { registerMealSuites } from "./mcp/suites/meals.js";
 import { registerMetricSuites } from "./mcp/suites/metrics.js";
 import { registerNutrientSuites } from "./mcp/suites/nutrients.js";
+import { registerPartnerSuites } from "./mcp/suites/partners.js";
 import { registerPlannedMealSuites } from "./mcp/suites/planned-meals.js";
 import { registerProtocolSuites } from "./mcp/suites/protocol.js";
 import { registerSavedMealSuites } from "./mcp/suites/saved-meals.js";
@@ -18,6 +19,7 @@ import {
     db,
     goals,
     measurementRow,
+    partnerPlanRow,
     plannedMealRow,
     savedMealId,
     savedMealRow,
@@ -80,6 +82,45 @@ function fakeUpdateSavedMeal(
     } as SavedMealWithItems;
     db.savedMeals = db.savedMeals.map((s) => (s.id === id ? next : s));
     return next;
+}
+
+/** The row insert_planned_meal would store for a plan. */
+function fakePlannedMeal(
+    userId: string,
+    input: Record<string, unknown>,
+    items: MealItemValues[],
+): PlannedMealWithItems {
+    return plannedMealRow({
+        id: savedMealId(0xc00 + db.plannedMeals.length + 1),
+        user_id: userId,
+        planned_for: input.planned_for as string,
+        meal_type: input.meal_type as PlannedMealWithItems["meal_type"],
+        description: input.description as string,
+        notes: (input.notes as string | undefined) ?? null,
+        saved_meal_id: (input.saved_meal_id as string | undefined) ?? null,
+        ...Object.fromEntries(
+            MEAL_NUTRIENT_KEYS.map((k) => [
+                k,
+                (input[k] as number | null | undefined) ?? null,
+            ]),
+        ),
+        nutrient_sources:
+            (input.nutrient_sources as PlannedMealWithItems["nutrient_sources"]) ??
+            null,
+        source_detail:
+            (input.source_detail as PlannedMealWithItems["source_detail"]) ??
+            null,
+        partner_text: partnerTextMark(input.saved_meal_id) !== null,
+        items,
+    });
+}
+
+/** The mark the insert rpcs read off the saved meal an entry comes from: the
+ *  partner's text stays the partner's on every copy. */
+function partnerTextMark(savedMealId: unknown) {
+    return db.savedMeals.some((s) => s.id === savedMealId && s.added_by_partner)
+        ? { added_by_partner: true }
+        : null;
 }
 
 /** The two PostgREST reads behind HealthSyncStore.getLinkStatus, plus
@@ -183,7 +224,10 @@ mock.module("./supabase.js", () => ({
     insertMeal: async (_userId: string, input: Record<string, unknown>) => {
         db.inserted.push(input);
         const { items, ...row } = input;
-        const saved = storedMeal(row);
+        const saved = storedMeal({
+            ...row,
+            ...partnerTextMark(input.saved_meal_id),
+        });
         if (Array.isArray(items))
             db.mealItems.set(saved.id, items as MealItemValues[]);
         db.meals = [saved];
@@ -213,7 +257,12 @@ mock.module("./supabase.js", () => ({
         if (current && guard && storedMoved(current, guard))
             throw new realSupabase.SnapshotConflictError(id);
         db.mealUpdates.push(fields);
-        const saved = storedMeal({ ...fields, id });
+        const saved = storedMeal({
+            ...fields,
+            id,
+            // No edit clears the mark.
+            added_by_partner: current?.added_by_partner,
+        });
         db.meals = [saved];
         return saved;
     },
@@ -459,6 +508,9 @@ mock.module("./supabase.js", () => ({
                 (input.source_detail as SavedMealWithItems["source_detail"]) ??
                 null,
             items,
+            ...(input.added_by_partner === true
+                ? { added_by_partner: true }
+                : {}),
         });
         db.savedMeals.push(row);
         return row;
@@ -545,28 +597,7 @@ mock.module("./supabase.js", () => ({
         // insert_planned_meal counts under a per-user lock and refuses at the cap.
         if (db.plannedMeals.length >= MAX_PLANNED_MEALS_PER_USER)
             throw new realSupabase.PlannedMealLimitError();
-        const row = plannedMealRow({
-            id: savedMealId(0xc00 + db.plannedMeals.length + 1),
-            user_id: userId,
-            planned_for: input.planned_for as string,
-            meal_type: input.meal_type as PlannedMealWithItems["meal_type"],
-            description: input.description as string,
-            notes: (input.notes as string | undefined) ?? null,
-            saved_meal_id: (input.saved_meal_id as string | undefined) ?? null,
-            ...Object.fromEntries(
-                MEAL_NUTRIENT_KEYS.map((k) => [
-                    k,
-                    (input[k] as number | null | undefined) ?? null,
-                ]),
-            ),
-            nutrient_sources:
-                (input.nutrient_sources as PlannedMealWithItems["nutrient_sources"]) ??
-                null,
-            source_detail:
-                (input.source_detail as PlannedMealWithItems["source_detail"]) ??
-                null,
-            items,
-        });
+        const row = fakePlannedMeal(userId, input, items);
         db.plannedMeals.push(row);
         return row;
     },
@@ -616,7 +647,8 @@ mock.module("./supabase.js", () => ({
         id: string,
         input: Record<string, unknown>,
     ) => {
-        if (!db.plannedMeals.some((p) => p.id === id)) return null;
+        const plan = db.plannedMeals.find((p) => p.id === id);
+        if (!plan) return null;
         db.plannedMeals = db.plannedMeals.filter((p) => p.id !== id);
         db.confirmed.push(input);
         // The real rpc dedupes on the key confirmPlannedMeal derives, which
@@ -626,11 +658,79 @@ mock.module("./supabase.js", () => ({
         const repeat = confirmedPlanKeys.has(key);
         confirmedPlanKeys.add(key);
         const { items, ...row } = input;
-        const saved = storedMeal(row);
+        const saved = storedMeal({
+            ...row,
+            // The rpc takes it from the plan, never from its caller. A match
+            // with a meal already logged hands that row back, mark or none.
+            ...(!db.dedupe && (plan.added_by_partner || plan.partner_text)
+                ? { added_by_partner: true }
+                : {}),
+        });
         if (Array.isArray(items) && items.length > 0)
             db.mealItems.set(saved.id, items as MealItemValues[]);
         db.meals = [saved];
         return { meal: saved, deduplicated: db.dedupe || repeat };
+    },
+    // The meal-planning partner: the pairing, the partner's plan, and the two
+    // writes onto it. The invite functions are the web page's, not a tool's.
+    getPartner: async () => {
+        if (db.partnerReadFails)
+            throw new Error("Failed to get partner: timeout");
+        return db.partner;
+    },
+    getPartnerTimezone: async () =>
+        db.partner
+            ? { tz: db.partnerTz ?? "UTC", saved: db.partnerTz !== null }
+            : null,
+    getPartnerMealPlan: async (_userId: string, s: string, e: string) => {
+        if (!db.partner) return null;
+        db.partnerRangeArgs.push([s, e]);
+        return {
+            partner: db.partner,
+            tz: db.partnerTz ?? "UTC",
+            tz_saved: db.partnerTz !== null,
+            planned: db.partnerPlans,
+            goals: db.partnerGoals,
+        };
+    },
+    createPartnerPlannedMeals: async (
+        userId: string,
+        partnerId: string,
+        drafts: (typeof db.partnerWrites)[number],
+    ) => {
+        if (db.partner?.partnerId !== partnerId)
+            throw new realSupabase.NoPartnerError();
+        if (drafts.own && db.plannedMeals.length >= MAX_PLANNED_MEALS_PER_USER)
+            throw new realSupabase.PlannedMealLimitError();
+        if (db.partnerPlans.length >= MAX_PLANNED_MEALS_PER_USER)
+            throw new realSupabase.PartnerPlannedMealLimitError();
+        db.partnerWrites.push(drafts);
+        const own = drafts.own
+            ? fakePlannedMeal(userId, { ...drafts.own.meal }, drafts.own.items)
+            : null;
+        if (own) db.plannedMeals.push(own);
+        const { meal, items } = drafts.partner;
+        const partner = partnerPlanRow({
+            id: savedMealId(0xd00 + db.partnerPlans.length + 1),
+            planned_for: meal.planned_for,
+            meal_type: meal.meal_type,
+            description: meal.description,
+            ...Object.fromEntries(
+                MEAL_NUTRIENT_KEYS.map((k) => [k, meal[k] ?? null]),
+            ),
+            items,
+            added_by_me: true,
+        });
+        db.partnerPlans.push(partner);
+        return { own, partner };
+    },
+    deletePartnerPlannedMeal: async (_userId: string, id: string) => {
+        const current = db.partnerPlans.find(
+            (p) => p.id === id && p.added_by_me,
+        );
+        if (!db.partner || !current) return null;
+        db.partnerPlans = db.partnerPlans.filter((p) => p.id !== id);
+        return { ...current, items: [] };
     },
     deleteSavedMeal: async (_userId: string, id: string) => {
         const current = db.savedMeals.find((s) => s.id === id);
@@ -670,6 +770,13 @@ beforeEach(() => {
     db.plannedCountSeen = null;
     db.plannedRangeArgs = [];
     db.confirmed = [];
+    db.partner = null;
+    db.partnerReadFails = false;
+    db.partnerTz = "UTC";
+    db.partnerGoals = null;
+    db.partnerPlans = [];
+    db.partnerRangeArgs = [];
+    db.partnerWrites = [];
     confirmedPlanKeys.clear();
     db.searchResults = [];
     db.foodRecords = new Map();
@@ -711,6 +818,7 @@ registerMealSuites();
 registerNutrientSuites();
 registerSavedMealSuites();
 registerPlannedMealSuites();
+registerPartnerSuites();
 registerGoalSuites();
 registerMetricSuites();
 registerInsightSuites();

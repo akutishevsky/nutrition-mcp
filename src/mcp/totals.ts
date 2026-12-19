@@ -15,6 +15,7 @@ import {
     type DailyBucket,
 } from "../insights.js";
 import { clipDescription, type AlcoholDisplay } from "../meal-listing.js";
+import { lineDescription } from "../partner-text.js";
 import {
     activityCreditPctFromProfile,
     getNutritionGoalsHistory,
@@ -369,7 +370,7 @@ export function mealBreakdown(
     alcohol: AlcoholDisplay,
 ) {
     return meals.map((m) => ({
-        description: clipDescription(m.description),
+        description: clipDescription(lineDescription(m)),
         meal_type: m.meal_type ?? null,
         date: dateTz ? dateInTz(m.logged_at, dateTz) : null,
         calories: Math.round(m.calories ?? 0),

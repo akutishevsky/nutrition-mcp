@@ -1596,3 +1596,7 @@ icon (sunrise, sun, moon, apple; hidden under 15px by a container query).
   animates (`.anim` is removed on the first tap); reduced motion turns it off.
 - Without a calorie goal there is no tick, no over and no gap: bars scale to
   the longest day and the right-hand figure is the total.
+- **Whose plan it is comes from `_meta`** (`nutrition-mcp.com/partner`), which
+  some hosts drop. A logged meal in the result settles it as the user's own;
+  with neither, the card uses wording true for either person: the plain title,
+  no key, and nothing, aria included, that says eaten or left.

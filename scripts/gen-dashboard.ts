@@ -77,23 +77,11 @@ const TOKENS_DARK = `--d-over: #ff6b52;
         --d-meas: #86b9c8;`;
 
 /**
- * Page layout. Every value is the design's (scratchpad specs design-*.md),
- * expressed through the site tokens; the phone layout is the design's
- * flex-basis wrapping plus the page switcher below the hamburger breakpoint.
+ * The `.dash-app` page frame and the CSS nav()'s app modes need on top of
+ * public/styles.css. Shared with the meal partner page
+ * (scripts/gen-partner.ts), which wears the same header.
  */
-export const DASHBOARD_STYLE = `        <style>
-    body.dash-app {
-        ${TOKENS_LIGHT}
-    }
-    @media (prefers-color-scheme: dark) {
-        body.dash-app:not([data-theme="light"]) {
-            ${TOKENS_DARK}
-        }
-    }
-    body.dash-app[data-theme="dark"] {
-        ${TOKENS_DARK}
-    }
-    body.dash-app {
+export const APP_FRAME_CSS = `    body.dash-app {
         display: flex;
         flex-direction: column;
         font-size: 16px;
@@ -166,6 +154,30 @@ export const DASHBOARD_STYLE = `        <style>
         text-transform: uppercase;
         color: var(--ink3);
     }
+    /* The "New" badge on the header's and sheet's Wrapped link: Dec 1 -
+       Jan 15 only (html.yr-season, WRAPPED_SEASON_PREPAINT). */
+    html:not(.yr-season) .dash-new {
+        display: none;
+    }`;
+
+/**
+ * Page layout. Every value is the design's (scratchpad specs design-*.md),
+ * expressed through the site tokens; the phone layout is the design's
+ * flex-basis wrapping plus the page switcher below the hamburger breakpoint.
+ */
+export const DASHBOARD_STYLE = `        <style>
+    body.dash-app {
+        ${TOKENS_LIGHT}
+    }
+    @media (prefers-color-scheme: dark) {
+        body.dash-app:not([data-theme="light"]) {
+            ${TOKENS_DARK}
+        }
+    }
+    body.dash-app[data-theme="dark"] {
+        ${TOKENS_DARK}
+    }
+${APP_FRAME_CSS}
 
     /* ---- main column ---- */
     .dash {
@@ -256,12 +268,8 @@ export const DASHBOARD_STYLE = `        <style>
         }
     }
 
-    /* The "New" badge on the header's and sheet's Wrapped link, and the
-       phone's own link under the page switcher: Dec 1 - Jan 15 only
-       (html.yr-season, WRAPPED_SEASON_PREPAINT). */
-    html:not(.yr-season) .dash-new {
-        display: none;
-    }
+    /* The phone's own link to the yearly recap, under the page switcher:
+       Dec 1 - Jan 15 only (html.yr-season, WRAPPED_SEASON_PREPAINT). */
     .dash-yr {
         display: none;
         align-items: center;
@@ -291,6 +299,51 @@ export const DASHBOARD_STYLE = `        <style>
         html.yr-season:not(.nav-tight) .dash-yr {
             display: none;
         }
+    }
+
+    /* ---- "you have a new meal partner" (dashboard.js, until /partner has
+       been opened) ---- */
+    .dash-partner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 14px;
+        padding: 14px 16px 14px 18px;
+        border-radius: 22px;
+        background: var(--acc-soft);
+        border: 1px solid color-mix(in srgb, var(--acc) 35%, var(--panel));
+    }
+    .dash-partner > i {
+        color: var(--acc-txt);
+        font-size: 18px;
+    }
+    .dash-partner p {
+        margin: 0;
+        flex: 1 1 220px;
+        min-width: 0;
+        font-size: 14.5px;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+    }
+    .dash-partner b {
+        font-weight: 700;
+    }
+    .dash-partner-acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .dash-partner .dash-btn-line {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .dash-partner .dash-btn-line:hover {
+        color: var(--ink);
+    }
+    .dash-partner button.dash-btn-line {
+        background: transparent;
+        border-color: transparent;
     }
 
     /* ---- page header ---- */
@@ -1165,6 +1218,7 @@ function clientConfig(locale: SiteLocale): string {
         locale,
         lang: HTML_LANG[locale],
         connectHref: hashPath(locale, "install"),
+        partnerHref: pathFor(locale, "/partner"),
         strings: dashboardFor(locale),
     });
     // Inside <script>: no "</script>" or "<!--" may appear, so every "<"

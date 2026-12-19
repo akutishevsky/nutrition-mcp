@@ -313,6 +313,7 @@ export const TOOLS: ToolIdentity[] = [
         badges: ["log"],
         params: [
             { name: "planned_for", required: true },
+            { name: "plan_for", required: false },
             { name: "saved_meal", required: false },
             { name: "servings", required: false },
             { name: "item_amounts", required: false },
@@ -409,6 +410,7 @@ export const TOOLS: ToolIdentity[] = [
         category: "reviewing-your-meals",
         badges: ["view"],
         params: [
+            { name: "whose", required: false },
             { name: "start_date", required: false },
             { name: "end_date", required: false },
         ],
@@ -1164,10 +1166,12 @@ const TOOLS_EN: ToolsDoc = {
         },
         plan_meal: {
             description:
-                "Put a meal on your calendar ahead of time, to build a meal plan. Plan a saved meal (scaled by servings, with single ingredients changed or left out, as when logging it) or describe the meal as you would when logging one. A planned meal is kept apart from what you ate: it counts toward no total, goal or trend until you confirm it.",
+                "Put a meal on your calendar ahead of time, to build a meal plan. Plan a saved meal (scaled by servings, with single ingredients changed or left out, as when logging it) or describe the meal as you would when logging one. A planned meal is kept apart from what you ate: it counts toward no total, goal or trend until you confirm it. If you have connected a meal-planning partner, the meal can go on their plan too, or on both at once.",
             params: {
                 planned_for:
                     "When the meal is planned for, from today up to 92 days ahead",
+                plan_for:
+                    "Whose plan it goes on: <code>me</code> (default), <code>partner</code> or <code>both</code>. Needs a connected meal-planning partner",
                 saved_meal:
                     "The saved meal to plan, by name or by its ID from get_saved_meals or search_meals",
                 servings:
@@ -1186,7 +1190,7 @@ const TOOLS_EN: ToolsDoc = {
                 protein_g: "Protein in grams",
                 carbs_g: "Carbohydrates in grams",
                 fat_g: "Fat in grams",
-                notes: "Additional notes",
+                notes: "Additional notes. They stay on your own plan; a partner never sees them",
             },
             example: "Plan my oatmeal bowl for breakfast every day next week",
         },
@@ -1214,7 +1218,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         delete_planned_meal: {
             description:
-                "Remove a planned meal from your plan. Meals you already logged are not affected.",
+                "Remove a planned meal from your plan, or take back one you added to your partner's plan. Meals you already logged are not affected.",
             params: {
                 id: "ID of the planned meal to delete, from get_meal_plan",
             },
@@ -1267,8 +1271,9 @@ const TOOLS_EN: ToolsDoc = {
         },
         get_meal_plan: {
             description:
-                "See your planned meals day by day, today and the next 6 days unless you give dates (up to 31 days). Each day shows what is planned and its projection: the meals you already logged that day plus the planned ones, against your goals, so you can see whether the plan hits your targets before you eat anything.",
+                "See your planned meals day by day, today and the next 6 days unless you give dates (up to 31 days). Each day shows what is planned and its projection: the meals you already logged that day plus the planned ones, against your goals, so you can see whether the plan hits your targets before you eat anything. You can also see a connected partner's planned meals and the calorie, protein, carbs and fat goals they share with you; what they have logged stays private.",
             params: {
+                whose: "Whose plan to show: <code>me</code> (default) or <code>partner</code>",
                 start_date: "First day (YYYY-MM-DD), today by default",
                 end_date:
                     "Last day (YYYY-MM-DD), 6 days after start_date by default",
@@ -1277,7 +1282,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         export_all_data: {
             description:
-                "Export everything the service stores about you as a single ZIP — meals.csv, meal_items.csv (the ingredients of each logged meal), saved_meals.csv and saved_meal_items.csv (your saved meals and their ingredients), planned_meals.csv and planned_meal_items.csv (your meal plan), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (every change to your goals, dated), profile.csv, account.csv (your sign-in account), telemetry.csv (tool-usage records), connections.csv (your connected AI apps and Apple Health sync, without any tokens), health_sync.csv (what Apple Health sync sent over the last 8 days), and a README.txt explaining the columns, the units and what is not included — and hands back a private download link, valid for 60 minutes. Meals are the only part that can be imported back in for now.",
+                "Export everything the service stores about you as a single ZIP — meals.csv, meal_items.csv (the ingredients of each logged meal), saved_meals.csv and saved_meal_items.csv (your saved meals and their ingredients), planned_meals.csv and planned_meal_items.csv (your meal plan), partner.csv (your meal-planning partner connection), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (every change to your goals, dated), profile.csv, account.csv (your sign-in account), telemetry.csv (tool-usage records), connections.csv (your connected AI apps and Apple Health sync, without any tokens), health_sync.csv (what Apple Health sync sent over the last 8 days), and a README.txt explaining the columns, the units and what is not included — and hands back a private download link, valid for 60 minutes. Meals are the only part that can be imported back in for now.",
             params: {},
             example: "Export all of my data — meals, water, weight, and goals",
         },
@@ -1530,7 +1535,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         get_profile: {
             description:
-                "See your current settings in one go: timezone (plus local date and time), widget language, preferred weight and length units, whether in-chat widgets are shown, and whether alcohol tracking is on.",
+                "See your current settings in one go: timezone (plus local date and time), widget language, preferred weight and length units, whether in-chat widgets are shown, whether alcohol tracking is on, and your connected meal-planning partner if you have one.",
             params: {},
             example: "What are my current settings?",
         },

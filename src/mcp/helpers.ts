@@ -111,6 +111,12 @@ import {
     SATURATED_FAT_META_KEY,
     SODIUM_META_KEY,
 } from "../widgets.js";
+import {
+    isPartnerText,
+    lineDescription,
+    lineItemsByMeal,
+    quoted,
+} from "../partner-text.js";
 import { PLAN_AHEAD_MAX_DAYS, SNAPSHOT_WRITE_ATTEMPTS } from "./constants.js";
 import {
     formatProgress,
@@ -166,6 +172,7 @@ export async function mealItemsMetaEntry(
                 userId,
                 rowMeals.map((m) => m.id),
             ));
+        items = lineItemsByMeal(rowMeals, items);
     } catch (err) {
         const ref = newErrorRef();
         console.warn(
@@ -317,7 +324,7 @@ export async function buildMealProgress(
         drink_unit: alcohol,
         locale,
         logged_meal: {
-            description: meal.description,
+            description: lineDescription(meal),
             meal_type: meal.meal_type ?? null,
             calories: meal.calories ?? null,
             protein_g: meal.protein_g ?? null,
@@ -853,6 +860,34 @@ export async function describedMealValues(
     };
 }
 
+/** applyItemChanges on a saved meal's items. Its refusals name items, and for a
+ *  partner's text those names are quoted: the refusal is then its own
+ *  positions-only wording (logText) with the quoted list after it. */
+function savedItemChanges(
+    saved: SavedMealWithItems,
+    servings: number,
+    changes: Parameters<typeof applyItemChanges>[1],
+): MealItemValues[] {
+    try {
+        return applyItemChanges(scaleItems(saved.items, servings), changes);
+    } catch (err) {
+        if (
+            !isPartnerText(saved) ||
+            !(err instanceof ToolError) ||
+            err.logText === undefined
+        )
+            throw err;
+        const list = saved.items
+            .map((i) => `${i.position}. ${quoted(i.name)}`)
+            .join("\n");
+        throw toolErrorWithUserText(
+            `${err.logText}\nItems:\n${list}`,
+            err.logText,
+            err.category,
+        );
+    }
+}
+
 /** A saved meal's values for one entry: scaled by servings, then items set to
  *  the amounts actually eaten or left out. Shared by log_saved_meal and
  *  plan_meal. */
@@ -876,7 +911,7 @@ export async function savedMealEntryValues(
     if (saved.items.length > 0) {
         // Servings first, then the item changes, so an item_amounts value is
         // the amount in this entry rather than one servings multiplies again.
-        items = applyItemChanges(scaleItems(saved.items, servings), {
+        items = savedItemChanges(saved, servings, {
             item_amounts: args.item_amounts,
             leave_out: args.leave_out,
         });

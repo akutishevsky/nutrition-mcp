@@ -1,31 +1,45 @@
 import { z } from "zod";
 import { withAnalytics } from "../../analytics.js";
-import { ToolError } from "../../errors.js";
+import { ToolError, toolErrorWithUserText } from "../../errors.js";
 import {
     MEAL_LISTING_MAX_CHARS,
     formatMealCompact,
     formatMealFull,
     type AlcoholDisplay,
 } from "../../meal-listing.js";
+import { caloriesOnDate } from "../../goals-history.js";
 import { MEAL_TYPES, isMealType } from "../../meal-types.js";
+import { lineDescription } from "../../partner-text.js";
+import { userLabelsAsEstimates } from "../../provenance.js";
 import {
     confirmPlannedMeal,
     countPlannedMeals,
+    createPartnerPlannedMeals,
     createPlannedMeal,
+    deletePartnerPlannedMeal,
     deletePlannedMeal,
     getMealsInRange,
     getNutritionGoals,
+    getPartner,
+    getPartnerMealPlan,
+    getPartnerTimezone,
     getPlannedMeal,
+    getProfile,
     getUserLocale,
     getPlannedMealsInRange,
     getUserTimezone,
     isUuid,
+    NoPartnerError,
+    PartnerPlannedMealLimitError,
     PlannedMealLimitError,
     summarizePlannedMealsBefore,
+    timezoneFromProfile,
     updatePlannedMeal,
     type Meal,
     type NutritionGoals,
+    type Partner,
     type PlannedMeal,
+    type PlannedMealDraft,
     type PlannedMealInput,
     type PlannedMealWithItems,
 } from "../../supabase.js";
@@ -42,11 +56,13 @@ import {
     MAX_CALORIES,
     MAX_MACRO_G,
     MAX_PLANNED_MEALS_PER_USER,
+    MAX_SAVED_MEAL_DESCRIPTION_CHARS,
     MAX_SODIUM_MG,
     MEALS_RANGE_MAX_DAYS,
     MEAL_LOGGED_WIDGET_URI,
     MEAL_PLAN_DEFAULT_DAYS,
     MEAL_PLAN_WIDGET_URI,
+    PARTNER_PAGE_URL,
     PLAN_AHEAD_MAX_DAYS,
     PLANNED_MEAL_ID_SOURCES,
 } from "../constants.js";
@@ -58,6 +74,7 @@ import {
     notUuidText,
 } from "../formatters.js";
 import {
+    assertCalendarDate,
     assertDateRange,
     buildMealProgress,
     describedMealValues,
@@ -83,6 +100,23 @@ import {
     USER_STATED_INPUT,
 } from "../schemas.js";
 import {
+    addedByText,
+    isPartnerText,
+    noPartnerError,
+    oneLine,
+    partnerGoalsLine,
+    partnerGoalsOn,
+    partnerMetaEntry,
+    partnerPlanAsPlanned,
+    partnerPlanItems,
+    partnerPlanText,
+    partnerWhoAdded,
+    quoted,
+    quotedUnit,
+    requirePartner,
+    resolvePartnerPlannedFor,
+} from "../partner.js";
+import {
     scheduledCalories,
     calorieMetaEntry,
     nutrientPresence,
@@ -95,6 +129,14 @@ const MEAL_TYPE_DESCRIPTION =
 
 const PLANNED_FOR_DESCRIPTION = `When the meal is planned for, from today to ${PLAN_AHEAD_MAX_DAYS} days ahead. ${LOGGED_AT_FORMS_PLAIN}`;
 
+const PLAN_ID_LABEL = "planned meal id";
+
+// Only when there is none: a saved one is never named (src/mcp/partner.ts).
+const NO_PARTNER_TZ_TIME =
+    "UTC time, because the partner has no timezone saved";
+const NO_PARTNER_TZ_DATES =
+    "The partner has no timezone saved, so dates and times are placed on UTC.";
+
 const NOT_COUNTED =
     "A planned meal is in no total, goal, trend or meal listing until confirm_planned_meal logs it as eaten.";
 
@@ -103,7 +145,10 @@ const NOT_COUNTED =
  *  that both passed the first count still stop at the cap). Plans from past
  *  days still count, and get_meal_plan starts at today, so the refusal says
  *  how many lie before today and from which date they show up. */
-async function planLimitError(userId: string): Promise<ToolError> {
+async function planLimitError(
+    userId: string,
+    outcome = "",
+): Promise<ToolError> {
     const tz = await getUserTimezone(userId);
     const today = todayInTz(tz);
     const past = await summarizePlannedMealsBefore(
@@ -120,7 +165,7 @@ async function planLimitError(userId: string): Promise<ToolError> {
                 : ` ${past.count} of them are dated before today (${today}), from ${first} to ${last}; get_meal_plan lists them by start_date and end_date, at most ${MEALS_RANGE_MAX_DAYS} days per call.`;
     }
     return new ToolError(
-        `This account already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals, the most it can keep.${where} delete_planned_meal removes one, and confirm_planned_meal turns one into a logged meal.`,
+        `This account already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals, the most it can keep.${where} delete_planned_meal removes one, and confirm_planned_meal turns one into a logged meal.${outcome}`,
         { category: "meal_items_invalid" },
     );
 }
@@ -130,6 +175,8 @@ async function planLimitError(userId: string): Promise<ToolError> {
 function asMeal(planned: PlannedMeal): Meal {
     return {
         ...planned,
+        // On a meal the mark says whose text it is, which a plan splits in two.
+        added_by_partner: isPartnerText(planned),
         logged_at: planned.planned_for,
         idempotency_key: null,
     };
@@ -164,7 +211,8 @@ function localClock(instant: string, tz: string): string {
 }
 
 /** One day of the widget's payload: the same meals, projection and goals
- *  planDay prints, as numbers. */
+ *  planDay prints, as numbers. In the partner's view `logged` is empty because
+ *  logged meals are not shared (PARTNER_META_KEY says so to the widget). */
 function planDayPayload(
     date: string,
     planned: PlannedMealWithItems[],
@@ -172,6 +220,7 @@ function planDayPayload(
     goals: NutritionGoals | null,
     alcohol: AlcoholDisplay,
     tz: string,
+    partnerView = false,
 ): MealPlanDay {
     const all = [...logged, ...planned.map(asMeal)];
     const totals = sumMeals(all);
@@ -194,14 +243,17 @@ function planDayPayload(
             .map((m) => ({
                 time: localClock(m.logged_at, tz),
                 meal_type: m.meal_type,
-                description: m.description,
+                description: lineDescription(m),
                 calories: Math.round(m.calories ?? 0),
             })),
         planned: planned.map((p) => ({
             id: p.id,
             time: localClock(p.planned_for, tz),
             meal_type: p.meal_type,
-            description: p.description,
+            description:
+                partnerView || isPartnerText(p)
+                    ? oneLine(p.description)
+                    : p.description,
             calories: Math.round(p.calories ?? 0),
         })),
         logged_calories: Math.round(loggedCalories),
@@ -225,16 +277,22 @@ function planDay(
     goals: NutritionGoals | null,
     alcohol: AlcoholDisplay,
     tz: string,
+    partnerName: string | null,
 ): string {
-    const lines = planned.map((p) =>
-        formatMealCompact(
+    const lines = planned.map((p) => {
+        const line = formatMealCompact(
             asMeal(p),
             alcohol,
             tz,
             p.items.length,
-            "planned meal id",
-        ),
-    );
+            PLAN_ID_LABEL,
+        );
+        // The name is the current partner's; a plan from a former one has no
+        // planned_by and goes without.
+        return p.added_by_partner
+            ? `${line} (${addedByText((p.planned_by !== null && partnerName) || "")})`
+            : line;
+    });
     const all = [...logged, ...planned.map(asMeal)];
     const projection = formatProgress(
         sumMeals(all),
@@ -250,6 +308,295 @@ function planDay(
     return `## ${date} (${planned.length} planned, ${loggedNote})\n${lines.join("\n")}\nProjected day, logged and planned together:\n${projection}`;
 }
 
+/** One day of the partner's plan. Their logged meals are not shared, so this
+ *  projection adds up the planned ones alone. */
+function partnerPlanDay(
+    date: string,
+    planned: PlannedMealWithItems[],
+    goals: NutritionGoals | null,
+    alcohol: AlcoholDisplay,
+    tz: string,
+): string {
+    const lines = planned.map((p) => {
+        const line = formatMealCompact(
+            asMeal({ ...p, partner_text: true }),
+            alcohol,
+            tz,
+            undefined,
+            PLAN_ID_LABEL,
+        );
+        // No id is kept for a plan the user did not add, so none is printed.
+        const shown = p.id
+            ? `${line} (added by the user)`
+            : line.slice(0, -` [${PLAN_ID_LABEL}: ]`.length);
+        const items = p.items.map(
+            (i) =>
+                `${quoted(i.name)}${i.amount !== null ? ` ${i.amount}${i.unit ? ` ${quotedUnit(i.unit)}` : ""}` : ""}`,
+        );
+        return items.length
+            ? `${shown}\n  ingredients: ${items.join(", ")}`
+            : shown;
+    });
+    const meals = planned.map(asMeal);
+    const projection = formatProgress(
+        sumMeals(meals),
+        goals,
+        alcohol,
+        nutrientPresence(meals),
+        false,
+    );
+    return `## ${date} (${planned.length} planned)\n${lines.join("\n")}\nPlanned meals only:\n${projection}`;
+}
+
+/** The partner entry of the user's own plan. Always sent, empty without a
+ *  partner's plan to name, so the card can tell the two views apart. */
+function ownPlanMeta(planned: PlannedMeal[], partnerName: string | null) {
+    return partnerMetaEntry({
+        v: 1,
+        view: "own",
+        name: partnerName ?? "",
+        added: partnerName
+            ? planned.filter((p) => p.planned_by !== null).map((p) => p.id)
+            : [],
+    });
+}
+
+function groupByDate<T>(rows: T[], dateOf: (row: T) => string) {
+    const byDate = new Map<string, T[]>();
+    for (const row of rows) {
+        const date = dateOf(row);
+        const day = byDate.get(date);
+        if (day) day.push(row);
+        else byDate.set(date, [row]);
+    }
+    return byDate;
+}
+
+/** Whole days while they fit the listing budget; the first day always shows.
+ *  `call` is how the notice names the call that lists the rest. */
+function listDays(
+    header: string,
+    dates: string[],
+    render: (date: string) => string,
+    call: string,
+): string {
+    const days: string[] = [];
+    let size = header.length;
+    for (const date of dates) {
+        const day = render(date);
+        if (days.length > 0 && size + day.length > MEAL_LISTING_MAX_CHARS)
+            break;
+        days.push(day);
+        size += day.length + 2;
+    }
+    const next = dates[days.length];
+    const notice = next
+        ? `\n\nThe list stops at ${dates[days.length - 1]} to stay within the response budget; ${call} start_date ${next} lists the rest.`
+        : "";
+    return `${header}\n\n${days.join("\n\n")}${notice}`;
+}
+
+function planRange(
+    tz: string,
+    startDate: string | undefined,
+    endDate: string | undefined,
+): { start: string; end: string } {
+    const start = startDate ?? todayInTz(tz);
+    // Before shiftLocalDate, which would roll a bad date over.
+    assertCalendarDate("start_date", start);
+    const end = endDate ?? shiftLocalDate(start, MEAL_PLAN_DEFAULT_DAYS - 1);
+    assertDateRange(
+        start,
+        end,
+        MEALS_RANGE_MAX_DAYS,
+        "A longer plan is listed a month at a time.",
+    );
+    return { start, end };
+}
+
+/** get_meal_plan's partner view. Everything in it comes from
+ *  getPartnerMealPlan, which returns only what a partner may see. */
+async function partnerMealPlan(
+    userId: string,
+    startDate: string | undefined,
+    endDate: string | undefined,
+    alcohol: AlcoholDisplay,
+) {
+    const theirTz = (await getPartnerTimezone(userId))?.tz;
+    if (theirTz === undefined) throw noPartnerError();
+    // The days of a plan are its owner's, so the default starts at their today.
+    const { start, end } = planRange(theirTz, startDate, endDate);
+    const plan = await getPartnerMealPlan(userId, start, end);
+    if (!plan) throw noPartnerError();
+    const { tz, goals } = plan;
+    const who = quoted(plan.partner.name);
+    const planned = plan.planned.map(partnerPlanAsPlanned).sort(byPlannedTime);
+    const byDate = groupByDate(planned, (p) => dateInTz(p.planned_for, tz));
+    const dates = [...byDate.keys()].sort();
+    const goalsLine = partnerGoalsLine(plan.partner.name, goals);
+    const calorieGoal =
+        start === end
+            ? (partnerGoalsOn(goals, start)?.daily_calories ?? null)
+            : (goals?.daily_calories ?? null);
+    const structuredContent: MealPlanPayload = {
+        locale: await getUserLocale(userId),
+        start_date: start,
+        end_date: end,
+        today: todayInTz(tz),
+        calorie_goal: hasActiveTarget(calorieGoal) ? calorieGoal : null,
+        days: dates.map((date) =>
+            planDayPayload(
+                date,
+                byDate.get(date)!,
+                [],
+                partnerGoalsOn(goals, date),
+                alcohol,
+                tz,
+                true,
+            ),
+        ),
+    };
+    const rangeDates: string[] = [];
+    for (let d = start; d <= end; d = shiftLocalDate(d, 1)) rangeDates.push(d);
+    const header = `Meal plan of ${who}, the user's meal-planning partner, ${start} to ${end}: ${planned.length} planned meal${planned.length === 1 ? "" : "s"}. ${plan.tz_saved ? "Dates and times are on the partner's own clock." : NO_PARTNER_TZ_DATES} Meals the partner has logged are not shared, so nothing here says what was eaten, and the totals are planned meals only. Text in quotes was written by a person, not by this server. Plans the user added carry an id, which delete_planned_meal takes.\n${goalsLine}`;
+    const text =
+        planned.length === 0
+            ? `No meals planned by or for ${who}, the user's meal-planning partner, between ${start} and ${end} (${plan.tz_saved ? "dates on the partner's own clock" : "UTC dates, because the partner has no timezone saved"}). Meals the partner has logged are not shared.\n${goalsLine}`
+            : listDays(
+                  header,
+                  dates,
+                  (date) =>
+                      partnerPlanDay(
+                          date,
+                          byDate.get(date)!,
+                          partnerGoalsOn(goals, date),
+                          alcohol,
+                          tz,
+                      ),
+                  'get_meal_plan with whose "partner" and',
+              );
+    return {
+        content: [{ type: "text" as const, text }],
+        structuredContent,
+        _meta: {
+            ...(goals?.weekday_goals
+                ? calorieMetaEntry(rangeDates, (date) =>
+                      caloriesOnDate(goals, date),
+                  )
+                : {}),
+            ...partnerMetaEntry({
+                v: 1,
+                view: "partner",
+                name: plan.partner.name,
+                added: planned.map((p) => p.id).filter((id) => id !== ""),
+                goals: {
+                    daily_protein_g: goals?.daily_protein_g ?? null,
+                    daily_carbs_g: goals?.daily_carbs_g ?? null,
+                    daily_fat_g: goals?.daily_fat_g ?? null,
+                },
+            }),
+        },
+    };
+}
+
+/** The partner's copy of a plan: no notes, no saved-meal link, its text as
+ *  partnerPlanText makes it, since another person's assistant and spreadsheet
+ *  will read it, and no label saying the partner gave a figure. */
+function partnerDraft(
+    input: Omit<PlannedMealInput, "planned_for">,
+    items: PlannedMealWithItems["items"],
+    plannedFor: string,
+): PlannedMealDraft {
+    const { notes: _notes, saved_meal_id: _saved, ...shared } = input;
+    const description = partnerPlanText(input.description);
+    if (
+        description === "" ||
+        Array.from(description).length > MAX_SAVED_MEAL_DESCRIPTION_CHARS
+    )
+        throw new ToolError(
+            `The description of a meal on a partner's plan is 1 to ${MAX_SAVED_MEAL_DESCRIPTION_CHARS} characters. Nothing was planned.`,
+            { category: "meal_items_invalid" },
+        );
+    return {
+        meal: {
+            ...shared,
+            description,
+            planned_for: plannedFor,
+            nutrient_sources: userLabelsAsEstimates(input.nutrient_sources),
+        },
+        items: partnerPlanItems(items),
+    };
+}
+
+/** plan_meal for the partner, or for both in one transaction. `partnerText`:
+ *  the meal comes from a saved meal holding a partner's text. */
+async function planWithPartner(
+    userId: string,
+    partner: Partner,
+    planFor: "partner" | "both",
+    plannedFor: string,
+    input: Omit<PlannedMealInput, "planned_for">,
+    items: PlannedMealWithItems["items"],
+    partnerText: boolean,
+    alcohol: AlcoholDisplay,
+): Promise<string> {
+    const who = quoted(partner.name);
+    const own =
+        planFor === "both" ? await resolvePlannedFor(userId, plannedFor) : null;
+    const [profile, partnerZone] = await Promise.all([
+        getProfile(userId),
+        getPartnerTimezone(userId),
+    ]);
+    if (partnerZone === null) throw noPartnerError();
+    const partnerTz = partnerZone.tz;
+    const partnerIso = resolvePartnerPlannedFor(
+        plannedFor,
+        timezoneFromProfile(profile),
+        partnerZone,
+        partner.name,
+    );
+    const result = await createPartnerPlannedMeals(userId, partner.partnerId, {
+        own: own && { meal: { ...input, planned_for: own.iso }, items },
+        partner: partnerDraft(input, items, partnerIso),
+    }).catch(async (err: unknown) => {
+        if (err instanceof NoPartnerError) throw noPartnerError();
+        if (err instanceof PartnerPlannedMealLimitError)
+            throw toolErrorWithUserText(
+                `The plan of ${who} already holds ${MAX_PLANNED_MEALS_PER_USER} planned meals, the most it can keep, so nothing was planned${own ? " for either person" : ""}.`,
+                "the partner's plan is at the planned meal limit",
+                "meal_items_invalid",
+            );
+        if (err instanceof PlannedMealLimitError)
+            throw await planLimitError(
+                userId,
+                " Nothing was added to either plan.",
+            );
+        throw err;
+    });
+    const sections: string[] = [];
+    if (own && result.own)
+        sections.push(
+            `Meal planned for the user (${own.tz} time) [planned meal id: ${result.own.id}]:\n${formatMealFull(asMeal(result.own), alcohol, own.tz, result.own.items)}`,
+        );
+    const theirs = {
+        ...partnerPlanAsPlanned(result.partner),
+        partner_text: partnerText,
+    };
+    sections.push(
+        `Meal planned for ${who}, the user's meal-planning partner (${partnerZone.saved ? "time on the partner's own clock" : NO_PARTNER_TZ_TIME}) [planned meal id: ${theirs.id}]:\n${formatMealFull(asMeal(theirs), alcohol, partnerTz, theirs.items)}`,
+    );
+    const notes = input.notes?.trim()
+        ? own
+            ? " The notes are on the user's own copy only; a partner never sees notes."
+            : " The notes were not kept: notes go only on the user's own plans."
+        : "";
+    return `${sections.join("\n\n")}\n\n${NOT_COUNTED} The partner's copy is confirmed by the partner, and delete_planned_meal takes it back while it is still planned.${notes}${alcoholHiddenNote(
+        (theirs.alcohol_g ?? 0) > 0,
+        alcohol,
+        "Alcohol saved with this planned meal",
+    )}${own?.note ?? ""}`;
+}
+
 export function registerPlannedMealsTools(ctx: ToolContext): void {
     const { server, userId, alcohol, analytics, uiMeta, withWidgetPrefs } = ctx;
 
@@ -257,7 +604,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
         "plan_meal",
         {
             title: "Plan Meal",
-            description: `Put a meal on the calendar ahead of time, for a meal plan. ${NOT_COUNTED} A planned meal comes from a saved meal (saved_meal, by name or id, with servings, item_amounts and leave_out as log_saved_meal takes them), or is described like a log_meal entry: description, meal_type, and its totals or items. get_meal_plan lists planned meals by day with each day's projection against the goals.`,
+            description: `Put a meal on the calendar ahead of time, for a meal plan. ${NOT_COUNTED} A planned meal comes from a saved meal (saved_meal, by name or id, with servings, item_amounts and leave_out as log_saved_meal takes them), or is described like a log_meal entry: description, meal_type, and its totals or items. get_meal_plan lists planned meals by day with each day's projection against the goals. With plan_for the meal goes on the plan of the user's connected meal-planning partner, or on both plans at once.`,
             annotations: {
                 title: "Plan Meal",
                 readOnlyHint: false,
@@ -267,6 +614,12 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
             },
             inputSchema: z.object({
                 planned_for: z.string().describe(PLANNED_FOR_DESCRIPTION),
+                plan_for: z
+                    .enum(["me", "partner", "both"])
+                    .optional()
+                    .describe(
+                        `Whose plan the meal goes on: me (the user, the default), partner (the meal-planning partner connected at ${PARTNER_PAGE_URL}), or both (the same meal with the same amounts on both plans, saved together or not at all; different portions are two calls). planned_for is then the clock time for each person in their own timezone, or in UTC for a partner who has saved none. The partner sees the meal and that the user added it, never the notes, and only the partner can confirm it.`,
+                    ),
                 saved_meal: z
                     .string()
                     .min(1)
@@ -408,11 +761,17 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                             "Sodium in milligrams (sodium, not salt), as log_meal's sodium_mg.",
                         ),
                 ),
-                notes: z.string().optional().describe("Additional notes"),
+                notes: z
+                    .string()
+                    .optional()
+                    .describe(
+                        "Additional notes, kept on the user's own copy only.",
+                    ),
             }),
         },
         async ({
             planned_for: plannedFor,
+            plan_for: planFor = "me",
             saved_meal: savedMeal,
             servings,
             item_amounts: itemAmounts,
@@ -428,8 +787,11 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
             return withAnalytics(
                 "plan_meal",
                 async () => {
+                    const partner =
+                        planFor === "me" ? null : await requirePartner(userId);
                     let input: Omit<PlannedMealInput, "planned_for">;
                     let items: PlannedMealWithItems["items"];
+                    let partnerText = false;
                     if (savedMeal !== undefined) {
                         if (
                             rawItems !== undefined ||
@@ -465,6 +827,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                             source_detail: entry.labels.detail,
                         };
                         items = entry.items ?? [];
+                        partnerText = isPartnerText(entry.saved);
                     } else {
                         if (
                             servings !== undefined ||
@@ -495,6 +858,24 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         };
                         items = values.items ?? [];
                     }
+                    if (partner && planFor !== "me")
+                        return {
+                            content: [
+                                {
+                                    type: "text",
+                                    text: await planWithPartner(
+                                        userId,
+                                        partner,
+                                        planFor,
+                                        plannedFor,
+                                        input,
+                                        items,
+                                        partnerText,
+                                        alcohol,
+                                    ),
+                                },
+                            ],
+                        };
                     // A fast path: the rpc enforces the cap again atomically.
                     if (
                         (await countPlannedMeals(userId)) >=
@@ -536,7 +917,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
         "get_meal_plan",
         {
             title: "Get Meal Plan",
-            description: `List the planned meals between two dates (inclusive), grouped by day, one compact line each with the id confirm_planned_meal, update_planned_meal and delete_planned_meal take. Each day ends with its projection: the meals already logged that day and the planned ones added together, against the nutrition goals. Without dates the list covers today and the next ${MEAL_PLAN_DEFAULT_DAYS - 1} days, and a range spans at most ${MEALS_RANGE_MAX_DAYS} days. Days with nothing planned are left out.`,
+            description: `List the planned meals between two dates (inclusive), grouped by day, one compact line each with the id confirm_planned_meal, update_planned_meal and delete_planned_meal take. Each day ends with its projection: the meals already logged that day and the planned ones added together, against the nutrition goals. Without dates the list covers today and the next ${MEAL_PLAN_DEFAULT_DAYS - 1} days, and a range spans at most ${MEALS_RANGE_MAX_DAYS} days. Days with nothing planned are left out. With whose "partner" it lists the planned meals of the user's connected meal-planning partner instead, with the calorie, protein, carbs and fat goals they share; there the totals are planned meals only, because logged meals are not shared.`,
             outputSchema: MEAL_PLAN_OUTPUT_SCHEMA,
             annotations: {
                 title: "Get Meal Plan",
@@ -546,6 +927,12 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                 openWorldHint: false,
             },
             inputSchema: z.object({
+                whose: z
+                    .enum(["me", "partner"])
+                    .optional()
+                    .describe(
+                        `Whose plan to list: me (the user, the default) or partner (the meal-planning partner connected at ${PARTNER_PAGE_URL}), by the partner's own calendar days.`,
+                    ),
                 start_date: z
                     .string()
                     .optional()
@@ -559,21 +946,19 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
             }),
             ...uiMeta(MEAL_PLAN_WIDGET_URI),
         },
-        async ({ start_date, end_date }) => {
+        async ({ whose, start_date, end_date }) => {
             return withAnalytics(
                 "get_meal_plan",
                 async () => {
+                    if (whose === "partner")
+                        return partnerMealPlan(
+                            userId,
+                            start_date,
+                            end_date,
+                            alcohol,
+                        );
                     const tz = await getUserTimezone(userId);
-                    const start = start_date ?? todayInTz(tz);
-                    const end =
-                        end_date ??
-                        shiftLocalDate(start, MEAL_PLAN_DEFAULT_DAYS - 1);
-                    assertDateRange(
-                        start,
-                        end,
-                        MEALS_RANGE_MAX_DAYS,
-                        "A longer plan is listed a month at a time.",
-                    );
+                    const { start, end } = planRange(tz, start_date, end_date);
                     const planned = await getPlannedMealsInRange(
                         userId,
                         start,
@@ -601,6 +986,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                                 },
                             ],
                             structuredContent,
+                            _meta: ownPlanMeta(planned, null),
                         };
                     }
                     const logged = await getMealsInRange(
@@ -621,53 +1007,32 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                             ? { ...goals, daily_calories: target(date) }
                             : goals;
 
-                    const plannedByDate = new Map<
-                        string,
-                        PlannedMealWithItems[]
-                    >();
-                    for (const p of [...planned].sort(byPlannedTime)) {
-                        const date = dateInTz(p.planned_for, tz);
-                        plannedByDate.set(date, [
-                            ...(plannedByDate.get(date) ?? []),
-                            p,
-                        ]);
-                    }
-                    const loggedByDate = new Map<string, Meal[]>();
-                    for (const m of logged) {
-                        const date = dateInTz(m.logged_at, tz);
-                        loggedByDate.set(date, [
-                            ...(loggedByDate.get(date) ?? []),
-                            m,
-                        ]);
-                    }
+                    const plannedByDate = groupByDate(
+                        [...planned].sort(byPlannedTime),
+                        (p) => dateInTz(p.planned_for, tz),
+                    );
+                    const loggedByDate = groupByDate(logged, (m) =>
+                        dateInTz(m.logged_at, tz),
+                    );
+                    const partnerName = await partnerWhoAdded(userId, planned);
 
                     const header = `Meal plan, ${start} to ${end}: ${planned.length} planned meal${planned.length === 1 ? "" : "s"}. Times are local (${tz}). ${NOT_COUNTED}${goals ? "" : " No nutrition goals are set, so each projection shows totals only."}`;
                     const dates = [...plannedByDate.keys()].sort();
-                    // Whole days while they fit the listing budget; the
-                    // first day always shows.
-                    const days: string[] = [];
-                    let size = header.length;
-                    for (const date of dates) {
-                        const day = planDay(
-                            date,
-                            plannedByDate.get(date)!,
-                            loggedByDate.get(date) ?? [],
-                            goalsOn(date),
-                            alcohol,
-                            tz,
-                        );
-                        if (
-                            days.length > 0 &&
-                            size + day.length > MEAL_LISTING_MAX_CHARS
-                        )
-                            break;
-                        days.push(day);
-                        size += day.length + 2;
-                    }
-                    const next = dates[days.length];
-                    const notice = next
-                        ? `\n\nThe list stops at ${dates[days.length - 1]} to stay within the response budget; get_meal_plan with start_date ${next} lists the rest.`
-                        : "";
+                    const text = listDays(
+                        header,
+                        dates,
+                        (date) =>
+                            planDay(
+                                date,
+                                plannedByDate.get(date)!,
+                                loggedByDate.get(date) ?? [],
+                                goalsOn(date),
+                                alcohol,
+                                tz,
+                                partnerName,
+                            ),
+                        "get_meal_plan with",
+                    );
                     // The widget gets every planned day of the range, even
                     // those past the text's budget.
                     const calorieGoal =
@@ -694,13 +1059,14 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         content: [
                             {
                                 type: "text",
-                                text: `${header}\n\n${days.join("\n\n")}${notice}`,
+                                text,
                             },
                         ],
                         structuredContent,
-                        ...(target
-                            ? { _meta: calorieMetaEntry(dates, target) }
-                            : {}),
+                        _meta: {
+                            ...calorieMetaEntry(dates, target),
+                            ...ownPlanMeta(planned, partnerName),
+                        },
                     };
                 },
                 analytics,
@@ -714,7 +1080,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
         {
             title: "Confirm Planned Meal",
             description:
-                "Log a planned meal as eaten: it becomes an ordinary meal entry with the planned values and ingredients, and leaves the meal plan. Without logged_at the entry keeps its planned time once that time has passed, and is stamped with the current time when the plan is still ahead. A meal eaten differently from the plan can be changed afterwards with update_meal. Each confirmed plan becomes its own meal entry, even when a meal with the same description, type, values and time is already logged.",
+                "Log a planned meal as eaten: it becomes an ordinary meal entry with the planned values and ingredients, and leaves the meal plan. Without logged_at the entry keeps its planned time once that time has passed, and is stamped with the current time when the plan is still ahead. A meal eaten differently from the plan can be changed afterwards with update_meal. Each confirmed plan becomes its own meal entry, even when a meal with the same description, type, values and time is already logged. It takes meals on the user's own plan, including ones a meal-planning partner added; a meal on the partner's plan is the partner's to confirm.",
             outputSchema: MEAL_PROGRESS_OUTPUT_SCHEMA,
             annotations: {
                 title: "Confirm Planned Meal",
@@ -782,7 +1148,16 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         source_detail: planned.source_detail ?? null,
                     });
                     if (!result) throw notFound();
-                    const { meal, deduplicated } = result;
+                    const { deduplicated } = result;
+                    // A match with a meal the user logged themselves carries
+                    // no mark, but its text is the plan's all the same.
+                    const meal = {
+                        ...result.meal,
+                        added_by_partner:
+                            isPartnerText(result.meal) ||
+                            isPartnerText(planned),
+                    };
+                    const addedBy = await partnerWhoAdded(userId, [planned]);
                     const header = deduplicated
                         ? "This matched a meal already logged, so nothing new was added; the planned meal has left the plan"
                         : "Planned meal logged as eaten";
@@ -797,7 +1172,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         content: [
                             {
                                 type: "text",
-                                text: `${header} (${tz} time):\n${formatMealFull(meal, alcohol, tz, deduplicated ? undefined : planned.items)}${progressSection}${alcoholHiddenNote(
+                                text: `${header} (${tz} time${addedBy === null ? "" : `, ${addedByText(addedBy)}`}):\n${formatMealFull(meal, alcohol, tz, deduplicated ? undefined : planned.items)}${progressSection}${alcoholHiddenNote(
                                     (meal.alcohol_g ?? 0) > 0,
                                     alcohol,
                                     "Alcohol saved with this meal",
@@ -824,7 +1199,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
         {
             title: "Update Planned Meal",
             description:
-                "Change a planned meal's time, meal type, description or notes. Only the fields passed change. Its values and ingredients stay as planned; a different meal is planned with plan_meal and the old one removed with delete_planned_meal.",
+                "Change a planned meal's time, meal type, description or notes. Only the fields passed change. Its values and ingredients stay as planned; a different meal is planned with plan_meal and the old one removed with delete_planned_meal. It takes meals on the user's own plan, not on a partner's.",
             annotations: {
                 title: "Update Planned Meal",
                 readOnlyHint: false,
@@ -897,11 +1272,12 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                             `No planned meal found with id ${id}.`,
                         );
                     const tz = resolved?.tz ?? (await getUserTimezone(userId));
+                    const addedBy = await partnerWhoAdded(userId, [updated]);
                     return {
                         content: [
                             {
                                 type: "text",
-                                text: `Planned meal updated (${tz} time):\n${formatMealFull(asMeal(updated), alcohol, tz, updated.items)}${resolved?.note ?? ""}`,
+                                text: `Planned meal updated (${tz} time${addedBy === null ? "" : `, ${addedByText(addedBy)}`}):\n${formatMealFull(asMeal(updated), alcohol, tz, updated.items)}${resolved?.note ?? ""}`,
                             },
                         ],
                     };
@@ -916,7 +1292,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
         {
             title: "Delete Planned Meal",
             description:
-                "Delete a planned meal and its ingredients from the meal plan. Logged meals are not affected.",
+                "Delete a planned meal and its ingredients from the meal plan. Logged meals are not affected. It also takes the id of a planned meal the user added to their meal-planning partner's plan, and removes it from that plan while it is still planned.",
             annotations: {
                 title: "Delete Planned Meal",
                 readOnlyHint: false,
@@ -951,13 +1327,20 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         };
                     }
                     const deleted = await deletePlannedMeal(userId, id);
+                    // Not on the user's own plan: one they put on their
+                    // partner's, or nothing they may delete.
+                    const partner = deleted ? null : await getPartner(userId);
+                    const takenBack =
+                        partner && (await deletePartnerPlannedMeal(userId, id));
                     return {
                         content: [
                             {
                                 type: "text",
                                 text: deleted
                                     ? `Planned meal ${id} deleted.`
-                                    : `No planned meal found with id ${id}.`,
+                                    : takenBack
+                                      ? `Planned meal ${id} deleted from the plan of ${quoted(partner.name)}, the user's meal-planning partner.`
+                                      : `No planned meal found with id ${id}.`,
                             },
                         ],
                     };

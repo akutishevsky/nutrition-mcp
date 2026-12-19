@@ -10,8 +10,8 @@
  *   - The consent-gated analytics (the `data-analytics` snippet that loads
  *     Google Analytics and Microsoft Clarity after opt-in, the consent
  *     banner and the footer "Cookie settings" button) from every public HTML
- *     page except login.html, dashboard.html and wrapped.html (which never
- *     carry any of it), plus both services' hosts in the CSP allow-list
+ *     page except login.html, dashboard.html, partner.html and wrapped.html
+ *     (which never carry any of it), plus both services' hosts in the CSP allow-list
  *   - The Glama connector-ownership route (embeds the maintainer's email)
  *   - Patreon "Support" section, hero button and FAQ donation sentence (every
  *     locale); /terms' Patreon mention -> [YOUR DONATION PAGE]
@@ -416,6 +416,9 @@ const RULES_BY_FILENAME: Record<string, Rule[]> = {
     // rule there would only ever report 0×. Its chrome is nav()/footer(), so
     // the GitHub links and the footer contact go the same way as everywhere.
     "dashboard.html": [GITHUB_LINKS_RULE, MAILTO_RULE, DOMAIN_RULE],
+    // The meal partner page (scripts/gen-partner.ts) wears the same chrome and
+    // carries no analytics either.
+    "partner.html": [GITHUB_LINKS_RULE, MAILTO_RULE, DOMAIN_RULE],
     // Nutrition Wrapped (scripts/gen-wrapped.ts). A public, indexed page,
     // but analytics-free (ANALYTICS_FREE_PAGES in src/routes.ts), so no
     // analytics rules — like the dashboard, they would only report 0×.
@@ -529,6 +532,7 @@ const JOBS: { path: string; rules: Rule[] }[] = [
         "index.html",
         "login.html",
         "dashboard.html",
+        "partner.html",
         "privacy.html",
         "terms.html",
         "tools.html",

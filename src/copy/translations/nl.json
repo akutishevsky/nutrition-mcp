@@ -59,6 +59,13 @@
         "wrapped": {
             "badge": "Nieuw"
         },
+        "partner": {
+            "label": "Maaltijdpartner",
+            "newTitle": "{name} is nu je maaltijdpartner.",
+            "newBody": "Jullie kunnen elkaars maaltijdplan zien.",
+            "open": "Bekijk wat jullie delen",
+            "dismiss": "Sluiten"
+        },
         "signOut": "Uitloggen",
         "signOutFailed": "Uitloggen lukte nu niet, dus deze browser is nog ingelogd. Probeer het zo opnieuw.",
         "sync": {
@@ -450,7 +457,7 @@
         "unknownHost": "{host} is geen assistent die we kennen. Ga alleen verder als je de verbinding zelf vanuit {host} hebt gestart.",
         "loopback": "Je wordt teruggestuurd naar een programma dat op deze computer draait ({host}). Ga alleen verder als je deze verbinding daar zelf hebt gestart.",
         "healthSync": "Door in te loggen koppel je de synchronisatie met Apple Health op het apparaat dat deze pagina heeft geopend. Heb je dit niet zojuist zelf gestart vanuit de Nutrition MCP-opdracht op je eigen iPhone, sluit deze pagina dan.",
-        "dashboard": "Door in te loggen open je je Nutrition MCP-dashboard in deze browser. Heb je het dashboard niet zojuist zelf hier geopend, sluit deze pagina dan."
+        "dashboard": "Door in te loggen open je je Nutrition MCP-dashboard of de pagina Maaltijdpartner in deze browser. Heb je een van deze pagina's niet zojuist zelf hier geopend, sluit deze pagina dan."
     },
     "loginDashboard": {
         "title": "Je dashboard",
@@ -1731,7 +1738,7 @@
             },
             {
                 "question": "Zijn mijn gegevens privé?",
-                "visibleHtml": "Je gegevens worden in de EU opgeslagen en zijn gekoppeld aan je eigen account, dat je bereikt via de AI-apps die je verbindt. Nutrition MCP verkoopt je gegevens nooit en deelt ze nooit met derden, behalve de productnamen die voor een opzoeking naar USDA FoodData Central of Open Food Facts worden gestuurd, en gebruikt ze nooit voor reclame; de startpagina toont alleen anonieme totalen voor de hele site. Alles wat je AI via de tools leest, wordt verstuurd naar de aanbieder van die AI, onder jouw eigen overeenkomst met hen. Je kunt alles exporteren wat we over je opslaan, of je account en alle gegevens ervan op elk moment verwijderen; het <a href=\"/privacy\" data-link=\"privacy\">privacybeleid</a> bevat de details."
+                "visibleHtml": "Je gegevens worden in de EU opgeslagen en zijn gekoppeld aan je eigen account, dat je bereikt via de AI-apps die je verbindt. Nutrition MCP verkoopt je gegevens nooit en deelt ze nooit met derden, behalve de productnamen die voor een opzoeking naar USDA FoodData Central of Open Food Facts worden gestuurd, en gebruikt ze nooit voor reclame; de startpagina toont alleen anonieme totalen voor de hele site. Als je ervoor kiest om met een maaltijdpartner te verbinden, ziet die ene persoon je geplande maaltijden en je doelen voor calorieën, eiwit, koolhydraten en vet, maar nooit wat je hebt gelogd. Alles wat je AI via de tools leest, wordt verstuurd naar de aanbieder van die AI, onder jouw eigen overeenkomst met hen. Je kunt alles exporteren wat we over je opslaan, of je account en alle gegevens ervan op elk moment verwijderen; het <a href=\"/privacy\" data-link=\"privacy\">privacybeleid</a> bevat de details."
             }
         ]
     },
@@ -1994,7 +2001,7 @@
                 "example": "Welke maaltijden heb ik opgeslagen?"
             },
             "export_all_data": {
-                "description": "Exporteer alles wat de dienst over je bewaart in één ZIP-bestand: meals.csv, meal_items.csv (de ingrediënten van elke gelogde maaltijd), saved_meals.csv en saved_meal_items.csv (je opgeslagen maaltijden en hun ingrediënten), planned_meals.csv en planned_meal_items.csv (je maaltijdplan), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (elke wijziging van je doelen, met datum), profile.csv, account.csv (je inlogaccount), telemetry.csv (gegevens over het gebruik van tools), connections.csv (je gekoppelde AI-apps en Apple Health-synchronisatie, zonder tokens), health_sync.csv (wat Apple Health-synchronisatie de afgelopen 8 dagen heeft verstuurd) en een README.txt die de kolommen en eenheden uitlegt en vermeldt wat er niet in staat. Je krijgt een privélink om het bestand te downloaden, die 60 minuten geldig is. Voorlopig kun je alleen de maaltijden weer importeren.",
+                "description": "Exporteer alles wat de dienst over je bewaart in één ZIP-bestand: meals.csv, meal_items.csv (de ingrediënten van elke gelogde maaltijd), saved_meals.csv en saved_meal_items.csv (je opgeslagen maaltijden en hun ingrediënten), planned_meals.csv en planned_meal_items.csv (je maaltijdplan), partner.csv (je verbinding met een maaltijdpartner), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (elke wijziging van je doelen, met datum), profile.csv, account.csv (je inlogaccount), telemetry.csv (gegevens over het gebruik van tools), connections.csv (je gekoppelde AI-apps en Apple Health-synchronisatie, zonder tokens), health_sync.csv (wat Apple Health-synchronisatie de afgelopen 8 dagen heeft verstuurd) en een README.txt die de kolommen en eenheden uitlegt en vermeldt wat er niet in staat. Je krijgt een privélink om het bestand te downloaden, die 60 minuten geldig is. Voorlopig kun je alleen de maaltijden weer importeren.",
                 "example": "Exporteer al mijn gegevens: maaltijden, water, gewicht en doelen"
             },
             "log_water": {
@@ -2199,7 +2206,7 @@
                 "example": "Zie je patronen in hoe ik eet, zoals laat dineren of het ontbijt overslaan?"
             },
             "get_profile": {
-                "description": "Bekijk al je huidige instellingen in één keer: tijdzone (plus je lokale datum en tijd), de widgettaal, je gewichts- en lengte-eenheid, of de widgets in de chat worden getoond en of alcoholregistratie aanstaat.",
+                "description": "Bekijk al je huidige instellingen in één keer: tijdzone (plus je lokale datum en tijd), de widgettaal, je gewichts- en lengte-eenheid, of de widgets in de chat worden getoond, of alcoholregistratie aanstaat en met welke maaltijdpartner je verbonden bent, als je er een hebt.",
                 "example": "Wat zijn mijn huidige instellingen?"
             },
             "set_timezone": {
@@ -2245,9 +2252,10 @@
                 "example": "Verwijder mijn account en al mijn gegevens"
             },
             "plan_meal": {
-                "description": "Zet een maaltijd vooraf in je agenda om een maaltijdplan te maken. Plan een opgeslagen maaltijd (geschaald naar het aantal porties, met afzonderlijke ingrediënten aangepast of weggelaten, zoals bij het loggen) of omschrijf de maaltijd zoals je dat bij het loggen zou doen. Een geplande maaltijd staat los van wat je hebt gegeten: ze telt niet mee in totalen, doelen of trends tot je haar bevestigt.",
+                "description": "Zet een maaltijd vooraf in je agenda om een maaltijdplan te maken. Plan een opgeslagen maaltijd (geschaald naar het aantal porties, met afzonderlijke ingrediënten aangepast of weggelaten, zoals bij het loggen) of omschrijf de maaltijd zoals je dat bij het loggen zou doen. Een geplande maaltijd staat los van wat je hebt gegeten: ze telt niet mee in totalen, doelen of trends tot je haar bevestigt. Als je met een maaltijdpartner verbonden bent, kan de maaltijd ook in het plan van je partner komen, of in beide tegelijk.",
                 "params": {
                     "planned_for": "Wanneer de maaltijd gepland is, van vandaag tot 92 dagen vooruit",
+                    "plan_for": "In wiens plan de maaltijd komt: <code>me</code> (standaard, je eigen plan), <code>partner</code> of <code>both</code> (allebei). Vereist een verbonden maaltijdpartner",
                     "saved_meal": "De opgeslagen maaltijd die je plant, op naam of met het id uit get_saved_meals of search_meals",
                     "servings": "Met een opgeslagen maaltijd: hoeveel porties, meer dan 0 en maximaal 20 (standaard 1)",
                     "item_amounts": "Met een opgeslagen maaltijd: de geplande hoeveelheden van afzonderlijke ingrediënten, op naam of positie",
@@ -2259,7 +2267,7 @@
                     "protein_g": "Eiwit in gram",
                     "carbs_g": "Koolhydraten in gram",
                     "fat_g": "Vet in gram",
-                    "notes": "Extra notities"
+                    "notes": "Extra notities. Ze blijven in je eigen plan; een partner ziet ze nooit"
                 },
                 "example": "Plan mijn havermoutbowl volgende week elke dag als ontbijt"
             },
@@ -2283,17 +2291,18 @@
                 "example": "Verplaats het geplande diner van donderdag naar vrijdag"
             },
             "delete_planned_meal": {
-                "description": "Haal een geplande maaltijd uit je plan. Maaltijden die je al hebt gelogd, veranderen niet.",
+                "description": "Haal een geplande maaltijd uit je plan, of trek er een terug die je aan het plan van je partner hebt toegevoegd. Maaltijden die je al hebt gelogd, veranderen niet.",
                 "params": {
                     "id": "Id van de te verwijderen geplande maaltijd, uit get_meal_plan"
                 },
                 "example": "Schrap de geplande lunch van zaterdag"
             },
             "get_meal_plan": {
-                "description": "Bekijk je geplande maaltijden per dag: vandaag en de 6 dagen daarna, tenzij je data opgeeft (maximaal 31 dagen). Elke dag toont wat er gepland is en de verwachting: de maaltijden die je die dag al hebt gelogd plus de geplande, afgezet tegen je doelen. Zo zie je of het plan je doelen haalt voordat je iets hebt gegeten.",
+                "description": "Bekijk je geplande maaltijden per dag: vandaag en de 6 dagen daarna, tenzij je data opgeeft (maximaal 31 dagen). Elke dag toont wat er gepland is en de verwachting: de maaltijden die je die dag al hebt gelogd plus de geplande, afgezet tegen je doelen. Zo zie je of het plan je doelen haalt voordat je iets hebt gegeten. Je kunt ook de geplande maaltijden van een verbonden partner bekijken, met de doelen voor calorieën, eiwit, koolhydraten en vet die je partner met je deelt; wat je partner heeft gelogd, blijft privé.",
                 "params": {
                     "start_date": "Eerste dag (JJJJ-MM-DD), standaard vandaag",
-                    "end_date": "Laatste dag (JJJJ-MM-DD), standaard 6 dagen na start_date"
+                    "end_date": "Laatste dag (JJJJ-MM-DD), standaard 6 dagen na start_date",
+                    "whose": "Wiens plan je bekijkt: <code>me</code> (standaard, je eigen plan) of <code>partner</code>"
                 },
                 "example": "Laat mijn maaltijdplan voor deze week zien"
             }
@@ -2832,7 +2841,15 @@
             "barAriaPartial": ", rest van de dag nog niet gepland",
             "showMeals": "Maaltijden tonen",
             "eaten": "gegeten",
-            "planned": "gepland"
+            "planned": "gepland",
+            "partnerTitle": "Maaltijdplan van {name}",
+            "partnerEmpty": "{name} heeft geen maaltijden gepland voor {range}.",
+            "partnerGoals": "Doelen: {list}",
+            "partnerHint": "Alleen geplande maaltijden. Wat {name} heeft gegeten, wordt niet gedeeld.",
+            "unplanned": "{amount} niet gepland",
+            "barAriaPartner": "{planned} gepland, {total} kcal",
+            "addedBy": "toegevoegd door {name}",
+            "addedByYou": "door jou toegevoegd"
         },
         "trends": {
             "loading": "Je trends worden geladen…",
@@ -3723,7 +3740,7 @@
         "lead": "Hoe Nutrition MCP met je gegevens omgaat: wat we opslaan, waarvoor we het gebruiken, waar het staat en hoe je je account met alles erin op elk moment verwijdert.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "7 december 2026",
+        "lastUpdated": "19 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3743,6 +3760,7 @@
                             "<strong>Maaltijdregistraties</strong> — omschrijving, maaltijdtype, calorieën, macro's, vezels, totale suikers, toegevoegde suikers, verzadigd vet, transvet, natrium in milligram, alcohol in gram, cafeïne in milligram, notities en tijdstempels. Elke voedingswaarde vermeldt bovendien de herkomst: een record van USDA FoodData Central of Open Food Facts waarmee de waarde overeenkomt voor de geregistreerde hoeveelheid, een waarde die je zelf hebt opgegeven, of een schatting. Als je een maaltijd met de ingrediënten ervan logt, bewaren we ook die ingrediënten — naam, hoeveelheid, eenheid en voedingswaarden — samen met de opgeslagen maaltijd waaruit de registratie is gemaakt, als die er is. Foto's van eten worden door je AI-assistent geïnterpreteerd en nooit naar ons geüpload of door ons opgeslagen.",
                             "<strong>Opgeslagen maaltijden</strong> — een maaltijd die je onder een naam bewaart: de naam, omschrijving, standaard maaltijdtype en waarden per portie, de ingrediënten als je die hebt opgegeven (naam, hoeveelheid, eenheid en voedingswaarden per ingrediënt), en wanneer ze zijn aangemaakt en voor het laatst gewijzigd. Maaltijden die je uit een opgeslagen maaltijd logt, houden hun eigen kopie van de waarden; het wijzigen of verwijderen van de opgeslagen maaltijd laat ze dus zoals ze waren.",
                             "<strong>Geplande maaltijden</strong> — een maaltijd die je vooraf in je agenda zet voor een maaltijdplan: wanneer ze gepland is, het maaltijdtype, de omschrijving, waarden en notities, de ingrediënten als die er zijn (naam, hoeveelheid, eenheid en voedingswaarden per ingrediënt), de opgeslagen maaltijd waaruit ze is gepland, als die er is, en wanneer ze is aangemaakt en voor het laatst gewijzigd. Een geplande maaltijd telt niet mee in je totalen of doelen; zodra je bevestigt dat je ze hebt gegeten, wordt ze een maaltijdregistratie en verdwijnt ze uit je plan.",
+                            "<strong>Maaltijdpartner</strong> — alleen als je op nutrition-mcp.com/partner verbinding maakt met een andere persoon om samen maaltijden te plannen: met welk account het jouwe is verbonden, de naam die ieder van jullie voor de ander ziet (ingevuld door een van jullie, en te wijzigen door degene die hem ziet), wanneer jullie verbinding hebben gemaakt, wanneer je de partnerpagina daarna voor het eerst hebt geopend, en welke geplande maaltijden je partner aan jouw plan heeft toegevoegd. Als je een uitnodigingslink maakt, bewaren we de naam die je erbij opgeeft, wanneer de link is gemaakt en wanneer hij verloopt, en de code in de link alleen als eenrichtingshash. De code staat in een deel van de link dat browsers niet meesturen als ze een pagina openen; onze server ontvangt hem pas wanneer de persoon die je hebt uitgenodigd is ingelogd en de uitnodiging bekijkt of accepteert. Intussen bewaart de browser van die persoon de code in de sessieopslag van dat tabblad.",
                             "<strong>Waterregistraties</strong> — hoeveelheid, notities en tijdstempels.",
                             "<strong>Registraties van actieve calorieën</strong> — de calorieën die je als verbrand bij lichamelijke activiteit registreert, meestal overgenomen van een horloge of fitness-app: de hoeveelheid, het deel daarvan dat meetelt voor je inname (het deel dat je hebt gekozen, opgeslagen bij elke registratie, zodat een latere wijziging oudere registraties ongemoeid laat), een optionele notitie en tijdstempels. Dit zijn gezondheidsgegevens; ze worden precies zo behandeld als je overige registraties.",
                             "<strong>Gewichtsregistraties</strong> — gewicht, notities en tijdstempels. Dit zijn gezondheidsgegevens; ze worden precies zo behandeld als je overige registraties.",
@@ -3751,7 +3769,7 @@
                             "<strong>Profielinstellingen</strong> — je IANA-tijdzone, je voorkeurseenheid voor gewicht, je voorkeurseenheid voor lengte bij lichaamsmaten, het deel van actieve calorieën dat meetelt voor je inname, of alcoholregistratie aanstaat en in welk standaardglas alcohol wordt weergegeven, of widgets in de chat zijn ingeschakeld, of ze uitgeklapt openen en in welke taal die widgets worden weergegeven.",
                             "<strong>Synchronisatie met Apple Health</strong> — alleen als je die koppelt vanuit de opdracht Nutrition MCP Health op je iPhone: de koppeling (welke dagtotalen ze verstuurt, of water erbij zit, vanaf welke datum ze geldt, de tijdzone die je iPhone doorgaf en die alleen wordt gebruikt zolang je profiel er geen heeft, en wanneer ze is aangemaakt, voor het laatst gebruikt en voor het laatst gesynchroniseerd); voor elk van de laatste 8 dagen de totalen die al naar Apple Health zijn gestuurd en wanneer, zodat elke dag één keer wordt verstuurd en daarna alleen wordt aangevuld met wat erbij kwam; en, terwijl je koppelt, een openstaand koppelverzoek van maximaal 30 minuten. Alcohol wordt nooit verstuurd.",
                             "<strong>Synchronisatie van activiteit met Apple Health</strong> — alleen als je de optionele opdracht Nutrition MCP Activity op je iPhone koppelt: de dagelijkse totalen Actieve energie die ze voor vandaag en de 2 dagen ervoor uit Apple Health leest, opgeslagen als je actieve calorieën (één invoer per dag, die elke synchronisatie vervangt en die als afkomstig van Apple Health wordt gemarkeerd); de koppeling (de tijdzone die je iPhone doorgaf en die alleen wordt gebruikt zolang je profiel er geen heeft, en wanneer ze is aangemaakt, voor het laatst gebruikt en voor het laatst gesynchroniseerd); en, terwijl je koppelt, een openstaand koppelverzoek van maximaal 30 minuten. Er wordt niets anders uit Apple Health gelezen.",
-                            "<strong>Dashboardsessies</strong> — alleen als je inlogt op het webdashboard op nutrition-mcp.com/dashboard: per browser waarin je bent ingelogd, wanneer de sessie begon, wanneer ze voor het laatst werd gebruikt en wanneer ze verloopt. Je browser bewaart de sessie in een strikt noodzakelijke cookie (<code>__Host-nm_dash</code>) die alleen een willekeurige waarde bevat; die waarde bewaren wij alleen als eenrichtingshash. Als je daar begint met inloggen, wordt voor hoogstens 10 minuten nog een strikt noodzakelijke cookie geplaatst, die alleen een willekeurige waarde, de taal van de pagina, de pagina waarnaar je daarna wordt teruggestuurd (het dashboard of het jaaroverzicht) en het verlooptijdstip bevat; hij wordt verwijderd zodra het inloggen klaar is.",
+                            "<strong>Dashboardsessies</strong> — alleen als je inlogt op het webdashboard op nutrition-mcp.com/dashboard: per browser waarin je bent ingelogd, wanneer de sessie begon, wanneer ze voor het laatst werd gebruikt en wanneer ze verloopt. Je browser bewaart de sessie in een strikt noodzakelijke cookie (<code>__Host-nm_dash</code>) die alleen een willekeurige waarde bevat; die waarde bewaren wij alleen als eenrichtingshash. Als je daar begint met inloggen, wordt voor hoogstens 10 minuten nog een strikt noodzakelijke cookie geplaatst, die alleen een willekeurige waarde, de taal van de pagina, de pagina waarnaar je daarna wordt teruggestuurd (het dashboard, het jaaroverzicht of de maaltijdpartnerpagina) en het verlooptijdstip bevat; hij wordt verwijderd zodra het inloggen klaar is.",
                             "<strong>Gebruikstelemetrie van tools</strong> — per aanroep van een MCP-tool: welke tool werd uitgevoerd, of de aanroep slaagde, hoe lang die duurde, een globale foutcategorie als die mislukte, het aantal dagen van een opgevraagde datumperiode, de MCP-sessie-ID, met welke revisie van het MCP-protocol je AI-app verbinding maakte, en de naam en versie die die app over zichzelf opgeeft (bijvoorbeeld &ldquo;claude-ai/1.0&rdquo;), als de app die meestuurt. Dit is gekoppeld aan je account-ID en bevat nooit de inhoud van je registraties.",
                             "<strong>Runtimelog van de server</strong> — per verzoek aan de server: de methode, het pad, de antwoordstatus en de responstijd, je IP-adres zonder het laatste deel, en bij MCP-verzoeken de protocolrevisie en de naam en versie die je AI-app opgeeft. Bij elke toolaanroep legt het log ook de naam van de tool vast, of de aanroep slaagde, hoe lang die duurde en, als die mislukte, een korte referentiecode en de foutmelding. Die foutmelding kan een waarde herhalen die je AI-app heeft gestuurd, zoals een ongeldige datum. Wanneer je AI-app inlogt of de verbinding vernieuwt, legt het log de uitkomst vast, de willekeurige identificatiecode die je AI-app kreeg toen die zich bij onze inlogdienst registreerde, en de site waarnaar de app wilde worden teruggestuurd (bijvoorbeeld claude.ai). Dit wordt weggeschreven naar het runtimelog van onze hostingprovider, bevat je account-ID en e-mailadres niet en wordt maar kort bewaard: dat log is een doorlopende buffer die oudere regels overschrijft zodra er nieuw verkeer binnenkomt."
                         ]
@@ -3771,7 +3789,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Je gegevens over maaltijden, opgeslagen maaltijden, geplande maaltijden, water, gewicht, lichaamsmaten, actieve calorieën en doelen worden uitsluitend gebruikt om de dienst te leveren waarmee je je voeding bijhoudt, en in anonieme, geaggregeerde vorm voor de openbare statistieken op de startpagina. We <strong>verkopen ze nooit, delen ze nooit met derden en gebruiken ze nooit voor advertenties</strong>, en we voeren ze nooit in een advertentie- of profileringssysteem in. De synchronisatie met Apple Health, hieronder beschreven, verandert daar niets aan: dat is een overdracht die je zelf start, naar je eigen iPhone, en we sturen niets naar Apple. Ook de optionele activiteitsopdracht verandert daar niets aan: die doet de overdracht in de andere richting, van Apple Health op je eigen iPhone naar ons; wij ontvangen niets rechtstreeks van Apple."
+                        "html": "Je gegevens over maaltijden, opgeslagen maaltijden, geplande maaltijden, water, gewicht, lichaamsmaten, actieve calorieën en doelen worden uitsluitend gebruikt om de dienst te leveren waarmee je je voeding bijhoudt, en in anonieme, geaggregeerde vorm voor de openbare statistieken op de startpagina. We <strong>verkopen ze nooit, delen ze nooit met derden en gebruiken ze nooit voor advertenties</strong>, en we voeren ze nooit in een advertentie- of profileringssysteem in. De enige andere persoon die er via de dienst iets van kan zien, is een maaltijdpartner, alleen als je er zelf voor kiest met iemand verbinding te maken en alleen wat hieronder staat vermeld. De synchronisatie met Apple Health, hieronder beschreven, verandert daar niets aan: dat is een overdracht die je zelf start, naar je eigen iPhone, en we sturen niets naar Apple. Ook de optionele activiteitsopdracht verandert daar niets aan: die doet de overdracht in de andere richting, van Apple Health op je eigen iPhone naar ons; wij ontvangen niets rechtstreeks van Apple."
                     },
                     {
                         "type": "p",
@@ -3803,12 +3821,16 @@
                     },
                     {
                         "type": "p",
+                        "html": "Je kunt je account verbinden met dat van één andere persoon om samen maaltijden te plannen. Daar zijn jullie allebei voor nodig: de een maakt een uitnodigingslink op nutrition-mcp.com/partner, de ander opent die, logt in op het eigen account en accepteert. Vanaf dat moment, en totdat een van jullie de verbinding verbreekt, kan ieder van jullie de <strong>geplande maaltijden</strong> van de ander zien (omschrijving, maaltijdtype, gepland tijdstip, voedingswaarden, inclusief alcohol als een geplande maaltijd die bevat, en ingrediënten) en de <strong>dagelijkse doelen voor calorieën, eiwit, koolhydraten en vet</strong> van de ander, inclusief afwijkende caloriedoelen voor verschillende weekdagen. Ieder van jullie kan ook geplande maaltijden aan het plan van de ander toevoegen en de daar zelf toegevoegde maaltijden verwijderen zolang ze nog gepland zijn. Verder wordt er niets gedeeld: je partner kan je gelogde maaltijden en totalen die daaruit zijn berekend niet zien, en evenmin de notities bij je geplande maaltijden, je opgeslagen maaltijden, water, gewicht, lichaamsmaten, actieve calorieën, je andere doelen, je e-mailadres of je tijdzone, en kan je eigen plannen niet wijzigen of verwijderen, geen geplande maaltijd bevestigen en niets voor je loggen. Als je partner zijn of haar AI-assistent naar jouw plan vraagt, gaat wat die leest naar de aanbieder van die assistent, onder de overeenkomst van je partner met die aanbieder, niet die van jou. Ieder van jullie kan de verbinding op dezelfde pagina op elk moment verbreken, zonder toestemming van de ander; het delen stopt dan meteen voor allebei. Geplande maaltijden die al aan een plan zijn toegevoegd, blijven daarin staan en horen bij de persoon van wie het plan is. We sturen hierover geen e-mails."
+                    },
+                    {
+                        "type": "p",
                         "html": "Er zijn wel twee vormen van analyse, en geen van beide komt aan de inhoud van je registraties:"
                     },
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Website-analyse.</strong> Met je toestemming laden deze pagina's Google Analytics, dat ons geaggregeerde verkeersstatistieken geeft (paginaweergaven, verwijzende sites, globale herkomst, apparaattype), en Microsoft Clarity, dat vastlegt hoe bezoekers de site gebruiken (klikken, tikken, scrollen, muisbewegingen) in de vorm van sessie-opnames en heatmaps, zodat we zien waar de pagina's mensen in verwarring brengen. Geen van beide wordt geladen voordat je in de cookiebanner akkoord geeft. Weiger je, dan wordt geen van beide geladen, en stuurt je browser een Global Privacy Control-signaal, dan wordt geen van beide geladen tenzij je zelf via de voettekst toestemming geeft. Met je akkoord sta je alleen analyse-opslag toe: advertentie-opslag en Google Signals blijven uit. Google ontvangt bij elk verzoek je IP-adres, maar logt of bewaart het volgens Google niet voor bezoekers uit de EU, Zwitserland of het Verenigd Koninkrijk, en gebruikt het alleen om een globale locatie af te leiden. Clarity maskeert wat je in formulieren typt en ontvangt ook je IP-adres en browsergegevens. Op de inlogpagina, het dashboard en het jaaroverzicht (/wrapped) draait geen van beide. Je kunt je toestemming altijd intrekken via ‘Cookie-instellingen’ in de voettekst; daarmee worden ook de analysecookies verwijderd die deze site heeft geplaatst. Je keuze wordt maximaal 6 maanden bewaard in de lokale opslag van je browser.",
+                            "<strong>Website-analyse.</strong> Met je toestemming laden deze pagina's Google Analytics, dat ons geaggregeerde verkeersstatistieken geeft (paginaweergaven, verwijzende sites, globale herkomst, apparaattype), en Microsoft Clarity, dat vastlegt hoe bezoekers de site gebruiken (klikken, tikken, scrollen, muisbewegingen) in de vorm van sessie-opnames en heatmaps, zodat we zien waar de pagina's mensen in verwarring brengen. Geen van beide wordt geladen voordat je in de cookiebanner akkoord geeft. Weiger je, dan wordt geen van beide geladen, en stuurt je browser een Global Privacy Control-signaal, dan wordt geen van beide geladen tenzij je zelf via de voettekst toestemming geeft. Met je akkoord sta je alleen analyse-opslag toe: advertentie-opslag en Google Signals blijven uit. Google ontvangt bij elk verzoek je IP-adres, maar logt of bewaart het volgens Google niet voor bezoekers uit de EU, Zwitserland of het Verenigd Koninkrijk, en gebruikt het alleen om een globale locatie af te leiden. Clarity maskeert wat je in formulieren typt en ontvangt ook je IP-adres en browsergegevens. Op de inlogpagina, het dashboard, het jaaroverzicht (/wrapped) en de maaltijdpartnerpagina (/partner) draait geen van beide. Je kunt je toestemming altijd intrekken via ‘Cookie-instellingen’ in de voettekst; daarmee worden ook de analysecookies verwijderd die deze site heeft geplaatst. Je keuze wordt maximaal 6 maanden bewaard in de lokale opslag van je browser.",
                             "<strong>Servertelemetrie.</strong> Elke aanroep van een MCP-tool schrijft één regel gebruikstelemetrie weg — welke tool werd uitgevoerd, of de aanroep slaagde, hoe lang die duurde, en via welke MCP-protocolrevisie en welke AI-app (met de naam en versie die die opgeeft) de aanroep werd gedaan — gekoppeld aan je account-ID, maar niet aan wat je hebt gelogd. We gebruiken dit om trage en defecte tools op te sporen. Het wordt met niemand gedeeld en samen met al het andere verwijderd wanneer je je account verwijdert."
                         ]
                     },
@@ -3844,6 +3866,10 @@
                     },
                     {
                         "type": "p",
+                        "html": "Een verbinding met een maaltijdpartner blijft bewaard totdat een van jullie haar verbreekt of het eigen account verwijdert; de gegevens over de verbinding worden dan voor allebei tegelijk verwijderd. Een uitnodigingslink werkt één keer en 24 uur lang. De opgeslagen uitnodiging wordt verwijderd zodra ze is geaccepteerd of ingetrokken, een nieuwe uitnodiging vervangt haar, en een verlopen uitnodiging wordt binnen een uur automatisch verwijderd. Geplande maaltijden die een van jullie aan het plan van de ander heeft toegevoegd, worden bewaard zoals de rest van het plan van die persoon. Een maaltijd die je logt door zo'n geplande maaltijd te bevestigen, een opgeslagen maaltijd die je daarvan kopieert, en maaltijden die je uit die opgeslagen maaltijd logt of plant, krijgen een markering dat hun tekst van een maaltijdpartner komt, zodat je AI-assistent die te zien krijgt als tekst van iemand anders; bewerken haalt de markering niet weg, het verwijderen van de maaltijd wel. Na het verbreken van de verbinding bewaren we alleen deze markeringen, bij geplande, gelogde en opgeslagen maaltijden, dat een maaltijdpartner de maaltijd heeft toegevoegd of de tekst ervan heeft geschreven, niet wie dat was."
+                    },
+                    {
+                        "type": "p",
                         "html": "Exportarchieven zijn kortlevend. Elke nieuwe export overschrijft de vorige, en het bestand wordt automatisch verwijderd zodra de downloadlink van 60 minuten is verlopen. Er draait elke tien minuten een opschoning, dus een archief blijft normaal gesproken niet langer dan ongeveer 70 minuten bewaard."
                     }
                 ]
@@ -3853,7 +3879,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Je kunt je account en alle bijbehorende gegevens op elk moment verwijderen door je AI-assistent, terwijl die met de Nutrition MCP-server verbonden is, te vragen <strong>je account te verwijderen</strong>. Dat gebeurt direct en is onomkeerbaar. Daarmee verdwijnen je maaltijdregistraties en de ingrediënten daarvan, je opgeslagen maaltijden en hun ingrediënten, je geplande maaltijden en hun ingrediënten, je registraties van water, gewicht, lichaamsmaten en actieve calorieën, doelen en de geschiedenis van je doelwijzigingen, profielinstellingen, een eventueel nog opgeslagen exportarchief, je gebruikstelemetrie van tools, je toegangstokens, je dashboardsessies, je koppeling voor de synchronisatie met Apple Health met het overzicht van wat is verstuurd, de koppeling van de activiteitsopdracht, en het account zelf. Ook elk alcoholcijfer dat je ooit hebt gelogd, verdwijnt, of alcoholregistratie nu aanstond of niet. Totalen die de opdracht al in Apple Health heeft geschreven, staan op je iPhone, niet op onze servers; ze blijven daar tot je ze in de app Gezondheid verwijdert."
+                        "html": "Je kunt je account en alle bijbehorende gegevens op elk moment verwijderen door je AI-assistent, terwijl die met de Nutrition MCP-server verbonden is, te vragen <strong>je account te verwijderen</strong>. Dat gebeurt direct en is onomkeerbaar. Daarmee verdwijnen je maaltijdregistraties en de ingrediënten daarvan, je opgeslagen maaltijden en hun ingrediënten, je geplande maaltijden en hun ingrediënten, je verbinding met een maaltijdpartner (voor jullie allebei) en een eventuele uitnodigingslink die je hebt gemaakt, je registraties van water, gewicht, lichaamsmaten en actieve calorieën, doelen en de geschiedenis van je doelwijzigingen, profielinstellingen, een eventueel nog opgeslagen exportarchief, je gebruikstelemetrie van tools, je toegangstokens, je dashboardsessies, je koppeling voor de synchronisatie met Apple Health met het overzicht van wat is verstuurd, de koppeling van de activiteitsopdracht, en het account zelf. Ook elk alcoholcijfer dat je ooit hebt gelogd, verdwijnt, of alcoholregistratie nu aanstond of niet. Totalen die de opdracht al in Apple Health heeft geschreven, staan op je iPhone, niet op onze servers; ze blijven daar tot je ze in de app Gezondheid verwijdert. Geplande maaltijden die je aan het plan van een partner hebt toegevoegd, horen bij dat plan: ze blijven daar staan, zonder koppeling met jou, en als je partner het eigen account verwijdert, blijven de maaltijden die je partner aan jouw plan heeft toegevoegd bij jou."
                     }
                 ]
             },
@@ -3871,7 +3897,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Je account en registraties</strong> — om de dienst te leveren waarvoor je een account hebt aangemaakt (uitvoering van een overeenkomst). Maaltijden, gewicht, lichaamsmaten, actieve calorieën en alcohol zijn gezondheidsgegevens; die verwerken we daarom op basis van je uitdrukkelijke toestemming. Die geef je wanneer je je account aanmaakt en telkens wanneer je inlogt (bij een app die al gekoppeld was voordat de inlogpagina om deze toestemming vroeg: door de registraties te loggen, tot je de volgende keer inlogt). Je kunt die toestemming op elk moment intrekken door de registraties of je account te verwijderen. De synchronisatie met Apple Health berust op dezelfde toestemming en werkt pas als je haar koppelt; door haar in de opdracht te ontkoppelen, trek je die toestemming voor de synchronisatie in. De optionele activiteitsopdracht berust op dezelfde toestemming en leest Actieve energie pas als je haar koppelt en het in de app Gezondheid toestaat; ontkoppelen, of die toestemming in Gezondheid uitzetten, trekt de toestemming voor het lezen in.",
+                            "<strong>Je account en registraties</strong> — om de dienst te leveren waarvoor je een account hebt aangemaakt (uitvoering van een overeenkomst). Maaltijden, gewicht, lichaamsmaten, actieve calorieën en alcohol zijn gezondheidsgegevens; die verwerken we daarom op basis van je uitdrukkelijke toestemming. Die geef je wanneer je je account aanmaakt en telkens wanneer je inlogt (bij een app die al gekoppeld was voordat de inlogpagina om deze toestemming vroeg: door de registraties te loggen, tot je de volgende keer inlogt). Je kunt die toestemming op elk moment intrekken door de registraties of je account te verwijderen. De synchronisatie met Apple Health berust op dezelfde toestemming en werkt pas als je haar koppelt; door haar in de opdracht te ontkoppelen, trek je die toestemming voor de synchronisatie in. De optionele activiteitsopdracht berust op dezelfde toestemming en leest Actieve energie pas als je haar koppelt en het in de app Gezondheid toestaat; ontkoppelen, of die toestemming in Gezondheid uitzetten, trekt de toestemming voor het lezen in. Ook het tonen van je geplande maaltijden en de hierboven genoemde doelen aan een maaltijdpartner berust op je uitdrukkelijke toestemming, die je geeft wanneer je een uitnodiging maakt of accepteert; door de verbinding op nutrition-mcp.com/partner te verbreken, trek je die in.",
                             "<strong>Gebruikstelemetrie van tools en het runtimelog van de server</strong> — ons gerechtvaardigd belang om de dienst werkend, snel en veilig te houden (defecte tools opsporen, misbruik tegengaan met snelheidslimieten). Geen van beide bevat de inhoud van je registraties.",
                             "<strong>Website-analyse</strong> — je toestemming, die je geeft in de cookiebanner en op elk moment kunt intrekken via ‘Cookie-instellingen’ in de voettekst."
                         ]
@@ -3883,8 +3909,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Inzage en overdraagbaarheid</strong> — vraag je AI-assistent om je gegevens te exporteren. Je krijgt een ZIP met CSV-bestanden met alles wat we over je bewaren, inclusief de herkomst van elke voedingswaarde (een record van USDA FoodData Central of Open Food Facts, een waarde die je zelf hebt opgegeven, of een schatting): je maaltijdregistraties (meals.csv, met de kolommen voor verzadigd vet, transvet en natrium), de ingrediënten van elke gelogde maaltijd (meal_items.csv), je opgeslagen maaltijden (saved_meals.csv) en hun ingrediënten (saved_meal_items.csv), je geplande maaltijden (planned_meals.csv) en hun ingrediënten (planned_meal_items.csv), je registraties van water, gewicht, lichaamsmaten en actieve calorieën (active_calories.csv, dat ook het deel vastlegt dat bij elke registratie op je inname werd gerekend, en welke registraties dagtotalen zijn die de activiteitsopdracht uit Apple Health las), je doelen en de geschiedenis van je doelwijzigingen, je instellingen (profile.csv), je accountgegevens (e-mailadres, inlogmethoden en inlogdatums, en een eventuele naam of foto die Google meestuurde), je gebruikstelemetrie van tools, de koppelingen waarmee je AI-apps en je Apple Health-opdrachten ingelogd blijven, en je dashboardsessies (zonder de tokens en cookiewaarden zelf), en het overzicht van de dagtotalen die de afgelopen 8 dagen naar Apple Health zijn gestuurd. Niet inbegrepen zijn: de waarden die we om veiligheidsredenen alleen als eenrichtingshash bewaren (je wachtwoord, de tokens van je koppelingen en de cookies van je dashboardsessies), interne administratie zoals sleutels voor duplicaatdetectie, het runtimelog van de server, dat je account-ID niet bevat, en de eigen kortlevende logs en doorlopende back-ups van onze dienstverleners.",
-                            "<strong>Rectificatie</strong> — vraag je AI-assistent om een registratie van een maaltijd, water, gewicht, lichaamsmaat of actieve calorieën, een geplande maaltijd of een opgeslagen maaltijd te corrigeren of te verwijderen, of om je doelen en instellingen aan te passen.",
+                            "<strong>Inzage en overdraagbaarheid</strong> — vraag je AI-assistent om je gegevens te exporteren. Je krijgt een ZIP met CSV-bestanden met alles wat we over je bewaren, inclusief de herkomst van elke voedingswaarde (een record van USDA FoodData Central of Open Food Facts, een waarde die je zelf hebt opgegeven, of een schatting): je maaltijdregistraties (meals.csv, met de kolommen voor verzadigd vet, transvet en natrium), de ingrediënten van elke gelogde maaltijd (meal_items.csv), je opgeslagen maaltijden (saved_meals.csv) en hun ingrediënten (saved_meal_items.csv), je geplande maaltijden (planned_meals.csv) en hun ingrediënten (planned_meal_items.csv), de naam van je maaltijdpartner zoals jij die ziet, wanneer jullie verbinding hebben gemaakt, een eventuele openstaande uitnodiging van jou en welke gelogde maaltijden tekst van een partner bevatten (partner.csv), je registraties van water, gewicht, lichaamsmaten en actieve calorieën (active_calories.csv, dat ook het deel vastlegt dat bij elke registratie op je inname werd gerekend, en welke registraties dagtotalen zijn die de activiteitsopdracht uit Apple Health las), je doelen en de geschiedenis van je doelwijzigingen, je instellingen (profile.csv), je accountgegevens (e-mailadres, inlogmethoden en inlogdatums, en een eventuele naam of foto die Google meestuurde), je gebruikstelemetrie van tools, de koppelingen waarmee je AI-apps en je Apple Health-opdrachten ingelogd blijven, en je dashboardsessies (zonder de tokens en cookiewaarden zelf), en het overzicht van de dagtotalen die de afgelopen 8 dagen naar Apple Health zijn gestuurd. Niet inbegrepen zijn: de waarden die we om veiligheidsredenen alleen als eenrichtingshash bewaren (je wachtwoord, de tokens van je koppelingen, de cookies van je dashboardsessies en de code in een uitnodigingslink), de eigen gegevens van je partner en wat je aan het plan van je partner hebt toegevoegd (die staan in de export van je partner), interne administratie zoals sleutels voor duplicaatdetectie, het runtimelog van de server, dat je account-ID niet bevat, en de eigen kortlevende logs en doorlopende back-ups van onze dienstverleners.",
+                            "<strong>Rectificatie</strong> — vraag je AI-assistent om een registratie van een maaltijd, water, gewicht, lichaamsmaat of actieve calorieën, een geplande maaltijd of een opgeslagen maaltijd te corrigeren of te verwijderen, of om je doelen en instellingen aan te passen. De naam die je voor een maaltijdpartner ziet, kun je wijzigen op nutrition-mcp.com/partner; daar kun je ook de verbinding verbreken.",
                             "<strong>Gegevenswissing</strong> — vraag je AI-assistent om je account te verwijderen; daarmee verdwijnt alles in één keer.",
                             "<strong>Bezwaar en beperking van de verwerking</strong> — stuur ons een e-mail.",
                             "<strong>Klacht</strong> — je kunt een klacht indienen bij de toezichthoudende autoriteit voor gegevensbescherming in het land waar je woont of werkt. We stellen het wel op prijs als we het probleem eerst zelf mogen oplossen."
@@ -3922,7 +3948,7 @@
         "lead": "De voorwaarden voor het gebruik van Nutrition MCP, de gratis, open source voedingstracker en remote MCP-server voor Claude en ChatGPT.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "7 december 2026",
+        "lastUpdated": "19 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3943,7 +3969,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP is een gratis, open source voedingstracker die als MCP-server draait, zodat AI-assistenten zoals Claude en ChatGPT namens jou maaltijden, water, lichaamsgewicht, lichaamsmaten en actieve calorieën kunnen loggen. Als je wilt, kan een opdracht op je iPhone je dagtotalen naar Apple Health kopiëren, en kan een tweede, afzonderlijke opdracht je dagelijkse Actieve energie uit Apple Health als actieve calorieën overnemen. Met hetzelfde account kun je ook inloggen op een webdashboard op nutrition-mcp.com/dashboard dat alleen gegevens toont, om je registraties, doelen en trends te bekijken, en een jaaroverzicht daarvan op nutrition-mcp.com/wrapped; wijzigingen gaan nog steeds via je AI-assistent. Er is geen betaalde versie, er zijn geen advertenties en aan het gebruik van de dienst zijn geen kosten verbonden. We nemen vrijwillige donaties aan via Patreon om de kosten van hosting en de database te helpen dekken; dat zijn giften, geen aankopen, en je koopt er geen functies, geen andere versie en geen enkele vorm van voorrang mee. Betalende supporters krijgen daarnaast toegang tot een community op Discord, die geen deel uitmaakt van de dienst. De broncode is onder de MIT-licentie gepubliceerd op <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>, en je mag de dienst vrij zelf hosten."
+                        "html": "Nutrition MCP is een gratis, open source voedingstracker die als MCP-server draait, zodat AI-assistenten zoals Claude en ChatGPT namens jou maaltijden, water, lichaamsgewicht, lichaamsmaten en actieve calorieën kunnen loggen. Als je wilt, kan een opdracht op je iPhone je dagtotalen naar Apple Health kopiëren, en kan een tweede, afzonderlijke opdracht je dagelijkse Actieve energie uit Apple Health als actieve calorieën overnemen. Met hetzelfde account kun je ook inloggen op een webdashboard op nutrition-mcp.com/dashboard dat alleen gegevens toont, om je registraties, doelen en trends te bekijken, en een jaaroverzicht daarvan op nutrition-mcp.com/wrapped; wijzigingen gaan nog steeds via je AI-assistent. De enige uitzondering is nutrition-mcp.com/partner, waar je je account kunt verbinden met dat van één andere persoon om samen maaltijden te plannen, en die verbinding weer kunt verbreken. Er is geen betaalde versie, er zijn geen advertenties en aan het gebruik van de dienst zijn geen kosten verbonden. We nemen vrijwillige donaties aan via Patreon om de kosten van hosting en de database te helpen dekken; dat zijn giften, geen aankopen, en je koopt er geen functies, geen andere versie en geen enkele vorm van voorrang mee. Betalende supporters krijgen daarnaast toegang tot een community op Discord, die geen deel uitmaakt van de dienst. De broncode is onder de MIT-licentie gepubliceerd op <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>, en je mag de dienst vrij zelf hosten."
                     }
                 ]
             },
@@ -4018,7 +4044,11 @@
                     },
                     {
                         "type": "p",
-                        "html": "Je kunt al je gegevens op elk moment exporteren door je AI-assistent te vragen dat te doen. De export is een ZIP-archief met CSV-bestanden voor je maaltijden en hun ingrediënten, opgeslagen maaltijden en hun ingrediënten, geplande maaltijden en hun ingrediënten, water, gewicht, lichaamsmaten, actieve calorieën, doelen, doelgeschiedenis, profielinstellingen, accountgegevens, gebruikstelemetrie van tools, gekoppelde AI-apps, dashboardsessies en de synchronisatie met Apple Health; alcohol zit erin, of alcoholregistratie nu aanstaat of niet. De downloadlink die we je geven, is privé en verloopt na 60 minuten."
+                        "html": "Je kunt al je gegevens op elk moment exporteren door je AI-assistent te vragen dat te doen. De export is een ZIP-archief met CSV-bestanden voor je maaltijden en hun ingrediënten, opgeslagen maaltijden en hun ingrediënten, geplande maaltijden en hun ingrediënten, je verbinding met een maaltijdpartner, water, gewicht, lichaamsmaten, actieve calorieën, doelen, doelgeschiedenis, profielinstellingen, accountgegevens, gebruikstelemetrie van tools, gekoppelde AI-apps, dashboardsessies en de synchronisatie met Apple Health; alcohol zit erin, of alcoholregistratie nu aanstaat of niet. De downloadlink die we je geven, is privé en verloopt na 60 minuten."
+                    },
+                    {
+                        "type": "p",
+                        "html": "Je kunt je account met één maaltijdpartner tegelijk verbinden, en alleen als jullie het daar allebei mee eens zijn: de een maakt een uitnodigingslink, die één keer en 24 uur lang werkt, en de ander accepteert die. Zolang jullie verbonden zijn, kan ieder van jullie de geplande maaltijden van de ander zien (zonder de notities) en de doelen van de ander voor calorieën, eiwit, koolhydraten en vet, geplande maaltijden aan het plan van de ander toevoegen, en de daar zelf toegevoegde maaltijden verwijderen zolang ze nog gepland zijn. Geen van jullie kan de gelogde maaltijden of andere registraties van de ander zien, de eigen plannen van de ander wijzigen of iets voor de ander loggen; een geplande maaltijd telt pas als gegeten wanneer de persoon van wie het plan is dat bevestigt. Stuur de link alleen naar de persoon met wie je verbinding wilt maken, want wie hem als eerste accepteert, wordt je partner, en gebruik het gedeelde plan alleen om samen maaltijden te plannen. Je bent verantwoordelijk voor wat je aan het plan van een partner toevoegt, en we controleren niet wat een partner aan het jouwe toevoegt. Ieder van jullie kan de verbinding op elk moment verbreken op nutrition-mcp.com/partner; ook als je je account verwijdert, wordt de verbinding verbroken. Geplande maaltijden die al zijn toegevoegd, blijven in het plan staan waaraan ze zijn toegevoegd."
                     },
                     {
                         "type": "p",
@@ -4144,5 +4174,132 @@
                 ]
             }
         ]
+    },
+    "partner": {
+        "meta": {
+            "title": "Nutrition MCP — Maaltijdpartner",
+            "description": "Maak verbinding met één andere persoon om in Nutrition MCP samen maaltijden te bekijken en te plannen."
+        },
+        "noScript": "Deze pagina heeft JavaScript nodig. Zet het aan en open de pagina opnieuw.",
+        "eyebrow": "Samen plannen",
+        "title": "Maaltijdpartner",
+        "lead": "Maak verbinding met één persoon met wie je eet. Jullie zien elkaars maaltijdplan en kunnen er maaltijden aan toevoegen.",
+        "loading": "Laden…",
+        "signedOut": {
+            "title": "Log in om samen te plannen",
+            "body": "Gebruik het account dat je aan je AI-assistent hebt gekoppeld.",
+            "inviteTitle": "Je hebt een uitnodiging",
+            "inviteBody": "Iemand wil samen met jou maaltijden plannen. Log in of maak een account aan om te zien wie het is. Er wordt niets gedeeld totdat je accepteert.",
+            "openAgain": "Je browser bewaart geen gegevens voor deze site. Open de uitnodigingslink daarom opnieuw nadat je bent ingelogd.",
+            "button": "Inloggen"
+        },
+        "create": {
+            "title": "Nodig je partner uit",
+            "body": "Maak een link en stuur die naar je partner. Jullie zijn pas verbonden als die accepteert.",
+            "nameLabel": "Je naam",
+            "nameHint": "Je partner ziet deze naam.",
+            "button": "Uitnodigingslink maken",
+            "busy": "Link wordt gemaakt…"
+        },
+        "invite": {
+            "readyTitle": "Je link is klaar",
+            "readyBody": "Stuur hem alleen naar je partner. Kopieer hem nu: de link wordt maar één keer getoond.",
+            "waitingTitle": "Wachten op je partner",
+            "waitingBody": "Je uitnodigingslink werkt nog. We kunnen hem niet opnieuw tonen, dus maak een nieuwe als je hem kwijt bent.",
+            "linkLabel": "Uitnodigingslink",
+            "copy": "Link kopiëren",
+            "copied": "Gekopieerd",
+            "copyFailed": "Kopiëren is niet gelukt. Selecteer de link en kopieer hem zelf.",
+            "share": "Delen",
+            "shareText": "Zullen we samen onze maaltijden plannen in Nutrition MCP?",
+            "expires": "Werkt één keer, tot {date}.",
+            "newLink": "Nieuwe link maken",
+            "newLinkHint": "Als je een nieuwe link maakt, werkt deze niet meer.",
+            "cancel": "Uitnodiging intrekken",
+            "cancelled": "Uitnodiging ingetrokken. De link werkt niet meer."
+        },
+        "accept": {
+            "title": "{name} wil samen met jou maaltijden plannen",
+            "body": "Accepteer alleen als je weet wie je deze link heeft gestuurd.",
+            "nameLabel": "Je naam",
+            "nameHint": "{name} ziet deze naam.",
+            "button": "Accepteren",
+            "busy": "Verbinding maken…",
+            "notNow": "Niet nu",
+            "expires": "Deze uitnodiging werkt tot {date}."
+        },
+        "shared": {
+            "title": "Wat jullie delen",
+            "see": {
+                "title": "Jullie zien allebei",
+                "items": [
+                    "Geplande maaltijden: wat, wanneer, ingrediënten en voedingswaarden",
+                    "Doelen voor calorieën, eiwit, koolhydraten en vet"
+                ]
+            },
+            "can": {
+                "title": "Jullie kunnen allebei",
+                "items": [
+                    "Maaltijden aan het plan van de ander toevoegen",
+                    "Geplande maaltijden verwijderen die je daar zelf hebt toegevoegd"
+                ]
+            },
+            "private": {
+                "title": "Blijft privé",
+                "items": [
+                    "Maaltijden die je hebt gelogd, en je notities",
+                    "Gewicht, lichaamsmaten, water en activiteit",
+                    "Opgeslagen maaltijden, andere doelen en je e-mailadres"
+                ]
+            }
+        },
+        "paired": {
+            "title": "Je plant samen met {name}",
+            "since": "Verbonden sinds {date}",
+            "newTitle": "{name} heeft je uitnodiging geaccepteerd",
+            "newBody": "Jullie kunnen nu elkaars maaltijdplan zien. Niet wie je verwachtte? Verbreek hieronder de verbinding.",
+            "trySaying": "Zeg bijvoorbeeld tegen je assistent",
+            "examples": [
+                "“Plan morgen om 19.00 uur kipcurry voor ons allebei”",
+                "“Wat is mijn partner van plan deze week te eten?”"
+            ],
+            "dashboard": "Naar het dashboard",
+            "inviteTitle": "Je hebt al een partner",
+            "inviteBody": "Je hebt een uitnodigingslink geopend, maar je kunt maar één partner tegelijk hebben. Verbreek eerst de verbinding met {name} om hem te gebruiken.",
+            "inviteDismiss": "Uitnodiging negeren"
+        },
+        "rename": {
+            "button": "Naam wijzigen",
+            "label": "Hoe je je partner noemt",
+            "hint": "Alleen jij ziet deze naam.",
+            "save": "Opslaan",
+            "busy": "Opslaan…",
+            "cancel": "Annuleren",
+            "saved": "Naam opgeslagen."
+        },
+        "disconnect": {
+            "button": "Verbinding verbreken",
+            "title": "Verbinding met {name} verbreken?",
+            "body": "Jullie zien elkaars plannen en doelen dan meteen niet meer. Maaltijden die jullie voor elkaar hebben gepland, blijven staan. Om weer verbinding te maken, heb je een nieuwe link nodig.",
+            "confirm": "Ja, verbreken",
+            "busy": "Verbinding wordt verbroken…",
+            "cancel": "Verbonden blijven",
+            "done": "De verbinding is verbroken."
+        },
+        "errors": {
+            "invalidTitle": "Deze uitnodiging werkt niet",
+            "invalidBody": "De link is misschien verlopen, ingetrokken of al gebruikt. Vraag je partner om een nieuwe.",
+            "ownTitle": "Dit is je eigen uitnodiging",
+            "ownBody": "Stuur de link naar je partner. Die moet hem openen en met een eigen account inloggen.",
+            "continue": "Doorgaan",
+            "loadTitle": "Deze pagina kon niet worden geladen",
+            "retry": "Opnieuw proberen",
+            "unavailable": "We kunnen de server nu niet bereiken. Probeer het zo opnieuw.",
+            "rateLimited": "Te veel pogingen. Wacht een minuut en probeer het dan opnieuw.",
+            "generic": "Er ging iets mis. Probeer het opnieuw.",
+            "outdated": "Deze pagina was verouderd. We hebben haar opnieuw geladen en niets gewijzigd. Bekijk haar en probeer het dan opnieuw.",
+            "nameRequired": "Vul een naam in.",
+            "nameInvalid": "Gebruik een naam van 1 tot 40 tekens."
+        }
     }
 }

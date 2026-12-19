@@ -30,6 +30,11 @@ export const DASHBOARD_LIMIT_PER_WINDOW = 120;
 // ?year= is refused and it falls back to the default year), so 10 a minute is
 // plenty for a person and keeps a looping client off the year-long reads.
 export const WRAPPED_LIMIT_PER_WINDOW = 10;
+// Per-user limit for the POSTs under /api/dashboard/partner, on top of the
+// dashboard limit above. Pairing takes a handful of clicks (preview, accept,
+// seen), so 20 a minute is plenty for a person and bounds the writes, and the
+// invite tokens one account can try.
+export const PARTNER_WRITE_LIMIT_PER_WINDOW = 20;
 // Process-wide counters for the two unauthenticated health-sync calls. The
 // per-IP auth limiter keys on getClientIp, which trusts a spoofable
 // x-forwarded-for, so a caller rotating that header gets a fresh bucket per
@@ -105,6 +110,7 @@ const healthSyncStartBuckets = new Map<string, number[]>();
 const healthSyncClaimFailureBuckets = new Map<string, number[]>();
 const dashboardBuckets = new Map<string, number[]>();
 const wrappedBuckets = new Map<string, number[]>();
+const partnerWriteBuckets = new Map<string, number[]>();
 const dashboardLookupFailureBuckets = new Map<string, number[]>();
 const dashboardLookupFailureGlobalBuckets = new Map<string, number[]>();
 
@@ -121,6 +127,7 @@ setInterval(() => {
         healthSyncClaimFailureBuckets,
         dashboardBuckets,
         wrappedBuckets,
+        partnerWriteBuckets,
         dashboardLookupFailureBuckets,
         dashboardLookupFailureGlobalBuckets,
     ]) {
@@ -219,6 +226,16 @@ export function checkDashboardRateLimit(userId: string): RateLimitResult {
 // bucket, checked after checkDashboardRateLimit.
 export function checkWrappedRateLimit(userKey: string): RateLimitResult {
     return slidingWindow(wrappedBuckets, userKey, WRAPPED_LIMIT_PER_WINDOW);
+}
+
+// Per-user limiter for the partner page's writes, keyed by user id. Its own
+// bucket, checked after checkDashboardRateLimit.
+export function checkPartnerWriteRateLimit(userId: string): RateLimitResult {
+    return slidingWindow(
+        partnerWriteBuckets,
+        userId,
+        PARTNER_WRITE_LIMIT_PER_WINDOW,
+    );
 }
 
 // A sliding-window check that does not count: whether `key` has fewer than
@@ -434,6 +451,7 @@ export function _resetBuckets(): void {
     healthSyncClaimFailureBuckets.clear();
     dashboardBuckets.clear();
     wrappedBuckets.clear();
+    partnerWriteBuckets.clear();
     dashboardLookupFailureBuckets.clear();
     dashboardLookupFailureGlobalBuckets.clear();
 }

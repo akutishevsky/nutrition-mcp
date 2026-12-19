@@ -30,7 +30,7 @@ import {
 
 const ASSETS = Object.keys(VERSIONED_ASSETS) as VersionedAsset[];
 const UNVERSIONED =
-    /(?:href|src)="\/(?:styles\.css|site\.js|dashboard\.js|wrapped\.js)"/;
+    /(?:href|src)="\/(?:styles\.css|site\.js|dashboard\.js|wrapped\.js|partner\.js)"/;
 
 function appFor(asset: VersionedAsset, bytes: string, reads = { n: 0 }) {
     const app = new Hono();
