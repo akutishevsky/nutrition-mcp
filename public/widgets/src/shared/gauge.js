@@ -184,9 +184,10 @@ function gaugeReels(str) {
 // summary's meals: what was eaten before this meal, this meal, and the credit
 // from the base goal to the end. The credit is whole whatever was eaten; the
 // pill carries the progress across it. `pre` and `end` are the intake before
-// and after the meal, all in arc percent. Returns the markup and where the
-// credit segment starts.
-function gaugeCreditArc(basePct, pre, end) {
+// and after the meal, all in arc percent. `add` is above 0 whenever the meal
+// has calories, even where `pre` and `end` are both capped; a 0 kcal meal gets
+// no segment. Returns the markup and where the credit segment starts.
+function gaugeCreditArc(basePct, pre, end, add) {
     const hg = 0.55; // Half the gap between two segments, as between meals.
     // The shortest segment with room for both its corners.
     const min = 2 * gaugeCornerP(GAUGE_GEO.r - GAUGE_GEO.w) + 0.6 + hg;
@@ -198,8 +199,8 @@ function gaugeCreditArc(basePct, pre, end) {
     const re = end + round + hg <= at - hg;
     const stop = re ? end : Math.min(Math.max(end, min), at - hg);
     let eaten = "";
-    if (pre >= basePct) {
-        // The goal was used up before this meal.
+    if (end > 0 && (pre >= basePct || !(add > 0))) {
+        // The goal was used up before this meal, or the meal adds nothing.
         eaten = seg("gwas", 0, 0, stop, true, re);
     } else if (end > 0) {
         // Too short to stand alone, either part joins the other.
@@ -234,7 +235,7 @@ function gaugeHtml(g) {
     const fillEnd = segs ? g.add : g.addOff != null ? -g.addOff + g.add : g.add;
     const credit =
         g.basePct > 0 && g.basePct < 100
-            ? gaugeCreditArc(g.basePct, g.pre, fillEnd)
+            ? gaugeCreditArc(g.basePct, g.pre, fillEnd, g.add)
             : null;
     const inCredit = !!credit && fillEnd > g.basePct;
     let pillEnd = fillEnd;

@@ -216,6 +216,38 @@ describe("meal-logged card", async () => {
         expect(parts(at(2700)).map((p) => p.cls)).toEqual(["gwas", "gcredit"]);
     });
 
+    // The day's gauge when this meal added `meal` of its `calories`.
+    const added = (calories: number, meal: number, meta: unknown = META) =>
+        hero(
+            draw(
+                {
+                    ...data,
+                    totals: { ...data.totals, calories },
+                    logged_meal: { ...data.logged_meal, calories: meal },
+                },
+                meta,
+            ),
+        );
+    const drawn = (html: string) => parts(html).map((p) => p.cls);
+
+    test("a 0 kcal meal draws no segment of its own", () => {
+        // Short of the goal, barely started, into the credit, over both.
+        for (const eaten of [900, 1, 2100, 2600]) {
+            expect(drawn(added(eaten, 0))).toEqual(["gwas", "gcredit"]);
+            // As without credit: what was eaten before, and no meal arc.
+            const noCredit = added(eaten, 0, {});
+            expect(noCredit).toContain('class="gpre"');
+            expect(noCredit).not.toContain('class="gadd"');
+        }
+        expect(drawn(added(0, 0))).toEqual(["gcredit"]);
+    });
+
+    test("a small meal keeps its segment until the goal is used up", () => {
+        for (const eaten of [900, 1990]) {
+            expect(drawn(added(eaten, 1))).toEqual(["gwas", "gnow", "gcredit"]);
+        }
+    });
+
     test("extreme goals, credits and totals draw finite segments", () => {
         for (const [goal, credit, calories] of [
             [2000, 1, 1990],
