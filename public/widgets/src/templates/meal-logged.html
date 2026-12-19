@@ -435,6 +435,7 @@
                     {
                         label: today ? L.statToday : shortDate(data.date),
                         value: nvFmt("kcal", t),
+                        hasCredit: credited > 0,
                         small:
                             g > 0
                                 ? `/ ${credited > 0 ? goalTxt : kcalTxt(g)}`
@@ -482,6 +483,8 @@
                         deltaHtml,
                         stats,
                         gauge: {
+                            hasCredit: credited > 0,
+                            basePct: credited > 0 ? (gBase / g) * 100 : null,
                             over,
                             pre,
                             add,

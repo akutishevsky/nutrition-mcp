@@ -126,6 +126,22 @@
     stroke-width: 38;
     pointer-events: none;
 }
+/* A day with activity credit: the intake and the credit in one segment shape
+   (gaugeCreditArc), told apart by colour alone. */
+.gw .gwas {
+    fill: color-mix(in oklab, var(--gauge-fill) 48%, var(--gauge-track));
+    pointer-events: none;
+}
+.gw .gnow {
+    fill: var(--gauge-fill);
+}
+.gw .gcredit {
+    fill: var(--gauge-credit);
+    pointer-events: none;
+}
+.gcredit-label {
+    color: var(--gauge-credit);
+}
 .gw .gpre {
     stroke: color-mix(in oklab, var(--gauge-fill) 48%, var(--gauge-track));
     stroke-width: 28;
@@ -162,6 +178,16 @@
 .gw.over .gtrk {
     stroke: var(--gauge-over-track);
 }
+.gw.over .gwas {
+    fill: color-mix(
+        in oklab,
+        var(--gauge-over-fill) 48%,
+        var(--gauge-over-track)
+    );
+}
+.gw.over .gnow {
+    fill: var(--gauge-over-fill);
+}
 .gw.over .gpre {
     stroke: color-mix(
         in oklab,
@@ -187,6 +213,9 @@
     color: var(--gauge-ink);
     pointer-events: none;
     z-index: 2;
+}
+.gw.in-credit:not(.over) .gpt2 {
+    color: var(--gauge-credit);
 }
 .gw.over .gpt2 {
     color: var(--gauge-over-ink);
@@ -309,6 +338,28 @@
     font-weight: 500;
     color: var(--text-dim);
     white-space: nowrap;
+}
+/* The active addend would otherwise run into the next figure: equal columns,
+   each with its unit under the number, and labels sharing one row height. */
+.gstats:has(.gcredit-label) {
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+    gap: 2px 10px;
+}
+.gstats:has(.gcredit-label) .gs {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+}
+.gstats:has(.gcredit-label) .gsl {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+}
+.gstats:has(.gcredit-label) b small,
+.gstats .gcredit-label {
+    display: block;
+}
+.gstats .gcredit-label {
+    white-space: normal;
 }
 .gstats b.over {
     color: var(--over);
@@ -438,7 +489,8 @@
 .gcard.enter .gw .gadd {
     animation: gSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
-.gcard.enter .gw .gseg {
+.gcard.enter .gw .gseg,
+.gcard.enter .gw .gpart {
     animation: gFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     animation-delay: calc(0.12s + var(--i, 0) * 0.08s);
 }

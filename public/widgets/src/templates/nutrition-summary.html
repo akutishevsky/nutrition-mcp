@@ -761,6 +761,7 @@
                           {
                               label: S.statAvgDay,
                               value: nvFmt("kcal", t),
+                              hasCredit: credited > 0,
                               small: g > 0 ? `/ ${goalTxt}` : "",
                               over,
                           },
@@ -791,6 +792,7 @@
                           {
                               label: today ? S.statEatenSoFar : S.statEaten,
                               value: nvFmt("kcal", t),
+                              hasCredit: credited > 0,
                               small: g > 0 ? `/ ${goalTxt}` : "",
                               over,
                           },
@@ -871,6 +873,7 @@
                               : S.emptyThatDay,
                         stats,
                         gauge: {
+                            hasCredit: credited > 0,
                             over,
                             pre:
                                 isRange && g > 0
