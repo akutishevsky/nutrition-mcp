@@ -160,7 +160,7 @@ export function exportArchivePath(userId: string): string {
  * EVERY key an export may have left in the bucket for this user, current and
  * historical. `deleteAllUserData` removes all of them, and that is the whole
  * reason this list exists rather than a single inlined path: the archive holds
- * the user's complete meal, water, weight, body-measurement, goals and profile history, so a key
+ * the user's complete meal, water, weight, body-measurement, sleep, goals and profile history, so a key
  * missed here survives the account that asked to be erased — and keeps
  * resolving through the signed URL the user was already handed, for the rest
  * of its hour. Renaming the archive without adding its old name to this list
@@ -277,6 +277,13 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         throw new Error(
             `Failed to delete body measurements: ${measurementsErr.message}`,
         );
+
+    const { error: sleepErr } = await sb
+        .from("sleep_log")
+        .delete()
+        .eq("user_id", userId);
+    if (sleepErr)
+        throw new Error(`Failed to delete sleep log: ${sleepErr.message}`);
 
     // Goals history, just before the current goals row it records changes to.
     const { error: goalsHistoryErr } = await sb

@@ -241,7 +241,7 @@
         "passwordLabel": "Mot de passe",
         "signInButton": "Se connecter",
         "createAccountButton": "Créer un compte",
-        "consentNote": "En continuant, tu confirmes avoir au moins 16 ans, tu acceptes les {terms} et la {privacy}, et tu consens à ce que nous conservions les repas, le poids, les mensurations et l'alcool que tu enregistres, qui relèvent des données de santé.",
+        "consentNote": "En continuant, tu confirmes avoir au moins 16 ans, tu acceptes les {terms} et la {privacy}, et tu consens à ce que nous conservions les repas, le poids, les mensurations, le sommeil et l'alcool que tu enregistres, qui relèvent des données de santé.",
         "termsLinkText": "Conditions d'utilisation",
         "privacyLinkText": "Politique de confidentialité",
         "newHereNote": "Pour ta première visite, saisis ton e-mail et un mot de passe, puis choisis Créer un compte.",
@@ -308,7 +308,7 @@
                 },
                 {
                     "title": "Importe tes données, elles restent à toi",
-                    "body": "Importe ton historique de repas depuis l'export CSV d'une autre app : il est analysé dans ton navigateur, pas par l'IA. Récupère tout quand tu veux : un ZIP avec tes repas, tes repas sauvegardés, ton hydratation, ton poids, tes mensurations, tes objectifs et ton profil, plus les données de ton compte, ta télémétrie d'utilisation et tes applications connectées, en fichiers CSV. Pour l'instant, seuls les repas peuvent être réimportés. Et tu peux supprimer ton compte tout aussi facilement."
+                    "body": "Importe ton historique de repas depuis l'export CSV d'une autre app : il est analysé dans ton navigateur, pas par l'IA. Récupère tout quand tu veux : un ZIP avec tes repas, tes repas sauvegardés, ton hydratation, ton poids, tes mensurations, ton sommeil, tes objectifs et ton profil, plus les données de ton compte, ta télémétrie d'utilisation et tes applications connectées, en fichiers CSV. Pour l'instant, seuls les repas peuvent être réimportés. Et tu peux supprimer ton compte tout aussi facilement."
                 },
                 {
                     "title": "Open source et gratuit",
@@ -947,7 +947,7 @@
             "note": "Tout ça est facultatif. Tu peux le faire maintenant, plus tard ou jamais : commence simplement à enregistrer, et règle le reste quand tu veux.",
             "toolsCta": {
                 "heading": "Envie de voir tout ce qu'il sait faire ?",
-                "body": "Parcours les 58 outils (enregistrement, codes-barres, eau, calories actives, poids et mensurations, objectifs et tendances), chacun avec sa description et un exemple de demande.",
+                "body": "Parcours les 61 outils (enregistrement, codes-barres, eau, calories actives, sommeil, poids et mensurations, objectifs et tendances), chacun avec sa description et un exemple de demande.",
                 "arrow": "Explorer les outils"
             }
         },
@@ -1317,7 +1317,7 @@
                 },
                 "export-data": {
                     "title": "Récupère tes données",
-                    "description": "Une seule demande regroupe tout ce qui est stocké à ton sujet (repas, repas sauvegardés et leurs ingrédients, eau, pesées, mensurations, objectifs, réglages du profil, données de ton compte, télémétrie d'utilisation et applications connectées) dans un ZIP de fichiers CSV accompagné d'un README. Les horodatages suivent ton fuseau horaire, et meals.csv se réimporte tel quel.",
+                    "description": "Une seule demande regroupe tout ce qui est stocké à ton sujet (repas, repas sauvegardés et leurs ingrédients, eau, pesées, mensurations, sommeil, objectifs, réglages du profil, données de ton compte, télémétrie d'utilisation et applications connectées) dans un ZIP de fichiers CSV accompagné d'un README. Les horodatages suivent ton fuseau horaire, et meals.csv se réimporte tel quel.",
                     "toolNotes": {
                         "export_all_data": "Regroupe tous les fichiers CSV et un README dans un ZIP, derrière un lien valable 60 minutes"
                     },
@@ -1400,7 +1400,7 @@
                 },
                 {
                     "title": "Exporte tes données, elles t'appartiennent",
-                    "body": "Récupère tout ce que nous stockons à ton sujet (repas, repas sauvegardés et leurs ingrédients, eau, poids, mensurations, objectifs et profil, ainsi que les données de ton compte, ta télémétrie d'utilisation et tes applications connectées) dans un seul ZIP de fichiers CSV. Pour l'instant, seuls les repas peuvent être réimportés. Supprime ton compte et tes données quand tu veux."
+                    "body": "Récupère tout ce que nous stockons à ton sujet (repas, repas sauvegardés et leurs ingrédients, eau, poids, mensurations, sommeil, objectifs et profil, ainsi que les données de ton compte, ta télémétrie d'utilisation et tes applications connectées) dans un seul ZIP de fichiers CSV. Pour l'instant, seuls les repas peuvent être réimportés. Supprime ton compte et tes données quand tu veux."
                 }
             ]
         },
@@ -1479,7 +1479,7 @@
         },
         "dashboard": {
             "title": "Ton tableau de bord nutrition, dans le navigateur",
-            "lead": "Tout ce que tu enregistres dans le chat apparaît aussi sur un tableau de bord web : les calories et macros du jour, l'historique de ton journal alimentaire, les tendances des nutriments et ton poids. Connecte-toi avec le même compte que ton app d'IA ; il n'y a rien à configurer.",
+            "lead": "La plupart de ce que tu enregistres dans le chat apparaît aussi sur un tableau de bord web : les calories et macros du jour, l'historique de ton journal alimentaire, les tendances des nutriments et ton poids. Connecte-toi avec le même compte que ton app d'IA ; il n'y a rien à configurer.",
             "cards": [
                 {
                     "title": "Aujourd'hui",
@@ -1565,16 +1565,16 @@
     },
     "tools": {
         "meta": {
-            "title": "58 outils pour suivre calories, macros, eau et poids",
-            "description": "Les 58 outils Nutrition MCP pour Claude, ChatGPT et autres : repas, repas sauvegardés, scan de codes-barres, import CSV MyFitnessPal ou Cronometer, suivi de l'eau, du poids et des mensurations.",
-            "ogDescription": "Les 58 outils que le serveur Nutrition MCP donne à ton IA, des repas sauvegardés à l'import CSV de ton historique d'une autre app, avec descriptions et exemples de demandes."
+            "title": "61 outils pour suivre calories, macros, eau et poids",
+            "description": "Les 61 outils Nutrition MCP pour Claude, ChatGPT et autres : repas, repas sauvegardés, scan de codes-barres, import CSV MyFitnessPal ou Cronometer, suivi de l'eau, du poids et des mensurations.",
+            "ogDescription": "Les 61 outils que le serveur Nutrition MCP donne à ton IA, des repas sauvegardés à l'import CSV de ton historique d'une autre app, avec descriptions et exemples de demandes."
         },
         "hero": {
             "eyebrow": "Référence",
             "titleBeforeEm": "Tout ce que ton IA peut ",
             "titleEm": "faire",
             "lead": "Tu n'appelles jamais ces outils toi-même : tu parles simplement à Claude, à ChatGPT ou à un autre client MCP, et il choisit le bon outil. Voici tous les outils que le serveur Nutrition MCP met à disposition pour les repas et les repas sauvegardés, les calories et les macros, l'eau et le poids, avec ce que fait chacun et une phrase qui le déclenche.",
-            "countBold": "58 outils",
+            "countBold": "61 outils",
             "countTail": "répartis en 7 catégories"
         },
         "categories": {
@@ -1825,7 +1825,7 @@
                 "example": "Quels repas ai-je sauvegardés ?"
             },
             "export_all_data": {
-                "description": "Exporte tout ce que le service conserve à ton sujet dans un seul fichier ZIP : meals.csv, meal_items.csv (les ingrédients de chaque repas enregistré), saved_meals.csv et saved_meal_items.csv (tes repas sauvegardés et leurs ingrédients), planned_meals.csv et planned_meal_items.csv (ton plan de repas), partner.csv (ton association avec ton partenaire de repas), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (chaque modification de tes objectifs, datée), profile.csv, account.csv (ton compte de connexion), telemetry.csv (l'historique d'utilisation des outils), connections.csv (tes apps d'IA connectées et la synchronisation Apple Health, sans aucun jeton), health_sync.csv (ce que la synchronisation Apple Health a envoyé ces 8 derniers jours) et un README.txt qui explique les colonnes, les unités et ce qui n'est pas inclus. Tu reçois en retour un lien de téléchargement privé, valable 60 minutes. Pour l'instant, seuls les repas peuvent être réimportés.",
+                "description": "Exporte tout ce que le service conserve à ton sujet dans un seul fichier ZIP : meals.csv, meal_items.csv (les ingrédients de chaque repas enregistré), saved_meals.csv et saved_meal_items.csv (tes repas sauvegardés et leurs ingrédients), planned_meals.csv et planned_meal_items.csv (ton plan de repas), partner.csv (ton association avec ton partenaire de repas), water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (chaque modification de tes objectifs, datée), profile.csv, account.csv (ton compte de connexion), telemetry.csv (l'historique d'utilisation des outils), connections.csv (tes apps d'IA connectées et la synchronisation Apple Health, sans aucun jeton), health_sync.csv (ce que la synchronisation Apple Health a envoyé ces 8 derniers jours) et un README.txt qui explique les colonnes, les unités et ce qui n'est pas inclus. Tu reçois en retour un lien de téléchargement privé, valable 60 minutes. Pour l'instant, seuls les repas peuvent être réimportés.",
                 "example": "Exporte toutes mes données : repas, eau, poids et objectifs"
             },
             "log_water": {
@@ -1866,7 +1866,7 @@
             "get_active_calories": {
                 "description": "Liste l'énergie dépensée à l'effort (calories actives) pour une date ou une période : heure locale, kcal, part comptée dans les calories ingérées, note et identifiant de chaque entrée, avec les totaux brûlés et comptés pour chaque jour. Par défaut, aujourd'hui. Une période couvre au plus 31 jours.",
                 "params": {
-                    "date": "Une date (AAAA-MM-JJ). À utiliser seule, ou avec start_date et end_date, pas les deux.",
+                    "date": "Une date (AAAA-MM-JJ). Utilise soit cette date, soit start_date et end_date, pas les deux.",
                     "start_date": "Premier jour de la période (AAAA-MM-JJ), inclus.",
                     "end_date": "Dernier jour de la période (AAAA-MM-JJ), inclus."
                 },
@@ -1878,6 +1878,33 @@
                     "id": "UUID de l'entrée de calories actives à supprimer"
                 },
                 "example": "Supprime la dernière entrée de calories actives"
+            },
+            "log_sleep": {
+                "description": "Enregistre le sommeil principal d'une nuit : les minutes où tu as dormi, ainsi que les heures de coucher et de réveil si tu les as. Une nuit est rattachée à la date de ton réveil, et chaque date contient une seule entrée. Une entrée existante n'est jamais écrasée ; pour la modifier, supprime-la et enregistre la nuit à nouveau. Les siestes, les phases de sommeil et les scores ne sont pas conservés.",
+                "params": {
+                    "asleep_minutes": "Temps réellement dormi, en minutes : un nombre entier de 1 à 1 440.",
+                    "date": "La date de ton réveil (AAAA-MM-JJ). Par défaut, la date de wake_time, sinon aujourd'hui.",
+                    "bed_time": "Heure du coucher : une date et une heure locales, ou une heure ISO complète avec décalage.",
+                    "wake_time": "Heure du réveil, dans les mêmes formats que bed_time.",
+                    "notes": "Courte note facultative."
+                },
+                "example": "J'ai dormi 7 heures 25 minutes la nuit dernière"
+            },
+            "get_sleep": {
+                "description": "Liste le sommeil que tu as enregistré pour une nuit ou une période : la date du réveil, le temps dormi, les heures de coucher et de réveil si elles ont été enregistrées, la note et l'identifiant. Une période se termine par la moyenne des nuits enregistrées et indique leur nombre ; les nuits sans entrée ne comptent pas pour zéro. Par défaut, la nuit dernière. Une période couvre au plus 92 jours.",
+                "params": {
+                    "date": "Une date de réveil (AAAA-MM-JJ). Utilise soit cette date, soit start_date et end_date, pas les deux.",
+                    "start_date": "Première date de la période (AAAA-MM-JJ), incluse.",
+                    "end_date": "Dernière date de la période (AAAA-MM-JJ), incluse."
+                },
+                "example": "Combien ai-je dormi cette semaine ?"
+            },
+            "delete_sleep": {
+                "description": "Supprime une entrée de sommeil ajoutée par erreur, ou que tu veux enregistrer à nouveau avec d'autres valeurs.",
+                "params": {
+                    "id": "UUID de l'entrée de sommeil à supprimer"
+                },
+                "example": "Supprime l'entrée de sommeil de la nuit dernière"
             },
             "log_weight": {
                 "description": "Enregistre une mesure de ton poids en kg ou en lb. Tu peux te peser plusieurs fois par jour, et le serveur enregistre la valeur dans une unité de référence, pour que ta préférence d'unité ne fausse jamais le chiffre.",
@@ -2199,7 +2226,7 @@
                 },
                 "delete-account": {
                     "question": "Comment supprimer mon compte ?",
-                    "answerHtml": "Demande à l'IA de supprimer ton compte Nutrition MCP (<a href=\"#delete_account\"><code>delete_account</code></a>). Elle te demandera confirmation, puis supprimera définitivement tes repas, tes repas sauvegardés, tes entrées d'eau, de poids et de mensurations, tes objectifs, tes réglages, l'historique des outils utilisés par ton app d'IA, tout fichier d'export, tes identifiants de connexion et le compte lui-même. C'est irréversible : exporte d'abord tes données si tu veux en garder une copie. Retire ensuite le connecteur de ton app. Si tu te reconnectes plus tard avec la même adresse e-mail, un nouveau compte vide sera créé."
+                    "answerHtml": "Demande à l'IA de supprimer ton compte Nutrition MCP (<a href=\"#delete_account\"><code>delete_account</code></a>). Elle te demandera confirmation, puis supprimera définitivement tes repas, tes repas sauvegardés, tes entrées d'eau, de poids, de mensurations et de sommeil, tes objectifs, tes réglages, l'historique des outils utilisés par ton app d'IA, tout fichier d'export, tes identifiants de connexion et le compte lui-même. C'est irréversible : exporte d'abord tes données si tu veux en garder une copie. Retire ensuite le connecteur de ton app. Si tu te reconnectes plus tard avec la même adresse e-mail, un nouveau compte vide sera créé."
                 },
                 "report-a-problem": {
                     "question": "Comment signaler un bug ou un problème de sécurité ?",
@@ -3612,6 +3639,7 @@
                             "<strong>Partenaire de repas</strong> : uniquement si tu associes ton compte à celui d'une autre personne pour planifier vos repas ensemble sur nutrition-mcp.com/partner ; à quel compte le tien est associé, le nom sous lequel chacun de vous voit l'autre (saisi par l'un de vous, et modifiable par la personne qui le voit), la date de votre association, celle où tu as ouvert pour la première fois la page du partenaire de repas par la suite, et les repas planifiés que ton partenaire a ajoutés à ton plan. Si tu crées un lien d'invitation, nous conservons le nom que tu y as indiqué, sa date de création et sa date d'expiration, et le code contenu dans le lien uniquement sous forme d'empreinte irréversible. Ce code se trouve dans une partie du lien que les navigateurs n'envoient pas quand ils ouvrent une page ; notre serveur ne le reçoit que lorsque la personne que tu as invitée est connectée et consulte ou accepte l'invitation. Pendant ce temps, son navigateur garde le code dans le stockage de session de cet onglet.",
                             "<strong>Journaux d'hydratation</strong> : quantité, notes et horodatages.",
                             "<strong>Journaux de calories actives</strong> : les calories que tu enregistres comme dépensées à l'effort, généralement relevées sur une montre ou une application de fitness : la quantité, la part de ces calories comptée dans ton apport (la part que tu as choisie, enregistrée avec chaque entrée afin qu'un changement ultérieur ne modifie pas les entrées passées), une note facultative et des horodatages. Il s'agit de données de santé, traitées exactement comme le reste de tes journaux.",
+                            "<strong>Journaux de sommeil</strong> : une entrée par nuit que tu enregistres : la date de ton réveil, le nombre de minutes pendant lesquelles tu as dormi, les heures de coucher et de réveil si tu les indiques, une note facultative et la date de création de l'entrée. Les siestes, les phases de sommeil et les scores ne sont pas conservés. Nous n'avons que ce que tu enregistres via ton assistant IA ; rien concernant le sommeil n'est lu dans Apple Health. Il s'agit de données de santé, traitées exactement comme le reste de tes journaux.",
                             "<strong>Journaux de poids corporel</strong> : poids, notes et horodatages. Il s'agit de données de santé, traitées exactement comme le reste de tes journaux.",
                             "<strong>Journaux de mensurations</strong> : la zone mesurée (taille, hanches, cou, poitrine, épaules, haut du bras, avant-bras, cuisse ou mollet), la valeur telle que tu l'as saisie et son unité (cm ou in), notes et horodatages. Il s'agit de données de santé, traitées exactement comme le reste de tes journaux.",
                             "<strong>Objectifs</strong> : tes cibles quotidiennes en calories, protéines, glucides, lipides, acides gras saturés, fibres, sucres, sucres ajoutés, alcool, caféine, sodium et eau, ainsi que ton poids cible. Chaque fois qu'ils changent, nous conservons aussi une copie datée, afin qu'un jour passé puisse être comparé aux objectifs qui s'appliquaient ce jour-là.",
@@ -3638,7 +3666,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Tes données de repas, de repas sauvegardés, de repas planifiés, d'hydratation, de poids, de mensurations, de calories actives et d'objectifs servent uniquement à fournir le service de suivi nutritionnel et, sous forme agrégée et anonyme, les statistiques publiques de la page d'accueil. Nous ne les <strong>vendons jamais, ne les partageons jamais avec des tiers et ne les utilisons jamais à des fins publicitaires</strong>, et nous ne les intégrons à aucun système de publicité ou de profilage. La seule autre personne qui peut en voir une partie via le service est un partenaire de repas, uniquement si tu choisis d'en associer un et uniquement ce qui est indiqué plus bas. La synchronisation avec Apple Health, décrite plus bas, n'y change rien : c'est un transfert que tu lances toi-même, vers ton propre iPhone, et nous n'envoyons rien à Apple. Le raccourci d'activité facultatif n'y change rien non plus : c'est un transfert que tu lances toi-même, dans l'autre sens, depuis Apple Health sur ton propre iPhone vers nous ; nous ne recevons rien d'Apple directement."
+                        "html": "Tes données de repas, de repas sauvegardés, de repas planifiés, d'hydratation, de poids, de mensurations, de calories actives, de sommeil et d'objectifs servent uniquement à fournir le service de suivi nutritionnel et, sous forme agrégée et anonyme, les statistiques publiques de la page d'accueil. Nous ne les <strong>vendons jamais, ne les partageons jamais avec des tiers et ne les utilisons jamais à des fins publicitaires</strong>, et nous ne les intégrons à aucun système de publicité ou de profilage. La seule autre personne qui peut en voir une partie via le service est un partenaire de repas, uniquement si tu choisis d'en associer un et uniquement ce qui est indiqué plus bas. La synchronisation avec Apple Health, décrite plus bas, n'y change rien : c'est un transfert que tu lances toi-même, vers ton propre iPhone, et nous n'envoyons rien à Apple. Le raccourci d'activité facultatif n'y change rien non plus : c'est un transfert que tu lances toi-même, dans l'autre sens, depuis Apple Health sur ton propre iPhone vers nous ; nous ne recevons rien d'Apple directement."
                     },
                     {
                         "type": "p",
@@ -3670,7 +3698,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Tu peux associer ton compte à celui d'une autre personne pour planifier vos repas ensemble. Il faut votre accord à tous les deux : l'un crée un lien d'invitation sur nutrition-mcp.com/partner, et l'autre l'ouvre, se connecte à son propre compte et accepte. À partir de là, et jusqu'à ce que l'un de vous mette fin à l'association, chacun peut voir les <strong>repas planifiés</strong> de l'autre (description, type de repas, heure prévue, valeurs nutritionnelles, y compris l'alcool si un repas planifié en contient, et ingrédients) ainsi que ses <strong>objectifs quotidiens de calories, protéines, glucides et lipides</strong>, y compris les objectifs différents selon les jours de la semaine. Chacun peut aussi ajouter des repas planifiés au plan de l'autre et supprimer ceux qu'il y a ajoutés tant qu'ils sont encore planifiés. Rien d'autre n'est partagé : ton partenaire ne peut pas voir tes repas enregistrés ni aucun total calculé à partir d'eux, les notes de tes repas planifiés, tes repas sauvegardés, ton hydratation, ton poids, tes mensurations, tes calories actives, tes autres objectifs, ton adresse e-mail ni ton fuseau horaire, et il ne peut ni modifier ni supprimer tes propres plans, ni confirmer un repas planifié, ni enregistrer quoi que ce soit à ta place. Si ton partenaire interroge son assistant IA sur ton plan, ce que cet assistant lit est envoyé à son fournisseur selon l'accord que ton partenaire a avec lui, et non le tien. Chacun de vous peut mettre fin à l'association sur cette même page à tout moment, sans l'accord de l'autre, et le partage s'arrête aussitôt pour les deux. Les repas planifiés déjà ajoutés à un plan y restent et appartiennent à la personne à qui est ce plan. Nous n'envoyons aucun e-mail à ce sujet."
+                        "html": "Tu peux associer ton compte à celui d'une autre personne pour planifier vos repas ensemble. Il faut votre accord à tous les deux : l'un crée un lien d'invitation sur nutrition-mcp.com/partner, et l'autre l'ouvre, se connecte à son propre compte et accepte. À partir de là, et jusqu'à ce que l'un de vous mette fin à l'association, chacun peut voir les <strong>repas planifiés</strong> de l'autre (description, type de repas, heure prévue, valeurs nutritionnelles, y compris l'alcool si un repas planifié en contient, et ingrédients) ainsi que ses <strong>objectifs quotidiens de calories, protéines, glucides et lipides</strong>, y compris les objectifs différents selon les jours de la semaine. Chacun peut aussi ajouter des repas planifiés au plan de l'autre et supprimer ceux qu'il y a ajoutés tant qu'ils sont encore planifiés. Rien d'autre n'est partagé : ton partenaire ne peut pas voir tes repas enregistrés ni aucun total calculé à partir d'eux, les notes de tes repas planifiés, tes repas sauvegardés, ton hydratation, ton poids, tes mensurations, tes calories actives, ton sommeil, tes autres objectifs, ton adresse e-mail ni ton fuseau horaire, et il ne peut ni modifier ni supprimer tes propres plans, ni confirmer un repas planifié, ni enregistrer quoi que ce soit à ta place. Si ton partenaire interroge son assistant IA sur ton plan, ce que cet assistant lit est envoyé à son fournisseur selon l'accord que ton partenaire a avec lui, et non le tien. Chacun de vous peut mettre fin à l'association sur cette même page à tout moment, sans l'accord de l'autre, et le partage s'arrête aussitôt pour les deux. Les repas planifiés déjà ajoutés à un plan y restent et appartiennent à la personne à qui est ce plan. Nous n'envoyons aucun e-mail à ce sujet."
                     },
                     {
                         "type": "p",
@@ -3703,7 +3731,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Tes journaux de repas, d'hydratation, de poids et de mensurations, tes repas sauvegardés, tes objectifs et l'historique de leurs modifications, tes réglages de profil, tes journaux de calories actives, tes repas planifiés et ta télémétrie d'utilisation des outils sont conservés tant que ton compte existe : aucun n'a de date d'expiration propre ni de purge programmée. Quand tu supprimes ton compte, tout est supprimé immédiatement et de manière irréversible, comme décrit ci-dessous. Les seules traces qui subsistent sont la ligne de télémétrie de la suppression elle-même, enregistrée sans l'identifiant de ton compte ; le journal d'exécution du serveur à courte durée de vie décrit plus haut, qui ne contient jamais l'identifiant de ton compte ; les journaux opérationnels propres à notre fournisseur de base de données, conservés pendant une durée limitée (7 jours au maximum avec notre offre) ; et ses sauvegardes en rotation, qui expirent selon leur propre calendrier."
+                        "html": "Tes journaux de repas, d'hydratation, de poids et de mensurations, tes repas sauvegardés, tes objectifs et l'historique de leurs modifications, tes réglages de profil, tes journaux de calories actives et de sommeil, tes repas planifiés et ta télémétrie d'utilisation des outils sont conservés tant que ton compte existe : aucun n'a de date d'expiration propre ni de purge programmée. Quand tu supprimes ton compte, tout est supprimé immédiatement et de manière irréversible, comme décrit ci-dessous. Les seules traces qui subsistent sont la ligne de télémétrie de la suppression elle-même, enregistrée sans l'identifiant de ton compte ; le journal d'exécution du serveur à courte durée de vie décrit plus haut, qui ne contient jamais l'identifiant de ton compte ; les journaux opérationnels propres à notre fournisseur de base de données, conservés pendant une durée limitée (7 jours au maximum avec notre offre) ; et ses sauvegardes en rotation, qui expirent selon leur propre calendrier."
                     },
                     {
                         "type": "p",
@@ -3728,7 +3756,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Tu peux supprimer ton compte et toutes les données associées à tout moment en demandant à ton assistant IA de <strong>supprimer ton compte</strong> pendant qu'il est connecté au serveur Nutrition MCP. Cette action est immédiate et irréversible. Elle efface tes journaux de repas et leurs ingrédients, tes repas sauvegardés et leurs ingrédients, tes repas planifiés et leurs ingrédients, ton association avec un partenaire de repas (pour vous deux) et tout lien d'invitation que tu as créé, tes journaux d'hydratation, de poids, de mensurations et de calories actives, tes objectifs et l'historique de leurs modifications, tes réglages de profil, toute archive d'export encore stockée, ta télémétrie d'utilisation des outils, tes jetons d'accès, tes sessions du tableau de bord, ta connexion de synchronisation avec Apple Health et son historique de ce qui a été envoyé, la connexion du raccourci d'activité, et le compte lui-même. Cela inclut toutes les quantités d'alcool que tu as pu enregistrer, que le suivi de l'alcool ait été activé ou non. Les totaux que le raccourci a déjà écrits dans Apple Health se trouvent sur ton iPhone, pas sur nos serveurs ; ils y restent jusqu'à ce que tu les supprimes dans l'app Santé. Les repas planifiés que tu as ajoutés au plan d'un partenaire font partie de son plan : ils y restent, sans aucun lien avec toi, et si ton partenaire supprime son compte, ceux qu'il a ajoutés au tien restent chez toi."
+                        "html": "Tu peux supprimer ton compte et toutes les données associées à tout moment en demandant à ton assistant IA de <strong>supprimer ton compte</strong> pendant qu'il est connecté au serveur Nutrition MCP. Cette action est immédiate et irréversible. Elle efface tes journaux de repas et leurs ingrédients, tes repas sauvegardés et leurs ingrédients, tes repas planifiés et leurs ingrédients, ton association avec un partenaire de repas (pour vous deux) et tout lien d'invitation que tu as créé, tes journaux d'hydratation, de poids, de mensurations, de calories actives et de sommeil, tes objectifs et l'historique de leurs modifications, tes réglages de profil, toute archive d'export encore stockée, ta télémétrie d'utilisation des outils, tes jetons d'accès, tes sessions du tableau de bord, ta connexion de synchronisation avec Apple Health et son historique de ce qui a été envoyé, la connexion du raccourci d'activité, et le compte lui-même. Cela inclut toutes les quantités d'alcool que tu as pu enregistrer, que le suivi de l'alcool ait été activé ou non. Les totaux que le raccourci a déjà écrits dans Apple Health se trouvent sur ton iPhone, pas sur nos serveurs ; ils y restent jusqu'à ce que tu les supprimes dans l'app Santé. Les repas planifiés que tu as ajoutés au plan d'un partenaire font partie de son plan : ils y restent, sans aucun lien avec toi, et si ton partenaire supprime son compte, ceux qu'il a ajoutés au tien restent chez toi."
                     }
                 ]
             },
@@ -3746,7 +3774,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Ton compte et tes journaux</strong> : la fourniture du service auquel tu as souscrit (exécution d'un contrat). Les repas, le poids, les mensurations, les calories actives et l'alcool sont des données de santé ; nous les traitons donc sur la base de ton consentement explicite, donné à la création de ton compte et à chaque connexion (pour une application connectée avant que la page de connexion ne recueille ce consentement : par l'enregistrement même des entrées, jusqu'à ta prochaine connexion), que tu peux retirer à tout moment en supprimant les entrées ou ton compte. La synchronisation avec Apple Health repose sur ce même consentement et ne fonctionne qu'une fois que tu la connectes ; la déconnecter dans le raccourci retire ce consentement pour la synchronisation. Le raccourci d'activité facultatif repose sur le même consentement et ne lit l'Énergie active qu'une fois que tu le connectes et que tu l'autorises dans l'app Santé ; le déconnecter, ou désactiver cette autorisation, retire ce consentement pour la lecture. Montrer tes repas planifiés et les objectifs indiqués plus haut à un partenaire de repas repose également sur ton consentement explicite, donné quand tu crées ou acceptes une invitation ; mettre fin à l'association sur nutrition-mcp.com/partner le retire.",
+                            "<strong>Ton compte et tes journaux</strong> : la fourniture du service auquel tu as souscrit (exécution d'un contrat). Les repas, le poids, les mensurations, les calories actives, le sommeil et l'alcool sont des données de santé ; nous les traitons donc sur la base de ton consentement explicite, donné à la création de ton compte et à chaque connexion (pour une application connectée avant que la page de connexion ne recueille ce consentement, ou avant qu'elle ne mentionne le sommeil : par l'enregistrement même des entrées, jusqu'à ta prochaine connexion), que tu peux retirer à tout moment en supprimant les entrées ou ton compte. La synchronisation avec Apple Health repose sur ce même consentement et ne fonctionne qu'une fois que tu la connectes ; la déconnecter dans le raccourci retire ce consentement pour la synchronisation. Le raccourci d'activité facultatif repose sur le même consentement et ne lit l'Énergie active qu'une fois que tu le connectes et que tu l'autorises dans l'app Santé ; le déconnecter, ou désactiver cette autorisation, retire ce consentement pour la lecture. Montrer tes repas planifiés et les objectifs indiqués plus haut à un partenaire de repas repose également sur ton consentement explicite, donné quand tu crées ou acceptes une invitation ; mettre fin à l'association sur nutrition-mcp.com/partner le retire.",
                             "<strong>La télémétrie d'utilisation des outils et le journal d'exécution du serveur</strong> : notre intérêt légitime à maintenir le service fonctionnel, rapide et sûr (repérer les outils défaillants, contrer les abus en limitant le nombre de requêtes). Aucun des deux ne contient le contenu de tes journaux.",
                             "<strong>La mesure d'audience du site</strong> : ton consentement, donné dans le bandeau cookies et que tu peux retirer à tout moment via &laquo; Paramètres des cookies &raquo; dans le pied de page."
                         ]
@@ -3758,8 +3786,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Accès et portabilité</strong> : demande à ton assistant IA d'exporter tes données. Tu reçois une archive ZIP de fichiers CSV contenant tout ce que nous stockons à ton sujet, y compris l'origine de chaque valeur nutritionnelle (une fiche de USDA FoodData Central ou d'Open Food Facts, une valeur que tu as saisie toi-même ou une estimation) : tes journaux de repas (meals.csv, avec les colonnes d'acides gras saturés, d'acides gras trans et de sodium), les ingrédients de chaque repas enregistré (meal_items.csv), tes repas sauvegardés (saved_meals.csv) et leurs ingrédients (saved_meal_items.csv), tes repas planifiés (planned_meals.csv) et leurs ingrédients (planned_meal_items.csv), le nom de ton partenaire de repas tel que tu le vois, la date de votre association, toute invitation que tu as en cours et les repas enregistrés qui contiennent le texte d'un partenaire (partner.csv), tes journaux d'hydratation, de poids, de mensurations et de calories actives (active_calories.csv, qui conserve aussi la part comptée dans ton apport au moment de l'enregistrement de chaque entrée, et indique quelles entrées sont des totaux journaliers lus par le raccourci d'activité dans Apple Health), tes objectifs et l'historique de leurs modifications, tes réglages (profile.csv), les données de ton compte (adresse e-mail, méthodes et dates de connexion, ainsi que tout nom ou photo envoyé par Google), ta télémétrie d'utilisation des outils, les connexions qui maintiennent connectées tes applications d'IA et tes raccourcis Apple Health, ainsi que tes sessions du tableau de bord (sans les jetons ni les valeurs des cookies eux-mêmes), ainsi que l'historique des totaux journaliers envoyés à Apple Health au cours des 8 derniers jours. N'y figurent pas : les valeurs que nous ne conservons que sous forme d'empreintes irréversibles, pour des raisons de sécurité (ton mot de passe, les jetons de tes connexions, les cookies de tes sessions du tableau de bord et le code d'un lien d'invitation) ; les données propres à ton partenaire et ce que tu as ajouté à son plan, qui figurent dans son export ; les données de gestion interne comme les clés de détection des doublons ; le journal d'exécution du serveur, qui ne contient pas l'identifiant de ton compte ; ainsi que les journaux de courte durée et les sauvegardes en rotation propres à nos prestataires.",
-                            "<strong>Rectification</strong> : demande à ton assistant IA de corriger ou de supprimer n'importe quelle entrée de repas, d'eau, de poids, de mensurations ou de calories actives et n'importe quel repas sauvegardé ou planifié, ou de modifier tes objectifs et tes réglages. Tu peux changer le nom sous lequel tu vois un partenaire de repas, ou mettre fin à l'association, sur nutrition-mcp.com/partner.",
+                            "<strong>Accès et portabilité</strong> : demande à ton assistant IA d'exporter tes données. Tu reçois une archive ZIP de fichiers CSV contenant tout ce que nous stockons à ton sujet, y compris l'origine de chaque valeur nutritionnelle (une fiche de USDA FoodData Central ou d'Open Food Facts, une valeur que tu as saisie toi-même ou une estimation) : tes journaux de repas (meals.csv, avec les colonnes d'acides gras saturés, d'acides gras trans et de sodium), les ingrédients de chaque repas enregistré (meal_items.csv), tes repas sauvegardés (saved_meals.csv) et leurs ingrédients (saved_meal_items.csv), tes repas planifiés (planned_meals.csv) et leurs ingrédients (planned_meal_items.csv), le nom de ton partenaire de repas tel que tu le vois, la date de votre association, toute invitation que tu as en cours et les repas enregistrés qui contiennent le texte d'un partenaire (partner.csv), tes journaux d'hydratation, de poids, de mensurations et de calories actives (active_calories.csv, qui conserve aussi la part comptée dans ton apport au moment de l'enregistrement de chaque entrée, et indique quelles entrées sont des totaux journaliers lus par le raccourci d'activité dans Apple Health), tes entrées de sommeil (sleep.csv), tes objectifs et l'historique de leurs modifications, tes réglages (profile.csv), les données de ton compte (adresse e-mail, méthodes et dates de connexion, ainsi que tout nom ou photo envoyé par Google), ta télémétrie d'utilisation des outils, les connexions qui maintiennent connectées tes applications d'IA et tes raccourcis Apple Health, ainsi que tes sessions du tableau de bord (sans les jetons ni les valeurs des cookies eux-mêmes), ainsi que l'historique des totaux journaliers envoyés à Apple Health au cours des 8 derniers jours. N'y figurent pas : les valeurs que nous ne conservons que sous forme d'empreintes irréversibles, pour des raisons de sécurité (ton mot de passe, les jetons de tes connexions, les cookies de tes sessions du tableau de bord et le code d'un lien d'invitation) ; les données propres à ton partenaire et ce que tu as ajouté à son plan, qui figurent dans son export ; les données de gestion interne comme les clés de détection des doublons ; le journal d'exécution du serveur, qui ne contient pas l'identifiant de ton compte ; ainsi que les journaux de courte durée et les sauvegardes en rotation propres à nos prestataires.",
+                            "<strong>Rectification</strong> : demande à ton assistant IA de corriger ou de supprimer n'importe quelle entrée de repas, d'eau, de poids, de mensurations ou de calories actives et n'importe quel repas sauvegardé ou planifié, ou de modifier tes objectifs et tes réglages. Une entrée de sommeil se corrige en la supprimant puis en enregistrant la nuit à nouveau. Tu peux changer le nom sous lequel tu vois un partenaire de repas, ou mettre fin à l'association, sur nutrition-mcp.com/partner.",
                             "<strong>Effacement</strong> : demande à ton assistant IA de supprimer ton compte, ce qui supprime tout en une seule fois.",
                             "<strong>Opposition et limitation</strong> : écris-nous.",
                             "<strong>Réclamation</strong> : tu peux introduire une réclamation auprès de l'autorité de protection des données du pays où tu vis ou travailles. Nous aimerions toutefois avoir d'abord la possibilité de régler le problème."
@@ -3797,7 +3825,7 @@
         "lead": "Les conditions qui régissent l'utilisation de Nutrition MCP : outil de suivi nutritionnel gratuit et open source, et serveur MCP distant pour Claude et ChatGPT.",
         "documentsLabel": "Documents juridiques",
         "tocLabel": "Sur cette page",
-        "lastUpdated": "19 décembre 2026",
+        "lastUpdated": "20 décembre 2026",
         "backToHome": "Retour à l'accueil",
         "sections": [
             {
@@ -3818,7 +3846,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP est un outil de suivi nutritionnel gratuit et open source qui fonctionne comme un serveur MCP et permet à des assistants IA comme Claude et ChatGPT d'enregistrer tes repas, ton hydratation, ton poids corporel, tes mensurations et tes calories actives en ton nom. Si tu le souhaites, un raccourci sur ton iPhone peut copier tes totaux journaliers dans Apple Health, et un second raccourci, distinct, peut faire entrer ton Énergie active quotidienne depuis Apple Health comme calories actives. Avec le même compte, tu peux aussi te connecter à un tableau de bord web en lecture seule sur nutrition-mcp.com/dashboard pour consulter tes journaux, objectifs et tendances, ainsi qu'un bilan annuel de ceux-ci sur nutrition-mcp.com/wrapped ; les modifications passent toujours par ton assistant IA. Seule exception : nutrition-mcp.com/partner, où tu peux associer ton compte à celui d'une autre personne pour planifier vos repas ensemble, et mettre fin à cette association. Il n'y a ni offre payante, ni publicité, ni frais d'utilisation du service. Nous acceptons des dons volontaires sur Patreon pour aider à couvrir les frais d'hébergement et de base de données ; il s'agit de dons, pas d'achats, et ils ne donnent droit à aucune fonctionnalité, aucune offre ni aucune priorité, de quelque nature que ce soit. Les soutiens payants ont également accès à une communauté sur Discord, qui ne fait pas partie du service. Le code source est publié sous licence MIT sur <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>, et tu es libre de l'auto-héberger."
+                        "html": "Nutrition MCP est un outil de suivi nutritionnel gratuit et open source qui fonctionne comme un serveur MCP et permet à des assistants IA comme Claude et ChatGPT d'enregistrer tes repas, ton hydratation, ton poids corporel, tes mensurations, tes calories actives et ton sommeil en ton nom. Si tu le souhaites, un raccourci sur ton iPhone peut copier tes totaux journaliers dans Apple Health, et un second raccourci, distinct, peut faire entrer ton Énergie active quotidienne depuis Apple Health comme calories actives. Avec le même compte, tu peux aussi te connecter à un tableau de bord web en lecture seule sur nutrition-mcp.com/dashboard pour consulter tes journaux, objectifs et tendances, ainsi qu'un bilan annuel de ceux-ci sur nutrition-mcp.com/wrapped ; les modifications passent toujours par ton assistant IA. Seule exception : nutrition-mcp.com/partner, où tu peux associer ton compte à celui d'une autre personne pour planifier vos repas ensemble, et mettre fin à cette association. Il n'y a ni offre payante, ni publicité, ni frais d'utilisation du service. Nous acceptons des dons volontaires sur Patreon pour aider à couvrir les frais d'hébergement et de base de données ; il s'agit de dons, pas d'achats, et ils ne donnent droit à aucune fonctionnalité, aucune offre ni aucune priorité, de quelque nature que ce soit. Les soutiens payants ont également accès à une communauté sur Discord, qui ne fait pas partie du service. Le code source est publié sous licence MIT sur <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>, et tu es libre de l'auto-héberger."
                     }
                 ]
             },
@@ -3893,7 +3921,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Tu peux exporter toutes tes données à tout moment en demandant à ton assistant IA de le faire. L'export est une archive ZIP contenant des fichiers CSV pour tes repas et leurs ingrédients, tes repas sauvegardés et leurs ingrédients, tes repas planifiés et leurs ingrédients, ton association avec un partenaire de repas, ton hydratation, ton poids, tes mensurations, tes calories actives, tes objectifs, l'historique de tes objectifs, tes réglages de profil, les données de ton compte, ta télémétrie d'utilisation des outils, tes applications d'IA connectées, tes sessions du tableau de bord et la synchronisation avec Apple Health ; l'alcool y figure, que le suivi de l'alcool soit activé ou non. Le lien de téléchargement que nous te fournissons est privé et expire au bout de 60 minutes."
+                        "html": "Tu peux exporter toutes tes données à tout moment en demandant à ton assistant IA de le faire. L'export est une archive ZIP contenant des fichiers CSV pour tes repas et leurs ingrédients, tes repas sauvegardés et leurs ingrédients, tes repas planifiés et leurs ingrédients, ton association avec un partenaire de repas, ton hydratation, ton poids, tes mensurations, tes calories actives, ton sommeil, tes objectifs, l'historique de tes objectifs, tes réglages de profil, les données de ton compte, ta télémétrie d'utilisation des outils, tes applications d'IA connectées, tes sessions du tableau de bord et la synchronisation avec Apple Health ; l'alcool y figure, que le suivi de l'alcool soit activé ou non. Le lien de téléchargement que nous te fournissons est privé et expire au bout de 60 minutes."
                     },
                     {
                         "type": "p",
@@ -3909,7 +3937,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Nous enregistrons aussi une télémétrie opérationnelle de base sur l'utilisation du service : pour chaque appel d'outil, le nom de l'outil, s'il a réussi, sa durée, une catégorie d'erreur générale en cas d'échec, la durée de toute plage de dates que tu as demandée, l'identifiant de session, la révision du protocole MCP avec laquelle ton application d'IA s'est connectée, ainsi que le nom et la version sous lesquels cette application se présente. Ces lignes sont liées à l'identifiant de ton compte. Elles ne contiennent pas ce que tu as enregistré : ni description d'aliment, ni calories, ni poids, ni mensurations. Nous nous en servons pour assurer le bon fonctionnement du service et voir quels outils méritent d'être améliorés, et elles sont supprimées avec tout le reste quand tu supprimes ton compte."
+                        "html": "Nous enregistrons aussi une télémétrie opérationnelle de base sur l'utilisation du service : pour chaque appel d'outil, le nom de l'outil, s'il a réussi, sa durée, une catégorie d'erreur générale en cas d'échec, la durée de toute plage de dates que tu as demandée, l'identifiant de session, la révision du protocole MCP avec laquelle ton application d'IA s'est connectée, ainsi que le nom et la version sous lesquels cette application se présente. Ces lignes sont liées à l'identifiant de ton compte. Elles ne contiennent pas ce que tu as enregistré : ni description d'aliment, ni calories, ni poids, ni mensurations, ni sommeil. Nous nous en servons pour assurer le bon fonctionnement du service et voir quels outils méritent d'être améliorés, et elles sont supprimées avec tout le reste quand tu supprimes ton compte."
                     },
                     {
                         "type": "p",
@@ -4297,7 +4325,7 @@
                 "title": "Ce qui reste privé",
                 "items": [
                     "Les repas que tu as enregistrés, et tes notes",
-                    "Poids, mensurations, hydratation et activité",
+                    "Poids, mensurations, hydratation, activité et sommeil",
                     "Repas sauvegardés, autres objectifs et ton e-mail"
                 ]
             }

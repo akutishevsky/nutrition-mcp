@@ -508,6 +508,11 @@ export const LOGGED_AT_FORMS =
 export const LOGGED_AT_FORMS_PLAIN =
     'Accepts a full ISO 8601 timestamp with an offset or Z ("2026-01-05T08:30:00+02:00"), an offset-less local time ("2026-01-05T08:30"), or a bare date ("2026-01-05", anchored at local noon). Offset-less values are read as wall-clock time in the user\'s saved timezone, and the server works out that date\'s UTC offset itself, so the local time as the user states it is the expected form.';
 
+// For log_sleep's bed_time and wake_time: the same forms without the bare date,
+// which names no time of day.
+export const CLOCK_TIME_FORMS_PLAIN =
+    'Accepts an offset-less local date and time ("2026-01-05T08:30"), read as wall-clock time in the user\'s saved timezone, or a full ISO 8601 timestamp with an offset or Z ("2026-01-05T08:30:00+02:00"). The server works out that date\'s UTC offset itself.';
+
 // Appended to `logged_at` on the three "log it now" tools. This used to say
 // "ask the user" — which fired on every single log from any host that keeps the
 // wall clock out of the model's context (Claude Desktop among them), turning

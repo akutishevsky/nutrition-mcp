@@ -46,6 +46,8 @@ import {
     MEASUREMENT_ID,
     PROFILE_BASE,
     rpc,
+    SLEEP_ID,
+    sleepRow,
     sseFrame,
     storedMeal,
     textOf,
@@ -324,6 +326,15 @@ export function registerProtocolSuites(): void {
                 deleted: `Body measurement ${MEASUREMENT_ID} deleted.`,
                 notFound: `No body measurement found with id ${MEASUREMENT_ID}.`,
             },
+            {
+                tool: "delete_sleep",
+                id: SLEEP_ID,
+                seed: (id) => {
+                    db.sleep = [sleepRow({ id })];
+                },
+                deleted: `Sleep entry ${SLEEP_ID} deleted.`,
+                notFound: `No sleep entry found with id ${SLEEP_ID}.`,
+            },
         ];
 
         for (const c of cases) {
@@ -364,6 +375,7 @@ export function registerProtocolSuites(): void {
                 "body measurement",
                 "get_body_measurements",
             ],
+            ["delete_sleep", "sleep entry", "get_sleep"],
         ])(
             "%s answers a non-uuid id without touching the database",
             async (tool, kind, source) => {
@@ -567,6 +579,7 @@ export function registerProtocolSuites(): void {
             ["get_meals_by_date", "date", "2026-02-30"],
             ["get_body_measurements", "start_date", "2026-02-30"],
             ["get_body_measurements", "end_date", "yesterday"],
+            ["get_sleep", "date", "2026-02-30"],
         ])("%s refuses %s %p", async (tool, param, bad) => {
             await withTools(null, async (call) => {
                 const r = await call(tool, { [param]: bad });
@@ -673,6 +686,7 @@ export function registerProtocolSuites(): void {
                 "water.csv",
                 "weight.csv",
                 "body_measurements.csv",
+                "sleep.csv",
                 "goals.csv",
                 "goals_history.csv",
                 "profile.csv",
@@ -738,6 +752,7 @@ export function registerProtocolSuites(): void {
                 "delete_active_calories",
                 "delete_weight",
                 "delete_body_measurement",
+                "delete_sleep",
                 "delete_account",
                 "update_meal",
                 "update_weight",
@@ -753,7 +768,7 @@ export function registerProtocolSuites(): void {
                 "search_foods",
                 "get_food_macros",
             ]);
-            expect(tools.length).toBe(58);
+            expect(tools.length).toBe(61);
             for (const t of tools) {
                 const a = t.annotations;
                 expect(a?.title, t.name).toBeTruthy();
@@ -859,6 +874,7 @@ export function registerProtocolSuites(): void {
             "get_food_macros fdc_id":
                 "the handler refuses an id that is not a positive whole number",
             "log_active_calories kcal": "the handler refuses kcal below 1",
+            "log_sleep asleep_minutes": "the handler refuses minutes below 1",
         };
 
         const WRAPPERS = new Set([
@@ -910,7 +926,7 @@ export function registerProtocolSuites(): void {
             } finally {
                 proto.registerTool = original;
             }
-            expect(inputs.size).toBe(58);
+            expect(inputs.size).toBe(61);
 
             const fields = new Map<string, ZodLike>();
             const descend = (tool: string, path: string, s: ZodLike) => {

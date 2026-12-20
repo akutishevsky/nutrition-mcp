@@ -409,6 +409,7 @@
     "delete_meal": null,
     "delete_planned_meal": null,
     "delete_saved_meal": null,
+    "delete_sleep": null,
     "delete_water": null,
     "delete_weight": null,
     "export_all_data": null,
@@ -1202,6 +1203,7 @@
     },
     "get_profile": null,
     "get_saved_meals": null,
+    "get_sleep": null,
     "get_trends": {
         "type": "object",
         "properties": {
@@ -1872,6 +1874,7 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
     },
+    "log_sleep": null,
     "log_water": null,
     "log_weight": null,
     "lookup_barcode": null,

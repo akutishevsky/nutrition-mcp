@@ -1,4 +1,4 @@
-// Typed content for /tools (the "all 58 tools" reference page), rendered
+// Typed content for /tools (the "all 61 tools" reference page), rendered
 // by scripts/gen-tools.ts. Extracted verbatim from the previously
 // hand-authored public/tools.html — see CLAUDE.md's "Public site" section
 // for the generator family this belongs to, and gen-tools.ts's own header
@@ -122,9 +122,9 @@ export interface ToolIdentity {
 }
 
 /**
- * All 58 tools, in the exact document order of public/tools.html (grouped
+ * All 61 tools, in the exact document order of public/tools.html (grouped
  * by category — see CategoryId — for the reader). The *set* of names must
- * equal the 58 `server.registerTool()` calls in src/mcp.ts; the two orders
+ * equal the 61 `server.registerTool()` calls in src/mcp.ts; the two orders
  * differ (mcp.ts registers in its own order, unrelated to this page's
  * reader-facing grouping). "the registered tool set and every hand-typed
  * tool count agree" in src/site-copy.test.ts enforces the set and the
@@ -651,6 +651,37 @@ export const TOOLS: ToolIdentity[] = [
         hasPhotoHint: false,
     },
     {
+        name: "log_sleep",
+        category: "goals-progress",
+        badges: ["log"],
+        params: [
+            { name: "asleep_minutes", required: true },
+            { name: "date", required: false },
+            { name: "bed_time", required: false },
+            { name: "wake_time", required: false },
+            { name: "notes", required: false },
+        ],
+        hasPhotoHint: false,
+    },
+    {
+        name: "get_sleep",
+        category: "goals-progress",
+        badges: ["view"],
+        params: [
+            { name: "date", required: false },
+            { name: "start_date", required: false },
+            { name: "end_date", required: false },
+        ],
+        hasPhotoHint: false,
+    },
+    {
+        name: "delete_sleep",
+        category: "goals-progress",
+        badges: ["remove"],
+        params: [{ name: "id", required: true }],
+        hasPhotoHint: false,
+    },
+    {
         name: "get_trends",
         category: "insights-trends",
         badges: ["view", "widget"],
@@ -876,11 +907,11 @@ export interface ToolsDoc {
 
 const TOOLS_EN: ToolsDoc = {
     meta: {
-        title: "58 Calorie, Macro, Water & Weight Tools",
+        title: "61 Calorie, Macro, Water & Weight Tools",
         description:
-            "All 58 Nutrition MCP tools for Claude, ChatGPT and more: log meals, save meals you eat often, scan barcodes, import a MyFitnessPal or Cronometer CSV, track water, weight and body measurements.",
+            "All 61 Nutrition MCP tools for Claude, ChatGPT and more: log meals, save meals you eat often, scan barcodes, import a MyFitnessPal or Cronometer CSV, track water, weight and body measurements.",
         ogDescription:
-            "All 58 tools the Nutrition MCP server gives your AI, from saved meals to a CSV importer for your history — with descriptions and example prompts.",
+            "All 61 tools the Nutrition MCP server gives your AI, from saved meals to a CSV importer for your history — with descriptions and example prompts.",
     },
     hero: {
         eyebrow: "Reference",
@@ -888,7 +919,7 @@ const TOOLS_EN: ToolsDoc = {
         titleEm: "do",
         titleAfterEm: "",
         lead: "You never call these directly — you just talk to Claude, ChatGPT or another MCP client, and it picks the right tool. Here's every tool the Nutrition MCP server exposes for meals and saved meals, calories and macros, water and weight, with what each one does and a phrase that triggers it.",
-        countBold: "58 tools",
+        countBold: "61 tools",
         countTail: "across 7 areas",
     },
     categories: {
@@ -1283,7 +1314,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         export_all_data: {
             description:
-                "Export everything the service stores about you as a single ZIP — meals.csv, meal_items.csv (the ingredients of each logged meal), saved_meals.csv and saved_meal_items.csv (your saved meals and their ingredients), planned_meals.csv and planned_meal_items.csv (your meal plan), partner.csv (your meal-planning partner connection), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (every change to your goals, dated), profile.csv, account.csv (your sign-in account), telemetry.csv (tool-usage records), connections.csv (your connected AI apps and Apple Health sync, without any tokens), health_sync.csv (what Apple Health sync sent over the last 8 days), and a README.txt explaining the columns, the units and what is not included — and hands back a private download link, valid for 60 minutes. Meals are the only part that can be imported back in for now.",
+                "Export everything the service stores about you as a single ZIP — meals.csv, meal_items.csv (the ingredients of each logged meal), saved_meals.csv and saved_meal_items.csv (your saved meals and their ingredients), planned_meals.csv and planned_meal_items.csv (your meal plan), partner.csv (your meal-planning partner connection), water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (every change to your goals, dated), profile.csv, account.csv (your sign-in account), telemetry.csv (tool-usage records), connections.csv (your connected AI apps and Apple Health sync, without any tokens), health_sync.csv (what Apple Health sync sent over the last 8 days), and a README.txt explaining the columns, the units and what is not included — and hands back a private download link, valid for 60 minutes. Meals are the only part that can be imported back in for now.",
             params: {},
             example: "Export all of my data — meals, water, weight, and goals",
         },
@@ -1344,6 +1375,38 @@ const TOOLS_EN: ToolsDoc = {
                 id: "UUID of the active-calories entry to delete",
             },
             example: "Remove that last active calories entry",
+        },
+        log_sleep: {
+            description:
+                "Log a night's main sleep: the minutes you were asleep, plus the times you went to bed and woke up if you have them. A night belongs to the date you woke up on, and each date holds one entry. An entry that already exists is never overwritten; to change it, delete it and log the night again. Naps, sleep stages and scores are not stored.",
+            params: {
+                asleep_minutes:
+                    "Time actually asleep, in minutes: a whole number from 1 to 1,440.",
+                date: "The date you woke up on, YYYY-MM-DD. Defaults to the date of wake_time, or today.",
+                bed_time:
+                    "When you went to bed: a local date and time, or a full ISO time with an offset.",
+                wake_time: "When you woke up, in the same formats as bed_time.",
+                notes: "Optional short note.",
+            },
+            example: "I slept 7 hours 25 minutes last night",
+        },
+        get_sleep: {
+            description:
+                "List the sleep you logged for one night or a date range: the date you woke up on, the time asleep, bed and wake times when logged, the note and id. A range ends with the average over the nights logged and says how many nights that is; nights without an entry are not counted as zero. Defaults to last night. A range covers at most 92 days.",
+            params: {
+                date: "One wake-up date, YYYY-MM-DD. Use this or start_date and end_date, not both.",
+                start_date: "First date of the range, YYYY-MM-DD, inclusive.",
+                end_date: "Last date of the range, YYYY-MM-DD, inclusive.",
+            },
+            example: "How much did I sleep this week?",
+        },
+        delete_sleep: {
+            description:
+                "Remove a sleep entry you added by mistake, or one you want to log again with different values.",
+            params: {
+                id: "UUID of the sleep entry to delete",
+            },
+            example: "Delete last night's sleep entry",
         },
         log_weight: {
             description:
@@ -1684,7 +1747,7 @@ const TOOLS_EN: ToolsDoc = {
             "delete-account": {
                 question: "How do I delete my account?",
                 answerHtml:
-                    'Ask the AI to delete your Nutrition MCP account (<a href="#delete_account"><code>delete_account</code></a>). It will ask you to confirm, then permanently delete your meals, saved meals, water, weight, body measurements, goals, settings, the record of which tools your AI app used, any export file, your sign-in and the account itself. This cannot be undone, so export your data first if you want a copy. Then remove the connector from your app. Signing in again with the same email later creates a new, empty account.',
+                    'Ask the AI to delete your Nutrition MCP account (<a href="#delete_account"><code>delete_account</code></a>). It will ask you to confirm, then permanently delete your meals, saved meals, water, weight, body measurements, sleep, goals, settings, the record of which tools your AI app used, any export file, your sign-in and the account itself. This cannot be undone, so export your data first if you want a copy. Then remove the connector from your app. Signing in again with the same email later creates a new, empty account.',
             },
             "report-a-problem": {
                 question: "How do I report a bug or a security issue?",

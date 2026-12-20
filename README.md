@@ -1,6 +1,6 @@
 # Nutrition MCP
 
-A remote MCP server for personal nutrition tracking — log meals with calories, macros, fiber, total and added sugar, saturated and trans fat, sodium (with an optional daily ceiling) and caffeine (optionally ingredient by ingredient), look up generic foods in USDA FoodData Central and packaged products by barcode in Open Food Facts, record where each nutrient value came from, save meals you eat often and log them again by name, log water, body weight and body measurements, review nutrition history, and import an existing food diary from another app, all through conversation. Alcohol tracking is opt-in and off by default. The website and the in-chat widgets are available in English, German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese and Turkish; `set_language` picks the widget language.
+A remote MCP server for personal nutrition tracking — log meals with calories, macros, fiber, total and added sugar, saturated and trans fat, sodium (with an optional daily ceiling) and caffeine (optionally ingredient by ingredient), look up generic foods in USDA FoodData Central and packaged products by barcode in Open Food Facts, record where each nutrient value came from, save meals you eat often and log them again by name, log water, body weight, body measurements and sleep, review nutrition history, and import an existing food diary from another app, all through conversation. Alcohol tracking is opt-in and off by default. The website and the in-chat widgets are available in English, German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese and Turkish; `set_language` picks the widget language.
 
 [Help me pay for the servers on Patreon][patreon]
 
@@ -99,6 +99,9 @@ Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Sin
 | `log_active_calories`      | Log energy burned in exercise (active calories, kcal) beside intake; never changes the calorie goal                                                                                                                                             |
 | `get_active_calories`      | List active calories for a day or a date range, with per-day burned and counted totals                                                                                                                                                          |
 | `delete_active_calories`   | Delete an active-calories entry by ID                                                                                                                                                                                                           |
+| `log_sleep`                | Log a night's main sleep: minutes asleep, with optional bed and wake times; one entry per wake-up date, never overwritten                                                                                                                       |
+| `get_sleep`                | List sleep for a night or a date range (up to 92 days), with the average over the nights logged                                                                                                                                                 |
+| `delete_sleep`             | Delete a sleep entry by ID                                                                                                                                                                                                                      |
 | `log_weight`               | Log a body-weight measurement in kg or lb (converted and stored server-side)                                                                                                                                                                    |
 | `get_weight_today`         | Get today's weight entries                                                                                                                                                                                                                      |
 | `get_weight_by_date`       | Get weight entries for a specific date                                                                                                                                                                                                          |
@@ -126,7 +129,7 @@ Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Sin
 
 ### A shorter tool list
 
-Every tool's schema together is about 165 kB, which is a lot for a self-hosted model with a small context window. Add `?tools=` to the connector URL to load only the groups you use:
+Every tool's schema together is about 170 kB, which is a lot for a self-hosted model with a small context window. Add `?tools=` to the connector URL to load only the groups you use:
 
 ```
 https://nutrition-mcp.com/mcp?tools=meals,water
@@ -145,6 +148,7 @@ That example is about a third of the size. Without the parameter every tool is a
 | `weight`   | `log_weight`, `get_weight_today`, `get_weight_by_date`, `get_weight_by_date_range`, `get_weight_trends`, `update_weight`, `delete_weight`, `set_weight_unit` |
 | `body`     | `log_body_measurement`, `get_body_measurements`, `update_body_measurement`, `delete_body_measurement`, `set_length_unit`                                     |
 | `activity` | `log_active_calories`, `get_active_calories`, `delete_active_calories`, `set_activity_credit`                                                                |
+| `sleep`    | `log_sleep`, `get_sleep`, `delete_sleep`                                                                                                                     |
 | `goals`    | `set_nutrition_goals`, `get_nutrition_goals`, `get_goal_progress`                                                                                            |
 | `insights` | `get_nutrition_summary`, `get_digest`, `get_trends`, `get_meal_patterns`                                                                                     |
 | `settings` | `set_language`, `set_alcohol_tracking`, `set_widget_display`                                                                                                 |
@@ -363,7 +367,7 @@ A second, separate shortcut, **Nutrition MCP Activity**, works the other way rou
 - `saved_meals.csv` and `saved_meal_items.csv` — saved meals and their ingredients.
 - `planned_meals.csv` and `planned_meal_items.csv` — the meal plan: meals planned ahead and not yet logged, and their ingredients.
 - `partner.csv` — the connection to a meal-planning partner or an open invite, if there is one, and which logged meals carry a partner's text.
-- `water.csv`, `active_calories.csv`, `weight.csv` and `body_measurements.csv` — every entry.
+- `water.csv`, `active_calories.csv`, `sleep.csv`, `weight.csv` and `body_measurements.csv` — every entry.
 - `goals.csv` and `goals_history.csv` — current targets and limits, and how they changed.
 - `profile.csv` and `account.csv` — settings and account details.
 - `telemetry.csv` — the tool-call log kept for the account.

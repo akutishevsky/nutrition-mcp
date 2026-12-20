@@ -95,12 +95,14 @@ export function buildServerInstructions(
         namedWritePaths.length > 0 ? ` (${namedWritePaths.join(", ")})` : "";
 
     return [
-        `Nutrition tracking: meals (with their ingredients and saved meals), water, weight, body measurements, goals, and trends, per-user with timezone support.`,
+        `Nutrition tracking: meals (with their ingredients and saved meals), water, weight, body measurements, sleep, goals, and trends, per-user with timezone support.`,
         groups !== null &&
             `This connection serves a subset of the server's tools, chosen in its URL: ${groups.join(", ")}. Tool descriptions and results may name tools of other groups, which are not available on it.`,
         `All nutrition figures are estimates and this server does not provide medical or dietary advice.`,
         has("body") &&
             `Body measurements are circumferences of nine sites (waist, hips, neck, chest, shoulders, upper arm, forearm, thigh, calf), stored with the number and unit (cm or in) they were given in; the server converts between units itself. They are recorded as given, with no targets or interpretation.`,
+        has("sleep") &&
+            `Sleep is one entry per night, under the date the user woke up on: the time asleep, with optional bed and wake times. It is recorded as given, with no targets or interpretation.`,
         `Current time — some hosts put the current date and time in context and some do not; this server always knows both the clock and the user's timezone, and get_current_time returns them.
 - Entries that omit logged_at are stamped by the server with the current time, which is more accurate than a reconstructed one; something that just happened needs no time from the user.
 - A relative time ("this morning", "an hour ago", "last Monday") or "today" resolves via get_current_time, passed on as the local time in logged_at.
@@ -204,10 +206,14 @@ export const WEIGHT_RANGE_MAX_DAYS = 366;
 export const BODY_MEASUREMENT_RANGE_MAX_DAYS = 366;
 export const BODY_MEASUREMENT_DEFAULT_DAYS = 30;
 
+// get_sleep: a quarter, one line per night.
+export const SLEEP_RANGE_MAX_DAYS = 92;
+
 export const MEAL_ID_SOURCES =
     "get_meals_today, get_meals_by_date, get_meals_by_date_range or search_meals";
 export const WATER_ID_SOURCES = "get_water_today or get_water_by_date";
 export const ACTIVE_ID_SOURCES = "get_active_calories or log_active_calories";
+export const SLEEP_ID_SOURCES = "get_sleep or log_sleep";
 export const WEIGHT_ID_SOURCES =
     "get_weight_today, get_weight_by_date or get_weight_by_date_range";
 export const MEASUREMENT_ID_SOURCES = "get_body_measurements";
