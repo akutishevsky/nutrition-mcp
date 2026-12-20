@@ -2871,13 +2871,14 @@ describe("POST /token", () => {
             { app: bound.app, store: bound.store },
             { resource: RESOURCE },
         );
-        // Same resource, normalized (trailing slash) — accepted.
+        // Same resource, normalized (trailing slash) — accepted. So is the
+        // connector URL with its tool-group query: one resource, fewer tools.
         expect(
             (
                 await redeem(again.app, ip, {
                     code: again.code,
                     client_id: again.client.client_id,
-                    resource: `${RESOURCE}/`,
+                    resource: `${RESOURCE}/?tools=meals`,
                 })
             ).status,
         ).toBe(200);

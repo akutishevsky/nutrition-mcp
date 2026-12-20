@@ -18,6 +18,8 @@ Most nutrition apps (MyFitnessPal, Cronometer, Lose It!, MacroFactor, Yazio, Lif
 
 The site is also available in German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese and Turkish under a language prefix with the same slugs (e.g. https://nutrition-mcp.com/de/tools), reachable from any page's language switcher. The translations are AI-generated; the English pages at the URLs below are the reference version.
 
+The full tool list is large (about 165 kB of schemas). A client with a small context window can load only some tool groups by adding them to the connector URL, e.g. https://nutrition-mcp.com/mcp?tools=meals,water. The groups are meals, import, saved, plans, foods, water, weight, body, activity, goals, insights, settings and account; get_current_time, get_profile and set_timezone are always included. Without the parameter every tool is available.
+
 ## Main pages
 
 - [Home](https://nutrition-mcp.com/): What Nutrition MCP is, how it works, install steps for Claude/ChatGPT/Cursor/VS Code, examples of logging, saved meals, goals, trends, import and export, and the web dashboard.

@@ -11,6 +11,7 @@ import { registerPartnerSuites } from "./mcp/suites/partners.js";
 import { registerPlannedMealSuites } from "./mcp/suites/planned-meals.js";
 import { registerProtocolSuites } from "./mcp/suites/protocol.js";
 import { registerSavedMealSuites } from "./mcp/suites/saved-meals.js";
+import { registerToolGroupSuites } from "./mcp/suites/tool-groups.js";
 import {
     ACTIVE_ID,
     PROFILE_BASE,
@@ -817,6 +818,7 @@ beforeEach(() => {
 registerMealSuites();
 registerNutrientSuites();
 registerSavedMealSuites();
+registerToolGroupSuites();
 registerPlannedMealSuites();
 registerPartnerSuites();
 registerGoalSuites();

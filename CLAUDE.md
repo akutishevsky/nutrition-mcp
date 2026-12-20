@@ -27,7 +27,7 @@ Guidance for AI coding agents working in this repository.
 ## Critical Invariants (Always Check Before Editing)
 
 1. **Frozen `outputSchema`s**: Never add/remove/narrow fields on an already-deployed tool's `outputSchema` (`src/output-schemas.frozen.json` pins them). Put new widget-only data in `_meta` under a `nutrition-mcp.com/*` key (`src/widgets.ts`).
-2. **Registered tool set (58 tools)**: Adding, renaming, or removing a `server.registerTool()` call (in `src/mcp/tools/*.ts`) requires updating `TOOLS` + English prose in `src/copy/tools.ts`, `src/copy/index.ts`, `README.md`, `public/llms.txt`, `src/mcp.test.ts` and `src/mcp/suites/*.ts`, and the directory listing, then running `bun run gen:all`.
+2. **Registered tool set (58 tools)**: Adding, renaming, or removing a `server.registerTool()` call (in `src/mcp/tools/*.ts`) requires updating `TOOLS` + English prose in `src/copy/tools.ts`, `src/copy/index.ts`, `README.md`, `public/llms.txt`, `src/mcp.test.ts` and `src/mcp/suites/*.ts`, its group in `src/mcp/tool-groups.ts`, and the directory listing, then running `bun run gen:all`.
 3. **Claude directory rules**: Model-facing text (`description`, `title`, tool results, `SERVER_INSTRUCTIONS`) must describe, never direct; keep all 5 tool annotations accurate (`src/mcp/suites/protocol.ts` pins `destructiveHint` and `openWorldHint`).
 4. **Apply DB migrations before deploying code**: `deleteAllUserData` and readers query new tables/columns immediately on boot.
 5. **Privacy-clean runtime logs**: `console.*` lines must never log user IDs, emails, tokens, codes, or per-user paths (`src/log-privacy.test.ts`). Use `ToolError` (`src/errors.ts`) for caller-facing errors.
