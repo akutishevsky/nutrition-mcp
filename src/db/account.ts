@@ -1,3 +1,4 @@
+import { tokenCache } from "../token-cache.js";
 import { getSupabase, selectAllForUser } from "./client.js";
 import { cancelPartnerInvite, disconnectPartner } from "./partners.js";
 
@@ -375,6 +376,10 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         .from("oauth_tokens")
         .delete()
         .eq("user_id", userId);
+    // After the delete, so no later lookup can cache a row that is about to
+    // go, and before the error check: a failed response does not prove the
+    // rows are still there.
+    tokenCache.forgetUser(userId);
     if (tokensErr)
         throw new Error(`Failed to delete tokens: ${tokensErr.message}`);
 
