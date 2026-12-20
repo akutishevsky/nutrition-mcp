@@ -8,7 +8,8 @@
 // its redirect URIs; these functions decide which URIs may be registered and
 // whether a presented one matches.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { mcpResourceUrl } from "./discovery.js";
+import { MCP_PATH, mcpResourceUrl } from "./discovery.js";
+import { TOOL_GROUPS_PARAM } from "./mcp/tool-groups.js";
 
 // Hosts the consent notice treats as a recognised assistant. Anything else
 // still works (registration is open), but the login page warns the user that
@@ -344,6 +345,11 @@ export function verifierMatchesChallenge(
 // removed so "https://host/mcp/" and "https://host/" compare equal to
 // "https://host/mcp" and "https://host". Null for anything else, including a
 // relative reference.
+//
+// On the MCP path a query made only of the tool-group parameter is dropped:
+// /mcp?tools=meals is the same protected resource as /mcp, showing fewer tools,
+// and a client may name either one (the metadata says /mcp, the user's
+// connector URL carries the query), even a different one in each OAuth step.
 export function normalizeResource(resource: string): string | null {
     if (typeof resource !== "string" || resource.length === 0) return null;
     if (!SCHEME.test(resource) || resource.includes("#")) return null;
@@ -358,7 +364,11 @@ export function normalizeResource(resource: string): string | null {
     const path = url.pathname.endsWith("/")
         ? url.pathname.slice(0, -1)
         : url.pathname;
-    return `${url.protocol}//${url.host}${path}${url.search}`;
+    const onlyPicksTools =
+        path === MCP_PATH &&
+        [...url.searchParams.keys()].every((k) => k === TOOL_GROUPS_PARAM);
+    const search = onlyPicksTools ? "" : url.search;
+    return `${url.protocol}//${url.host}${path}${search}`;
 }
 
 // Is `resource` this server? Accepts the MCP endpoint (the canonical resource

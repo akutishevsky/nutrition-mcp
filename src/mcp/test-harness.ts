@@ -444,10 +444,12 @@ export async function withHttpClient<T>(
     mode: EraMode,
     run: (client: Client) => Promise<T>,
     headers: Record<string, string> = {},
+    // The connector URL's query, e.g. "?tools=meals".
+    query = "",
 ): Promise<T> {
     const app = appFor(userId);
     const transport = new StreamableHTTPClientTransport(
-        new URL("http://test.local/mcp"),
+        new URL(`http://test.local/mcp${query}`),
         {
             fetch: async (url, init) => {
                 const req = new Request(String(url), init);
@@ -486,8 +488,9 @@ export function rpc(
     app: Hono,
     body: Record<string, unknown>,
     headers: Record<string, string> = {},
+    query = "",
 ) {
-    return app.request("http://x/mcp", {
+    return app.request(`http://x/mcp${query}`, {
         method: "POST",
         headers: {
             "content-type": "application/json",

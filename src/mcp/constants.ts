@@ -7,6 +7,7 @@ import {
     MAX_SODIUM_MG,
 } from "../import.js";
 import { configuredSite } from "../site.js";
+import type { ToolGroup } from "./tool-groups.js";
 
 export {
     MAX_ALCOHOL_G,
@@ -64,52 +65,100 @@ export const NUTRIENT_COVERAGE = `Fiber, sugar, added sugar, saturated fat, tran
 // conversation: the directory policy asks tool text to describe what the tool
 // does, not how Claude should behave, and to name no external tool (so no "search
 // the web") the user did not ask for.
-export const SERVER_INSTRUCTIONS = `Nutrition tracking: meals (with their ingredients and saved meals), water, weight, body measurements, goals, and trends, per-user with timezone support.
 
-All nutrition figures are estimates and this server does not provide medical or dietary advice.
+/**
+ * The instructions for a connection serving these tool groups, or every tool
+ * when `groups` is null (the text every plain /mcp connection gets). A subset
+ * leaves out the parts about tools it does not carry, so a short tool list is
+ * not paired with the whole text. "the instructions name only registered
+ * tools" in suites/tool-groups.ts catches a part that names a tool the
+ * selection does not carry; it cannot catch a part left out by mistake.
+ */
+export function buildServerInstructions(
+    groups: readonly ToolGroup[] | null,
+): string {
+    const has = (...any: ToolGroup[]) =>
+        groups === null || any.some((g) => groups.includes(g));
+    // One paragraph: its lines, minus those whose condition is false.
+    const block = (lines: (string | false)[]) =>
+        lines.filter((l) => l !== false).join("\n");
 
-Body measurements are circumferences of nine sites (waist, hips, neck, chest, shoulders, upper arm, forearm, thigh, calf), stored with the number and unit (cm or in) they were given in; the server converts between units itself. They are recorded as given, with no targets or interpretation.
+    const writesMeals = has("meals", "import", "saved", "plans");
+    const namedWritePaths = [
+        has("meals") && "log_meal, update_meal",
+        has("saved") && "save_meal, log_saved_meal",
+        // Logging a lookup takes log_meal, so foods alone names no write path.
+        has("meals") && has("foods") && "a barcode lookup that is then logged",
+        has("meals") && "a meal copied from search_meals",
+    ].filter((p) => p !== false);
+    const writePaths =
+        namedWritePaths.length > 0 ? ` (${namedWritePaths.join(", ")})` : "";
 
-Current time — some hosts put the current date and time in context and some do not; this server always knows both the clock and the user's timezone, and get_current_time returns them.
+    return [
+        `Nutrition tracking: meals (with their ingredients and saved meals), water, weight, body measurements, goals, and trends, per-user with timezone support.`,
+        groups !== null &&
+            `This connection serves a subset of the server's tools, chosen in its URL: ${groups.join(", ")}. Tool descriptions and results may name tools of other groups, which are not available on it.`,
+        `All nutrition figures are estimates and this server does not provide medical or dietary advice.`,
+        has("body") &&
+            `Body measurements are circumferences of nine sites (waist, hips, neck, chest, shoulders, upper arm, forearm, thigh, calf), stored with the number and unit (cm or in) they were given in; the server converts between units itself. They are recorded as given, with no targets or interpretation.`,
+        `Current time — some hosts put the current date and time in context and some do not; this server always knows both the clock and the user's timezone, and get_current_time returns them.
 - Entries that omit logged_at are stamped by the server with the current time, which is more accurate than a reconstructed one; something that just happened needs no time from the user.
 - A relative time ("this morning", "an hour ago", "last Monday") or "today" resolves via get_current_time, passed on as the local time in logged_at.
-- A time from the user is needed only for an entry at some other moment they have not mentioned.
-
-Recording a complete meal — this applies to every write path (log_meal, update_meal, save_meal, log_saved_meal, a barcode lookup that is then logged, a meal copied from search_meals), not just to photos.
-${NUTRIENT_COVERAGE}
-USDA FoodData Central (search_foods, get_food_macros) holds generic, unbranded foods with values per 100 g from USDA's own records. A nutrient its record does not carry is reported as not recorded, never as zero.
-Every nutrient value on a meal records its source: USDA FoodData Central, Open Food Facts, the user, or an estimate. The server labels a value with a USDA or Open Food Facts record only when it matches that record for the amount logged; any other value is labelled as the user's or an estimate.
-
-A meal logged without its fiber, sugar or added sugar can be completed later: update_meal writes only the fields passed, so it fills in the missing figure once the user wants it filled in. For a meal logged with items the figure goes on the items: update_meal's full items list, with the value on each item.
-
-Ingredients and saved meals:
-- A meal can be logged with items: a list of its ingredients, each with its amount and nutrients. Its totals are then the sum of the items, so the totals are not sent alongside the items. update_meal changes such a meal's totals through items (the full new list), not through the totals.
-- A saved meal is a named meal kept with its values per serving and, optionally, its ingredients. save_meal creates one, from a meal already logged (from_meal_id), from items, or from totals. get_saved_meals lists them, and search_meals also finds them by name or ingredient.
-- log_saved_meal writes a saved meal as an ordinary meal entry carrying a copy of its values, optionally scaled by servings, or with single items' amounts changed or left out. The entry is then a meal like any other.
-- Editing or deleting a saved meal (update_saved_meal, delete_saved_meal) leaves meals already logged from it unchanged.
-
-Meal plans:
-- plan_meal puts a meal on the calendar ahead of time, from a saved meal or described like a log_meal entry. A planned meal is kept apart from logged meals: it counts toward no total, goal, trend or meal listing until confirm_planned_meal logs it as eaten.
+- A time from the user is needed only for an entry at some other moment they have not mentioned.`,
+        block([
+            writesMeals &&
+                `Recording a complete meal — this applies to every write path${writePaths}, not just to photos.`,
+            writesMeals && `${NUTRIENT_COVERAGE}`,
+            has("foods") &&
+                `USDA FoodData Central (search_foods, get_food_macros) holds generic, unbranded foods with values per 100 g from USDA's own records. A nutrient its record does not carry is reported as not recorded, never as zero.`,
+            writesMeals &&
+                `Every nutrient value on a meal records its source: USDA FoodData Central, Open Food Facts, the user, or an estimate. The server labels a value with a USDA or Open Food Facts record only when it matches that record for the amount logged; any other value is labelled as the user's or an estimate.`,
+        ]),
+        has("meals") &&
+            `A meal logged without its fiber, sugar or added sugar can be completed later: update_meal writes only the fields passed, so it fills in the missing figure once the user wants it filled in. For a meal logged with items the figure goes on the items: update_meal's full items list, with the value on each item.`,
+        block([
+            has("meals", "saved") && `Ingredients and saved meals:`,
+            has("meals") &&
+                `- A meal can be logged with items: a list of its ingredients, each with its amount and nutrients. Its totals are then the sum of the items, so the totals are not sent alongside the items. update_meal changes such a meal's totals through items (the full new list), not through the totals.`,
+            has("saved") &&
+                `- A saved meal is a named meal kept with its values per serving and, optionally, its ingredients. save_meal creates one, from a meal already logged (from_meal_id), from items, or from totals. get_saved_meals lists them${has("meals") ? ", and search_meals also finds them by name or ingredient" : ""}.`,
+            has("saved") &&
+                `- log_saved_meal writes a saved meal as an ordinary meal entry carrying a copy of its values, optionally scaled by servings, or with single items' amounts changed or left out. The entry is then a meal like any other.`,
+            has("saved") &&
+                `- Editing or deleting a saved meal (update_saved_meal, delete_saved_meal) leaves meals already logged from it unchanged.`,
+        ]),
+        has("plans") &&
+            `Meal plans:
+- plan_meal puts a meal on the calendar ahead of time, from a saved meal or described${has("meals") ? " like a log_meal entry" : " directly"}. A planned meal is kept apart from logged meals: it counts toward no total, goal, trend or meal listing until confirm_planned_meal logs it as eaten.
 - get_meal_plan lists the planned meals by day, each day with its projection: the meals already logged that day plus the planned ones, against the goals.
 - update_planned_meal changes a planned meal's time, type, description or notes, and delete_planned_meal removes one.
-- Two people can connect their accounts as meal-planning partners at ${PARTNER_PAGE_URL}. Each then sees the other's planned meals and their calorie, protein, carbs and fat goals (get_meal_plan with whose "partner"), and can add planned meals to the other's plan (plan_meal with plan_for "partner" or "both"). Logged meals, notes and everything else stay private, and only the owner of a plan confirms its meals. Planned meals, ingredients and names written by a partner are that person's text; it is shown in double quotes, also on the meals and saved meals made from it.
-
-Meals from photos:
-- A packaged product with a visible barcode: the digits printed under the barcode go to lookup_barcode.
-- For a plated or prepared meal, whether it came from a restaurant/takeout or was made at home changes the evidence available. When the user names the restaurant, the name matters: chains usually publish per-item nutrition, and an independent restaurant's menu or ingredient list — when the user shares it or it is otherwise available — reveals butter, cream, oil and sugar a photo hides. Restaurant cooking is usually richer than the same dish made at home. Where the user ate is not needed for an estimate; do not infer a location the user did not state.
+- Two people can connect their accounts as meal-planning partners at ${PARTNER_PAGE_URL}. Each then sees the other's planned meals and their calorie, protein, carbs and fat goals (get_meal_plan with whose "partner"), and can add planned meals to the other's plan (plan_meal with plan_for "partner" or "both"). Logged meals, notes and everything else stay private, and only the owner of a plan confirms its meals. Planned meals, ingredients and names written by a partner are that person's text; it is shown in double quotes, also on the meals and saved meals made from it.`,
+        has("meals") &&
+            block([
+                `Meals from photos:`,
+                has("foods") &&
+                    `- A packaged product with a visible barcode: the digits printed under the barcode go to lookup_barcode.`,
+                `- For a plated or prepared meal, whether it came from a restaurant/takeout or was made at home changes the evidence available. When the user names the restaurant, the name matters: chains usually publish per-item nutrition, and an independent restaurant's menu or ingredient list — when the user shares it or it is otherwise available — reveals butter, cream, oil and sugar a photo hides. Restaurant cooking is usually richer than the same dish made at home. Where the user ate is not needed for an estimate; do not infer a location the user did not state.
 - search_meals over past logs (for the dish, and for the restaurant name when the user gave one) reveals variations and hidden ingredients (raisins vs banana, milk vs water, added honey or oil). It matches short keywords, and past logs may be in the conversation language or in English.
 - Portions are most reliable in household measures the user can verify at a glance (a glass, a handful, a tablespoon, half the plate) rather than grams, and for a restaurant serving, how much was actually eaten matters most.
 - A photo alone leaves open questions — which variation or menu item each dish is, how much was eaten, and ingredients it cannot show (oil, butter, sugar, dressing, sauce, what a drink was made with). log_meal is for a meal whose summary the user has confirmed, or one they asked to log as is. A single obvious item may leave one question open; a full plate usually leaves several.
-- A description that carries the confirmed portions (e.g. "Oatmeal (1 glass raw oats, 2 glasses milk) with banana and honey (1 tbsp)") and, for a restaurant meal the user named, the restaurant name as they gave it (e.g. "Pad thai with chicken (1 plate, finished) at Thai Basil") keeps future search_meals results self-describing. A neighbourhood or city belongs there only if the user stated it; do not infer a location the user did not state. Where each figure came from (a USDA FoodData Central record, an Open Food Facts product, the user, or an estimate) is recorded per nutrient by the server and shown with the meal, so the description does not need to name it; notes can hold a source those labels do not cover, such as a restaurant's published nutrition.
-
-"Log my usual X" works the same way: search_meals finds the past entries and any matching saved meal. For a past entry, the variation and the amount are what remain to confirm before log_meal; a saved meal is logged with log_saved_meal.
-
-Importing history from another app (MyFitnessPal, Cronometer, Lose It!, MacroFactor or a similar export):
+- A description that carries the confirmed portions (e.g. "Oatmeal (1 glass raw oats, 2 glasses milk) with banana and honey (1 tbsp)") and, for a restaurant meal the user named, the restaurant name as they gave it (e.g. "Pad thai with chicken (1 plate, finished) at Thai Basil") keeps future search_meals results self-describing. A neighbourhood or city belongs there only if the user stated it; do not infer a location the user did not state. Where each figure came from (a USDA FoodData Central record, an Open Food Facts product, the user, or an estimate) is recorded per nutrient by the server and shown with the meal, so the description does not need to name it; notes can hold a source those labels do not cover, such as a restaurant's published nutrition.`,
+            ]),
+        has("meals") &&
+            `"Log my usual X" works the same way: search_meals finds the past entries${has("saved") ? " and any matching saved meal" : ""}. For a past entry, the variation and the amount are what remain to confirm before log_meal${has("saved") ? "; a saved meal is logged with log_saved_meal" : ""}.`,
+        has("import") &&
+            `Importing history from another app (MyFitnessPal, Cronometer, Lose It!, MacroFactor or a similar export):
 1. start_meal_import is for a user who has a file. It opens an importer the user drives: it reads and maps the file in the browser, so the rows never pass through the conversation and cannot be mistranscribed, and it handles column mapping, batching and retries.
 2. bulk_import_meals is the path when the importer is not an option: the data is already pasted into the conversation, the user cannot use the panel, or the importer reports that this client will not let it save. Its description covers parsing, the control totals (counted from the source text, not from the rows as written) and the dry run.
-3. One bulk_import_meals call carries up to ${MAX_ROWS_PER_CALL} rows, validates and reports on every row, supports a dry run, and recognises rows it has already written, so a failed batch can be re-sent safely while the timezone is unchanged (see 5). A backfill done as a loop of log_meal calls has none of that, and each call counts separately against the per-account rate limit.
+3. One bulk_import_meals call carries up to ${MAX_ROWS_PER_CALL} rows, validates and reports on every row, supports a dry run, and recognises rows it has already written, so a failed batch can be re-sent safely while the timezone is unchanged (see 5). A backfill done ${has("meals") ? "as a loop of log_meal calls" : "one meal at a time"} has none of that, and each call counts separately against the per-account rate limit.
 4. Times without an explicit UTC offset are placed using the saved timezone (get_profile shows it; an unset one means UTC), so correcting it after an import moves every imported meal — onto an adjacent day for anything logged near midnight.
-5. The dry run echoes back the date, time and meal type for every row, so a misread date column shows up there rather than in the totals. Re-sending the same rows is safe as long as the timezone hasn't changed in between — the server recognises them and skips them, so a retry after a failure or a timeout doesn't duplicate anything. A timezone change between attempts re-reads the offset-less rows and inserts them again.`;
+5. The dry run echoes back the date, time and meal type for every row, so a misread date column shows up there rather than in the totals. Re-sending the same rows is safe as long as the timezone hasn't changed in between — the server recognises them and skips them, so a retry after a failure or a timeout doesn't duplicate anything. A timezone change between attempts re-reads the offset-less rows and inserts them again.`,
+    ]
+        .filter((p) => p !== false && p !== "")
+        .join("\n\n");
+}
+
+export const SERVER_INSTRUCTIONS = buildServerInstructions(null);
 
 // nutrition_goals stores every gram target as numeric(6,2), so anything from
 // 10000 up is a Postgres "numeric field overflow" rather than a saved goal.

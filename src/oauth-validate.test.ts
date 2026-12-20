@@ -429,6 +429,8 @@ describe("resource indicators", () => {
         "https://nutrition-mcp.com",
         "https://nutrition-mcp.com/",
         "https://nutrition-mcp.com:443/mcp",
+        "https://nutrition-mcp.com/mcp?tools=meals,water",
+        "https://nutrition-mcp.com/mcp/?tools=meals%2Cwater",
     ])("resourceAllowed accepts %s", (resource) => {
         expect(resourceAllowed(resource, BASE)).toBe(true);
     });
@@ -440,6 +442,10 @@ describe("resource indicators", () => {
         "https://nutrition-mcp.com/other",
         "https://nutrition-mcp.com/mcp#x",
         "https://nutrition-mcp.com/mcp?x=1",
+        "https://nutrition-mcp.com/mcp?tools=meals&x=1",
+        "https://nutrition-mcp.com/?tools=meals",
+        "https://nutrition-mcp.com/other?tools=meals",
+        "https://evil.example/mcp?tools=meals",
         "https://u@nutrition-mcp.com/mcp",
         "http://nutrition-mcp.com/mcp",
         "https://nutrition-mcp.com.evil.example/mcp",
