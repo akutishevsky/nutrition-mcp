@@ -202,7 +202,7 @@ bun install
 cp .env.example .env   # fill in real values as you go through the steps below
 ```
 
-Requires Bun 1.x (matches the Dockerfile's `oven/bun:1` base image; no exact minor version is pinned).
+Requires Bun 1.x. The Dockerfile pins `oven/bun:1.5.0`, because it compiles the server with Bun's experimental ahead-of-time compiler.
 
 `bun run gen:all` regenerates the public site pages without starting the server.
 
