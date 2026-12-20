@@ -117,19 +117,25 @@ export const authenticateBearer = async (c: Context, next: Next) => {
     const lookup = await getUserIdByToken(token);
 
     if (lookup.status === "unavailable") {
-        // We could not verify the token, so this is not the client's fault:
-        // answer 401 as before, but record no strike. Otherwise a Supabase
-        // outage would ban every active user and outlast the outage itself.
-        c.header(
-            "WWW-Authenticate",
-            `Bearer resource_metadata="${resourceMetadataUrl(getBaseUrl(c))}"`,
-        );
+        // We could not verify the token, so this is not the client's fault. A
+        // 401 would make it discard a token that may be perfectly good and
+        // re-run OAuth, adding /authorize and /token traffic to a database
+        // that is already struggling; a 503 leaves its credentials alone. No
+        // WWW-Authenticate for the same reason, and no strike: otherwise a
+        // Supabase outage would ban every active user and outlast the outage
+        // itself. The body is the JSON-RPC envelope the shutdown gate in
+        // index.ts uses, so an MCP client has a readable message.
         return c.json(
             {
-                error: "invalid_token",
-                error_description: "Unable to verify token, try again",
+                jsonrpc: "2.0",
+                id: null,
+                error: {
+                    code: -32000,
+                    message: "Unable to verify token right now, retry shortly",
+                },
             },
-            401,
+            503,
+            { "Retry-After": "5" },
         );
     }
 

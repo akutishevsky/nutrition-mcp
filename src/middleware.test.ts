@@ -159,12 +159,37 @@ test("a token lookup outage never bans anyone", async () => {
     // keep them shed for 5-60 minutes after recovery.
     for (let i = 0; i < 100; i++) {
         expect((await app.fetch(from("3.3.3.3", "valid-token"))).status).toBe(
-            401,
+            503,
         );
     }
 
     supabaseAvailable = true;
     expect((await app.fetch(from("3.3.3.3", "valid-token"))).status).toBe(200);
+});
+
+test("a token lookup outage is a retryable 503, not a credential problem", async () => {
+    const { app } = buildApp();
+    supabaseAvailable = false;
+
+    const res = await app.fetch(from("2.2.2.2", "valid-token"));
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Retry-After")).toBe("5");
+    // This header is what sends an MCP client back through OAuth.
+    expect(res.headers.get("WWW-Authenticate")).toBeNull();
+    expect(await res.json()).toEqual({
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+            code: -32000,
+            message: "Unable to verify token right now, retry shortly",
+        },
+    });
+
+    // A token the database did answer for is still a 401 with the challenge.
+    supabaseAvailable = true;
+    const bad = await app.fetch(from("2.2.2.2", "bad-token"));
+    expect(bad.status).toBe(401);
+    expect(bad.headers.get("WWW-Authenticate")).toContain("resource_metadata=");
 });
 
 test("bans are per-IP and do not affect other clients", async () => {
