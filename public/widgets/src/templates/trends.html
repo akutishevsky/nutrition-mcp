@@ -1590,6 +1590,7 @@
             // above and T / tpl / plural from shared/i18n.js.
             /*@include shared/date.js@*/
             /*@include shared/period.js@*/
+            /*@include shared/goal-targets.js@*/
 
             const RANGES = [7, 14, 30];
 
@@ -1914,15 +1915,30 @@
                     burned: null,
                     net: goalOf(g.calories),
                 };
-                const schedule = meta?.["nutrition-mcp.com/calorie-targets"];
-                const dailyGoals =
-                    schedule?.v === 1
-                        ? days.map((day) => {
-                              const target = schedule.days?.[day.date];
-                              if (!isNum(target) || target <= 0) return null;
-                              return target;
-                          })
-                        : null;
+                // Each day's own target, for the goals some weekday overrides
+                // (in the metric's display unit); the rest keep the one goal.
+                const byDay = goalTargets(meta);
+                const dailyGoals = {};
+                for (const [key, nutrient, per] of [
+                    ["calories", "calories", 1],
+                    ["net", "calories", 1],
+                    ["protein", "protein_g", 1],
+                    ["carbs", "carbs_g", 1],
+                    ["fat", "fat_g", 1],
+                    ["fiber", "fiber_g", 1],
+                    ["sugar", "sugar_g", 1],
+                    ["added-sugar", "added_sugar_g", 1],
+                    ["saturated", "saturated_fat_g", 1],
+                    ["sodium", "sodium_mg", 1],
+                    ["caffeine", "caffeine_mg", 1],
+                    ["water", "water_ml", 1000],
+                    ["alcohol", "alcohol_g", perDrink],
+                ])
+                    if (per && byDay.has(nutrient))
+                        dailyGoals[key] = days.map((day) => {
+                            const target = byDay.on(nutrient, day.date);
+                            return target == null ? null : target / per;
+                        });
                 const today = todayFrom(meta) || deviceToday();
                 return {
                     days,
@@ -1953,10 +1969,9 @@
                 const M = STATE.model;
                 const all30 = M.series[key] || M.days.map(() => null);
                 const vals = all30.slice(-W.n);
-                const targets =
-                    M.dailyGoals && (key === "calories" || key === "net")
-                        ? M.dailyGoals.slice(-W.n)
-                        : null;
+                const targets = M.dailyGoals[key]
+                    ? M.dailyGoals[key].slice(-W.n)
+                    : null;
                 const isPart = (i) => W.endsToday && i === W.n - 1;
                 const rec = vals.filter((v) => v != null);
                 const fullV = vals.filter((v, i) => v != null && !isPart(i));
@@ -1991,7 +2006,9 @@
                 const limitLike = ceil && key !== "calories" && key !== "net";
                 const onT = hasGoal
                     ? full.filter((v, index) =>
-                          limitLike ? v <= g : nearT(v, index),
+                          limitLike
+                              ? v <= (recordedTargets?.[index] ?? g)
+                              : nearT(v, index),
                       ).length
                     : 0;
                 const overN =
@@ -2135,9 +2152,10 @@
                         const fill = neg
                             ? ""
                             : `<span class="cfill" style="height: ${h}%; animation-delay: ${delay}s"></span>`;
-                        const tick = m.targets?.[i]
-                            ? `<span class="cgoal" style="bottom:${(100 * m.targets[i]) / mx}%"></span>`
-                            : "";
+                        const tick =
+                            m.targets?.[i] != null
+                                ? `<span class="cgoal" style="bottom:${(100 * m.targets[i]) / mx}%"></span>`
+                                : "";
                         return `<button type="button" class="reset cb${cls}" data-act="day" data-i="${i}" data-fid="${kind}-day-${i}" aria-pressed="${s}" aria-label="${esc(aria)}"><span class="ctrk">${fill}${tick}</span></button>`;
                     })
                     .join("");

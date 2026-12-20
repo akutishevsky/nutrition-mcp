@@ -134,7 +134,7 @@ import {
 } from "./schemas.js";
 import {
     activityMetaEntry,
-    scheduledCalories,
+    readGoalSchedule,
     mealBreakdown,
     nutrientPresence,
     sumMeals,
@@ -295,11 +295,8 @@ export async function buildMealProgress(
                 return [];
             }),
     ]);
-    const target = await scheduledCalories(userId, current, tz, mealDate);
-    const goals =
-        target && current
-            ? { ...current, daily_calories: target(mealDate) }
-            : current;
+    const schedule = await readGoalSchedule(userId, current, tz, mealDate);
+    const goals = current && { ...current, ...schedule?.on(mealDate) };
     const totals = sumMeals(meals);
     totals.water_ml = sumWater(waterEntries);
     const present = nutrientPresence(meals);

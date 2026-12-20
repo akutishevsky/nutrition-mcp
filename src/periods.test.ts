@@ -548,6 +548,62 @@ describe("buildPeriodRows", () => {
     });
 });
 
+test("a macro a weekday overrides shows its mean target over the days that carry it", () => {
+    // 2026-03-02 is a Monday. Protein is not scheduled, so it keeps one target.
+    const history = [
+        {
+            ...hist("2026-01-01T00:00:00Z", {
+                daily_protein_g: 100,
+                daily_carbs_g: 200,
+            }),
+            weekday_goals: { "1": { daily_carbs_g: 300 } },
+        },
+    ];
+    const days = [
+        { ...day("2026-03-02", 2000), protein_g: 100, carbs_g: 300 },
+        { ...day("2026-03-03", 2000), protein_g: 100, carbs_g: 200 },
+        // Logged without carbs: its target is not part of the carbs mean.
+        { ...day("2026-03-04", 2000), protein_g: 100, carbs_g: null },
+    ];
+    const [row] = buildPeriodRows(days, history, "2026-03-08", "week", "UTC");
+    expect(row!.avg!.carbs).toBe(250);
+    expect(row!.targets).toMatchObject({ carbs: 250, protein: 100 });
+    expect(row!.on_target_days).toBe(2);
+    // One unchanged schedule: the weekdays differing is not a change.
+    expect(row!.targets_changed).toBe(false);
+
+    const edited = buildPeriodRows(
+        days,
+        [
+            ...history,
+            {
+                ...history[0]!,
+                effective_at: "2026-03-04T00:00:00Z",
+                weekday_goals: { "1": { daily_carbs_g: 320 } },
+            },
+        ],
+        "2026-03-08",
+        "week",
+        "UTC",
+    );
+    expect(edited[0]!.targets_changed).toBe(true);
+});
+
+test("a scheduled goal set mid-period is averaged over the days that had it", () => {
+    const base = hist("2026-01-01T00:00:00Z", { daily_protein_g: 100 });
+    const withCarbs = {
+        ...base,
+        effective_at: "2026-03-03T00:00:00Z",
+        daily_carbs_g: 200,
+        weekday_goals: { "1": { daily_carbs_g: 300 } },
+    };
+    const days = ["2026-03-02", "2026-03-03"].map((d) => day(d, 2000));
+    const rows = (logged: DayTotals[]) =>
+        buildPeriodRows(logged, [base, withCarbs], "2026-03-08", "week", "UTC");
+    expect(rows(days)[0]!.targets!.carbs).toBe(200);
+    expect(rows(days.slice(0, 1))[0]!.targets!.carbs).toBe(200);
+});
+
 describe("buildPeriodAveragesMeta", () => {
     // Two years of mixed days: some unlogged, some water-only.
     const end = "2026-08-20";

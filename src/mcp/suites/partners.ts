@@ -520,15 +520,25 @@ export function registerPartnerSuites(): void {
                 db.partner = partnerRow();
                 db.partnerGoals = {
                     ...sharedGoals,
-                    weekday_goals: { "6": { daily_calories: 2400 } },
+                    weekday_goals: {
+                        "6": { daily_calories: 2400, daily_carbs_g: 300 },
+                    },
                     daily_fat_g: null,
                 };
                 await withTools(null, async (call) => {
                     const r = await call("get_meal_plan", { whose: "partner" });
                     expect(textOf(r)).toContain("No meals planned");
                     expect(textOf(r)).toContain(
-                        "calories 1800 kcal (Saturday 2400 kcal), protein 110 g, carbs 210 g, fat not set.",
+                        "calories 1800 kcal (Saturday 2400 kcal), protein 110 g, carbs 210 g (Saturday 300 g), fat not set.",
                     );
+                    expect(
+                        r._meta?.["nutrition-mcp.com/goal-targets"],
+                    ).toMatchObject({
+                        days: {
+                            "2026-12-19": { carbs_g: 300 },
+                            "2026-12-20": { carbs_g: 210 },
+                        },
+                    });
                     expect((r.structuredContent as Plan).days).toEqual([]);
                     const targets = r._meta?.[
                         "nutrition-mcp.com/calorie-targets"

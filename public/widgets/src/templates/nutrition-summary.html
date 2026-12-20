@@ -294,6 +294,8 @@
 
             /*@include shared/nutrients.js@*/
 
+            /*@include shared/goal-targets.js@*/
+
             // ---- Dates --------------------------------------------------------
             // Calendar dates in the USER's timezone, parsed by hand: new
             // Date("2026-07-05") is UTC midnight, which formats as the 4th for
@@ -586,7 +588,18 @@
                           : nLogged;
                 }
 
-                const goal = na.goal || {};
+                // A range's goal is the mean of its days' own targets when a
+                // weekday overrides it, over the days the average counts.
+                const targets = goalTargets(m);
+                const goal = Object.assign({}, na.goal);
+                if (isRange)
+                    for (const { key } of NV_DEFS) {
+                        if (!targets.has(key)) continue;
+                        const on = dates.filter((dt) =>
+                            Number.isFinite(dayVals(dt)[key]),
+                        );
+                        if (on.length) goal[key] = targets.mean(key, on);
+                    }
                 const t = Number(base.calories) || 0;
                 // The day's credited activity counts against intake, so the
                 // calories left, the gauge and over/under compare the food with
@@ -596,7 +609,6 @@
                 // averages intake: over the logged days, counting only their
                 // own credit, so a day with activity and no log cannot offset
                 // food eaten on another day (activityTrendsLine's rule).
-                const targets = m["nutrition-mcp.com/calorie-targets"];
                 const act = activityPayload(m[ACTIVITY_META_KEY]);
                 const span =
                     Number(data.days_in_range) ||
@@ -610,20 +622,13 @@
                             0,
                         ) / Math.max(nLogged, 1)
                       : activityCreditOn(act, theDay);
-                const targetOn = (date) => {
-                    const kcal = targets?.v === 1 && targets.days?.[date];
-                    return Number.isFinite(kcal) && kcal > 0 ? kcal : null;
-                };
-                const scheduled =
-                    isRange &&
-                    nLogged &&
-                    dates.every((date) => targetOn(date) != null);
-                const gBase = scheduled
-                    ? Math.round(
-                          dates.reduce((sum, date) => sum + targetOn(date), 0) /
-                              nLogged,
-                      )
-                    : Number(goal.calories) || 0;
+                const meanKcal = isRange
+                    ? targets.mean("calories", dates)
+                    : null;
+                const gBase =
+                    meanKcal != null
+                        ? Math.round(meanKcal)
+                        : Number(goal.calories) || 0;
                 const credited = gBase > 0 ? Math.round(credit) : 0;
                 const g = gBase > 0 ? gBase + credited : 0;
                 // "2,000 + 400 active", or "2,000" with no credit.
@@ -854,7 +859,7 @@
                         label: dayLabel(dt, false),
                         logged: byDate.has(dt),
                         vals: dayVals(dt),
-                        calorieGoal: targetOn(dt),
+                        goalOn: (key) => targets.on(key, dt),
                     })),
                     contributors,
                     // data.meals is bounded to each metric's top 8, so a ranked

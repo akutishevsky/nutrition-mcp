@@ -5,6 +5,11 @@ import {
     type HealthActivityLinkStatus,
     type HealthSyncLinkStatus,
 } from "../health-sync-store.js";
+import {
+    DAILY_GOAL_COLUMNS,
+    type DailyGoalColumn,
+    type WeekdayGoals,
+} from "../goals-history.js";
 import { limitNotRecorded } from "../insights.js";
 import {
     compactSugarFigure,
@@ -314,23 +319,6 @@ export function formatGoals(
     parts.push(
         `- Calories: ${floor(goals.daily_calories, (n) => `${n} kcal`)}`,
     );
-    const weekdays = [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-    ];
-    if (Object.keys(goals.weekday_goals ?? {}).length)
-        parts.push(
-            "  Weekday overrides (all other days use the default above):",
-        );
-    for (const [day, { daily_calories: kcal }] of Object.entries(
-        goals.weekday_goals ?? {},
-    ))
-        parts.push(`  - ${weekdays[Number(day) - 1]}: ${kcal} kcal`);
     parts.push(`- Protein: ${floor(goals.daily_protein_g, (n) => `${n}g`)}`);
     parts.push(`- Carbs: ${floor(goals.daily_carbs_g, (n) => `${n}g`)}`);
     parts.push(`- Fat: ${floor(goals.daily_fat_g, (n) => `${n}g`)}`);
@@ -364,7 +352,63 @@ export function formatGoals(
     parts.push(
         `- Target weight: ${goals.target_weight_g != null ? formatWeight(goals.target_weight_g, weightUnit) : "not set"}`,
     );
+    parts.push(...weekdayLines(goals.weekday_goals, alcohol));
     return parts.join("\n");
+}
+
+const WEEKDAY_NAMES = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+
+const WEEKDAY_GOAL_TEXT: Record<
+    Exclude<DailyGoalColumn, "daily_alcohol_g">,
+    (n: number) => string
+> = {
+    daily_calories: (n) => `${n} kcal`,
+    daily_protein_g: (n) => `protein ${n}g`,
+    daily_carbs_g: (n) => `carbs ${n}g`,
+    daily_fat_g: (n) => `fat ${n}g`,
+    daily_saturated_fat_g: (n) => `saturated fat max ${n}g`,
+    daily_fiber_g: (n) => `fiber ${n}g`,
+    daily_sugar_g: (n) => `total sugar max ${n}g`,
+    daily_added_sugar_g: (n) => `added sugar max ${n}g`,
+    daily_caffeine_mg: (n) => `caffeine max ${formatMg(n)}`,
+    daily_sodium_mg: (n) => `sodium max ${formatMg(n)}`,
+    daily_water_ml: (n) => `water ${n} ml`,
+};
+
+// The weekdays that differ, one line each, after the defaults they differ from.
+// Alcohol is named only for a user who tracks it, like its default line.
+function weekdayLines(
+    weekdays: WeekdayGoals | null | undefined,
+    alcohol: AlcoholDisplay,
+): string[] {
+    const lines = Object.entries(weekdays ?? {}).flatMap(([day, goals]) => {
+        const shown = DAILY_GOAL_COLUMNS.flatMap((c) => {
+            const value = goals[c];
+            if (value === undefined) return [];
+            if (c === "daily_alcohol_g")
+                return alcohol
+                    ? [`alcohol max ${formatAlcohol(value, alcohol)}`]
+                    : [];
+            return [WEEKDAY_GOAL_TEXT[c](value)];
+        });
+        return shown.length
+            ? [`- ${WEEKDAY_NAMES[Number(day) - 1]}: ${shown.join(", ")}`]
+            : [];
+    });
+    return lines.length
+        ? [
+              "Weekday overrides (every other goal and day uses the defaults above):",
+              ...lines,
+          ]
+        : [];
 }
 
 // Local wall-clock time of a stored instant: "HH:MM" inside a listing that
