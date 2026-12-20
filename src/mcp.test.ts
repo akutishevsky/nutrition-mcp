@@ -24,9 +24,11 @@ import {
     plannedMealRow,
     savedMealId,
     savedMealRow,
+    sleepRow,
     storedMeal,
 } from "./mcp/test-harness.js";
 import { MEAL_NUTRIENT_KEYS, type MealItemValues } from "./meal-items.js";
+import { isSameSleep } from "./sleep.js";
 import type {
     BodyMeasurementEntry,
     NutritionGoals,
@@ -414,6 +416,35 @@ mock.module("./supabase.js", () => ({
     getPreferredLengthUnit: async () =>
         db.profile?.preferred_length_unit ?? null,
     getAllBodyMeasurements: async () => [],
+    insertSleep: async (_userId: string, input: actualSupabase.SleepInput) => {
+        const existing = db.sleep.find(
+            (s) => s.sleep_date === input.sleep_date,
+        );
+        if (existing)
+            return {
+                entry: existing,
+                outcome: isSameSleep(existing, input) ? "same" : "conflict",
+            };
+        const entry = sleepRow({
+            ...input,
+            bed_time: input.bed_time ?? null,
+            wake_time: input.wake_time ?? null,
+            notes: input.notes ?? null,
+        });
+        db.sleep.push(entry);
+        return { entry, outcome: "logged" };
+    },
+    getSleepInRange: async (_userId: string, s: string, e: string) => {
+        db.sleepRangeArgs.push([s, e]);
+        return db.sleep.filter((r) => r.sleep_date >= s && r.sleep_date <= e);
+    },
+    deleteSleep: async (_userId: string, id: string) => {
+        db.deleteCalls += 1;
+        const before = db.sleep.length;
+        db.sleep = db.sleep.filter((r) => r.id !== id);
+        return db.sleep.length < before;
+    },
+    getAllSleep: async () => db.sleep,
     countMeals: async () => db.meals.length,
     existingIdempotencyKeys: async () => new Set<string>(),
     existingMealIds: async (_userId: string, ids: string[]) =>
@@ -804,6 +835,8 @@ beforeEach(() => {
     db.measurementInserted = [];
     db.measurementUpdates = [];
     db.measurementRangeArgs = [];
+    db.sleep = [];
+    db.sleepRangeArgs = [];
     db.profilePatches = [];
     db.rowIds = new Set<string>();
     db.analyticsRows = [];

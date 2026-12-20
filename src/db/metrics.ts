@@ -1,9 +1,11 @@
 import { activityIdempotencyKey, type ActivityEntry } from "../activity.js";
 import { ToolError } from "../errors.js";
 import { decodeEscapeSequences } from "../normalize.js";
+import { isSameSleep, type SleepEntry, type SleepInput } from "../sleep.js";
 import { zonedDayStartUtc, zonedNextDayStartUtc } from "../tz.js";
 import { type BodyMeasurementKind, type LengthUnit } from "../units.js";
 import {
+    assertWindowComplete,
     deriveIdempotencyKey,
     fetchAllPages,
     getSupabase,
@@ -873,6 +875,128 @@ export function getAllBodyMeasurements(
         "body measurements",
         userId,
         ["logged_at", "id"],
+        "id",
+    );
+}
+
+// ---------- Sleep ----------
+
+export type { SleepEntry, SleepInput } from "../sleep.js";
+
+export interface SleepInsertResult {
+    /** The new row, or the one its date already held. */
+    entry: SleepEntry;
+    /** "same" and "conflict" wrote nothing: the date already had an entry, with
+     *  the same values or with others. */
+    outcome: "logged" | "same" | "conflict";
+}
+
+/**
+ * Write one night. The unique (user_id, sleep_date) decides, not a lookup
+ * beforehand, so a repeat, a conflicting entry and two calls racing for one
+ * date all take the same path and none overwrites the stored row.
+ */
+export async function insertSleep(
+    userId: string,
+    raw: SleepInput,
+): Promise<SleepInsertResult> {
+    const sb = getSupabase();
+    // Normalized before both the write and the comparison, so a repeat of an
+    // escaped or blank note still matches its stored row.
+    const notes = decodeEscapeSequences(raw.notes ?? "").trim();
+    const input: SleepInput = { ...raw, notes: notes || undefined };
+
+    const { data, error } = await sb
+        .from("sleep_log")
+        .insert({
+            user_id: userId,
+            sleep_date: input.sleep_date,
+            asleep_minutes: input.asleep_minutes,
+            bed_time: input.bed_time ?? null,
+            wake_time: input.wake_time ?? null,
+            notes: input.notes ?? null,
+        })
+        .select()
+        .single();
+    if (!error) return { entry: data as SleepEntry, outcome: "logged" };
+    if (error.code !== "23505")
+        throw new Error(`Failed to insert sleep entry: ${error.message}`);
+
+    const { data: existing, error: readErr } = await sb
+        .from("sleep_log")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("sleep_date", input.sleep_date)
+        .maybeSingle();
+    if (readErr)
+        throw new Error(
+            `Failed to read existing sleep entry: ${readErr.message}`,
+        );
+    // Deleted between the refused insert and this read.
+    if (!existing)
+        throw new Error(`Failed to insert sleep entry: ${error.message}`);
+    const entry = existing as SleepEntry;
+    return { entry, outcome: isSameSleep(entry, input) ? "same" : "conflict" };
+}
+
+/**
+ * Every night with startDate <= sleep_date <= endDate, oldest first. Filtered
+ * by the stored date, never by an instant, so no timezone is involved. Paged
+ * and reconciled like selectLoggedWindow; one row per date makes sleep_date a
+ * total order.
+ */
+export async function getSleepInRange(
+    userId: string,
+    startDate: string,
+    endDate: string,
+): Promise<SleepEntry[]> {
+    let expected: number | null = null;
+    const fetched = await fetchAllPages<SleepEntry>(async (from, to) => {
+        const { data, error, count } = await getSupabase()
+            .from("sleep_log")
+            .select("*", from === 0 ? { count: "exact" } : undefined)
+            .eq("user_id", userId)
+            .gte("sleep_date", startDate)
+            .lte("sleep_date", endDate)
+            .order("sleep_date", { ascending: true })
+            .range(from, to);
+        if (error)
+            throw new Error(`Failed to get sleep entries: ${error.message}`);
+        if (from === 0) expected = count ?? null;
+        return (data as SleepEntry[]) ?? [];
+    });
+    // A backdated insert between pages can return a row twice.
+    const rows = [...new Map(fetched.map((r) => [r.id, r])).values()];
+    assertWindowComplete("sleep entries", rows.length, expected);
+    return rows;
+}
+
+/** Returns true if an entry was deleted, false if no matching row was found. */
+export async function deleteSleep(
+    userId: string,
+    id: string,
+): Promise<boolean> {
+    const { data, error } = await getSupabase()
+        .from("sleep_log")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", userId)
+        .select("id");
+
+    if (error)
+        throw new Error(`Failed to delete sleep entry: ${error.message}`);
+    return (data?.length ?? 0) > 0;
+}
+
+/** All of a user's sleep entries, oldest first, for export_all_data. Pages and
+ *  reconciles through selectAllForUser. */
+export function getAllSleep(userId: string): Promise<SleepEntry[]> {
+    return selectAllForUser<SleepEntry>(
+        "sleep_log",
+        "*",
+        "sleep entries",
+        userId,
+        ["sleep_date"],
         "id",
     );
 }

@@ -247,7 +247,7 @@ export const PARTNER_EN: PartnerDoc = {
             title: "Stays private",
             items: [
                 "Meals you've logged, and your notes",
-                "Weight, measurements, water and activity",
+                "Weight, measurements, water, activity and sleep",
                 "Saved meals, other goals and your email",
             ],
         },

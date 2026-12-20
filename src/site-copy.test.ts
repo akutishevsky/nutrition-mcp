@@ -207,6 +207,7 @@ const ARCHIVE_FILES = [
     "planned_meal_items.csv",
     "water.csv",
     "active_calories.csv",
+    "sleep.csv",
     "weight.csv",
     "body_measurements.csv",
     "goals.csv",
@@ -226,6 +227,7 @@ const ARCHIVE_TABLES = [
     "water",
     "weight",
     "body measurements",
+    "sleep",
     "goals",
     "profile",
 ];
@@ -317,7 +319,7 @@ test("llms.txt names the export tool and the archive members", async () => {
     for (const file of ARCHIVE_FILES) {
         expect(llms, `llms.txt omits ${file}`).toContain(file);
     }
-    // Water, weight, body measurements, goals and profile leave but do not return, and an LLM
+    // Water, weight, body measurements, sleep, goals and profile leave but do not return, and an LLM
     // reading this file is exactly who would otherwise promise a round trip.
     expect(llms).toContain("export-only");
 });
@@ -346,7 +348,7 @@ test("the comparison-page card names every table it promises back", async () => 
             html,
             `${slug}.html was not regenerated from alt-ui.ts`,
         ).toContain(
-            "one ZIP with your meals, saved meals, water, weight, body measurements, goals and profile",
+            "one ZIP with your meals, saved meals, water, weight, body measurements, sleep, goals and profile",
         );
     }
 });
@@ -905,16 +907,16 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["December 20, 2026", "December 19, 2026"],
-        de: ["20. Dezember 2026", "19. Dezember 2026"],
-        es: ["20 de diciembre de 2026", "19 de diciembre de 2026"],
-        fr: ["20 décembre 2026", "19 décembre 2026"],
-        nl: ["20 december 2026", "19 december 2026"],
-        pl: ["20 grudnia 2026", "19 grudnia 2026"],
-        it: ["20 dicembre 2026", "19 dicembre 2026"],
-        uk: ["20 грудня 2026 року", "19 грудня 2026 року"],
-        ja: ["2026年12月20日", "2026年12月19日"],
-        tr: ["20 Aralık 2026", "19 Aralık 2026"],
+        en: ["December 20, 2026", "December 20, 2026"],
+        de: ["20. Dezember 2026", "20. Dezember 2026"],
+        es: ["20 de diciembre de 2026", "20 de diciembre de 2026"],
+        fr: ["20 décembre 2026", "20 décembre 2026"],
+        nl: ["20 december 2026", "20 december 2026"],
+        pl: ["20 grudnia 2026", "20 grudnia 2026"],
+        it: ["20 dicembre 2026", "20 dicembre 2026"],
+        uk: ["20 грудня 2026 року", "20 грудня 2026 року"],
+        ja: ["2026年12月20日", "2026年12月20日"],
+        tr: ["20 Aralık 2026", "20 Aralık 2026"],
     };
     expect(dates).toEqual(expected);
 });
@@ -1158,6 +1160,28 @@ test("every locale's privacy policy says the export carries nutrient sources", (
         (l) => !allText(PRIVACY[l]!).includes(NUTRIENT_SOURCES_ACCESS[l]),
     );
     expect(missing).toEqual([]);
+});
+
+// Sleep (sleep_log): health data of its own, so the English policy names it in
+// every list of stored data, the consent note names it, and every locale's
+// Access and portability bullet names its file.
+test("the privacy policy, terms and consent note name sleep", () => {
+    const privacy = allText(PRIVACY.en!);
+    for (const phrase of [
+        "<strong>Sleep</strong>",
+        "nothing about sleep is read from Apple Health",
+        "body measurement, active calorie, sleep, and goal data",
+        "active calories, sleep and alcohol are health data",
+        "A sleep entry is corrected by deleting it",
+    ])
+        expect(privacy).toContain(phrase);
+    // Retention and erasure.
+    expect(privacy.split("active calorie and sleep logs").length - 1).toBe(2);
+    expect(allText(TERMS.en!)).toContain("active calories, sleep, goals");
+    expect(LOGIN.en.consentNote).toContain("sleep");
+    expect(
+        SITE_LOCALES.filter((l) => !allText(PRIVACY[l]!).includes("sleep.csv")),
+    ).toEqual([]);
 });
 
 // Saved meals (saved_meals, saved_meal_items, meal_items): a new per-user table

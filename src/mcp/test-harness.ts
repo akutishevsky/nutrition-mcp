@@ -40,6 +40,8 @@ export const OTHER_ACTIVE_ID = "00000000-0000-4000-8000-00000000000a";
 
 export const MEASUREMENT_ID = "00000000-0000-4000-8000-000000000004";
 
+export const SLEEP_ID = "00000000-0000-4000-8000-00000000000b";
+
 export function meal(over: Partial<Meal> = {}): Meal {
     return {
         id: MEAL_ID,
@@ -137,6 +139,23 @@ export function measurementRow(
     };
 }
 
+/** A stored night: 7 h 25 min on 2026-08-07, without times, unless overridden. */
+export function sleepRow(
+    over: Partial<actualSupabase.SleepEntry> = {},
+): actualSupabase.SleepEntry {
+    return {
+        id: SLEEP_ID,
+        user_id: "u1",
+        sleep_date: "2026-08-07",
+        asleep_minutes: 445,
+        bed_time: null,
+        wake_time: null,
+        notes: null,
+        created_at: "2026-08-07T08:00:00.000Z",
+        ...over,
+    };
+}
+
 /** What the DB would hand back after a write: every nutrient absent unless the
  *  caller sent it. Building on the `meal()` fixture instead would silently give
  *  every write its 14 g of alcohol, hiding exactly the gating this tests. */
@@ -207,6 +226,10 @@ export const db = {
         tz: string;
         kind: string | undefined;
     }[],
+    // Sleep: the stored nights (insertSleep keeps one per date) and the ranges
+    // getSleepInRange was asked for.
+    sleep: [] as actualSupabase.SleepEntry[],
+    sleepRangeArgs: [] as [string, string][],
     profilePatches: [] as Record<string, unknown>[],
     // Ids the delete stubs consider to exist. Deleting one removes it, so a
     // second delete of the same id reports "not found" like the real table.

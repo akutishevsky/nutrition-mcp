@@ -136,8 +136,9 @@ export function categorizeError(error: unknown): string {
     // (src/mcp.ts) — both always carry one of these phrases regardless of
     // which parseLoggedAt failure reason produced them.
     if (
-        msg.includes("logged_at is invalid") ||
-        msg.includes("logged_at is in the future") ||
+        /\b(logged_at|bed_time|wake_time) is (invalid \(|in the future)/.test(
+            msg,
+        ) ||
         msg.includes("carries no utc offset")
     )
         return "invalid_date_format";
@@ -152,6 +153,10 @@ export function categorizeError(error: unknown): string {
         msg.includes("invalid date range")
     )
         return "invalid_date_format";
+    // log_sleep's refusals (src/sleep.ts): dates and times that disagree.
+    if (msg.startsWith("invalid sleep entry")) return "invalid_param_value";
+    if (msg.startsWith("asleep_minutes must be"))
+        return "invalid_numeric_value";
     // Its own bucket so tool_analytics shows how often the range cap bites.
     if (msg.includes("date range too long")) return "date_range_too_long";
 

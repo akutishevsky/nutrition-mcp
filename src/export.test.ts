@@ -24,6 +24,7 @@ import {
     buildProfileCsv,
     buildSavedMealItemsCsv,
     buildSavedMealsCsv,
+    buildSleepCsv,
     buildTelemetryCsv,
     buildWaterCsv,
     buildWeightCsv,
@@ -47,6 +48,7 @@ import type { NutritionGoalsHistoryRow } from "./goals-history.js";
 import type { User } from "@supabase/supabase-js";
 import type {
     BodyMeasurementEntry,
+    SleepEntry,
     Meal,
     NutritionGoals,
     OAuthGrantRow,
@@ -1669,6 +1671,7 @@ const README_OPTS = {
         activeCalories: 5,
         weight: 12,
         bodyMeasurements: 7,
+        sleep: 9,
         goalsHistory: 4,
         telemetry: 830,
         connections: 3,
@@ -2458,6 +2461,7 @@ test("EXPORT_ARCHIVE_FILES is the archive's real, ordered file list", () => {
         "partner.csv",
         "water.csv",
         "active_calories.csv",
+        "sleep.csv",
         "weight.csv",
         "body_measurements.csv",
         "goals.csv",
@@ -2488,6 +2492,7 @@ test("an archive assembled from the builders reads back file for file", () => {
         "active_calories.csv": buildActiveCaloriesCsv([activeCalories()], tz),
         "weight.csv": buildWeightCsv([weight()], tz, "kg"),
         "body_measurements.csv": buildBodyMeasurementsCsv([measurement()], tz),
+        "sleep.csv": buildSleepCsv([sleepEntry()], tz),
         "goals.csv": buildGoalsCsv(goals(), tz),
         "goals_history.csv": buildGoalsHistoryCsv([goalsHistoryRow()], tz),
         "profile.csv": buildProfileCsv(profile(), tz),
@@ -2525,6 +2530,7 @@ test("an archive assembled from the builders reads back file for file", () => {
         "partner.csv",
         "water.csv",
         "active_calories.csv",
+        "sleep.csv",
         "weight.csv",
         "body_measurements.csv",
         "goals_history.csv",
@@ -2894,6 +2900,64 @@ test("the README describes the provenance columns", () => {
     expect(readme).toContain("nutrient_sources");
     expect(readme).toContain("source_detail");
     expect(readme).toContain("provenance_version");
+});
+
+// ---------- sleep (issue #314) ----------
+
+function sleepEntry(overrides: Partial<SleepEntry> = {}): SleepEntry {
+    return {
+        id: "s1",
+        user_id: "u1",
+        sleep_date: "2026-06-20",
+        asleep_minutes: 445,
+        bed_time: "2026-06-19T21:10:00.000Z",
+        wake_time: "2026-06-20T05:05:00.000Z",
+        notes: null,
+        created_at: "2026-06-20T06:00:00.000Z",
+        ...overrides,
+    };
+}
+
+const SLEEP_HEADER =
+    "sleep_date,asleep_minutes,bed_time,wake_time,timezone,notes,id,created_at";
+
+test("sleep.csv is header-only when nothing was logged", () => {
+    expect(buildSleepCsv([], "UTC")).toBe(SLEEP_HEADER);
+});
+
+test("sleep.csv renders times in the zone and leaves the date alone", () => {
+    const rows = parseCsv(
+        buildSleepCsv(
+            [
+                sleepEntry({ notes: 'a, "b"\nc' }),
+                sleepEntry({ bed_time: null, wake_time: null }),
+            ],
+            "Pacific/Auckland",
+        ),
+    );
+    expect(rows).toEqual([
+        SLEEP_HEADER.split(","),
+        [
+            "2026-06-20",
+            "445",
+            "2026-06-20 09:10:00",
+            "2026-06-20 17:05:00",
+            "Pacific/Auckland",
+            'a, "b"\nc',
+            "s1",
+            "2026-06-20 18:00:00",
+        ],
+        [
+            "2026-06-20",
+            "445",
+            "",
+            "",
+            "Pacific/Auckland",
+            "",
+            "s1",
+            "2026-06-20 18:00:00",
+        ],
+    ]);
 });
 
 // ---------- active calories (issue #220) ----------

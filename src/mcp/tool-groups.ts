@@ -2,7 +2,7 @@ import type { RegistrationFilter } from "./context.js";
 import { buildServerInstructions } from "./constants.js";
 
 // Tool groups a client can pick in the connector URL, e.g.
-// /mcp?tools=meals,water. The full tools/list is ~165 kB, which a
+// /mcp?tools=meals,water. The full tools/list is ~170 kB, which a
 // self-hosted model with a small context window cannot carry; a subset is
 // the same tools with the same schemas, just fewer of them. Plain /mcp always
 // serves everything, and nothing here changes it.
@@ -23,6 +23,7 @@ export const TOOL_GROUP_NAMES = [
     "weight",
     "body",
     "activity",
+    "sleep",
     "goals",
     "insights",
     "settings",
@@ -124,6 +125,10 @@ export const TOOL_GROUPS: Record<
             "delete_active_calories",
             "set_activity_credit",
         ],
+        resources: [],
+    },
+    sleep: {
+        tools: ["log_sleep", "get_sleep", "delete_sleep"],
         resources: [],
     },
     goals: {

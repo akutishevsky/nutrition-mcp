@@ -89,6 +89,7 @@ import {
     loggedAtFailureReason,
     parseLoggedAt,
     resolveWriteLoggedAt,
+    type WriteTimeField,
     shiftLocalDate,
     todayInTz,
 } from "../tz.js";
@@ -401,8 +402,26 @@ export async function resolveWriteTimestamp(
     userId: string,
     raw: string | undefined,
 ): Promise<{ iso: string | undefined; note: string; tz: string }> {
-    const profile = await getProfile(userId);
-    const tz = timezoneFromProfile(profile);
+    return resolveTimestampIn(
+        timezoneFromProfile(await getProfile(userId)),
+        raw,
+    );
+}
+
+/** resolveWriteTimestamp for a timezone already read (null when unset), so a
+ *  call with two times reads the profile once. `field` names the argument in
+ *  errors. */
+export function resolveTimestampIn(
+    tz: string | null,
+    raw: string | undefined,
+    field: WriteTimeField = "logged_at",
+): {
+    iso: string | undefined;
+    note: string;
+    tz: string;
+    /** True when the value had no UTC offset and was placed with the zone. */
+    isLocal: boolean;
+} {
     // The zone a confirmation renders the stored instant in: the same one the
     // read paths bucket by, UTC when none is set.
     const displayTz = tz ?? "UTC";
@@ -414,12 +433,18 @@ export async function resolveWriteTimestamp(
             tz === null
                 ? "\n\nNote: this account has no timezone set, so today's date is being read in UTC — the user can set one with set_timezone."
                 : "";
-        return { iso: undefined, note, tz: displayTz };
+        return { iso: undefined, note, tz: displayTz, isLocal: false };
     }
 
     let resolved;
     try {
-        resolved = resolveWriteLoggedAt(raw, tz ?? "UTC", Date.now());
+        resolved = resolveWriteLoggedAt(
+            raw,
+            tz ?? "UTC",
+            Date.now(),
+            undefined,
+            field,
+        );
     } catch (err) {
         if (
             err instanceof LoggedAtError &&
@@ -435,7 +460,12 @@ export async function resolveWriteTimestamp(
         resolved.usedProfileTimezone && tz === null
             ? `\n\nNote: ${unsetTzNote(raw)} If they do, this entry's time may need correcting.`
             : "";
-    return { iso: resolved.instant.toISOString(), note, tz: displayTz };
+    return {
+        iso: resolved.instant.toISOString(),
+        note,
+        tz: displayTz,
+        isLocal: resolved.usedProfileTimezone,
+    };
 }
 
 // Resolve the unit to use when WRITING a weight value: an explicit unit wins,

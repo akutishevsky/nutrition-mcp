@@ -360,6 +360,22 @@ export function parseLoggedAt(
 export const LOGGED_AT_FIX =
     'Use "YYYY-MM-DD" for a date with no known time, "YYYY-MM-DDTHH:mm" for a local time, or a full ISO 8601 string with an offset such as "2026-01-05T08:30:00+02:00".';
 
+/** The write fields resolveWriteLoggedAt places. A bed or wake time is a clock
+ *  time, so a bare date is refused there: local noon would be stored as if the
+ *  user had said it. */
+export type WriteTimeField = "logged_at" | "bed_time" | "wake_time";
+
+const CLOCK_TIME_FIX =
+    'Use "YYYY-MM-DDTHH:mm" for a local time, or a full ISO 8601 string with an offset such as "2026-01-05T08:30:00+02:00".';
+
+/** What follows "… is in the future". A bed or wake time is never the time the
+ *  entry was recorded, so logged_at's advice would be wrong there. */
+const FUTURE_HINT: Record<WriteTimeField, string> = {
+    logged_at: "Log the time the entry was actually recorded.",
+    bed_time: "A bed time before midnight falls on the day before waking up.",
+    wake_time: "It is later than the current time.",
+};
+
 /** Human-readable cause for each failure, shared by both callers so the
  *  importer's per-row report and a tool error say the same thing. */
 export function loggedAtFailureReason(
@@ -418,21 +434,30 @@ export function resolveWriteLoggedAt(
     tz: string,
     nowMs: number,
     toleranceMs: number = 5 * 60 * 1000,
+    field: WriteTimeField = "logged_at",
 ): ParsedLoggedAt {
     const parsed = parseLoggedAt(raw, tz);
+    const needsClock = field !== "logged_at";
+    const fix = needsClock ? CLOCK_TIME_FIX : LOGGED_AT_FIX;
     if (!parsed.ok) {
         throw new LoggedAtError(
-            `logged_at is invalid (${JSON.stringify(raw)}): ${loggedAtFailureReason(parsed.reason, tz)}. ${LOGGED_AT_FIX}`,
+            `${field} is invalid (${JSON.stringify(raw)}): ${loggedAtFailureReason(parsed.reason, tz)}. ${fix}`,
             false,
         );
     }
     const value = parsed.value;
+    if (needsClock && value.fromBareDate) {
+        throw new LoggedAtError(
+            `${field} is invalid (${JSON.stringify(raw)}): it has no time of day. ${fix}`,
+            false,
+        );
+    }
     const future = value.fromBareDate
         ? value.localDate! > dateInTz(new Date(nowMs), tz)
         : value.instant.getTime() > nowMs + toleranceMs;
     if (future) {
         throw new LoggedAtError(
-            `logged_at is in the future (${raw}). Log the time the entry was actually recorded.`,
+            `${field} is in the future (${raw}). ${FUTURE_HINT[field]}`,
             value.usedProfileTimezone,
         );
     }

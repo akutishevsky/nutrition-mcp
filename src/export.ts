@@ -11,6 +11,7 @@ import {
     getAllActiveCalories,
     getAllWeight,
     getAllBodyMeasurements,
+    getAllSleep,
     getAllOAuthGrants,
     getAllToolAnalytics,
     getDashboardSessionsForExport,
@@ -24,6 +25,7 @@ import {
     type NutritionGoals,
     type OAuthGrantRow,
     type Profile,
+    type SleepEntry,
     type ToolAnalyticsRow,
     type WaterEntry,
     type WeightEntry,
@@ -777,6 +779,43 @@ export function buildBodyMeasurementsCsv(
 }
 
 /**
+ * Column order for sleep.csv. Parallel array with the row builder below.
+ * sleep_date is a plain calendar date (the one the user woke up on), so no
+ * timezone applies to it; bed_time and wake_time are wall clocks in `timezone`.
+ */
+const SLEEP_CSV_COLUMNS = [
+    "sleep_date",
+    "asleep_minutes",
+    "bed_time",
+    "wake_time",
+    "timezone",
+    "notes",
+    "id",
+    // When the entry was written; see the same column in water.csv.
+    "created_at",
+] as const;
+
+/** Build sleep.csv. Header-only when there are no entries. */
+export function buildSleepCsv(entries: SleepEntry[], tz: string): string {
+    const rows = [SLEEP_CSV_COLUMNS.join(",")];
+    for (const e of entries) {
+        rows.push(
+            [
+                csvEscape(e.sleep_date),
+                csvEscape(e.asleep_minutes),
+                csvEscape(localOrNull(e.bed_time, tz)),
+                csvEscape(localOrNull(e.wake_time, tz)),
+                csvEscape(tz),
+                csvEscape(e.notes),
+                csvEscape(e.id),
+                csvEscape(localOrNull(e.created_at, tz)),
+            ].join(","),
+        );
+    }
+    return rows.join("\n");
+}
+
+/**
  * Column order for goals.csv. Parallel array with the row builder below.
  *
  * `daily_caffeine_mg` and `daily_sodium_mg` are milligrams while their
@@ -1429,6 +1468,7 @@ export const EXPORT_ARCHIVE_FILES = [
     "partner.csv",
     "water.csv",
     "active_calories.csv",
+    "sleep.csv",
     "weight.csv",
     "body_measurements.csv",
     "goals.csv",
@@ -1488,6 +1528,7 @@ export function buildExportReadme(opts: {
         `partner.csv ${rows(counts.partner)} — your meal partner. A row of kind "connection" if you paired with one at ${siteHost}/partner, or have an open invite: the name you see for them (partner_name), when you paired (since) and when you first opened the partner page afterwards (seen_at). If you have an invite that nobody has accepted, the invite_ columns hold the name you put on it and when it was created and expires. Then a row of kind "meal_text" for each logged meal whose description and ingredients a meal partner wrote (one you confirmed from a plan they added, or logged from a saved meal copied from one), a partner you have since disconnected from included: its meal_id is the id in meals.csv. That mark stays if you edit the meal. A header alone if there is none of this. Nothing else about your partner is in this archive: not their account, their plan or their goals.`,
         `water.csv    ${rows(counts.water)} — every water entry, in millilitres.`,
         `active_calories.csv ${rows(counts.activeCalories)} — every entry of energy burned in exercise (active calories) as logged: the kilocalories burned, the credit_pct share that counted against intake at the time it was logged, and credited_kcal (that share of the burn, rounded). Burned energy is kept beside your intake and never changed your calorie goal. A row with source "apple_health" is a whole day's Active Energy total that the Nutrition MCP Activity shortcut read from Apple Health and sent, for the date in source_date; it is replaced on every sync, and on that date it is the day's total in place of any entries logged by hand. Both columns are empty for an entry logged by hand.`,
+        `sleep.csv    ${rows(counts.sleep)} — every night of sleep you logged: sleep_date is the date you woke up on, asleep_minutes the time asleep, and bed_time and wake_time are empty when they were not given.`,
         `weight.csv   ${rows(counts.weight)} — every weigh-in, as stored grams and as ${weightUnit}.`,
         `body_measurements.csv ${rows(counts.bodyMeasurements)} — every body measurement (waist, hips, neck, chest, shoulders, upper arm, forearm, thigh, calf): the stored millimetres, and the value exactly as entered with its unit (cm or in).`,
         "goals.csv    your current daily targets — one row, or a header alone if you have never set goals. Where present, weekday_goals is JSON keyed by ISO weekday (1 Monday to 7 Sunday).",
@@ -1517,13 +1558,14 @@ export function buildExportReadme(opts: {
         "  * active_calories.csv kcal and credited_kcal are kilocalories, and credit_pct is a whole percentage (0 to 100). credited_kcal is kcal × credit_pct ÷ 100, rounded to a whole kcal: the part of the burn that counted against intake.",
         `  * weight_g and target_weight_g are grams — the canonical form the server stores. weight.csv also gives weight_display in ${weightUnit}, with weight_unit naming it, so you do not have to divide anything by hand.`,
         "  * value_mm is millimetres, the canonical stored form; value_entered is the number as typed, in entered_unit.",
+        "  * asleep_minutes is minutes.",
         "  * calories and energy_kcal are kcal.",
         "An empty cell means nothing was ever recorded there. It does not mean zero — a meal logged before caffeine tracking existed has an empty caffeine_mg, not a 0.",
         "",
         "Re-importing",
         "------------",
         "Only meals.csv can be read back in. Hand it to start_meal_import (which parses it in your browser) or to bulk_import_meals; its column names are exactly the ones the importer expects, and re-importing the same file twice is a no-op rather than a set of duplicates.",
-        "Every other file is export-only — there is no import path for meal ingredients, saved meals, planned meals, your meal partner, water, active calories, weight, body measurements, goals, profile, account, telemetry, connections or Apple Health sync, so keep this archive if you want that history back.",
+        "Every other file is export-only — there is no import path for meal ingredients, saved meals, planned meals, your meal partner, water, active calories, weight, body measurements, sleep, goals, profile, account, telemetry, connections or Apple Health sync, so keep this archive if you want that history back.",
         "",
         "Not in this archive",
         "-------------------",
@@ -1560,6 +1602,8 @@ export interface ExportCounts {
     activeCalories: number;
     weight: number;
     bodyMeasurements: number;
+    /** Rows in sleep.csv. */
+    sleep: number;
     /** Rows in goals_history.csv. */
     goalsHistory: number;
     telemetry: number;
@@ -1582,7 +1626,7 @@ export interface FullExportResult {
 /**
  * Build the whole-account archive — every log (meals and their ingredients,
  * saved meals and their ingredients, planned meals and their ingredients,
- * water, weight and body measurements), the meal partner and invite, the
+ * water, weight, body measurements and sleep), the meal partner and invite, the
  * goals and their history, the profile, the Auth account, the tool telemetry, the OAuth grants, the Apple Health sync
  * link with its record of what was sent, and the web dashboard sessions —
  * upload it to the private `exports` bucket under a fixed per-user path (so
@@ -1629,6 +1673,7 @@ export async function exportAllData(
         activeCalories,
         weight,
         bodyMeasurements,
+        sleep,
         goals,
         goalsHistory,
         profile,
@@ -1651,6 +1696,7 @@ export async function exportAllData(
         getAllActiveCalories(userId),
         getAllWeight(userId),
         getAllBodyMeasurements(userId),
+        getAllSleep(userId),
         getNutritionGoals(userId),
         getGoalsHistory(userId),
         getProfile(userId),
@@ -1676,6 +1722,7 @@ export async function exportAllData(
         activeCalories: activeCalories.length,
         weight: weight.length,
         bodyMeasurements: bodyMeasurements.length,
+        sleep: sleep.length,
         goalsHistory: goalsHistory.length,
         telemetry: telemetry.length,
         connections:
@@ -1737,6 +1784,7 @@ export async function exportAllData(
         "partner.csv": buildPartnerCsv(partner, tz, partnerMealIds),
         "water.csv": buildWaterCsv(water, tz),
         "active_calories.csv": buildActiveCaloriesCsv(activeCalories, tz),
+        "sleep.csv": buildSleepCsv(sleep, tz),
         "weight.csv": buildWeightCsv(weight, tz, weightUnit),
         "body_measurements.csv": buildBodyMeasurementsCsv(bodyMeasurements, tz),
         "goals.csv": buildGoalsCsv(goals, tz),

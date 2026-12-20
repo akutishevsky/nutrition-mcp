@@ -17,6 +17,7 @@ import {
     activityCreditPctFromProfile,
     deleteActiveCalories,
     deleteBodyMeasurement,
+    deleteSleep,
     deleteWater,
     deleteWeight,
     getActivityInRange,
@@ -26,12 +27,14 @@ import {
     getNutritionGoals,
     getPreferredWeightUnit,
     getProfile,
+    getSleepInRange,
     getUserTimezone,
     getWaterByDate,
     getWeightByDate,
     getWeightInRange,
     insertActiveCalories,
     insertBodyMeasurement,
+    insertSleep,
     insertWater,
     insertWeight,
     isUuid,
@@ -46,6 +49,17 @@ import {
     type BodyMeasurementEntry,
     type WeightEntry,
 } from "../../supabase.js";
+import {
+    ASLEEP_MINUTES_MAX,
+    ASLEEP_MINUTES_MIN,
+    asleepMinutesError,
+    resolveSleepDate,
+    sleepDetails,
+    sleepEntryError,
+    widestReading,
+    type SleepInput,
+    sleepListing,
+} from "../../sleep.js";
 import { dateInTz, shiftLocalDate, todayInTz } from "../../tz.js";
 import {
     BODY_MEASUREMENT_KINDS,
@@ -76,6 +90,8 @@ import {
     BODY_MEASUREMENT_RANGE_MAX_DAYS,
     MEALS_RANGE_MAX_DAYS,
     MEASUREMENT_ID_SOURCES,
+    SLEEP_ID_SOURCES,
+    SLEEP_RANGE_MAX_DAYS,
     WATER_ID_SOURCES,
     WEIGHT_ID_SOURCES,
     WEIGHT_RANGE_MAX_DAYS,
@@ -94,12 +110,14 @@ import {
     assertCalendarDate,
     assertDateRange,
     assertPlausibleWeight,
+    resolveTimestampIn,
     resolveWriteLengthUnit,
     resolveWriteTimestamp,
     resolveWriteWeightUnit,
 } from "../helpers.js";
 import {
     blankStringAsAbsent,
+    CLOCK_TIME_FORMS_PLAIN,
     LOGGED_AT_FORMS,
     LOGGED_AT_FORMS_PLAIN,
     LOGGED_AT_OMITTED_PLAIN,
@@ -686,6 +704,292 @@ export function registerMetricsTools(ctx: ToolContext): void {
                                     percent === null
                                         ? "Activity credit reset to the default of 100%. Active calories logged from now on count fully against intake; entries logged before keep the share they were logged with. The calorie goal is unchanged."
                                         : `Activity credit set to ${pct}%. Active calories logged from now on count ${pct}% against intake; entries logged before keep the share they were logged with. The calorie goal is unchanged.`,
+                            },
+                        ],
+                    };
+                },
+                analytics,
+            );
+        },
+    );
+
+    server.registerTool(
+        "log_sleep",
+        {
+            title: "Log Sleep",
+            description:
+                "Log one night's sleep: the time asleep in minutes, for the date the user woke up on, with optional bed and wake times. Without `date`, the entry goes to wake_time's local date, or to today when there is no wake_time. Each date holds one entry, for the main sleep; naps, sleep stages and scores are not stored. A date that already has an entry is never overwritten: nothing is saved and the result shows the existing entry, which delete_sleep removes. Sleep is recorded as given, without targets or interpretation, and this server does not provide medical advice.",
+            annotations: {
+                title: "Log Sleep",
+                readOnlyHint: false,
+                destructiveHint: false,
+                idempotentHint: false,
+                openWorldHint: false,
+            },
+            inputSchema: z.object({
+                asleep_minutes: z.coerce
+                    .number()
+                    .describe(
+                        `Time actually asleep, in minutes, as the user or their device states it: a whole number from ${ASLEEP_MINUTES_MIN} to ${ASLEEP_MINUTES_MAX}. Time in bed is a different figure; it is the span from bed_time to wake_time.`,
+                    ),
+                date: z
+                    .string()
+                    .optional()
+                    .describe(
+                        "Date the user woke up on (YYYY-MM-DD), in their timezone. Defaults to wake_time's local date, or today.",
+                    ),
+                bed_time: z
+                    .string()
+                    .optional()
+                    .describe(
+                        `When the user went to bed, if known. ${CLOCK_TIME_FORMS_PLAIN}`,
+                    ),
+                wake_time: z
+                    .string()
+                    .optional()
+                    .describe(
+                        `When the user woke up, if known. ${CLOCK_TIME_FORMS_PLAIN}`,
+                    ),
+                notes: z
+                    .string()
+                    .optional()
+                    .describe("Optional notes (e.g. 'woke up twice')."),
+            }),
+        },
+        async (args) => {
+            return withAnalytics(
+                "log_sleep",
+                async () => {
+                    const problem = asleepMinutesError(args.asleep_minutes);
+                    if (problem !== null) throw new ToolError(problem);
+                    if (args.date !== undefined)
+                        assertCalendarDate("date", args.date);
+
+                    const savedTz = timezoneFromProfile(
+                        await getProfile(userId),
+                    );
+                    const wake = resolveTimestampIn(
+                        savedTz,
+                        args.wake_time,
+                        "wake_time",
+                    );
+                    const bed = resolveTimestampIn(
+                        savedTz,
+                        args.bed_time,
+                        "bed_time",
+                    );
+                    const tz = wake.tz;
+                    const nowMs = Date.now();
+                    const today = dateInTz(new Date(nowMs), tz);
+                    let input: SleepInput = {
+                        sleep_date: resolveSleepDate(
+                            args.date,
+                            wake.iso,
+                            tz,
+                            today,
+                        ),
+                        asleep_minutes: args.asleep_minutes,
+                        bed_time: bed.iso,
+                        wake_time: wake.iso,
+                        notes: args.notes,
+                    };
+                    let refusal = sleepEntryError(input, tz, nowMs);
+                    if (refusal !== null) {
+                        const widest = widestReading(input, tz, {
+                            bed: bed.isLocal,
+                            wake: wake.isLocal,
+                        });
+                        if (sleepEntryError(widest, tz, nowMs) === null) {
+                            input = widest;
+                            refusal = null;
+                        }
+                    }
+                    if (refusal !== null) {
+                        throw new ToolError(
+                            savedTz === null
+                                ? `${refusal} This account has no timezone set, so dates and times are read in UTC; the user can set one with set_timezone.`
+                                : refusal,
+                        );
+                    }
+
+                    const { entry, outcome } = await insertSleep(userId, input);
+                    // One unset-timezone note at most. An explicit date with no
+                    // local time beside it never depended on the timezone.
+                    const note =
+                        savedTz !== null
+                            ? ""
+                            : args.wake_time !== undefined && wake.note
+                              ? wake.note
+                              : args.bed_time !== undefined && bed.note
+                                ? bed.note
+                                : args.date === undefined
+                                  ? "\n\nNote: this account has no timezone set, so the wake-up date was read in UTC — the user can set one with set_timezone."
+                                  : "";
+                    const prefix = {
+                        logged: "Sleep logged",
+                        same: "Already logged — this matched an existing entry, so nothing new was added",
+                        conflict: `Nothing was saved: ${entry.sleep_date} already has a sleep entry with other values, and each date holds one. delete_sleep removes the existing entry`,
+                    }[outcome];
+                    const zone =
+                        entry.bed_time || entry.wake_time ? ` (${tz})` : "";
+                    // Rendered from the stored row, so a refused write shows
+                    // the entry that already exists.
+                    return {
+                        content: [
+                            {
+                                type: "text",
+                                text: `${prefix}: ${entry.sleep_date}${zone} — ${sleepDetails(entry, tz)}. ID: ${entry.id}${note}`,
+                            },
+                        ],
+                    };
+                },
+                analytics,
+            );
+        },
+    );
+
+    server.registerTool(
+        "get_sleep",
+        {
+            title: "Get Sleep",
+            description: `List logged sleep for one wake-up date or a date range, oldest first: each night's time asleep, its bed and wake times when recorded, notes, and the id that delete_sleep takes. Defaults to today's date, which is last night. A range spans at most ${SLEEP_RANGE_MAX_DAYS} days and ends with the average time asleep over the nights logged; nights without an entry are not counted as zero. A long listing stops at a whole night and names the date to continue from.`,
+            annotations: {
+                title: "Get Sleep",
+                readOnlyHint: true,
+                destructiveHint: false,
+                idempotentHint: true,
+                openWorldHint: false,
+            },
+            inputSchema: z.object({
+                date: z
+                    .string()
+                    .optional()
+                    .describe(
+                        "One wake-up date (YYYY-MM-DD). Pass this, or start_date and end_date, not both.",
+                    ),
+                start_date: z
+                    .string()
+                    .optional()
+                    .describe(
+                        "First wake-up date of the range (YYYY-MM-DD), inclusive.",
+                    ),
+                end_date: z
+                    .string()
+                    .optional()
+                    .describe(
+                        "Last wake-up date of the range (YYYY-MM-DD), inclusive.",
+                    ),
+            }),
+        },
+        async ({ date, start_date, end_date }) => {
+            return withAnalytics(
+                "get_sleep",
+                async () => {
+                    const rangeGiven =
+                        start_date !== undefined || end_date !== undefined;
+                    if (date !== undefined && rangeGiven) {
+                        throw new ToolError(
+                            "Pass either date, or start_date and end_date, not both.",
+                        );
+                    }
+                    if (
+                        rangeGiven &&
+                        (start_date === undefined || end_date === undefined)
+                    ) {
+                        throw new ToolError(
+                            "A date range needs both start_date and end_date.",
+                        );
+                    }
+                    if (date !== undefined) assertCalendarDate("date", date);
+                    const tz = await getUserTimezone(userId);
+                    const startDate = start_date ?? date ?? todayInTz(tz);
+                    const endDate = end_date ?? startDate;
+                    assertDateRange(
+                        startDate,
+                        endDate,
+                        SLEEP_RANGE_MAX_DAYS,
+                        "A longer period takes several calls.",
+                    );
+                    const entries = await getSleepInRange(
+                        userId,
+                        startDate,
+                        endDate,
+                    );
+                    const text =
+                        entries.length > 0
+                            ? sleepListing({
+                                  entries,
+                                  tz,
+                                  endDate,
+                                  nightsInRange:
+                                      startDate === endDate
+                                          ? null
+                                          : dayCountOf(startDate, endDate),
+                                  maxChars: MEAL_LISTING_MAX_CHARS,
+                              })
+                            : startDate === endDate
+                              ? `No sleep logged for ${startDate}.`
+                              : `No sleep logged between ${startDate} and ${endDate}.`;
+                    return { content: [{ type: "text", text }] };
+                },
+                analytics,
+                date !== undefined
+                    ? { date }
+                    : {
+                          start_date: start_date ?? null,
+                          end_date: end_date ?? null,
+                      },
+            );
+        },
+    );
+
+    server.registerTool(
+        "delete_sleep",
+        {
+            title: "Delete Sleep Entry",
+            description:
+                "Delete one sleep entry by ID. Its wake-up date is then free for a new entry.",
+            annotations: {
+                title: "Delete Sleep Entry",
+                readOnlyHint: false,
+                destructiveHint: true,
+                idempotentHint: true,
+                openWorldHint: false,
+            },
+            inputSchema: z.object({
+                id: z
+                    .string()
+                    .describe(
+                        `UUID of the sleep entry to delete, from ${SLEEP_ID_SOURCES}.`,
+                    ),
+            }),
+        },
+        async ({ id }) => {
+            return withAnalytics(
+                "delete_sleep",
+                async () => {
+                    if (!isUuid(id)) {
+                        return {
+                            content: [
+                                {
+                                    type: "text",
+                                    text: notUuidText(
+                                        "sleep entry",
+                                        id,
+                                        SLEEP_ID_SOURCES,
+                                    ),
+                                },
+                            ],
+                        };
+                    }
+                    const deleted = await deleteSleep(userId, id);
+                    return {
+                        content: [
+                            {
+                                type: "text",
+                                text: deleted
+                                    ? `Sleep entry ${id} deleted.`
+                                    : `No sleep entry found with id ${id}.`,
                             },
                         ],
                     };
