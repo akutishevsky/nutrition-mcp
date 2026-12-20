@@ -118,6 +118,8 @@ export const MAX_GOAL_G = 9_999.99;
 // numeric(7,2) — milligram figures run three orders larger than the gram
 // targets, so they get their own ceiling for the same overflow reason.
 export const MAX_GOAL_MG = 99_999.99;
+// A weekday water target's cap, which valid_weekday_goals checks too.
+export const MAX_WEEKDAY_WATER_ML = 100_000;
 
 export const MAX_MEALS_PER_USER = 200_000;
 export const SNAPSHOT_WRITE_ATTEMPTS = 3;

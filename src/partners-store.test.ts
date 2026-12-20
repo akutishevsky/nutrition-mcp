@@ -485,7 +485,15 @@ describe("getPartnerMealPlan", () => {
             {
                 user_id: THEM,
                 daily_calories: 2100,
-                weekday_goals: { "6": { daily_calories: 2500 } },
+                // One column holds every goal; only the shared four may leave.
+                weekday_goals: {
+                    "1": { daily_alcohol_g: 0, daily_sodium_mg: 3000 },
+                    "6": {
+                        daily_calories: 2500,
+                        daily_carbs_g: 300,
+                        daily_alcohol_g: 28,
+                    },
+                },
                 daily_protein_g: 120,
                 daily_carbs_g: 200,
                 daily_fat_g: 70,
@@ -545,7 +553,9 @@ describe("getPartnerMealPlan", () => {
         expect(plan.partner.name).toBe("Sam");
         expect(plan.goals).toEqual({
             daily_calories: 2100,
-            weekday_goals: { "6": { daily_calories: 2500 } },
+            weekday_goals: {
+                "6": { daily_calories: 2500, daily_carbs_g: 300 },
+            },
             daily_protein_g: 120,
             daily_carbs_g: 200,
             daily_fat_g: 70,

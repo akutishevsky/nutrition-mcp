@@ -24,7 +24,7 @@
 import { calendarStatus } from "./calendar-status.js";
 import {
     calorieTargetResolver,
-    type CalorieGoals,
+    type DailyGoals,
     type NutritionGoalsHistoryRow,
 } from "./goals-history.js";
 import type { MealItemValues } from "./meal-items.js";
@@ -108,7 +108,7 @@ export interface WrappedInput {
      * the dashboard calendar judges today (and any later date) against the
      * current goal rather than history; when omitted, history decides every
      * day, which matches except while two goal saves race. */
-    goals?: CalorieGoals | null;
+    goals?: DailyGoals | null;
     /** Weigh-ins of the year, plus up to TREND_WARMUP_DAYS before it to warm
      * the trend up (rows after the range are ignored). */
     weights: readonly WeightRow[];

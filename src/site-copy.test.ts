@@ -905,16 +905,16 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["December 19, 2026", "December 19, 2026"],
-        de: ["19. Dezember 2026", "19. Dezember 2026"],
-        es: ["19 de diciembre de 2026", "19 de diciembre de 2026"],
-        fr: ["19 décembre 2026", "19 décembre 2026"],
-        nl: ["19 december 2026", "19 december 2026"],
-        pl: ["19 grudnia 2026", "19 grudnia 2026"],
-        it: ["19 dicembre 2026", "19 dicembre 2026"],
-        uk: ["19 грудня 2026 року", "19 грудня 2026 року"],
-        ja: ["2026年12月19日", "2026年12月19日"],
-        tr: ["19 Aralık 2026", "19 Aralık 2026"],
+        en: ["December 20, 2026", "December 19, 2026"],
+        de: ["20. Dezember 2026", "19. Dezember 2026"],
+        es: ["20 de diciembre de 2026", "19 de diciembre de 2026"],
+        fr: ["20 décembre 2026", "19 décembre 2026"],
+        nl: ["20 december 2026", "19 december 2026"],
+        pl: ["20 grudnia 2026", "19 grudnia 2026"],
+        it: ["20 dicembre 2026", "19 dicembre 2026"],
+        uk: ["20 грудня 2026 року", "19 грудня 2026 року"],
+        ja: ["2026年12月20日", "2026年12月19日"],
+        tr: ["20 Aralık 2026", "19 Aralık 2026"],
     };
     expect(dates).toEqual(expected);
 });

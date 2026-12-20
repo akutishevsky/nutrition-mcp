@@ -2952,6 +2952,8 @@
                                 ? x.status
                                 : "nr",
                         water: N(x.water_ml),
+                        // Present only when a weekday overrides the water goal.
+                        waterGoal: N(x.water_goal_ml),
                         meals: A(x.meals).map(O),
                         // Credited activity that day (issue #270), 0 if none.
                         credit: N(x.credit) > 0 ? Math.round(N(x.credit)) : 0,
@@ -4044,7 +4046,9 @@
                                         '<i class="wdot' +
                                         (x.water == null
                                             ? " nl"
-                                            : wi.g && x.water >= wi.g - 5
+                                            : wi.g &&
+                                                x.water >=
+                                                    (x.waterGoal ?? wi.g) - 5
                                               ? " on"
                                               : "") +
                                         '"></i>',

@@ -124,6 +124,32 @@ test("trends keeps the same daily target for intake and net, with credit applied
     expect(net.onT).toBe(7);
 });
 
+test("trends judge each day against its own macro target and limit", async () => {
+    const head = await script("trends");
+    const draw = new Function(`${head}
+        const data=SAMPLE.data;
+        const days=data.days.slice(-7);
+        const targets={};
+        for (const [index,day] of days.entries()){
+            day.meal_count=1;
+            targets[day.date]={carbs_g:index===0?350:250,caffeine_mg:index===0?0:200,water_ml:index===0?3000:2000};
+            day.carbs_g=targets[day.date].carbs_g;
+            day.caffeine_mg=100;
+        }
+        STATE.model=buildModel(data,{"nutrition-mcp.com/goal-targets":{v:1,days:targets}});
+        const stat=key=>statOf(DEF.find(def=>def[0]===key),{n:7,endsToday:false});
+        return ["carbs","caffeine","water","calories"].map(stat);`);
+    const [carbs, caffeine, water, calories] = draw();
+    expect(carbs.targets).toEqual([350, 250, 250, 250, 250, 250, 250]);
+    expect(carbs.onT).toBe(7);
+    // 0 is a real limit: the first day is over it, the other six are under.
+    expect(caffeine.targets[0]).toBe(0);
+    expect(caffeine.onT).toBe(6);
+    expect(caffeine.overN).toBe(1);
+    expect(water.targets.slice(0, 2)).toEqual([3, 2]);
+    expect(calories.targets).toBeNull();
+});
+
 describe("meal-logged card", async () => {
     const { draw, hero, panel, SAMPLE } = await card("meal-logged");
     const data = {
@@ -440,6 +466,29 @@ describe("nutrition-summary card, one day", async () => {
         expect(plain(draw(input, META).hero.gauge.glab)).toBe(
             "avg/day of 2,000 + 200 active",
         );
+    });
+
+    test("a range reads each nutrient against the mean of its days' own goals", () => {
+        const input = {
+            ...range(1900),
+            logged_days: 2,
+            goals: { calories: 2000, carbs_g: 250, protein_g: 120 },
+            days: [{ ...day, date: "2026-07-25" }, day],
+        };
+        const meta = {
+            "nutrition-mcp.com/goal-targets": {
+                v: 1,
+                days: {
+                    "2026-07-25": { carbs_g: 350 },
+                    [DAY]: { carbs_g: 250 },
+                },
+            },
+        };
+        const goalsOf = (m: unknown) =>
+            (draw(input, m) as unknown as { goal: Record<string, number> })
+                .goal;
+        expect(goalsOf(meta)).toMatchObject({ carbs_g: 300, protein_g: 120 });
+        expect(goalsOf({})).toMatchObject({ carbs_g: 250 });
     });
 
     test("a range counts the logged days' own credit, averaged over them", () => {

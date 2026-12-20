@@ -535,6 +535,8 @@
 
             /*@include shared/date.js@*/
 
+            /*@include shared/goal-targets.js@*/
+
             /*@include shared/bridge.js@*/
 
             // Mon 7 Dec 2026, 11:40: today has two meals logged and two planned;
@@ -837,11 +839,8 @@
                     data.calorie_goal > 0
                         ? data.calorie_goal
                         : null;
-                const targets = meta?.["nutrition-mcp.com/calorie-targets"];
-                const goalOn = (date) => {
-                    const kcal = targets?.v === 1 && targets.days?.[date];
-                    return Number.isFinite(kcal) && kcal > 0 ? kcal : goal;
-                };
+                const targets = goalTargets(meta);
+                const goalOn = (date) => targets.on("calories", date) ?? goal;
                 const today = data.today || "";
                 const byDate = {};
                 for (const d of data.days || []) byDate[d.date] = d;
@@ -874,7 +873,7 @@
                 }
 
                 // "Goals: 2,200 kcal · Protein 120 g · …", the set ones only. A
-                // calorie goal that differs by weekday shows as its range.
+                // goal that differs by weekday shows as its range.
                 function goalsLine() {
                     const list = [];
                     const kcals = dates.map(goalOn).filter((v) => v != null);
@@ -887,10 +886,13 @@
                     }
                     for (const key of ["protein_g", "carbs_g", "fat_g"]) {
                         const v = who.goals?.[`daily_${key}`];
-                        if (typeof v === "number" && v > 0)
-                            list.push(
-                                `${T.macros.labels[key]} ${num(v, 1)} ${T.macros.units.g}`,
-                            );
+                        if (!(typeof v === "number" && v > 0)) continue;
+                        const grams = dates.map((d) => targets.on(key, d) ?? v);
+                        const lo = Math.min(...grams);
+                        const hi = Math.max(...grams);
+                        list.push(
+                            `${T.macros.labels[key]} ${lo === hi ? "" : `${num(lo, 1)}–`}${num(hi, 1)} ${T.macros.units.g}`,
+                        );
                     }
                     return list.length
                         ? `<div class="mp-sub num">${esc(tpl(S.partnerGoals, { list: list.join(" · ") }))}</div>`

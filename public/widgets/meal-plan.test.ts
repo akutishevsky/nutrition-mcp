@@ -112,6 +112,20 @@ describe("meal plan whose owner is unknown (no _meta, nothing logged)", () => {
     });
 });
 
+test("a partner's goal that differs by weekday shows as its range", () => {
+    const plan = mealPlanFixture("partner", "en");
+    const meta = mealPlanMeta("partner") as Record<string, any>;
+    const carbs = meta[PARTNER_META_KEY].goals.daily_carbs_g as number;
+    const card = draw(plan, {
+        ...meta,
+        "nutrition-mcp.com/goal-targets": {
+            v: 1,
+            days: { [plan.start_date]: { carbs_g: carbs + 100 } },
+        },
+    });
+    expect(words(card)).toContain(`Carbs ${carbs}–${carbs + 100} g`);
+});
+
 describe("meal plan known to be the user's own", () => {
     test("an empty partner name still marks the plan as own", () => {
         const card = draw(mealPlanFixture("nometa", "en"), own());

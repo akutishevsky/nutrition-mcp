@@ -1,7 +1,9 @@
 import type { Meal } from "./supabase.js";
 import { buildDailyBuckets, withinBand } from "./insights.js";
 import {
-    goalsOnDateResolver,
+    applyWeekday,
+    goalSetResolver,
+    scheduledColumns,
     type GoalValues,
     type NutritionGoalsHistoryRow,
 } from "./goals-history.js";
@@ -269,10 +271,36 @@ function isLogged(day: DayTotals | undefined): day is DayTotals {
     return day !== undefined && day.meal_count >= 1;
 }
 
+const PERIOD_MACROS = ["calories", "protein", "carbs", "fat"] as const;
+type PeriodMacro = (typeof PERIOD_MACROS)[number];
+
+const MACRO_FIELD = {
+    calories: "calories",
+    protein: "protein_g",
+    carbs: "carbs_g",
+    fat: "fat_g",
+} as const;
+
+function scheduledMacros(goals: GoalValues): PeriodMacro[] {
+    const columns = scheduledColumns(goals);
+    return PERIOD_MACROS.filter((k) => columns.has(`daily_${MACRO_FIELD[k]}`));
+}
+
 interface DayGoals {
-    scheduled: boolean;
+    /** The macros some weekday overrides, whose targets are averaged. */
+    scheduled: readonly PeriodMacro[];
     targets: PeriodTargets;
+    /** The goal set's targets on each weekday, Monday first. A set changes
+     * when these do, not when one weekday differs from the next. */
+    week: readonly PeriodTargets[];
     assumed: boolean;
+}
+
+function weekTargets(goals: GoalValues): PeriodTargets[] {
+    // 2024-01-01 is a Monday.
+    return [1, 2, 3, 4, 5, 6, 7].map((d) =>
+        targetsOf(applyWeekday(goals, `2024-01-0${d}`)),
+    );
 }
 
 function buildRow(
@@ -292,8 +320,14 @@ function buildRow(
     // same order and arithmetic as get_nutrition_summary's rangeAverages.
     // Calories divide by every logged day; each macro only by the logged days
     // that carry it.
-    const calorieTargets = { sum: 0, days: 0 };
-    let scheduled = false;
+    const scheduled = new Set<PeriodMacro>();
+    // Per macro, the targets of the logged days its average counts.
+    const dayTargets = {
+        calories: { sum: 0, days: 0 },
+        protein: { sum: 0, days: 0 },
+        carbs: { sum: 0, days: 0 },
+        fat: { sum: 0, days: 0 },
+    };
     let cal = 0;
     const pro = { sum: 0, days: 0 };
     const carb = { sum: 0, days: 0 };
@@ -311,19 +345,23 @@ function buildRow(
     let anyCalorieTarget = false;
     let assumed = false;
     let changed = false;
-    let firstTargets: PeriodTargets | null = null;
+    let firstWeek: DayGoals["week"] | null = null;
     let lastGoals: DayGoals | null = null;
 
     for (let d = start; d <= lastDay; d = shiftLocalDate(d, 1)) {
         days++;
         const goals = goalsFor(d);
         lastGoals = goals;
-        if (goals?.scheduled) scheduled = true;
+        for (const k of goals?.scheduled ?? []) scheduled.add(k);
         if (goals) {
             // An assumption about targets matters only where there are any.
             if (goals.assumed && hasAnyTarget(goals.targets)) assumed = true;
-            if (firstTargets === null) firstTargets = goals.targets;
-            else if (!sameTargets(firstTargets, goals.targets)) changed = true;
+            if (firstWeek === null) firstWeek = goals.week;
+            else if (
+                firstWeek !== goals.week &&
+                !firstWeek.every((t, i) => sameTargets(t, goals.week[i]!))
+            )
+                changed = true;
             if (hasAnyTarget(goals.targets)) anyTarget = true;
             if (goals.targets.calories != null) anyCalorieTarget = true;
         }
@@ -331,10 +369,12 @@ function buildRow(
         if (!isLogged(day)) continue;
         loggedDays++;
         cal += day.calories;
-        add(calorieTargets, goals?.targets.calories ?? null);
         add(pro, day.protein_g);
         add(carb, day.carbs_g);
         add(fat, day.fat_g);
+        for (const k of PERIOD_MACROS)
+            if (day[MACRO_FIELD[k]] != null)
+                add(dayTargets[k], goals?.targets[k] ?? null);
         if (goals) {
             if (hasAnyTarget(goals.targets) && dayOnTarget(day, goals.targets))
                 onTarget++;
@@ -348,9 +388,12 @@ function buildRow(
     }
 
     const targets = lastGoals && { ...lastGoals.targets };
-    if (targets && scheduled)
-        targets.calories =
-            calorieTargets.days === loggedDays ? mean(calorieTargets) : null;
+    // The mean over the logged days that had the target. With none (a goal set
+    // after the period's last logged day) the latest target stays, as it does
+    // for a goal no weekday overrides.
+    if (targets)
+        for (const k of scheduled)
+            targets[k] = mean(dayTargets[k]) ?? targets[k];
     return {
         key,
         start,
@@ -382,16 +425,23 @@ function goalsResolver(
     history: readonly NutritionGoalsHistoryRow[],
     tz: string,
 ): (date: string) => DayGoals | null {
-    const lookup = goalsOnDateResolver(history, tz);
+    const lookup = goalSetResolver(history, tz);
+    const weeks = new Map<GoalValues, PeriodTargets[]>();
+    const weekOf = (goals: GoalValues) => {
+        let week = weeks.get(goals);
+        if (!week) weeks.set(goals, (week = weekTargets(goals)));
+        return week;
+    };
     const cache = new Map<string, DayGoals | null>();
     return (date) => {
         if (cache.has(date)) return cache.get(date)!;
         const found = lookup(date);
         const out = found
             ? {
-                  targets: targetsOf(found.goals),
+                  targets: targetsOf(applyWeekday(found.goals, date)),
+                  week: weekOf(found.goals),
                   assumed: found.assumed,
-                  scheduled: found.goals.weekday_goals != null,
+                  scheduled: scheduledMacros(found.goals),
               }
             : null;
         cache.set(date, out);

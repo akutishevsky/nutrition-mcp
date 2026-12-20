@@ -362,8 +362,27 @@ function sharedNutrients(row: NutrientValues): NutrientValues {
     return out;
 }
 
-const PARTNER_GOAL_COLUMNS =
-    "daily_calories, weekday_goals, daily_protein_g, daily_carbs_g, daily_fat_g";
+/** The goals a partner may see, by default and by weekday. */
+export const SHARED_GOAL_COLUMNS = [
+    "daily_calories",
+    "daily_protein_g",
+    "daily_carbs_g",
+    "daily_fat_g",
+] as const;
+
+const PARTNER_GOAL_COLUMNS = ["weekday_goals", ...SHARED_GOAL_COLUMNS].join(
+    ", ",
+);
+
+/** weekday_goals is one JSON column holding every goal a weekday overrides, so
+ *  the ones that are not shared (alcohol, sodium…) are dropped here. */
+function sharedWeekdayGoals(stored: WeekdayGoals | null): WeekdayGoals | null {
+    const out: WeekdayGoals = {};
+    for (const [day, goals] of Object.entries(stored ?? {}))
+        for (const c of SHARED_GOAL_COLUMNS)
+            if (goals[c] !== undefined) (out[day] ??= {})[c] = goals[c];
+    return Object.keys(out).length ? out : null;
+}
 
 async function getPartnerGoals(
     partnerId: string,
@@ -375,12 +394,13 @@ async function getPartnerGoals(
         .maybeSingle();
     if (error) throw new Error(`Failed to get partner goals: ${error.message}`);
     if (!data) return null;
+    const row = data as unknown as PartnerGoals;
     return {
-        daily_calories: data.daily_calories ?? null,
-        weekday_goals: (data.weekday_goals as WeekdayGoals | null) ?? null,
-        daily_protein_g: data.daily_protein_g ?? null,
-        daily_carbs_g: data.daily_carbs_g ?? null,
-        daily_fat_g: data.daily_fat_g ?? null,
+        daily_calories: row.daily_calories ?? null,
+        weekday_goals: sharedWeekdayGoals(row.weekday_goals ?? null),
+        daily_protein_g: row.daily_protein_g ?? null,
+        daily_carbs_g: row.daily_carbs_g ?? null,
+        daily_fat_g: row.daily_fat_g ?? null,
     };
 }
 

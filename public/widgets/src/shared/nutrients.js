@@ -469,21 +469,20 @@ function nvStripHtml(V, key, k, goal, kind) {
     const rec = vals.filter((x) => x != null);
     if (!rec.length) return "";
     const g = nvGoalActive(kind, goal) && goal > 0 ? goal : null;
-    const variable =
-        key === "calories" && days.some((day) => day.calorieGoal != null);
+    // Each day's own target, when a weekday overrides this goal: a mark on
+    // every bar instead of one line across them.
+    const own = days.map((d) => nvScale(d.goalOn ? d.goalOn(key) : null, k));
+    const variable = own.some((x) => x != null);
     const mx =
-        Math.max(
-            ...rec,
-            g || 0,
-            ...(variable ? days.map((day) => day.calorieGoal || 0) : []),
-            0.0001,
-        ) * 1.08;
+        Math.max(...rec, g || 0, ...own.map((x) => x || 0), 0.0001) * 1.08;
     const pk = Math.max(...rec);
     const bars = days
         .map((d, j) => {
             const v = vals[j];
             const miss = v == null;
-            const ov = !miss && g != null && kind === "ceil" && v > g;
+            const dayGoal = variable ? own[j] : g;
+            const ov =
+                !miss && dayGoal != null && kind === "ceil" && v > dayGoal;
             const cls =
                 "db" +
                 (miss ? (d.logged ? " miss" : " gap") : "") +
@@ -491,8 +490,8 @@ function nvStripHtml(V, key, k, goal, kind) {
                 (!miss && v === pk ? " peak" : "");
             const h = miss ? 0 : Math.max((v / mx) * 100, v > 0 ? 4 : 2);
             const tick =
-                variable && d.calorieGoal && !miss
-                    ? `<span class="dgl" style="bottom:calc((100% - 6px) * ${(d.calorieGoal / mx).toFixed(4)})"></span>`
+                variable && own[j] != null && !miss
+                    ? `<span class="dgl" style="bottom:calc((100% - 6px) * ${(own[j] / mx).toFixed(4)})"></span>`
                     : "";
             return `<span class="${cls}"><i style="height:${h.toFixed(1)}%"></i>${tick}</span>`;
         })

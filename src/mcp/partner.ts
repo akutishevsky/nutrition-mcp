@@ -1,4 +1,4 @@
-import { caloriesOnDate } from "../goals-history.js";
+import { applyWeekday } from "../goals-history.js";
 import { ToolError, toolErrorWithUserText } from "../errors.js";
 import type { MealItemValues } from "../meal-items.js";
 import { oneLine, quoted } from "../partner-text.js";
@@ -12,6 +12,7 @@ import {
     type PartnerTimezone,
     type PlannedMeal,
     type PlannedMealWithItems,
+    type SHARED_GOAL_COLUMNS,
 } from "../supabase.js";
 import {
     dateInTz,
@@ -166,13 +167,14 @@ export function partnerGoalsOn(
     date: string,
 ): NutritionGoals | null {
     if (!goals) return null;
+    const on = applyWeekday(goals, date);
     return {
         user_id: "",
-        daily_calories: caloriesOnDate(goals, date),
+        daily_calories: on.daily_calories,
         weekday_goals: null,
-        daily_protein_g: goals.daily_protein_g,
-        daily_carbs_g: goals.daily_carbs_g,
-        daily_fat_g: goals.daily_fat_g,
+        daily_protein_g: on.daily_protein_g,
+        daily_carbs_g: on.daily_carbs_g,
+        daily_fat_g: on.daily_fat_g,
         daily_fiber_g: null,
         daily_sugar_g: null,
         daily_added_sugar_g: null,
@@ -203,11 +205,20 @@ export function partnerGoalsLine(
 ): string {
     const show = (v: number | null | undefined, unit: string) =>
         hasActiveTarget(v ?? null) ? `${v}${unit}` : "not set";
-    const weekdays = Object.entries(goals?.weekday_goals ?? {}).map(
-        ([day, { daily_calories }]) =>
-            `${WEEKDAYS[Number(day) - 1]} ${daily_calories} kcal`,
-    );
-    return `Daily goals ${quoted(name)} shares: calories ${show(goals?.daily_calories, " kcal")}${weekdays.length ? ` (${weekdays.join(", ")})` : ""}, protein ${show(goals?.daily_protein_g, " g")}, carbs ${show(goals?.daily_carbs_g, " g")}, fat ${show(goals?.daily_fat_g, " g")}.`;
+    const line = (
+        label: string,
+        column: (typeof SHARED_GOAL_COLUMNS)[number],
+        unit: string,
+    ) => {
+        const weekdays = Object.entries(goals?.weekday_goals ?? {}).flatMap(
+            ([day, on]) =>
+                on[column] === undefined
+                    ? []
+                    : [`${WEEKDAYS[Number(day) - 1]} ${on[column]}${unit}`],
+        );
+        return `${label} ${show(goals?.[column], unit)}${weekdays.length ? ` (${weekdays.join(", ")})` : ""}`;
+    };
+    return `Daily goals ${quoted(name)} shares: ${line("calories", "daily_calories", " kcal")}, ${line("protein", "daily_protein_g", " g")}, ${line("carbs", "daily_carbs_g", " g")}, ${line("fat", "daily_fat_g", " g")}.`;
 }
 
 /** PARTNER_META_KEY's payload (src/widgets.ts). `added` holds the ids of the

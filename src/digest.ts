@@ -20,7 +20,12 @@
 // goal a metric carries no status, and without any goals the digest carries
 // no verdict and no score.
 
-import { averageTarget, type CalorieTarget } from "./goals-history.js";
+import {
+    averageTarget,
+    isActiveGoal,
+    type DailyGoalColumn,
+    type GoalSchedule,
+} from "./goals-history.js";
 import type { DrinkUnit } from "./alcohol.js";
 import type { MealItemValues } from "./meal-items.js";
 import type {
@@ -125,7 +130,7 @@ const PARTIAL = new Set<DigestMetric>([
     "alcohol_g",
 ]);
 
-const GOAL_COLUMN: Partial<Record<DigestMetric, keyof NutritionGoals>> = {
+const GOAL_COLUMN: Partial<Record<DigestMetric, DailyGoalColumn>> = {
     calories: "daily_calories",
     protein_g: "daily_protein_g",
     carbs_g: "daily_carbs_g",
@@ -160,7 +165,9 @@ export interface DigestInput {
     /** Ingredients of the reported day's meals, by meal id. */
     items: ReadonlyMap<string, readonly MealItemValues[]>;
     goals: NutritionGoals | null;
-    calorieTarget?: CalorieTarget;
+    /** Per-date targets for the goals some weekday overrides; a day is judged
+     * against its own, and a range's row shows their mean. */
+    schedule?: GoalSchedule;
     /** The drink unit, or null when alcohol tracking is off — then alcohol
      * appears nowhere in the digest. */
     alcohol: DrinkUnit | null;
@@ -305,7 +312,7 @@ function aggregate(
     list: readonly DayVals[],
     key: DigestMetric,
     g: number | null,
-    goalOn?: (date: string) => number,
+    goalOn?: (date: string) => number | null,
 ): Agg {
     const rec = list.filter(
         (d) => (key === "water_ml" || d.logged) && d.v[key] != null,
@@ -318,11 +325,15 @@ function aggregate(
         return { t, rec: rec.length, met: 0, over: 0 };
     const eps = EPS[UNIT[key]];
     const gOf = (d: DayVals) => (goalOn ? goalOn(d.date) : g);
+    const judged = rec.flatMap((d) => {
+        const goal = gOf(d);
+        return goal == null ? [] : [{ v: d.v[key]!, goal }];
+    });
     return {
         t,
         rec: rec.length,
-        met: rec.filter((d) => digestMet(key, d.v[key]!, gOf(d))).length,
-        over: rec.filter((d) => d.v[key]! > gOf(d) + eps).length,
+        met: judged.filter((d) => digestMet(key, d.v, d.goal)).length,
+        over: judged.filter((d) => d.v > d.goal + eps).length,
     };
 }
 
@@ -420,7 +431,10 @@ export interface DigestDay {
     /** The day's credited active kcal, present only when above 0; the
      * status already counts it against the intake. */
     credit?: number;
+    /** The day's own targets, present only when a weekday overrides that
+     * goal; otherwise the period's goal holds for every day. */
     goal?: number | null;
+    water_goal_ml?: number | null;
     water_ml: number | null;
     meals: { time: string; name: string; calories: number }[];
 }
@@ -671,12 +685,32 @@ export function computeDigest(input: DigestInput): DigestResult {
     const G = {} as Record<DigestMetric, number | null>;
     for (const k of DIGEST_METRICS) G[k] = goalOf(goals, k);
     const calRecDays = cur.filter((d) => d.logged && d.v.calories != null);
-    const target = input.calorieTarget;
-    if (target)
-        G.calories = averageTarget(
-            (calRecDays.length ? calRecDays : cur).map((day) => day.date),
-            target,
+    // A goal some weekday overrides: each day has its own target, and the
+    // period's is their mean over the days its average is taken over.
+    const targetOf = (k: DigestMetric) => {
+        const column = GOAL_COLUMN[k];
+        return column && input.schedule?.target(column);
+    };
+    for (const k of DIGEST_METRICS) {
+        const on = targetOf(k);
+        if (!on) continue;
+        const rec = cur.filter(
+            (d) => (k === "water_ml" || d.logged) && d.v[k] != null,
         );
+        G[k] = averageTarget(
+            (rec.length ? rec : cur).map((d) => d.date),
+            on,
+            GOAL_COLUMN[k]!,
+        );
+    }
+    const target = targetOf("calories");
+    /** The goal a single day is judged against, credit aside. */
+    const goalAt = (k: DigestMetric, date: string): number | null => {
+        const on = targetOf(k);
+        if (!on) return G[k];
+        const g = on(date);
+        return isActiveGoal(GOAL_COLUMN[k]!, g) ? g : null;
+    };
     const hasGoals = metrics.some((k) => G[k] != null);
 
     // Credited activity (#270): each day's food is judged against the calorie
@@ -690,7 +724,12 @@ export function computeDigest(input: DigestInput): DigestResult {
     const A = {} as Record<DigestMetric, Agg>;
     const AP = {} as Record<DigestMetric, Agg>;
     for (const k of metrics) {
-        const gOn = k === "calories" && cG != null ? goalOn : undefined;
+        const gOn =
+            k === "calories"
+                ? cG != null
+                    ? goalOn
+                    : undefined
+                : (date: string) => goalAt(k, date);
         A[k] = aggregate(cur, k, G[k], gOn);
         AP[k] = aggregate(prv, k, G[k], gOn);
     }
@@ -804,12 +843,7 @@ export function computeDigest(input: DigestInput): DigestResult {
             if (count(ser) > 0 || key !== "weight") few.push(key);
             continue;
         }
-        const g =
-            key === "weight"
-                ? weightGoal
-                : key === "calories" && target
-                  ? null
-                  : G[key];
+        const g = key === "weight" ? weightGoal : targetOf(key) ? null : G[key];
         const dv = a - b;
         const rel =
             key === "weight"
@@ -1083,6 +1117,9 @@ export function computeDigest(input: DigestInput): DigestResult {
                   ...(target ? { goal: target(d.date) } : {}),
                   ...(credit > 0 ? { credit } : {}),
                   water_ml: d.v.water_ml == null ? null : r0(d.v.water_ml),
+                  ...(targetOf("water_ml")
+                      ? { water_goal_ml: goalAt("water_ml", d.date) }
+                      : {}),
                   meals: dayMeals(d),
               };
           });
@@ -1236,7 +1273,8 @@ export function computeDigest(input: DigestInput): DigestResult {
         const scoreDay = (d: DayVals) => {
             const rs = dayGoals.filter((k) => d.v[k] != null);
             return {
-                s: rs.filter((k) => digestMet(k, d.v[k]!, G[k]!)).length,
+                s: rs.filter((k) => digestMet(k, d.v[k]!, goalAt(k, d.date)!))
+                    .length,
                 of: rs.length,
             };
         };
@@ -1271,14 +1309,14 @@ export function computeDigest(input: DigestInput): DigestResult {
                 (k) =>
                     KIND[k] !== "target" &&
                     d.v[k] != null &&
-                    d.v[k]! > G[k]! + EPS[UNIT[k]],
+                    d.v[k]! > goalAt(k, d.date)! + EPS[UNIT[k]],
             );
         const shortList = (d: DayVals) =>
             dayGoals.filter(
                 (k) =>
                     KIND[k] === "target" &&
                     d.v[k] != null &&
-                    d.v[k]! < G[k]! - EPS[UNIT[k]],
+                    d.v[k]! < goalAt(k, d.date)! - EPS[UNIT[k]],
             );
         const show =
             !sparse &&
@@ -1556,8 +1594,15 @@ export function computeDigest(input: DigestInput): DigestResult {
               ]),
           ) as DigestGoals)
         : null;
-    if (!isDay && target && goalsOut)
-        goalsOut.calories = goalOf(goals, "calories");
+    // structuredContent keeps a range's defaults; the meta carries the means.
+    if (!isDay && goalsOut)
+        for (const k of DIGEST_METRICS)
+            if (
+                k !== "trans_fat_g" &&
+                targetOf(k) &&
+                (k !== "alcohol_g" || alcohol != null)
+            )
+                goalsOut[k] = rvn(k, goalOf(goals, k));
     const startDate = dateAt(curIdx[0]!);
     const endDate = dateAt(curIdx[curIdx.length - 1]!);
 

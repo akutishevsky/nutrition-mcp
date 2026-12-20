@@ -7,7 +7,7 @@ import {
     formatMealFull,
     type AlcoholDisplay,
 } from "../../meal-listing.js";
-import { caloriesOnDate } from "../../goals-history.js";
+import { goalSchedule } from "../../goals-history.js";
 import { MEAL_TYPES, isMealType } from "../../meal-types.js";
 import { lineDescription } from "../../partner-text.js";
 import { userLabelsAsEstimates } from "../../provenance.js";
@@ -117,8 +117,8 @@ import {
     resolvePartnerPlannedFor,
 } from "../partner.js";
 import {
-    scheduledCalories,
-    calorieMetaEntry,
+    readGoalSchedule,
+    goalTargetsMeta,
     nutrientPresence,
     sumMeals,
     type DailyTotals,
@@ -479,9 +479,13 @@ async function partnerMealPlan(
         content: [{ type: "text" as const, text }],
         structuredContent,
         _meta: {
+            // The partner's current goals on every date: their goals history is
+            // not shared, so none is read.
             ...(goals?.weekday_goals
-                ? calorieMetaEntry(rangeDates, (date) =>
-                      caloriesOnDate(goals, date),
+                ? goalTargetsMeta(
+                      rangeDates,
+                      goalSchedule(goals, [], start, tz),
+                      null,
                   )
                 : {}),
             ...partnerMetaEntry({
@@ -996,16 +1000,14 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         tz,
                     );
                     const goals = await getNutritionGoals(userId);
-                    const target = await scheduledCalories(
+                    const schedule = await readGoalSchedule(
                         userId,
                         goals,
                         tz,
                         start,
                     );
                     const goalsOn = (date: string) =>
-                        goals && target
-                            ? { ...goals, daily_calories: target(date) }
-                            : goals;
+                        goals && { ...goals, ...schedule?.on(date) };
 
                     const plannedByDate = groupByDate(
                         [...planned].sort(byPlannedTime),
@@ -1036,9 +1038,8 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                     // The widget gets every planned day of the range, even
                     // those past the text's budget.
                     const calorieGoal =
-                        target && start === end
-                            ? target(start)
-                            : (goals?.daily_calories ?? null);
+                        (start === end ? goalsOn(start) : goals)
+                            ?.daily_calories ?? null;
                     const structuredContent: MealPlanPayload = {
                         ...base,
                         calorie_goal: hasActiveTarget(calorieGoal)
@@ -1064,7 +1065,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         ],
                         structuredContent,
                         _meta: {
-                            ...calorieMetaEntry(dates, target),
+                            ...goalTargetsMeta(dates, schedule, alcohol),
                             ...ownPlanMeta(planned, partnerName),
                         },
                     };

@@ -212,6 +212,299 @@ export function registerGoalSuites(): void {
             });
         });
     });
+    describe("weekday targets for every goal (#309)", () => {
+        const GOAL_TARGETS = "nutrition-mcp.com/goal-targets";
+        const CALORIE_TARGETS = "nutrition-mcp.com/calorie-targets";
+        // 2026-06-01 is a Monday.
+        const MON = "2026-06-01";
+        const TUE = "2026-06-02";
+        const on = (date: string, over: Partial<Meal>) =>
+            meal({ logged_at: `${date}T12:00:00Z`, ...over });
+
+        test("partial edits touch only the goals and days they name", async () => {
+            db.goals = goals({
+                daily_carbs_g: 250,
+                daily_sodium_mg: 2300,
+                daily_water_ml: 2000,
+            });
+            await withTools(null, async (call) => {
+                const set = (args: Record<string, unknown>) =>
+                    call("set_nutrition_goals", args);
+                const r = await set({
+                    weekday_goals: {
+                        "1": { daily_carbs_g: 350, daily_water_ml: 3000 },
+                        "6": { daily_calories: 2500, daily_sodium_mg: 0 },
+                    },
+                });
+                expect(r.isError).toBeFalsy();
+                expect(textOf(r)).toContain(
+                    "- Monday: carbs 350g, water 3000 ml",
+                );
+                expect(textOf(r)).toContain(
+                    "- Saturday: 2500 kcal, sodium max 0 mg",
+                );
+                await set({
+                    weekday_goals: { "1": { daily_carbs_g: 400.126 } },
+                });
+                expect(db.goals!.weekday_goals).toEqual({
+                    "1": { daily_carbs_g: 400.13, daily_water_ml: 3000 },
+                    "6": { daily_calories: 2500, daily_sodium_mg: 0 },
+                });
+                // The older field clears calories alone.
+                await set({ weekday_calories: null });
+                expect(db.goals!.weekday_goals).toEqual({
+                    "1": { daily_carbs_g: 400.13, daily_water_ml: 3000 },
+                    "6": { daily_sodium_mg: 0 },
+                });
+                await set({
+                    weekday_goals: { "1": { daily_water_ml: null }, "6": null },
+                });
+                expect(db.goals!.weekday_goals).toEqual({
+                    "1": { daily_carbs_g: 400.13 },
+                });
+                await set({ weekday_goals: null });
+                expect(db.goals!.weekday_goals).toBeNull();
+            });
+        });
+
+        test("refuses what cannot be stored or judged, and saves nothing", async () => {
+            const before = goals({
+                daily_carbs_g: 250,
+                daily_fat_g: null,
+                weekday_goals: { "1": { daily_carbs_g: 350 } },
+            });
+            db.goals = before;
+            await withTools(null, async (call) => {
+                for (const args of [
+                    { weekday_goals: { "8": { daily_carbs_g: 1 } } },
+                    { weekday_goals: { "1": { daily_carbs_g: 0 } } },
+                    { weekday_goals: { "1": { daily_carbs_g: 10_000 } } },
+                    { weekday_goals: { "1": { daily_sugar_g: -1 } } },
+                    { weekday_goals: { "1": { daily_water_ml: 1.5 } } },
+                    // Misspelled goals are refused, not dropped.
+                    { weekday_goals: { "1": { carbs_g: 350 } } },
+                    { weekday_goals: { "1": { target_weight: 70 } } },
+                    // No default for the goal.
+                    { weekday_goals: { "1": { daily_fat_g: 70 } } },
+                    // Clearing a default an override depends on.
+                    { daily_carbs_g: null },
+                    { daily_carbs_g: 0 },
+                    // The two fields disagree.
+                    {
+                        weekday_goals: { "6": { daily_calories: 2500 } },
+                        weekday_calories: { "6": 2400 },
+                    },
+                    {
+                        weekday_goals: { "6": { daily_calories: 2500 } },
+                        weekday_calories: null,
+                    },
+                ]) {
+                    const r = await call("set_nutrition_goals", args);
+                    expect([args, r.isError]).toEqual([args, true]);
+                }
+                expect(db.goals).toEqual(before);
+                const agree = await call("set_nutrition_goals", {
+                    weekday_goals: { "6": { daily_calories: 2500 } },
+                    weekday_calories: { "6": 2500 },
+                });
+                expect(agree.isError).toBeFalsy();
+            });
+        });
+
+        test("a limit of 0 is a default an override can differ from", async () => {
+            db.goals = goals({ daily_alcohol_g: 0 });
+            await withTools(null, async (call) => {
+                const r = await call("set_nutrition_goals", {
+                    weekday_goals: { "6": { daily_alcohol_g: 14 } },
+                });
+                expect(r.isError).toBeFalsy();
+                // Stored, but unnamed for a user who does not track alcohol.
+                expect(textOf(r)).not.toContain("Saturday");
+                expect(textOf(r)).toContain("Alcohol target saved");
+            });
+        });
+
+        test("one day is judged against its own targets, a past one against the schedule then", async () => {
+            db.goals = goals({
+                daily_carbs_g: 250,
+                weekday_goals: { "1": { daily_carbs_g: 300 } },
+            });
+            db.goalsHistory = [
+                historyRow("2026-05-01T00:00:00Z", {
+                    daily_carbs_g: 250,
+                    weekday_goals: { "1": { daily_carbs_g: 350 } },
+                }),
+                historyRow("2026-07-01T00:00:00Z", {
+                    daily_carbs_g: 250,
+                    weekday_goals: { "1": { daily_carbs_g: 300 } },
+                }),
+            ];
+            await withTools(null, async (call) => {
+                const carbs = async (date: string) =>
+                    (await call("get_goal_progress", { date }))
+                        .structuredContent;
+                // 2030-01-07 is a Monday.
+                expect(await carbs("2030-01-07")).toMatchObject({
+                    goals: { carbs_g: 300 },
+                });
+                expect(await carbs("2030-01-08")).toMatchObject({
+                    goals: { carbs_g: 250 },
+                });
+                expect(await carbs(MON)).toMatchObject({
+                    goals: { carbs_g: 350 },
+                });
+            });
+        });
+
+        test("a logged meal's progress uses the weekday's macros and limits", async () => {
+            db.goals = goals({
+                daily_carbs_g: 250,
+                daily_sodium_mg: 2300,
+                weekday_goals: {
+                    "1": { daily_carbs_g: 350, daily_sodium_mg: 3000 },
+                },
+            });
+            await withTools(null, async (call) => {
+                const r = await call("log_meal", {
+                    description: "Pasta",
+                    meal_type: "lunch",
+                    calories: 700,
+                    protein_g: 20,
+                    carbs_g: 100,
+                    fat_g: 10,
+                    fiber_g: 5,
+                    sugar_g: 5,
+                    added_sugar_g: 0,
+                    logged_at: `${MON}T12:00:00`,
+                });
+                expect(r.structuredContent).toMatchObject({
+                    goals: { carbs_g: 350 },
+                });
+                expect(r._meta?.[SODIUM_META_KEY]).toMatchObject({
+                    goal: 3000,
+                });
+            });
+        });
+
+        test("a goal set today with an override still judges the days before it", async () => {
+            db.goals = goals({
+                daily_added_sugar_g: 25,
+                weekday_goals: { "1": { daily_added_sugar_g: 40 } },
+            });
+            db.goalsHistory = [
+                historyRow("2026-01-01T00:00:00Z", { daily_calories: 2000 }),
+            ];
+            db.meals = [MON, TUE, "2026-06-03"].map((date) =>
+                on(date, { sugar_g: 30, added_sugar_g: 30 }),
+            );
+            await withTools(null, async (call) => {
+                const r = await call("get_nutrition_summary", {
+                    start_date: MON,
+                    end_date: "2026-06-03",
+                });
+                // The mean of 40, 25 and 25, without its repeating decimals.
+                expect(textOf(r)).toContain(
+                    "Added sugar, daily average: 30 / 30g limit",
+                );
+                const two = await call("get_nutrition_summary", {
+                    start_date: "2026-05-31",
+                    end_date: "2026-06-03",
+                });
+                expect(two._meta?.[GOAL_TARGETS]).toMatchObject({
+                    days: {
+                        [MON]: { added_sugar_g: 40 },
+                        [TUE]: { added_sugar_g: 25 },
+                    },
+                });
+            });
+            db.goals = goals({
+                daily_added_sugar_g: 25,
+                weekday_goals: { "1": { daily_added_sugar_g: 35 } },
+            });
+            await withTools(null, async (call) => {
+                const r = await call("get_nutrition_summary", {
+                    start_date: MON,
+                    end_date: "2026-06-03",
+                });
+                expect(textOf(r)).toContain("30 / 28.3g limit");
+            });
+        });
+
+        test("a range keeps the defaults in structuredContent and sends each day's targets in _meta", async () => {
+            db.goals = goals({
+                daily_carbs_g: 250,
+                daily_protein_g: 120,
+                daily_sodium_mg: 2000,
+                daily_alcohol_g: 0,
+                weekday_goals: {
+                    "1": {
+                        daily_carbs_g: 350,
+                        daily_sodium_mg: 3000,
+                        daily_alcohol_g: 14,
+                    },
+                },
+            });
+            db.goalsHistory = [
+                historyRow("2026-05-01T00:00:00Z", {
+                    ...db.goals,
+                    // Not scheduled, so a range keeps today's protein goal.
+                    daily_protein_g: 90,
+                }),
+            ];
+            db.meals = [
+                on(MON, { carbs_g: 350, sodium_mg: 2900 }),
+                on(TUE, { carbs_g: 250, sodium_mg: 1900 }),
+            ];
+            await withTools(null, async (call) => {
+                const r = await call("get_nutrition_summary", {
+                    start_date: MON,
+                    end_date: TUE,
+                });
+                expect(r.structuredContent).toMatchObject({
+                    goals: { carbs_g: 250, protein_g: 120 },
+                });
+                expect(r._meta?.[GOAL_TARGETS]).toEqual({
+                    v: 1,
+                    days: {
+                        [MON]: { carbs_g: 350, sodium_mg: 3000 },
+                        [TUE]: { carbs_g: 250, sodium_mg: 2000 },
+                    },
+                });
+                expect(r._meta?.[CALORIE_TARGETS]).toBeUndefined();
+                const text = textOf(r);
+                expect(text).toContain("Carbs: 350 / 350g");
+                expect(text).toContain("Carbs: 250 / 250g");
+                expect(text).toContain("/ 120g");
+                expect(text).not.toContain("/ 90g");
+                expect(text).toContain("Sodium, daily average: 2400 / 2500 mg");
+
+                const trends = textOf(
+                    await call("get_trends", {
+                        days: 7,
+                        end_date: TUE,
+                        group_by: "week",
+                    }),
+                );
+                const block = (label: string) =>
+                    trends.split("\n\n").find((b) => b.startsWith(label))!;
+                expect(block("Carbs:")).toContain("Average target:");
+                expect(block("Carbs:")).toContain("target: 2/7");
+                // Over the two days that record it, each against its own.
+                expect(block("Sodium:")).toContain("Average limit: 2500 mg");
+                expect(block("Sodium:")).toContain("Days over limit: 0/2");
+                expect(block("Protein:")).toContain("Target: 120g");
+            });
+            await withTools("us", async (call) => {
+                const r = await call("get_nutrition_summary", {
+                    start_date: MON,
+                    end_date: TUE,
+                });
+                expect(r._meta?.[GOAL_TARGETS]).toMatchObject({
+                    days: { [MON]: { alcohol_g: 14 }, [TUE]: { alcohol_g: 0 } },
+                });
+            });
+        });
+    });
     describe("set_nutrition_goals accepts a caffeine limit", () => {
         test("the limit is stored in milligrams and echoed back", async () => {
             await withTools(null, async (call) => {

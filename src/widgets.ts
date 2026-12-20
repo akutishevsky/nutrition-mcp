@@ -180,6 +180,16 @@ export const ACTIVITY_META_KEY = "nutrition-mcp.com/activity";
 export const CALORIE_TARGETS_META_KEY = "nutrition-mcp.com/calorie-targets";
 
 /**
+ * `_meta` key for the other goals' per-date targets, beside the calorie ones
+ * above and on the same tools: `{ v: 1, days: { "YYYY-MM-DD": { carbs_g: 350,
+ * … } } }` built by goalTargetsMeta (src/mcp/totals.ts). Only goals some
+ * weekday overrides appear, each on every date; null is a date without that
+ * goal. Absent without such overrides. The templates repeat this literal
+ * through shared/goal-targets.js.
+ */
+export const GOAL_TARGETS_META_KEY = "nutrition-mcp.com/goal-targets";
+
+/**
  * `_meta` key for the meal-planning partner on get_meal_plan (PartnerMeta in
  * src/mcp/partner.ts). `{ v: 1, view: "partner", name, added, goals }` on the
  * partner's plan: whose it is, the ids of the plans the user added there, and
