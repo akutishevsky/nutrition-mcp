@@ -2,9 +2,9 @@ import { z } from "zod";
 import { activityMetaFromDays, type ActivityTotals } from "../activity.js";
 import {
     goalsOnDate,
-    caloriesOnDate,
-    calorieTargetResolver,
-    type CalorieTarget,
+    applyWeekday,
+    goalSchedule,
+    type GoalSchedule,
     type GoalValues,
     type NutritionGoalsHistoryRow,
 } from "../goals-history.js";
@@ -15,6 +15,7 @@ import {
     type DailyBucket,
 } from "../insights.js";
 import { clipDescription, type AlcoholDisplay } from "../meal-listing.js";
+import { lineDescription } from "../partner-text.js";
 import {
     activityCreditPctFromProfile,
     getNutritionGoalsHistory,
@@ -27,6 +28,7 @@ import { dateInTz, todayInTz } from "../tz.js";
 import {
     ACTIVITY_META_KEY,
     CALORIE_TARGETS_META_KEY,
+    GOAL_TARGETS_META_KEY,
     ADDED_SUGAR_META_KEY,
     LOCAL_TODAY_META_KEY,
     MEAL_BREAKDOWN_TOP_N,
@@ -278,13 +280,7 @@ export function goalsForDate(
     history: NutritionGoalsHistoryRow[] | null,
 ): NutritionGoals | null {
     const on = history && goalsOnDate(history, date, tz);
-    if (!on)
-        return (
-            current && {
-                ...current,
-                daily_calories: caloriesOnDate(current, date),
-            }
-        );
+    if (!on) return current && applyWeekday(current, date);
     const values: GoalValues = on.goals;
     return {
         ...values,
@@ -293,32 +289,61 @@ export function goalsForDate(
     };
 }
 
-export async function scheduledCalories(
+// The per-date targets of a range, or undefined when the user has no weekday
+// overrides (then nothing is read and the range keeps the current goals).
+export async function readGoalSchedule(
     userId: string,
     current: NutritionGoals | null,
     tz: string,
     start: string,
     history?: NutritionGoalsHistoryRow[] | null,
-): Promise<CalorieTarget | undefined> {
+): Promise<GoalSchedule | undefined> {
     if (!current?.weekday_goals) return undefined;
     const today = todayInTz(tz);
     const rows =
         history ??
         (start < today ? await getNutritionGoalsHistory(userId) : []);
-    return calorieTargetResolver(current, rows, today, tz);
+    return goalSchedule(current, rows, today, tz);
 }
 
-export function calorieMetaEntry(dates: string[], target?: CalorieTarget) {
-    return target
-        ? {
-              [CALORIE_TARGETS_META_KEY]: {
-                  v: 1,
-                  days: Object.fromEntries(
-                      dates.map((date) => [date, target(date)]),
-                  ),
-              },
-          }
-        : {};
+// The `_meta` entries for per-date targets. Calories keep the key they shipped
+// with (#308); the other goals ride beside it under their nutrient names, only
+// the ones a weekday overrides, and alcohol only for a user who tracks it.
+export function goalTargetsMeta(
+    dates: readonly string[],
+    schedule: GoalSchedule | undefined,
+    alcohol: AlcoholDisplay,
+): Record<string, unknown> {
+    if (!schedule) return {};
+    const out: Record<string, unknown> = {};
+    const calories = schedule.target("daily_calories");
+    if (calories)
+        out[CALORIE_TARGETS_META_KEY] = {
+            v: 1,
+            days: Object.fromEntries(dates.map((d) => [d, calories(d)])),
+        };
+    const others = [...schedule.columns].filter(
+        (c) => c !== "daily_calories" && (c !== "daily_alcohol_g" || alcohol),
+    );
+    if (others.length)
+        out[GOAL_TARGETS_META_KEY] = {
+            v: 1,
+            days: Object.fromEntries(
+                dates.map((d) => {
+                    const on = schedule.on(d);
+                    return [
+                        d,
+                        Object.fromEntries(
+                            others.map((c) => [
+                                c.slice("daily_".length),
+                                on[c] ?? null,
+                            ]),
+                        ),
+                    ];
+                }),
+            ),
+        };
+    return out;
 }
 
 // The `_meta` entry for active calories, from per-day totals; present only when
@@ -369,7 +394,7 @@ export function mealBreakdown(
     alcohol: AlcoholDisplay,
 ) {
     return meals.map((m) => ({
-        description: clipDescription(m.description),
+        description: clipDescription(lineDescription(m)),
         meal_type: m.meal_type ?? null,
         date: dateTz ? dateInTz(m.logged_at, dateTz) : null,
         calories: Math.round(m.calories ?? 0),

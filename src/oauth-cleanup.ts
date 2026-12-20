@@ -1,12 +1,13 @@
 // Hourly sweep of the OAuth tables: expired access tokens, refresh tokens and
 // auth codes, and client registrations that were never used — and, on the
 // same tick, of Apple Health sync's pending connects, links and 8-day record,
-// and of expired web dashboard sessions. Started once from
-// the import.meta.main block of src/index.ts, never on import. The sweep itself
-// takes an injectable store so src/oauth-cleanup.test.ts runs it against an
+// of expired web dashboard sessions, and of expired partner invites. Started once
+// from the import.meta.main block of src/index.ts, never on import. The sweep
+// itself takes an injectable store so src/oauth-cleanup.test.ts runs it against an
 // in-memory fake; the Supabase queries live in src/supabase.ts.
 import {
     deleteExpiredOAuthRows,
+    deleteExpiredPartnerInvites,
     deleteUnusedOAuthClients,
     listUnusedOAuthClientIds,
     oauthClientIdsWithGrants,
@@ -278,12 +279,37 @@ export async function sweepDashboardSessions(
     return sessions;
 }
 
+export interface PartnerInviteCleanupStore {
+    deleteExpired(nowIso: string): Promise<number>;
+}
+
+export const supabasePartnerInviteCleanupStore: PartnerInviteCleanupStore = {
+    deleteExpired: deleteExpiredPartnerInvites,
+};
+
+// Meal-planning partner invites past their 24 hours. Preview and accept already
+// refuse them; this removes the inviter's name and the token hash. Counts only.
+export async function sweepPartnerInvites(
+    store: PartnerInviteCleanupStore = supabasePartnerInviteCleanupStore,
+    now: number = Date.now(),
+): Promise<number> {
+    let invites = 0;
+    try {
+        invites = await store.deleteExpired(new Date(now).toISOString());
+    } catch (err) {
+        console.warn(
+            `[partner] cleanup failed table=partner_invites: ${(err as Error).message}`,
+        );
+    }
+    if (invites) console.log(`[partner] cleanup invites=${invites}`);
+    return invites;
+}
+
 let sweepRunning = false;
 
 /**
- * Start the hourly OAuth, Apple Health sync and dashboard-session cleanup
- * sweep. Call once at
- * server startup.
+ * Start the hourly OAuth, Apple Health sync, dashboard-session and
+ * partner-invite cleanup sweep. Call once at server startup.
  */
 export function startOAuthCleanup(): void {
     const tick = () => {
@@ -307,6 +333,12 @@ export function startOAuthCleanup(): void {
             .catch((err) =>
                 console.warn(
                     `[dashboard] cleanup failed: ${(err as Error).message}`,
+                ),
+            )
+            .then(() => sweepPartnerInvites())
+            .catch((err) =>
+                console.warn(
+                    `[partner] cleanup failed: ${(err as Error).message}`,
                 ),
             )
             .finally(() => {

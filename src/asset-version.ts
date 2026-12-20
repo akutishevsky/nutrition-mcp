@@ -1,10 +1,10 @@
 // Content-hash versioning for the site's first-party CSS, JS and icon sprite
-// (public/styles.css, site.js, dashboard.js, wrapped.js, icons.svg), and for
-// the self-hosted fonts under public/fonts (versioned by file name, below).
+// (public/styles.css, site.js, dashboard.js, wrapped.js, partner.js, icons.svg),
+// and for the self-hosted fonts under public/fonts (versioned by file name, below).
 //
 // The page generators (scripts/site-partials.ts, gen-dashboard.ts,
-// gen-wrapped.ts) write each tag as `/styles.css?v=<hash>`, where the hash is
-// of the file's bytes on disk at generation time. The server serves the same
+// gen-wrapped.ts, gen-partner.ts) write each tag as `/styles.css?v=<hash>`,
+// where the hash is of the file's bytes on disk at generation time. The server serves the same
 // files from memory (re-read only when the file's mtime changes), hashes the
 // bytes it actually serves, and:
 //
@@ -37,6 +37,7 @@ export const VERSIONED_ASSETS = {
     "/site.js": "text/javascript; charset=utf-8",
     "/dashboard.js": "text/javascript; charset=utf-8",
     "/wrapped.js": "text/javascript; charset=utf-8",
+    "/partner.js": "text/javascript; charset=utf-8",
     "/icons.svg": "image/svg+xml",
     // The landing #try cards after slide 1, one array per site locale
     // (written by scripts/gen-index.ts, fetched by landing-script.js).

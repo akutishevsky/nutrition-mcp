@@ -37,6 +37,16 @@ export interface PlannedMeal extends NutrientValues {
     description: string;
     notes: string | null;
     saved_meal_id: string | null;
+    /** The current partner, when they added it to this user's plan; null when
+     *  the user did, or when that pairing has ended. */
+    planned_by: string | null;
+    /** A partner added it, possibly a former one: unlike planned_by it
+     *  survives a disconnect, so the text is still treated as another
+     *  person's. Says that, never who. */
+    added_by_partner: boolean;
+    /** The user planned it from a saved meal with SavedMeal.added_by_partner:
+     *  the text is another person's, but no partner put it on this plan. */
+    partner_text: boolean;
     created_at: string;
     updated_at: string;
     nutrient_sources?: NutrientSources | null;
@@ -64,7 +74,7 @@ export interface PlannedMealUpdate {
     notes?: string;
 }
 
-function plannedMealFromRow(row: Record<string, unknown>): PlannedMeal {
+export function plannedMealFromRow(row: Record<string, unknown>): PlannedMeal {
     // The column's check constraint lists exactly MEAL_TYPES.
     if (!isMealType(row.meal_type))
         throw new Error("planned meal row has a meal_type outside MEAL_TYPES");
@@ -77,6 +87,9 @@ function plannedMealFromRow(row: Record<string, unknown>): PlannedMeal {
         notes: row.notes == null ? null : String(row.notes),
         saved_meal_id:
             row.saved_meal_id == null ? null : String(row.saved_meal_id),
+        planned_by: row.planned_by == null ? null : String(row.planned_by),
+        added_by_partner: row.added_by_partner === true,
+        partner_text: row.partner_text === true,
         created_at: String(row.created_at),
         updated_at: String(row.updated_at),
         ...nutrientsFromRow(row),
@@ -110,18 +123,17 @@ export class PlannedMealLimitError extends Error {
 
 /** The error insert_planned_meal raises over the cap
  *  (20261207120000_planned_meals_limit.sql). */
-function isPlannedMealLimitError(error: {
+export function isPlannedMealLimitError(error: {
     code?: string;
     message?: string;
 }): boolean {
     return error.code === "P0001" && error.message === "planned_meal_limit";
 }
 
-export async function createPlannedMeal(
-    userId: string,
+/** The jsonb object insert_planned_meal reads for one plan. */
+export function plannedMealRpcPayload(
     input: PlannedMealInput,
-    items: MealItemValues[],
-): Promise<PlannedMealWithItems> {
+): Record<string, unknown> {
     const meal: Record<string, unknown> = {
         planned_for: input.planned_for,
         meal_type: input.meal_type,
@@ -140,9 +152,17 @@ export async function createPlannedMeal(
                   ? toStoredInteger(value)
                   : value;
     }
+    return meal;
+}
+
+export async function createPlannedMeal(
+    userId: string,
+    input: PlannedMealInput,
+    items: MealItemValues[],
+): Promise<PlannedMealWithItems> {
     const { data, error } = await getSupabase().rpc("insert_planned_meal", {
         p_user_id: userId,
-        p_meal: meal,
+        p_meal: plannedMealRpcPayload(input),
         p_items: items.map(itemPayload),
     });
     if (error) {
@@ -311,7 +331,8 @@ export function plannedMealIdempotencyKey(
 /** Logs the plan through the confirm_planned_meal rpc with a plan-scoped
  *  idempotency key (plannedMealIdempotencyKey), so each confirmed plan is its
  *  own meal. Null when the plan is gone, including when a concurrent call
- *  confirmed it first. */
+ *  confirmed it first. The rpc sets the meal's added_by_partner from the
+ *  plan's added_by_partner or partner_text. */
 export async function confirmPlannedMeal(
     userId: string,
     plannedId: string,

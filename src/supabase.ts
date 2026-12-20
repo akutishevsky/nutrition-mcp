@@ -8,6 +8,7 @@ export * from "./db/auth.js";
 export * from "./db/meals.js";
 export * from "./db/saved-meals.js";
 export * from "./db/planned-meals.js";
+export * from "./db/partners.js";
 export * from "./db/foods.js";
 export * from "./db/profile.js";
 export * from "./db/goals.js";

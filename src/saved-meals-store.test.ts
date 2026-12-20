@@ -282,6 +282,13 @@ function conflict(): Response {
     );
 }
 
+/** Whether that saved meal holds a meal partner's text. */
+function savedFromPartner(savedId: unknown): boolean {
+    return (tables.saved_meals ?? []).some(
+        (r) => r.id === savedId && r.added_by_partner === true,
+    );
+}
+
 /** The write functions, with the effects of the SQL in the migration. */
 function rpc(name: string, a: Record<string, unknown>): Response {
     const now = new Date().toISOString();
@@ -332,6 +339,9 @@ function rpc(name: string, a: Record<string, unknown>): Response {
             user_id: a.p_user_id as string,
             ...meal,
             saved_meal_id: meal.saved_meal_id ?? null,
+            added_by_partner:
+                meal.added_by_partner === true ||
+                savedFromPartner(meal.saved_meal_id),
         };
         (tables.meals ??= []).push(row);
         writeItems(
@@ -432,6 +442,9 @@ function rpc(name: string, a: Record<string, unknown>): Response {
             created_at: now,
             updated_at: now,
             ...(a.p_meal as Record<string, unknown>),
+            partner_text: savedFromPartner(
+                (a.p_meal as Record<string, unknown>).saved_meal_id,
+            ),
         };
         (tables.planned_meals ??= []).push(row);
         writeItems(
@@ -459,7 +472,12 @@ function rpc(name: string, a: Record<string, unknown>): Response {
         cascadeDelete("planned_meals", removed);
         const inserted = rpc("insert_meal_with_items", {
             p_user_id: a.p_user_id,
-            p_meal: a.p_meal,
+            p_meal: {
+                ...(a.p_meal as Record<string, unknown>),
+                added_by_partner: removed.some(
+                    (r) => r.added_by_partner || r.partner_text,
+                ),
+            },
             p_items: a.p_items,
         });
         if (!inserted.ok) Object.assign(tables, before);
@@ -1748,5 +1766,91 @@ describe("planned meals", () => {
             created.id,
         );
         expect(await deletePlannedMeal(USER, created.id)).toBeNull();
+    });
+
+    test("a partner's text keeps its mark on every copy, and through an edit", async () => {
+        const plan = await createPlannedMeal(USER, planned(), [item(1)]);
+        expect([plan.added_by_partner, plan.partner_text]).toEqual([
+            false,
+            false,
+        ]);
+        // What insert_partner_planned_meals sets on the owner's row.
+        tables.planned_meals![0]!.added_by_partner = true;
+        const confirmed = (await confirmPlannedMeal(
+            USER,
+            plan.id,
+            mealInput({ items: [item(1)] }),
+        ))!.meal;
+        expect(confirmed.added_by_partner).toBe(true);
+        // The mark is the rpc's to take from the plan, not the caller's.
+        expect(rpcCalls.at(-1)!.args.p_meal).not.toHaveProperty(
+            "added_by_partner",
+        );
+        const edited = await updateMeal(USER, confirmed.id, {
+            description: "my own words",
+        });
+        expect(edited.added_by_partner).toBe(true);
+
+        const saved = await createSavedMeal(
+            USER,
+            {
+                name: "Copy",
+                description: "Soup",
+                meal_type: "lunch",
+                added_by_partner: confirmed.added_by_partner,
+            },
+            [item(1)],
+        );
+        expect(saved.added_by_partner).toBe(true);
+        // An update never sends the mark, so it can neither set nor clear it.
+        for (const updated of [
+            await updateSavedMeal(
+                USER,
+                saved.id,
+                { description: "mine", added_by_partner: false },
+                null,
+            ),
+            await updateSavedMealIfUnchanged(
+                USER,
+                saved.id,
+                { description: "mine too", added_by_partner: false },
+                {},
+            ),
+            await getSavedMeal(USER, saved.id),
+        ])
+            expect(updated?.added_by_partner).toBe(true);
+
+        const logged = await insertMeal(
+            USER,
+            mealInput({ saved_meal_id: saved.id, description: "again" }),
+        );
+        expect(logged.meal.added_by_partner).toBe(true);
+        const replanned = await createPlannedMeal(
+            USER,
+            planned({ saved_meal_id: saved.id }),
+            [],
+        );
+        // Not a plan the partner added, though the words are theirs.
+        expect([replanned.added_by_partner, replanned.partner_text]).toEqual([
+            false,
+            true,
+        ]);
+    });
+
+    test("an ordinary saved meal is sent and read without the mark", async () => {
+        const saved = await createSavedMeal(
+            USER,
+            { name: "Oats", description: "Oats", meal_type: null },
+            [],
+        );
+        expect(rpcCalls.at(-1)!.args.p_saved).toMatchObject({
+            added_by_partner: false,
+        });
+        expect(saved.added_by_partner).toBe(false);
+        const logged = await insertMeal(
+            USER,
+            mealInput({ saved_meal_id: saved.id }),
+        );
+        expect(logged.meal.added_by_partner).toBe(false);
     });
 });

@@ -18,17 +18,21 @@ import {
     buildHealthSyncCsv,
     buildMealItemsCsv,
     buildMealsCsv,
+    buildPartnerCsv,
     buildPlannedMealItemsCsv,
     buildPlannedMealsCsv,
     buildProfileCsv,
     buildSavedMealItemsCsv,
     buildSavedMealsCsv,
+    buildSleepCsv,
     buildTelemetryCsv,
     buildWaterCsv,
     buildWeightCsv,
     EXPORT_ARCHIVE_FILES,
     exportAllData,
+    getPartnerForExport,
     type MealItemExportRow,
+    type PartnerExport,
     type PlannedMealExportRow,
     type PlannedMealItemExportRow,
     type SavedMealExportRow,
@@ -44,6 +48,7 @@ import type { NutritionGoalsHistoryRow } from "./goals-history.js";
 import type { User } from "@supabase/supabase-js";
 import type {
     BodyMeasurementEntry,
+    SleepEntry,
     Meal,
     NutritionGoals,
     OAuthGrantRow,
@@ -349,7 +354,7 @@ function savedMealItem(
 const MEAL_ITEMS_HEADER =
     "meal_id,position,name,amount,unit,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,provenance_version,nutrient_sources,source_detail";
 const SAVED_MEALS_HEADER =
-    "id,name,description,meal_type,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,created_at,updated_at,timezone,provenance_version,nutrient_sources,source_detail";
+    "id,name,description,meal_type,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,created_at,updated_at,timezone,added_by_partner,provenance_version,nutrient_sources,source_detail";
 const SAVED_MEAL_ITEMS_HEADER =
     "saved_meal_id,position,name,amount,unit,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,provenance_version,nutrient_sources,source_detail";
 
@@ -453,6 +458,7 @@ test("every saved meal value lands under its own header name, timestamps in the 
         created_at: "2026-06-20 16:30:00",
         updated_at: "2026-06-21 11:00:00",
         timezone: "Europe/Berlin",
+        added_by_partner: "false",
         provenance_version: "1",
         nutrient_sources: "",
         source_detail: "",
@@ -579,6 +585,7 @@ function plannedMeal(
         sodium_mg: 700,
         notes: null,
         saved_meal_id: SAVED_ID,
+        added_by_partner: false,
         created_at: "2026-06-20T14:30:00.000Z",
         updated_at: "2026-06-21T09:00:00.000Z",
         ...overrides,
@@ -611,7 +618,7 @@ function plannedMealItem(
 }
 
 const PLANNED_MEALS_HEADER =
-    "id,planned_for,timezone,meal_type,description,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,notes,saved_meal_id,created_at,updated_at,provenance_version,nutrient_sources,source_detail";
+    "id,planned_for,timezone,meal_type,description,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,notes,saved_meal_id,created_at,updated_at,added_by_partner,partner_text,provenance_version,nutrient_sources,source_detail";
 const PLANNED_MEAL_ITEMS_HEADER =
     "planned_meal_id,position,name,amount,unit,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,provenance_version,nutrient_sources,source_detail";
 
@@ -641,6 +648,272 @@ test("every planned meal value lands under its own header name, in local time", 
     expect(item.amount).toBe("150");
     expect(item.fat_g).toBe("0.4");
     expect(item.alcohol_g).toBe("");
+});
+
+const PARTNER_ID = "77777777-7777-4777-8777-777777777777";
+
+test("added_by_partner is a yes or no, and the partner's id stays out", () => {
+    const csv = buildPlannedMealsCsv(
+        [
+            plannedMeal(),
+            // planned_by rides along on the row the store returns.
+            Object.assign(plannedMeal({ added_by_partner: true }), {
+                planned_by: PARTNER_ID,
+            }),
+        ],
+        "UTC",
+    );
+    expect(fieldsByName(csv, 1).added_by_partner).toBe("false");
+    expect(fieldsByName(csv, 2).added_by_partner).toBe("true");
+    // The columns after it still line up.
+    expect(fieldsByName(csv, 2).provenance_version).toBe("1");
+    expect(csv).not.toContain(PARTNER_ID);
+});
+
+test("a partner's text is defused in the plan files; the user's own is untouched", () => {
+    const formula = '=HYPERLINK("https://evil.example")';
+    const own = plannedMeal({ description: formula });
+    const theirs = plannedMeal({
+        id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        description: formula,
+        added_by_partner: true,
+    });
+    const meals = buildPlannedMealsCsv([own, theirs], "UTC");
+    expect(fieldsByName(meals, 1).description).toBe(formula);
+    expect(fieldsByName(meals, 2).description).toBe(`'${formula}`);
+
+    const items = buildPlannedMealItemsCsv(
+        [own, theirs].map((p) =>
+            plannedMealItem({
+                planned_meal_id: p.id,
+                name: formula,
+                unit: "@cup",
+            }),
+        ),
+        new Set([theirs.id]),
+    );
+    expect(fieldsByName(items, 1).name).toBe(formula);
+    expect(fieldsByName(items, 1).unit).toBe("@cup");
+    expect(fieldsByName(items, 2).name).toBe(`'${formula}`);
+    expect(fieldsByName(items, 2).unit).toBe("'@cup");
+});
+
+// ---------- partner.csv ----------
+
+const PARTNER: PartnerExport = {
+    link: {
+        partner_name: "Sam",
+        created_at: "2026-12-19T10:00:00.000Z",
+        seen_at: null,
+    },
+    invite: null,
+};
+
+test("partner.csv is header-only with neither a partner nor an invite", () => {
+    expect(buildPartnerCsv({ link: null, invite: null }, "UTC")).toBe(
+        "kind,partner_name,since,seen_at,invite_name,invite_created_at,invite_expires_at,timezone,meal_id",
+    );
+});
+
+test("partner.csv gives the partner's name and dates in local time", () => {
+    const csv = buildPartnerCsv(PARTNER, "Europe/Berlin");
+    expect(parseCsv(csv)).toHaveLength(2);
+    expect(fieldsByName(csv)).toEqual({
+        kind: "connection",
+        meal_id: "",
+        partner_name: "Sam",
+        since: "2026-12-19 11:00:00",
+        seen_at: "",
+        invite_name: "",
+        invite_created_at: "",
+        invite_expires_at: "",
+        timezone: "Europe/Berlin",
+    });
+});
+
+test("partner.csv gives a pending invite, and defuses only the partner's name", () => {
+    const f = fieldsByName(
+        buildPartnerCsv(
+            {
+                link: {
+                    partner_name: "=1+1",
+                    created_at: "2026-12-19T10:00:00.000Z",
+                    seen_at: "2026-12-19T11:00:00.000Z",
+                },
+                invite: {
+                    inviter_name: "-Alex",
+                    created_at: "2026-12-19T09:00:00.000Z",
+                    expires_at: "2026-12-20T09:00:00.000Z",
+                },
+            },
+            "UTC",
+        ),
+    );
+    expect(f.partner_name).toBe("'=1+1");
+    expect(f.seen_at).toBe("2026-12-19 11:00:00");
+    expect(f.invite_name).toBe("-Alex");
+    expect(f.invite_created_at).toBe("2026-12-19 09:00:00");
+    expect(f.invite_expires_at).toBe("2026-12-20 09:00:00");
+});
+
+test("the README describes partner.csv and what stays in the partner's account", () => {
+    const readme = buildExportReadme(README_OPTS);
+    expect(readme).toContain("partner.csv 1 row ");
+    expect(readme).toContain("added_by_partner is true");
+    expect(readme).toContain("partner_text is true");
+    expect(readme).toContain('kind "meal_text"');
+    expect(readme).toContain("planned meals you added to their plan");
+    expect(readme).toContain("the code in a partner invite link");
+});
+
+// meals.csv is the re-import file, so the mark may not touch its bytes: the ids
+// go into partner.csv instead.
+test("a meal holding a partner's text is marked in partner.csv, and meals.csv keeps its bytes", () => {
+    const marked = { ...meal(), added_by_partner: true };
+    expect(buildMealsCsv([marked], "UTC")).toBe(buildMealsCsv([meal()], "UTC"));
+
+    const csv = buildPartnerCsv(PARTNER, "UTC", [marked.id]);
+    const rows = parseCsv(csv);
+    expect(rows).toHaveLength(3);
+    for (const row of rows) expect(row).toHaveLength(rows[0]!.length);
+    expect(fieldsByName(csv, 2)).toMatchObject({
+        kind: "meal_text",
+        meal_id: marked.id,
+        partner_name: "",
+        since: "",
+    });
+    // With no partner left, the marks are still there.
+    const after = buildPartnerCsv({ link: null, invite: null }, "UTC", ["m1"]);
+    expect(fieldsByName(after)).toMatchObject({
+        kind: "meal_text",
+        meal_id: "m1",
+    });
+});
+
+test("a saved meal and a plan holding a partner's text say so, and their text is defused", () => {
+    const formula = '=HYPERLINK("https://evil.example")';
+    const savedCsv = buildSavedMealsCsv(
+        [
+            savedMeal({ description: formula }),
+            savedMeal({ description: formula, added_by_partner: true }),
+        ],
+        "UTC",
+    );
+    expect(fieldsByName(savedCsv, 1)).toMatchObject({
+        added_by_partner: "false",
+        description: formula,
+    });
+    expect(fieldsByName(savedCsv, 2)).toMatchObject({
+        added_by_partner: "true",
+        description: `'${formula}`,
+        provenance_version: "1",
+    });
+
+    const planCsv = buildPlannedMealsCsv(
+        [plannedMeal({ description: formula, partner_text: true })],
+        "UTC",
+    );
+    expect(fieldsByName(planCsv)).toMatchObject({
+        added_by_partner: "false",
+        partner_text: "true",
+        description: `'${formula}`,
+        provenance_version: "1",
+    });
+
+    for (const [csv, plain] of [
+        [
+            buildMealItemsCsv(
+                [mealItem({ name: formula, unit: "@cup" })],
+                new Set([mealItem().meal_id]),
+            ),
+            buildMealItemsCsv([mealItem({ name: formula, unit: "@cup" })]),
+        ],
+        [
+            buildSavedMealItemsCsv(
+                [savedMealItem({ name: formula, unit: "@cup" })],
+                new Set([SAVED_ID]),
+            ),
+            buildSavedMealItemsCsv([
+                savedMealItem({ name: formula, unit: "@cup" }),
+            ]),
+        ],
+    ] as const) {
+        expect(fieldsByName(csv)).toMatchObject({
+            name: `'${formula}`,
+            unit: "'@cup",
+        });
+        expect(fieldsByName(plain)).toMatchObject({
+            name: formula,
+            unit: "@cup",
+        });
+    }
+});
+
+test("the README names this deployment's own site, and the canonical one by default", () => {
+    const before = process.env.PUBLIC_BASE_URL;
+    try {
+        process.env.PUBLIC_BASE_URL = "https://food.example";
+        const readme = buildExportReadme(README_OPTS);
+        expect(readme).toContain("food.example/partner");
+        expect(readme).toContain("food.example/dashboard");
+        expect(readme).not.toContain("nutrition-mcp.com/");
+        delete process.env.PUBLIC_BASE_URL;
+        expect(buildExportReadme(README_OPTS)).toContain(
+            "nutrition-mcp.com/partner",
+        );
+    } finally {
+        if (before === undefined) delete process.env.PUBLIC_BASE_URL;
+        else process.env.PUBLIC_BASE_URL = before;
+    }
+});
+
+// The real reader against a stubbed fetch, like the export-only readers below.
+test("getPartnerForExport reads the user's own rows, without ids or the hash", async () => {
+    const envBefore = {
+        url: process.env.SUPABASE_URL,
+        key: process.env.SUPABASE_SECRET_KEY,
+    };
+    process.env.SUPABASE_URL ??= "http://supabase.test";
+    process.env.SUPABASE_SECRET_KEY ??= "test-key";
+    const requests: URL[] = [];
+    let failing = "";
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
+        input: string | URL | Request,
+    ) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        requests.push(url);
+        const headers = { "content-type": "application/json" };
+        const table = url.pathname.replace("/rest/v1/", "");
+        if (table === failing)
+            return new Response(JSON.stringify({ message: "boom" }), {
+                status: 400,
+                headers,
+            });
+        const rows = table === "partner_links" ? [PARTNER.link] : [];
+        return new Response(JSON.stringify(rows), { status: 200, headers });
+    }) as unknown as typeof fetch);
+    try {
+        expect(await getPartnerForExport("user-9")).toEqual(PARTNER);
+        const asked = Object.fromEntries(
+            requests.map((u) => [
+                u.pathname.replace("/rest/v1/", ""),
+                u.searchParams,
+            ]),
+        );
+        expect(asked.partner_links!.get("user_id")).toBe("eq.user-9");
+        expect(asked.partner_invites!.get("inviter_id")).toBe("eq.user-9");
+        for (const q of Object.values(asked))
+            expect(q.get("select")).not.toMatch(/\*|_id|token/);
+        // A failed read fails the export; it is not exported as "no partner".
+        for (const table of ["partner_links", "partner_invites"]) {
+            failing = table;
+            await expect(getPartnerForExport("user-9")).rejects.toThrow("boom");
+        }
+    } finally {
+        fetchSpy.mockRestore();
+        if (envBefore.url === undefined) delete process.env.SUPABASE_URL;
+        if (envBefore.key === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    }
 });
 
 test("header column order is stable and importer-compatible", () => {
@@ -1393,10 +1666,12 @@ const README_OPTS = {
         savedMealItems: 14,
         plannedMeals: 8,
         plannedMealItems: 5,
+        partner: 1,
         water: 45,
         activeCalories: 5,
         weight: 12,
         bodyMeasurements: 7,
+        sleep: 9,
         goalsHistory: 4,
         telemetry: 830,
         connections: 3,
@@ -2183,8 +2458,10 @@ test("EXPORT_ARCHIVE_FILES is the archive's real, ordered file list", () => {
         "saved_meal_items.csv",
         "planned_meals.csv",
         "planned_meal_items.csv",
+        "partner.csv",
         "water.csv",
         "active_calories.csv",
+        "sleep.csv",
         "weight.csv",
         "body_measurements.csv",
         "goals.csv",
@@ -2210,10 +2487,12 @@ test("an archive assembled from the builders reads back file for file", () => {
         "saved_meal_items.csv": buildSavedMealItemsCsv([savedMealItem()]),
         "planned_meals.csv": buildPlannedMealsCsv([plannedMeal()], tz),
         "planned_meal_items.csv": buildPlannedMealItemsCsv([plannedMealItem()]),
+        "partner.csv": buildPartnerCsv(PARTNER, tz),
         "water.csv": buildWaterCsv([water()], tz),
         "active_calories.csv": buildActiveCaloriesCsv([activeCalories()], tz),
         "weight.csv": buildWeightCsv([weight()], tz, "kg"),
         "body_measurements.csv": buildBodyMeasurementsCsv([measurement()], tz),
+        "sleep.csv": buildSleepCsv([sleepEntry()], tz),
         "goals.csv": buildGoalsCsv(goals(), tz),
         "goals_history.csv": buildGoalsHistoryCsv([goalsHistoryRow()], tz),
         "profile.csv": buildProfileCsv(profile(), tz),
@@ -2248,8 +2527,10 @@ test("an archive assembled from the builders reads back file for file", () => {
         "saved_meal_items.csv",
         "planned_meals.csv",
         "planned_meal_items.csv",
+        "partner.csv",
         "water.csv",
         "active_calories.csv",
+        "sleep.csv",
         "weight.csv",
         "body_measurements.csv",
         "goals_history.csv",
@@ -2487,6 +2768,10 @@ test("exportAllData asks the injected stores and fails loudly with them", async 
                     asked.push(`dashboard:${userId}`);
                     return [];
                 },
+                getPartner: async (userId: string) => {
+                    asked.push(`partner:${userId}`);
+                    return { link: null, invite: null };
+                },
             }),
         ).rejects.toThrow("result would be truncated");
     } finally {
@@ -2499,6 +2784,7 @@ test("exportAllData asks the injected stores and fails loudly with them", async 
         "days:user-9",
         "goals-history:user-9",
         "link:user-9",
+        "partner:user-9",
     ]);
 });
 
@@ -2614,6 +2900,64 @@ test("the README describes the provenance columns", () => {
     expect(readme).toContain("nutrient_sources");
     expect(readme).toContain("source_detail");
     expect(readme).toContain("provenance_version");
+});
+
+// ---------- sleep (issue #314) ----------
+
+function sleepEntry(overrides: Partial<SleepEntry> = {}): SleepEntry {
+    return {
+        id: "s1",
+        user_id: "u1",
+        sleep_date: "2026-06-20",
+        asleep_minutes: 445,
+        bed_time: "2026-06-19T21:10:00.000Z",
+        wake_time: "2026-06-20T05:05:00.000Z",
+        notes: null,
+        created_at: "2026-06-20T06:00:00.000Z",
+        ...overrides,
+    };
+}
+
+const SLEEP_HEADER =
+    "sleep_date,asleep_minutes,bed_time,wake_time,timezone,notes,id,created_at";
+
+test("sleep.csv is header-only when nothing was logged", () => {
+    expect(buildSleepCsv([], "UTC")).toBe(SLEEP_HEADER);
+});
+
+test("sleep.csv renders times in the zone and leaves the date alone", () => {
+    const rows = parseCsv(
+        buildSleepCsv(
+            [
+                sleepEntry({ notes: 'a, "b"\nc' }),
+                sleepEntry({ bed_time: null, wake_time: null }),
+            ],
+            "Pacific/Auckland",
+        ),
+    );
+    expect(rows).toEqual([
+        SLEEP_HEADER.split(","),
+        [
+            "2026-06-20",
+            "445",
+            "2026-06-20 09:10:00",
+            "2026-06-20 17:05:00",
+            "Pacific/Auckland",
+            'a, "b"\nc',
+            "s1",
+            "2026-06-20 18:00:00",
+        ],
+        [
+            "2026-06-20",
+            "445",
+            "",
+            "",
+            "Pacific/Auckland",
+            "",
+            "s1",
+            "2026-06-20 18:00:00",
+        ],
+    ]);
 });
 
 // ---------- active calories (issue #220) ----------

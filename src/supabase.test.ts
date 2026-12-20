@@ -1314,6 +1314,19 @@ describe("goals history", () => {
         expect(historyInserts).toHaveLength(3);
     });
 
+    test("a weekday change to any goal reaches history", async () => {
+        const base = { daily_calories: 2000, daily_carbs_g: 250 };
+        for (const carbs of [350, 400, 400])
+            await upsertNutritionGoals(USER, {
+                ...base,
+                weekday_goals: { "1": { daily_carbs_g: carbs } },
+            });
+        expect(historyInserts.map((r) => r.weekday_goals)).toEqual([
+            { "1": { daily_carbs_g: 350 } },
+            { "1": { daily_carbs_g: 400 } },
+        ]);
+    });
+
     test("a change inserts a row", async () => {
         await upsertNutritionGoals(USER, { daily_calories: 2000 });
         await upsertNutritionGoals(USER, { daily_calories: 1800 });

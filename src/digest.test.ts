@@ -1,3 +1,4 @@
+import { goalSchedule } from "./goals-history.js";
 import { describe, expect, test } from "bun:test";
 import {
     computeDigest,
@@ -273,7 +274,16 @@ test("each day in the streak uses its own target plus its own credit", () => {
                 calories: date === "2026-10-23" ? 2700 : 2000,
             }),
         ),
-        calorieTarget: (date) => (date === "2026-10-23" ? 2500 : 2000),
+        // 2026-10-23 is a Friday.
+        schedule: goalSchedule(
+            {
+                daily_calories: 2000,
+                weekday_goals: { "5": { daily_calories: 2500 } },
+            },
+            [],
+            "2026-10-01",
+            "UTC",
+        ),
         credit: new Map([["2026-10-23", 200]]),
     });
     expect(result.structured.goals?.calories).toBe(2000);
@@ -284,6 +294,41 @@ test("each day in the streak uses its own target plus its own credit", () => {
         status: "on",
     });
     expect(result.meta.highlights).toContainEqual({ code: "streak", days: 3 });
+});
+
+test("every goal is judged per day, and the period shows their mean", () => {
+    // 2026-10-23 is a Friday.
+    const weekday = { daily_carbs_g: 350, daily_sodium_mg: 3000 };
+    const current = {
+        ...GOALS,
+        daily_carbs_g: 250,
+        daily_sodium_mg: 2000,
+        weekday_goals: { "5": weekday },
+    };
+    const result = run({
+        period: "last_7_days",
+        goals: current,
+        meals: ["2026-10-22", "2026-10-23"].map((date) =>
+            meal(date, "12:00", {
+                carbs_g: date === "2026-10-23" ? 350 : 250,
+                sodium_mg: date === "2026-10-23" ? 2900 : 1900,
+            }),
+        ),
+        schedule: goalSchedule(current, [], "2026-10-01", "UTC"),
+    });
+    const row = (key: string) => result.meta.metrics.find((m) => m.key === key);
+    expect(row("carbs_g")).toMatchObject({ goal: 300, met_days: 2 });
+    expect(row("sodium_mg")).toMatchObject({
+        goal: 2500,
+        met_days: 2,
+        over_days: 0,
+    });
+    expect(result.structured.goals).toMatchObject({
+        carbs_g: 250,
+        sodium_mg: 2000,
+    });
+    // Calories are not scheduled here, so no day carries its own goal.
+    expect(result.meta.days.every((d) => d.goal === undefined)).toBe(true);
 });
 
 describe("no goals are ever invented", () => {

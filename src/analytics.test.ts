@@ -10,7 +10,7 @@ import {
     toolErrorWithUserText,
     UpstreamError,
 } from "./errors.js";
-import { LoggedAtError } from "./tz.js";
+import { LoggedAtError, resolveWriteLoggedAt } from "./tz.js";
 import { assertPlausibleLength, pickLengthWriteUnit } from "./units.js";
 
 // The real text of a throw, so these rows can't drift from the source wording.
@@ -212,6 +212,21 @@ describe("categorizeError", () => {
             "invalid_numeric_value",
         ],
         ["Invalid length value: NaN", "invalid_numeric_value"],
+        // src/sleep.ts via log_sleep, and src/tz.ts naming its two times.
+        [
+            "Invalid sleep entry: 2026-08-08 is in the future (today is 2026-08-07 in UTC). The date is the one the user woke up on.",
+            "invalid_param_value",
+        ],
+        [
+            "asleep_minutes must be between 1 and 1440 (got 0).",
+            "invalid_numeric_value",
+        ],
+        [
+            thrownMessage(() =>
+                resolveWriteLoggedAt("7am", "UTC", 0, undefined, "wake_time"),
+            ),
+            "invalid_date_format",
+        ],
         // src/mcp.ts set_length_unit
         [
             "Invalid length unit: mm. Valid values are 'cm', 'in', or null to clear.",

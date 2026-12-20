@@ -24,10 +24,11 @@
 import { calendarStatus } from "./calendar-status.js";
 import {
     calorieTargetResolver,
-    type CalorieGoals,
+    type DailyGoals,
     type NutritionGoalsHistoryRow,
 } from "./goals-history.js";
 import type { MealItemValues } from "./meal-items.js";
+import { lineDescription, lineItems } from "./partner-text.js";
 import {
     alcoholTrackingEnabledFromProfile,
     preferredWeightUnitFromProfile,
@@ -107,7 +108,7 @@ export interface WrappedInput {
      * the dashboard calendar judges today (and any later date) against the
      * current goal rather than history; when omitted, history decides every
      * day, which matches except while two goal saves race. */
-    goals?: CalorieGoals | null;
+    goals?: DailyGoals | null;
     /** Weigh-ins of the year, plus up to TREND_WARMUP_DAYS before it to warm
      * the trend up (rows after the range are ignored). */
     weights: readonly WeightRow[];
@@ -427,7 +428,7 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
     >();
     let order = 0;
     for (const m of meals) {
-        const items = input.items.get(m.id) ?? [];
+        const items = lineItems(m, input.items.get(m.id)) ?? [];
         const names: string[] = [];
         if (items.length > 0) {
             for (const i of items) {
@@ -435,7 +436,7 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
                 names.push(i.name);
             }
         } else if (alcoholOn || !((Number(m.alcohol_g) || 0) > 0)) {
-            names.push(m.description);
+            names.push(lineDescription(m));
         }
         const seen = new Set<string>();
         for (const name of names) {
@@ -538,7 +539,7 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
             ? {
                   date: first.at.date,
                   description: clip(
-                      displayName(first.m.description),
+                      displayName(lineDescription(first.m)),
                       WRAPPED_FIRST_MEAL_MAX,
                   ),
               }

@@ -1,6 +1,6 @@
 # Nutrition MCP
 
-A remote MCP server for personal nutrition tracking — log meals with calories, macros, fiber, total and added sugar, saturated and trans fat, sodium (with an optional daily ceiling) and caffeine (optionally ingredient by ingredient), look up generic foods in USDA FoodData Central and packaged products by barcode in Open Food Facts, record where each nutrient value came from, save meals you eat often and log them again by name, log water, body weight and body measurements, review nutrition history, and import an existing food diary from another app, all through conversation. Alcohol tracking is opt-in and off by default. The website and the in-chat widgets are available in English, German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese and Turkish; `set_language` picks the widget language.
+A remote MCP server for personal nutrition tracking — log meals with calories, macros, fiber, total and added sugar, saturated and trans fat, sodium (with an optional daily ceiling) and caffeine (optionally ingredient by ingredient), look up generic foods in USDA FoodData Central and packaged products by barcode in Open Food Facts, record where each nutrient value came from, save meals you eat often and log them again by name, log water, body weight, body measurements and sleep, review nutrition history, and import an existing food diary from another app, all through conversation. Alcohol tracking is opt-in and off by default. The website and the in-chat widgets are available in English, German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese and Turkish; `set_language` picks the widget language.
 
 [Help me pay for the servers on Patreon][patreon]
 
@@ -84,11 +84,11 @@ Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Sin
 | `get_saved_meals`          | List saved meals with their values and ingredients, optionally filtered by name                                                                                                                                                                 |
 | `update_saved_meal`        | Change a saved meal's name, values or ingredients; meals already logged from it keep theirs                                                                                                                                                     |
 | `delete_saved_meal`        | Delete a saved meal; meals already logged from it keep their values                                                                                                                                                                             |
-| `plan_meal`                | Put a saved or described meal on the calendar ahead of time; it counts toward no total, goal or trend until confirmed                                                                                                                           |
-| `get_meal_plan`            | List planned meals by day (default today and the next 6 days, up to 31), each day projected with the meals already logged against the goals                                                                                                     |
+| `plan_meal`                | Put a saved or described meal on the calendar ahead of time; it counts toward no total, goal or trend until confirmed. With a connected partner, `plan_for` puts it on their plan or on both                                                    |
+| `get_meal_plan`            | List planned meals by day (default today and the next 6 days, up to 31), each day projected with the meals already logged against the goals. `whose: "partner"` shows a connected partner's planned meals and shared goals                      |
 | `confirm_planned_meal`     | Log a planned meal as eaten, at its planned time once that has passed, and remove it from the plan                                                                                                                                              |
 | `update_planned_meal`      | Move a planned meal or change its meal type, description or notes                                                                                                                                                                               |
-| `delete_planned_meal`      | Remove a planned meal from the plan                                                                                                                                                                                                             |
+| `delete_planned_meal`      | Remove a planned meal from the plan, or one you added to your partner's plan                                                                                                                                                                    |
 | `set_nutrition_goals`      | Set daily calorie, macro, fiber and water targets to reach, total-sugar/added-sugar/saturated-fat/alcohol/caffeine/sodium limits to stay under, plus an optional target weight                                                                  |
 | `get_nutrition_goals`      | Get the current daily targets and limits                                                                                                                                                                                                        |
 | `get_goal_progress`        | Get intake vs. targets and limits for a given day (default: today), plus latest weight vs. target                                                                                                                                               |
@@ -99,6 +99,9 @@ Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Sin
 | `log_active_calories`      | Log energy burned in exercise (active calories, kcal) beside intake; never changes the calorie goal                                                                                                                                             |
 | `get_active_calories`      | List active calories for a day or a date range, with per-day burned and counted totals                                                                                                                                                          |
 | `delete_active_calories`   | Delete an active-calories entry by ID                                                                                                                                                                                                           |
+| `log_sleep`                | Log a night's main sleep: minutes asleep, with optional bed and wake times; one entry per wake-up date, never overwritten                                                                                                                       |
+| `get_sleep`                | List sleep for a night or a date range (up to 92 days), with the average over the nights logged                                                                                                                                                 |
+| `delete_sleep`             | Delete a sleep entry by ID                                                                                                                                                                                                                      |
 | `log_weight`               | Log a body-weight measurement in kg or lb (converted and stored server-side)                                                                                                                                                                    |
 | `get_weight_today`         | Get today's weight entries                                                                                                                                                                                                                      |
 | `get_weight_by_date`       | Get weight entries for a specific date                                                                                                                                                                                                          |
@@ -124,6 +127,35 @@ Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Sin
 | `set_activity_credit`      | Choose the share (0–100%, default 100) of active calories that counts against calorie intake                                                                                                                                                    |
 | `delete_account`           | Permanently delete the user's Nutrition MCP account and all data it stores about them                                                                                                                                                           |
 
+### A shorter tool list
+
+Every tool's schema together is about 170 kB, which is a lot for a self-hosted model with a small context window. Add `?tools=` to the connector URL to load only the groups you use:
+
+```
+https://nutrition-mcp.com/mcp?tools=meals,water
+```
+
+That example is about a third of the size. Without the parameter every tool is available.
+
+| Group      | Tools                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `meals`    | `log_meal`, `update_meal`, `delete_meal`, `get_meals_today`, `get_meals_by_date`, `get_meals_by_date_range`, `search_meals`                                  |
+| `import`   | `start_meal_import`, `bulk_import_meals`                                                                                                                     |
+| `saved`    | `save_meal`, `get_saved_meals`, `log_saved_meal`, `update_saved_meal`, `delete_saved_meal`                                                                   |
+| `plans`    | `plan_meal`, `get_meal_plan`, `confirm_planned_meal`, `update_planned_meal`, `delete_planned_meal`                                                           |
+| `foods`    | `lookup_barcode`, `search_foods`, `get_food_macros`                                                                                                          |
+| `water`    | `log_water`, `get_water_today`, `get_water_by_date`, `delete_water`                                                                                          |
+| `weight`   | `log_weight`, `get_weight_today`, `get_weight_by_date`, `get_weight_by_date_range`, `get_weight_trends`, `update_weight`, `delete_weight`, `set_weight_unit` |
+| `body`     | `log_body_measurement`, `get_body_measurements`, `update_body_measurement`, `delete_body_measurement`, `set_length_unit`                                     |
+| `activity` | `log_active_calories`, `get_active_calories`, `delete_active_calories`, `set_activity_credit`                                                                |
+| `sleep`    | `log_sleep`, `get_sleep`, `delete_sleep`                                                                                                                     |
+| `goals`    | `set_nutrition_goals`, `get_nutrition_goals`, `get_goal_progress`                                                                                            |
+| `insights` | `get_nutrition_summary`, `get_digest`, `get_trends`, `get_meal_patterns`                                                                                     |
+| `settings` | `set_language`, `set_alcohol_tracking`, `set_widget_display`                                                                                                 |
+| `account`  | `export_all_data`, `delete_account`                                                                                                                          |
+
+`get_current_time`, `get_profile` and `set_timezone` are always included. To import alcohol from another app's export, add `settings` too: `set_alcohol_tracking` has to be on before the import. An unknown group name is refused with the list of valid ones. The groups only change which tools the AI sees, not what your account can do, so they are not an access control.
+
 ## MCP Resources
 
 | URI                          | Description                                                                       |
@@ -139,7 +171,7 @@ On hosts that support MCP Apps, the tools also draw a card in the chat. Each car
 - **Trends** (`get_trends`): a 7/14/30-day toggle and a nutrient switcher over a bar chart, with one card per nutrient.
 - **Weight trends** (`get_weight_trends`): weight over time, zoomed to 7 days, 30 days, 90 days, 1 year or all history.
 - **Digest** (`get_digest`): one period in collapsible sections — calories and nutrients against goals, trends, water and weight, meals or logging habits, and highlights.
-- **Meal plan** (`get_meal_plan`): one bar per day of the range, built from the day's meals, with logged meals solid and planned ones dashed, against the calorie goal. A day that goes over shows by how much and which limits it crosses, and a day with only a little planned is marked as not planned yet. Tap a day to see its meals.
+- **Meal plan** (`get_meal_plan`): one bar per day of the range, built from the day's meals, with logged meals solid and planned ones dashed, against the calorie goal. A day that goes over shows by how much and which limits it crosses, and a day with only a little planned is marked as not planned yet. Tap a day to see its meals. A partner's plan shows their planned meals against the goals they share, never what they logged, and a meal a partner added to your plan is marked with their name.
 - **Import** (`start_meal_import`): the CSV importer. The file is read in the browser, mapped, and previewed before anything is saved.
 
 Cards follow the light or dark theme of the host and the language set with `set_language`. They are on by default; `set_widget_display` turns them off, and the text answers are unchanged. Its `expanded` option makes every card open with its Show more detail already showing.
@@ -152,6 +184,7 @@ The same data is also on a web dashboard at [nutrition-mcp.com/dashboard](https:
 - **Session:** a strictly necessary `__Host-nm_dash` cookie holding a random value, stored on the server only as a hash. A session ends after 7 days without use, 30 days after sign-in at the latest, or at once on **Sign out**; deleting your account ends it too. Each session is a `dashboard_session` row in `connections.csv`.
 - **No analytics:** the dashboard pages load no analytics and show no cookie banner, and they are not indexed by search engines.
 - **Wrapped:** a yearly recap of your log at [nutrition-mcp.com/wrapped](https://nutrition-mcp.com/wrapped) (and `/{locale}/wrapped`), behind the same sign-in. In December it covers the current year so far; from January to November, the year before. The page has no year switcher; a `?year=` in the link is honoured only for the current or the previous year (in your timezone), any other value falls back to that default year, and signing in from the page returns to `/wrapped` without it. The figures are computed from your logs on each request and never stored, and the recap needs at least 14 logged days. The shareable PNG card is drawn in your browser and never uploaded; sharing it goes through your device's own share dialog, or it is downloaded, as you choose. The page is read-only and loads no analytics, signed in or not. From December 1 to January 15 a sticker on the landing page links to it.
+- **Meal partner:** two people can connect their accounts at [nutrition-mcp.com/partner](https://nutrition-mcp.com/partner) (and `/{locale}/partner`), one partner at a time. One signs in and creates an invite link, which works once and for 24 hours; the other opens it, signs in to their own account and accepts. Each then sees the other's planned meals and their calorie, protein, carbs and fat goals, and can add planned meals to the other's plan from chat. Logged meals, notes, weight and everything else stay private, and only the owner of a plan can log it as eaten. Either person can disconnect on the same page at any time, which ends it for both; meals already planned stay. Apart from signing out, this is the only place on the site that changes anything in your account.
 
 ## Self-hosting
 
@@ -210,7 +243,7 @@ These steps use a hosted Supabase project. To run the database yourself, see [Ke
 | `PATREON_CAMPAIGN_ID`       | _(optional)_ Patreon campaign ID to fetch posts from                                                                                                                                                                                                                                                                                                                       |
 | `PATREON_ACCESS_TOKEN`      | _(optional)_ Creator's Access Token from Patreon's client management page — one-time bootstrap seed, see below                                                                                                                                                                                                                                                             |
 | `PATREON_REFRESH_TOKEN`     | _(optional)_ Creator's Refresh Token from the same page — one-time bootstrap seed, see below                                                                                                                                                                                                                                                                               |
-| `PUBLIC_BASE_URL`           | _(optional)_ Public origin (e.g. `https://your-domain.example`) that the Apple Health shortcut is pointed at. Set it on any deploy that is not `nutrition-mcp.com`; without it, a phone paired on that deploy is sent to the production site                                                                                                                               |
+| `PUBLIC_BASE_URL`           | _(optional)_ Public origin (e.g. `https://your-domain.example`) that the Apple Health shortcut is pointed at and that the AI names for the meal partner page. Set it on any deploy that is not `nutrition-mcp.com`; without it, a phone paired on that deploy is sent to the production site                                                                               |
 | `HEALTH_SYNC_SHORTCUT_URL`  | _(optional, build time)_ `https://www.icloud.com/shortcuts/…` link to the published **Nutrition MCP Health** shortcut, shown as the install button on `/apple-health`. A Dockerfile build argument like `NOINDEX`; unset, the page says the shortcut is coming soon                                                                                                        |
 | `PORT`                      | Server port (default: `8080`)                                                                                                                                                                                                                                                                                                                                              |
 | `NOINDEX`                   | _(optional)_ Any non-empty value sends `X-Robots-Tag: noindex, nofollow` on every response and leaves Google Analytics, Clarity and the consent banner (with its footer "Cookie settings" button) out of the generated pages, for a dev or staging deploy. Must be set at build time too, since the pages are generated during the build                                   |
@@ -333,7 +366,8 @@ A second, separate shortcut, **Nutrition MCP Activity**, works the other way rou
 - `meals.csv` and `meal_items.csv` — every meal and its ingredients, with the source of each nutrient value. `meals.csv` uses the importer's column names, so it can be imported again.
 - `saved_meals.csv` and `saved_meal_items.csv` — saved meals and their ingredients.
 - `planned_meals.csv` and `planned_meal_items.csv` — the meal plan: meals planned ahead and not yet logged, and their ingredients.
-- `water.csv`, `active_calories.csv`, `weight.csv` and `body_measurements.csv` — every entry.
+- `partner.csv` — the connection to a meal-planning partner or an open invite, if there is one, and which logged meals carry a partner's text.
+- `water.csv`, `active_calories.csv`, `sleep.csv`, `weight.csv` and `body_measurements.csv` — every entry.
 - `goals.csv` and `goals_history.csv` — current targets and limits, and how they changed.
 - `profile.csv` and `account.csv` — settings and account details.
 - `telemetry.csv` — the tool-call log kept for the account.
@@ -394,14 +428,18 @@ The full version, in 10 languages, is at [nutrition-mcp.com/tools#troubleshootin
 | `POST /api/v1/health-sync/revoke`             | Apple Health sync: disconnect (Bearer token)                                                                                               |
 | `POST /api/v1/health-sync/activity`           | Activity shortcut: daily Active Energy totals (Bearer `nmhs_…` token)                                                                      |
 | `GET /dashboard`, `GET /{locale}/dashboard`   | Web dashboard page; redirects to `/dashboard/login` when signed out                                                                        |
-| `GET /dashboard/login`                        | Dashboard: starts sign-in through the normal `/authorize` page; `?return=wrapped` returns to the recap instead of the dashboard            |
+| `GET /dashboard/login`                        | Dashboard: starts sign-in through the normal `/authorize` page; `?return=wrapped` or `?return=partner` returns there instead               |
 | `GET /dashboard/callback`                     | Dashboard: sign-in callback; sets the session cookie                                                                                       |
 | `POST /dashboard/logout`                      | Dashboard: sign out (same-origin, CSRF token required)                                                                                     |
 | `GET /dashboard/widget/:key`                  | Dashboard: the in-chat widget HTML, served for the dashboard's iframes                                                                     |
-| `GET /api/dashboard/*`                        | Dashboard data (session cookie only, read-only JSON)                                                                                       |
+| `GET /api/dashboard/*`                        | Dashboard data (session cookie only, read-only JSON); the partner `POST`s below are the only writes under this path                        |
 | `GET /wrapped`, `GET /{locale}/wrapped`       | Nutrition Wrapped: the yearly recap page (static; no analytics)                                                                            |
 | `GET /wrapped.js`                             | Nutrition Wrapped: the page's client script                                                                                                |
 | `GET /api/dashboard/wrapped?year=`            | Nutrition Wrapped: one year's stats, computed on request (session cookie, 10/min per user; `year` optional, current or previous year only) |
+| `GET /partner`, `GET /{locale}/partner`       | Meal partner page: connect two accounts for meal planning (static; no analytics)                                                           |
+| `GET /partner.js`                             | Meal partner: the page's client script                                                                                                     |
+| `GET /api/dashboard/partner`                  | Meal partner: who the partner is and whether an invite is open (session cookie)                                                            |
+| `POST /api/dashboard/partner/*`               | Meal partner: `invite`, `invite/cancel`, `preview`, `accept`, `rename`, `seen`, `disconnect` (session cookie, same-origin, CSRF token)     |
 | `ALL /mcp`                                    | MCP endpoint (authenticated)                                                                                                               |
 
 ## Deploy

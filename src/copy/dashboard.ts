@@ -20,6 +20,7 @@
 // that forgot the copy. dashboardFor() still falls back to English.
 //
 // Do not promise anything the server does not do: the dashboard only reads.
+// (Pairing with a meal partner is a page of its own, src/copy/partner.ts.)
 
 import type { SiteLocale } from "../routes.js";
 import type { PluralForms } from "./chrome.js";
@@ -59,6 +60,16 @@ export interface DashboardDoc {
      * the page's name, kept in English everywhere; `badge` is a one-word
      * "New", shown only from Dec 1 to Jan 15. */
     wrapped: { label: string; badge: string };
+    /** The meal partner page at /partner. `label` is the menu link, after
+     * Wrapped. The rest is the banner shown until the user has opened that
+     * page after someone accepted their invite; `{name}` is the partner. */
+    partner: {
+        label: string;
+        newTitle: string;
+        newBody: string;
+        open: string;
+        dismiss: string;
+    };
     signOut: string;
     /** Sign-out could not end the session on the server; the page offers
      * error.retry. */
@@ -208,6 +219,13 @@ export const DASHBOARD_EN: DashboardDoc = {
     navAriaLabel: "Dashboard",
     pagesAriaLabel: "Dashboard pages",
     wrapped: { label: "Wrapped", badge: "New" },
+    partner: {
+        label: "Meal partner",
+        newTitle: "{name} is now your meal partner.",
+        newBody: "You can see each other's meal plans.",
+        open: "See what you share",
+        dismiss: "Dismiss",
+    },
     signOut: "Sign out",
     signOutFailed:
         "Couldn't sign you out just now, so this browser is still signed in. Try again in a moment.",

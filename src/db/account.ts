@@ -1,4 +1,6 @@
+import { tokenCache } from "../token-cache.js";
 import { getSupabase, selectAllForUser } from "./client.js";
+import { cancelPartnerInvite, disconnectPartner } from "./partners.js";
 
 /** One tool_analytics row, as the export reads it back. */
 export interface ToolAnalyticsRow {
@@ -159,7 +161,7 @@ export function exportArchivePath(userId: string): string {
  * EVERY key an export may have left in the bucket for this user, current and
  * historical. `deleteAllUserData` removes all of them, and that is the whole
  * reason this list exists rather than a single inlined path: the archive holds
- * the user's complete meal, water, weight, body-measurement, goals and profile history, so a key
+ * the user's complete meal, water, weight, body-measurement, sleep, goals and profile history, so a key
  * missed here survives the account that asked to be erased — and keeps
  * resolving through the signed URL the user was already handed, for the rest
  * of its hour. Renaming the archive without adding its old name to this list
@@ -189,6 +191,14 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         throw new Error(
             `Failed to delete dashboard sessions: ${dashErr.message}`,
         );
+
+    // Then the meal-planning partner, so the other person stops seeing the plan
+    // while it is being deleted. Removes both rows of the pair and clears
+    // planned_by on the plans each added for the other: the ones this user
+    // added stay on the partner's plan, as the partner's own. The invite goes
+    // too, or its link could still pair someone with the account.
+    await cancelPartnerInvite(userId);
+    await disconnectPartner(userId, null);
 
     // Apple Health sync first: removing the link stops the Shortcut syncing
     // (and writing another sent-values row) while the rest is being deleted.
@@ -268,6 +278,13 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         throw new Error(
             `Failed to delete body measurements: ${measurementsErr.message}`,
         );
+
+    const { error: sleepErr } = await sb
+        .from("sleep_log")
+        .delete()
+        .eq("user_id", userId);
+    if (sleepErr)
+        throw new Error(`Failed to delete sleep log: ${sleepErr.message}`);
 
     // Goals history, just before the current goals row it records changes to.
     const { error: goalsHistoryErr } = await sb
@@ -359,6 +376,10 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         .from("oauth_tokens")
         .delete()
         .eq("user_id", userId);
+    // After the delete, so no later lookup can cache a row that is about to
+    // go, and before the error check: a failed response does not prove the
+    // rows are still there.
+    tokenCache.forgetUser(userId);
     if (tokensErr)
         throw new Error(`Failed to delete tokens: ${tokensErr.message}`);
 

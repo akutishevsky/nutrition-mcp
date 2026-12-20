@@ -5,7 +5,14 @@ import {
     McpServer,
 } from "@modelcontextprotocol/server";
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/server/validators/ajv";
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    setSystemTime,
+    test,
+} from "bun:test";
 import { z } from "zod";
 import { registerTools, WEIGHT_SERIES_META_KEY } from "../../mcp.js";
 import type { WeightEntry } from "../../supabase.js";
@@ -30,6 +37,8 @@ import {
     measurementRow,
     OTHER_ACTIVE_ID,
     PROFILE_BASE,
+    SLEEP_ID,
+    sleepRow,
     textOf,
     WEIGHT_ID,
     withHttpClient,
@@ -1120,6 +1129,328 @@ export function registerMetricSuites(): void {
     // activity rows and say so beside intake. With no rows, nothing changes: no
     // line, no _meta key. Dates are fixed past days, so "today" is only ever
     // computed from the clock where a test needs it.
+    describe("sleep tools", () => {
+        // 08:00 in Kyiv on 2026-08-07.
+        beforeEach(() => {
+            setSystemTime(new Date("2026-08-07T05:00:00.000Z"));
+            db.profile = { ...PROFILE_BASE, timezone: "Europe/Kyiv" };
+        });
+        afterEach(() => {
+            setSystemTime();
+        });
+
+        test("without a date or wake time the entry goes to today", async () => {
+            await withTools(null, async (call) => {
+                const r = await call("log_sleep", { asleep_minutes: "445" });
+                expect(r.isError).toBeFalsy();
+                expect(textOf(r)).toBe(
+                    `Sleep logged: 2026-08-07 — 7 h 25 min asleep. ID: ${SLEEP_ID}`,
+                );
+            });
+        });
+
+        test("local times are read in the profile timezone and place the night", async () => {
+            await withTools(null, async (call) => {
+                const r = await call("log_sleep", {
+                    asleep_minutes: 420,
+                    bed_time: "2026-08-05T23:10",
+                    wake_time: "2026-08-06T07:05",
+                });
+                expect(textOf(r)).toContain(
+                    "2026-08-06 (Europe/Kyiv) — 7 h asleep, bed 2026-08-05 23:10, wake 07:05",
+                );
+            });
+            expect(db.sleep[0]).toMatchObject({
+                sleep_date: "2026-08-06",
+                bed_time: "2026-08-05T20:10:00.000Z",
+                wake_time: "2026-08-06T04:05:00.000Z",
+            });
+            expect(db.profileReads).toHaveLength(1);
+        });
+
+        test.each([
+            [
+                { asleep_minutes: 0 },
+                "asleep_minutes must be",
+                "invalid_numeric_value",
+            ],
+            [
+                { date: "2026-02-30" },
+                "not a real calendar date",
+                "invalid_date_format",
+            ],
+            [{ date: "2026-08-08" }, "is in the future", "invalid_param_value"],
+            [
+                { wake_time: "2026-08-07T09:00" },
+                "wake_time is in the future",
+                "invalid_date_format",
+            ],
+            [
+                { bed_time: "11pm" },
+                "bed_time is invalid",
+                "invalid_date_format",
+            ],
+            // A bare date would store local noon as a time nobody gave.
+            [
+                { wake_time: "2026-08-07" },
+                "it has no time of day",
+                "invalid_date_format",
+            ],
+            [
+                { date: "2026-08-07", wake_time: "2026-08-06T07:00" },
+                "wake_time falls on 2026-08-06",
+                "invalid_param_value",
+            ],
+            [
+                { bed_time: "2026-08-07T01:00", wake_time: "2026-08-07T07:00" },
+                "is longer than the 6 h",
+                "invalid_param_value",
+            ],
+        ])(
+            "%j is refused with nothing saved",
+            async (args, message, category) => {
+                await withTools(null, async (call) => {
+                    const r = await call("log_sleep", {
+                        asleep_minutes: 420,
+                        ...args,
+                    });
+                    expect(r.isError).toBe(true);
+                    expect(textOf(r)).toContain(message);
+                    expect(textOf(r)).not.toContain("logged_at");
+                });
+                expect(db.sleep).toHaveLength(0);
+                expect(
+                    db.analyticsRows.find((r) => r.tool_name === "log_sleep")!
+                        .error_category,
+                ).toBe(category);
+            },
+        );
+
+        test.each([
+            [{ bed_time: "2026-08-07T23:00" }, "bed_time"],
+            [{ wake_time: "2026-08-07T09:00" }, "wake_time"],
+        ])("a future %j gets no logged_at advice", async (args, field) => {
+            await withTools(null, async (call) => {
+                const r = await call("log_sleep", {
+                    asleep_minutes: 420,
+                    ...args,
+                });
+                expect(textOf(r)).toContain(`${field} is in the future`);
+                expect(textOf(r)).not.toContain("actually recorded");
+            });
+        });
+
+        // The clocks went back, so these local times happened twice.
+        test.each([
+            [
+                "Europe/Berlin",
+                500,
+                "2025-10-26T02:30",
+                "2025-10-26T10:00",
+                "2025-10-26T00:30:00.000Z",
+                "2025-10-26T09:00:00.000Z",
+            ],
+            [
+                "America/New_York",
+                380,
+                "2025-11-01T20:00",
+                "2025-11-02T01:30",
+                "2025-11-02T00:00:00.000Z",
+                "2025-11-02T06:30:00.000Z",
+            ],
+            [
+                "America/New_York",
+                15,
+                "2025-11-02T01:50",
+                "2025-11-02T01:10",
+                "2025-11-02T05:50:00.000Z",
+                "2025-11-02T06:10:00.000Z",
+            ],
+        ])(
+            "a repeated hour is read so the night fits: %s, %d min",
+            async (
+                timezone,
+                asleep_minutes,
+                bed_time,
+                wake_time,
+                bed,
+                wake,
+            ) => {
+                db.profile = { ...PROFILE_BASE, timezone };
+                await withTools(null, async (call) => {
+                    const r = await call("log_sleep", {
+                        asleep_minutes,
+                        bed_time,
+                        wake_time,
+                    });
+                    expect(textOf(r)).toContain("Sleep logged");
+                });
+                expect(db.sleep[0]).toMatchObject({
+                    bed_time: bed,
+                    wake_time: wake,
+                });
+            },
+        );
+
+        // At the first 01:20, the second 01:10 has not happened yet.
+        test("a repeated hour is not re-read into the future", async () => {
+            setSystemTime(new Date("2025-11-02T05:20:00.000Z"));
+            db.profile = { ...PROFILE_BASE, timezone: "America/New_York" };
+            await withTools(null, async (call) => {
+                const r = await call("log_sleep", {
+                    asleep_minutes: 360,
+                    bed_time: "2025-11-01T20:00",
+                    wake_time: "2025-11-02T01:10",
+                });
+                expect(r.isError).toBe(true);
+                expect(textOf(r)).toContain("is longer than the 5 h 10 min");
+            });
+            expect(db.sleep).toHaveLength(0);
+        });
+
+        test("a repeated hour given with an offset is taken as exact", async () => {
+            db.profile = { ...PROFILE_BASE, timezone: "Europe/Berlin" };
+            await withTools(null, async (call) => {
+                const r = await call("log_sleep", {
+                    asleep_minutes: 500,
+                    bed_time: "2025-10-26T02:30+01:00",
+                    wake_time: "2025-10-26T10:00",
+                });
+                expect(r.isError).toBe(true);
+                expect(textOf(r)).toContain("is longer than the 7 h 30 min");
+            });
+            expect(db.sleep).toHaveLength(0);
+        });
+
+        test("a repeat says nothing was added; other values save nothing", async () => {
+            await withTools(null, async (call) => {
+                await call("log_sleep", { asleep_minutes: 445 });
+                const repeat = await call("log_sleep", { asleep_minutes: 445 });
+                expect(repeat.isError).toBeFalsy();
+                expect(textOf(repeat)).toContain("Already logged");
+
+                const other = await call("log_sleep", { asleep_minutes: 300 });
+                expect(other.isError).toBeFalsy();
+                const text = textOf(other);
+                expect(text).toContain("Nothing was saved");
+                expect(text).toContain("7 h 25 min asleep");
+                expect(text).toContain(`ID: ${SLEEP_ID}`);
+                expect(text).toContain("delete_sleep removes");
+            });
+            expect(db.sleep.map((s) => s.asleep_minutes)).toEqual([445]);
+        });
+
+        test("an unset timezone is noted once, and named in a refusal", async () => {
+            db.profile = null;
+            await withTools(null, async (call) => {
+                const both = textOf(
+                    await call("log_sleep", {
+                        asleep_minutes: 240,
+                        bed_time: "2026-08-06T23:00",
+                        wake_time: "2026-08-07T04:00",
+                    }),
+                );
+                expect(both.match(/no timezone set/g)).toHaveLength(1);
+
+                db.sleep = [];
+                const today = textOf(
+                    await call("log_sleep", { asleep_minutes: 240 }),
+                );
+                expect(today.match(/no timezone set/g)).toHaveLength(1);
+
+                const dated = textOf(
+                    await call("log_sleep", {
+                        asleep_minutes: 240,
+                        date: "2026-08-01",
+                    }),
+                );
+                expect(dated).not.toContain("no timezone set");
+
+                const refused = await call("log_sleep", {
+                    asleep_minutes: 240,
+                    date: "2026-08-08",
+                });
+                expect(refused.isError).toBe(true);
+                expect(textOf(refused)).toContain("no timezone set");
+            });
+        });
+
+        test("get_sleep defaults to today and says when nothing is logged", async () => {
+            await withTools(null, async (call) => {
+                expect(textOf(await call("get_sleep"))).toBe(
+                    "No sleep logged for 2026-08-07.",
+                );
+                db.sleep = [sleepRow()];
+                expect(textOf(await call("get_sleep"))).toBe(
+                    `- 2026-08-07: 7 h 25 min asleep [id: ${SLEEP_ID}]`,
+                );
+                expect(
+                    textOf(
+                        await call("get_sleep", {
+                            start_date: "2026-07-01",
+                            end_date: "2026-07-02",
+                        }),
+                    ),
+                ).toBe("No sleep logged between 2026-07-01 and 2026-07-02.");
+            });
+            expect(db.sleepRangeArgs[0]).toEqual(["2026-08-07", "2026-08-07"]);
+        });
+
+        test("a range averages the logged nights and names the gaps", async () => {
+            db.sleep = [
+                sleepRow({ sleep_date: "2026-08-01", asleep_minutes: 400 }),
+                sleepRow({ asleep_minutes: 500 }),
+            ];
+            await withTools(null, async (call) => {
+                const r = await call("get_sleep", {
+                    start_date: "2026-08-01",
+                    end_date: "2026-08-07",
+                });
+                expect(textOf(r)).toContain("Average: 7 h 30 min");
+                expect(textOf(r)).toContain("2 of 7 nights logged");
+                expect(r.structuredContent).toBeUndefined();
+            });
+        });
+
+        test("a new timezone moves the clock times, not the night", async () => {
+            db.sleep = [sleepRow({ wake_time: "2026-08-07T04:00:00.000Z" })];
+            await withTools(null, async (call) => {
+                const args = { date: "2026-08-07" };
+                expect(textOf(await call("get_sleep", args))).toContain(
+                    "- 2026-08-07: 7 h 25 min asleep, wake 07:00",
+                );
+                db.profile = {
+                    ...PROFILE_BASE,
+                    timezone: "America/Los_Angeles",
+                };
+                expect(textOf(await call("get_sleep", args))).toContain(
+                    "- 2026-08-07: 7 h 25 min asleep, wake 2026-08-06 21:00",
+                );
+            });
+        });
+
+        test("get_sleep refuses mixed, half and over-long ranges", async () => {
+            await withTools(null, async (call) => {
+                for (const [args, message] of [
+                    [
+                        { date: "2026-08-01", end_date: "2026-08-02" },
+                        "not both",
+                    ],
+                    [{ start_date: "2026-08-01" }, "needs both"],
+                    [
+                        { start_date: "2026-05-01", end_date: "2026-08-01" },
+                        "at most 92 days",
+                    ],
+                ] as const) {
+                    const r = await call("get_sleep", args);
+                    expect(r.isError).toBe(true);
+                    expect(textOf(r)).toContain(message);
+                }
+            });
+            expect(db.sleepRangeArgs).toHaveLength(0);
+        });
+    });
+
     describe("active calories on the read tools", () => {
         const DAY = "2026-07-26";
         const ACTIVE_ROW = (
@@ -1222,6 +1553,43 @@ export function registerMetricSuites(): void {
                     expect(r.isError).toBeFalsy();
                     expect(textOf(r)).toContain(LINE);
                     expect(r._meta?.[ACTIVITY_META_KEY]).toEqual(DAY_META);
+                });
+            });
+
+            test("log_meal keeps Saturday's local goal separate from activity credit", async () => {
+                // Sunday in UTC, still Saturday in São Paulo.
+                const logged_at = "2026-07-26T01:00:00Z";
+                db.profile = { ...PROFILE_BASE, timezone: "America/Sao_Paulo" };
+                db.goals = goals({
+                    daily_calories: 2000,
+                    weekday_goals: { "6": { daily_calories: 2500 } },
+                });
+                db.activeEntries = [
+                    ACTIVE_ROW({ logged_at, kcal: 600, credit_pct: 50 }),
+                ];
+                await withTools(null, async (call) => {
+                    const r = await call("log_meal", {
+                        description: "Pasta",
+                        meal_type: "dinner",
+                        calories: 1640,
+                        logged_at,
+                    });
+                    expect(r.isError).toBeFalsy();
+                    expect(r.structuredContent).toMatchObject({
+                        date: "2026-07-25",
+                        goals: { calories: 2500 },
+                        totals: { calories: 1640 },
+                    });
+                    expect(r._meta?.[ACTIVITY_META_KEY]).toEqual({
+                        v: 1,
+                        days: [
+                            {
+                                date: "2026-07-25",
+                                burned_kcal: 600,
+                                credited_kcal: 300,
+                            },
+                        ],
+                    });
                 });
             });
 

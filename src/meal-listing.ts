@@ -20,6 +20,7 @@ import {
     formatItemsBlock,
     type MealItemValues,
 } from "./meal-items.js";
+import { shownDescription, shownItems } from "./partner-text.js";
 import { dateInTz, formatLocalDateTime } from "./tz.js";
 import {
     formatSourcesLine,
@@ -93,7 +94,8 @@ function fullSugar(meal: Meal): string | null {
 }
 
 /** Every field on its own line, notes included, time as local
- *  "YYYY-MM-DD HH:MM". Never clipped. `items`, when the meal has any, follow
+ *  "YYYY-MM-DD HH:MM". Never clipped, except a partner's text (quoted in
+ *  partner-text.ts). `items`, when the meal has any, follow
  *  as an "Items:" block (see formatItemsBlock in meal-items.ts). */
 export function formatMealFull(
     meal: Meal,
@@ -105,7 +107,7 @@ export function formatMealFull(
         `ID: ${meal.id}`,
         `Time: ${formatLocalDateTime(meal.logged_at, tz).slice(0, 16)}`,
         meal.meal_type ? `Type: ${meal.meal_type}` : null,
-        `Description: ${meal.description}`,
+        `Description: ${shownDescription(meal)}`,
         meal.calories != null ? `Calories: ${meal.calories}` : null,
         meal.protein_g != null ? `Protein: ${meal.protein_g}g` : null,
         meal.carbs_g != null ? `Carbs: ${meal.carbs_g}g` : null,
@@ -134,7 +136,7 @@ export function formatMealFull(
     ];
     const block =
         items && items.length > 0
-            ? formatItemsBlock(items, alcohol !== null)
+            ? formatItemsBlock(shownItems(meal, items), alcohol !== null)
             : "";
     return [parts.filter(Boolean).join("\n"), block].filter(Boolean).join("\n");
 }
@@ -193,7 +195,7 @@ export function formatMealCompact(
             : null,
     ].filter(Boolean);
     const type = meal.meal_type ? ` ${meal.meal_type}` : "";
-    const description = clipDescription(meal.description);
+    const description = clipDescription(shownDescription(meal));
     return `- ${time}${type} — ${description}${parts.length ? ` · ${parts.join(" · ")}` : ""} [${idLabel}: ${meal.id}]`;
 }
 

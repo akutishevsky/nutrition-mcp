@@ -14,6 +14,9 @@ import type {
     BodyMeasurementEntry,
     Meal,
     NutritionGoals,
+    Partner,
+    PartnerGoals,
+    PartnerPlannedMeal,
     PlannedMealWithItems,
     SavedMealWithItems,
     WaterEntry,
@@ -36,6 +39,8 @@ export const ACTIVE_ID = "00000000-0000-4000-8000-000000000009";
 export const OTHER_ACTIVE_ID = "00000000-0000-4000-8000-00000000000a";
 
 export const MEASUREMENT_ID = "00000000-0000-4000-8000-000000000004";
+
+export const SLEEP_ID = "00000000-0000-4000-8000-00000000000b";
 
 export function meal(over: Partial<Meal> = {}): Meal {
     return {
@@ -134,6 +139,23 @@ export function measurementRow(
     };
 }
 
+/** A stored night: 7 h 25 min on 2026-08-07, without times, unless overridden. */
+export function sleepRow(
+    over: Partial<actualSupabase.SleepEntry> = {},
+): actualSupabase.SleepEntry {
+    return {
+        id: SLEEP_ID,
+        user_id: "u1",
+        sleep_date: "2026-08-07",
+        asleep_minutes: 445,
+        bed_time: null,
+        wake_time: null,
+        notes: null,
+        created_at: "2026-08-07T08:00:00.000Z",
+        ...over,
+    };
+}
+
 /** What the DB would hand back after a write: every nutrient absent unless the
  *  caller sent it. Building on the `meal()` fixture instead would silently give
  *  every write its 14 g of alcohol, hiding exactly the gating this tests. */
@@ -204,6 +226,10 @@ export const db = {
         tz: string;
         kind: string | undefined;
     }[],
+    // Sleep: the stored nights (insertSleep keeps one per date) and the ranges
+    // getSleepInRange was asked for.
+    sleep: [] as actualSupabase.SleepEntry[],
+    sleepRangeArgs: [] as [string, string][],
     profilePatches: [] as Record<string, unknown>[],
     // Ids the delete stubs consider to exist. Deleting one removes it, so a
     // second delete of the same id reports "not found" like the real table.
@@ -269,6 +295,23 @@ export const db = {
     plannedCountSeen: null as number | null,
     plannedRangeArgs: [] as [string, string][],
     confirmed: [] as Record<string, unknown>[],
+    // The meal-planning partner, and the partner's side as the store holds it.
+    // Null partner: getPartnerMealPlan returns null and a partner write throws
+    // NoPartnerError, like the rpc.
+    partner: null as Partner | null,
+    // When true, getPartner rejects, as on a database error.
+    partnerReadFails: false,
+    // Null: the partner never saved a timezone, so the store answers with UTC
+    // and says it is not saved.
+    partnerTz: "UTC" as string | null,
+    partnerGoals: null as PartnerGoals | null,
+    partnerPlans: [] as PartnerPlannedMeal[],
+    partnerRangeArgs: [] as [string, string][],
+    // createPartnerPlannedMeals' witnesses: the drafts exactly as handed over.
+    partnerWrites: [] as {
+        own: actualSupabase.PlannedMealDraft | null;
+        partner: actualSupabase.PlannedMealDraft;
+    }[],
     // searchMeals' rows, staged by the test.
     searchResults: [] as Meal[],
     // food_cache rows the provenance reader finds, keyed "source:id", and the
@@ -424,10 +467,12 @@ export async function withHttpClient<T>(
     mode: EraMode,
     run: (client: Client) => Promise<T>,
     headers: Record<string, string> = {},
+    // The connector URL's query, e.g. "?tools=meals".
+    query = "",
 ): Promise<T> {
     const app = appFor(userId);
     const transport = new StreamableHTTPClientTransport(
-        new URL("http://test.local/mcp"),
+        new URL(`http://test.local/mcp${query}`),
         {
             fetch: async (url, init) => {
                 const req = new Request(String(url), init);
@@ -466,8 +511,9 @@ export function rpc(
     app: Hono,
     body: Record<string, unknown>,
     headers: Record<string, string> = {},
+    query = "",
 ) {
-    return app.request("http://x/mcp", {
+    return app.request(`http://x/mcp${query}`, {
         method: "POST",
         headers: {
             "content-type": "application/json",
@@ -591,9 +637,53 @@ export function plannedMealRow(
         caffeine_mg: null,
         notes: null,
         saved_meal_id: null,
+        planned_by: null,
+        // As the rpc stores it: set together with planned_by.
+        added_by_partner: over.planned_by != null,
+        partner_text: false,
         created_at: "2026-10-01T00:00:00.000Z",
         updated_at: "2026-10-01T00:00:00.000Z",
         items: [],
+        ...over,
+    };
+}
+
+export const PARTNER_ID = "22222222-2222-4222-8222-222222222222";
+
+/** The user's partner, as getPartner returns it. */
+export function partnerRow(over: Partial<Partner> = {}): Partner {
+    return {
+        partnerId: PARTNER_ID,
+        name: "Sam",
+        since: "2026-09-20T10:00:00.000Z",
+        seen: true,
+        ...over,
+    };
+}
+
+export const PARTNER_PLAN_ID = savedMealId(0xd1);
+
+/** A plan on the partner's calendar, as getPartnerMealPlan returns it: a
+ *  500 kcal dinner the partner planned themselves unless overridden. */
+export function partnerPlanRow(
+    over: Partial<PartnerPlannedMeal> = {},
+): PartnerPlannedMeal {
+    return {
+        id: PARTNER_PLAN_ID,
+        planned_for: "2026-10-01T18:00:00.000Z",
+        meal_type: "dinner",
+        description: "Lentil soup",
+        calories: 500,
+        protein_g: 25,
+        carbs_g: 60,
+        fat_g: 15,
+        fiber_g: 12,
+        sugar_g: 6,
+        added_sugar_g: 0,
+        alcohol_g: null,
+        caffeine_mg: null,
+        items: [],
+        added_by_me: false,
         ...over,
     };
 }

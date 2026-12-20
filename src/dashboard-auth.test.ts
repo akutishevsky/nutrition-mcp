@@ -293,6 +293,10 @@ describe("isDashboardPath", () => {
             "/dashboard/widget/trends",
             "/de/dashboard",
             "/ja/dashboard",
+            "/partner",
+            "/de/partner",
+            "/api/dashboard/partner",
+            "/api/dashboard/partner/invite",
             "/api/dashboard/session",
             "/api/dashboard/tool/get_trends",
         ])
@@ -306,6 +310,10 @@ describe("isDashboardPath", () => {
             "/en/dashboard",
             "/xx/dashboard",
             "/de/dashboard/x",
+            "/partner.js",
+            "/partners",
+            "/partner/x",
+            "/en/partner",
             "/api/dashboards",
             "/mcp",
             "/authorize",
@@ -836,9 +844,9 @@ describe("GET /dashboard/callback", () => {
     });
 });
 
-// ---------- ?return=wrapped ----------
+// ---------- ?return=wrapped, ?return=partner ----------
 
-describe("returning to Nutrition Wrapped", () => {
+describe.each(["wrapped", "partner"] as const)("returning to /%s", (key) => {
     const startCookie = (jar: Jar) => {
         const name = [...jar.cookies.keys()].find((k) =>
             k.includes("nm_dash_start_"),
@@ -846,18 +854,20 @@ describe("returning to Nutrition Wrapped", () => {
         return { name, value: jar.cookies.get(name)! };
     };
 
-    test("returnTargetParam allows exactly 'wrapped'", () => {
-        expect(returnTargetParam("wrapped")).toBe("wrapped");
+    test("returnTargetParam allows exactly the key", () => {
+        expect(returnTargetParam(key)).toBe(key);
         for (const v of [
             undefined,
             "",
             "dashboard",
-            "WRAPPED",
-            "wrappedx",
-            " wrapped",
+            key.toUpperCase(),
+            `${key}x`,
+            ` ${key}`,
+            "toString",
+            "__proto__",
             "https://evil.test",
             "//evil.test",
-            "/wrapped",
+            `/${key}`,
         ])
             expect({ v, t: returnTargetParam(v) }).toEqual({
                 v,
@@ -865,10 +875,10 @@ describe("returning to Nutrition Wrapped", () => {
             });
     });
 
-    test("the full flow lands on /wrapped, and on /de/wrapped", async () => {
+    test("the full flow lands on the page, and on /de's", async () => {
         for (const [query, landing] of [
-            ["?return=wrapped", "/wrapped"],
-            ["?return=wrapped&locale=de", "/de/wrapped"],
+            [`?return=${key}`, `/${key}`],
+            [`?return=${key}&locale=de`, `/de/${key}`],
         ] as const) {
             const { app, sessions } = build();
             const jar = new Jar();
@@ -889,15 +899,15 @@ describe("returning to Nutrition Wrapped", () => {
             app,
             jar,
             HTTPS,
-            "?return=wrapped&locale=de",
+            `?return=${key}&locale=de`,
         );
         expect(location.searchParams.get("return")).toBeNull();
-        expect(location.search).not.toContain("wrapped");
+        expect(location.search).not.toContain(key);
         const { value } = startCookie(jar);
         const parts = value.split(".");
         expect(parts).toHaveLength(4);
         expect(parts[1]).toBe("de");
-        expect(parts[2]).toBe("wrapped");
+        expect(parts[2]).toBe(key);
         // A dashboard flow keeps the three-part value.
         const plain = new Jar();
         await startLogin(app, plain, HTTPS, "?locale=de");
@@ -908,9 +918,9 @@ describe("returning to Nutrition Wrapped", () => {
         for (const ret of [
             "https://evil.test",
             "//evil.test",
-            "wrappedx",
-            "WRAPPED",
-            "/wrapped",
+            `${key}x`,
+            key.toUpperCase(),
+            `/${key}`,
         ]) {
             const { app } = build();
             const jar = new Jar();
@@ -927,13 +937,13 @@ describe("returning to Nutrition Wrapped", () => {
         }
     });
 
-    test("already signed in with return=wrapped: straight to the locale's Wrapped page", async () => {
+    test("already signed in: straight to the locale's page", async () => {
         const { app } = build();
         const jar = new Jar();
         await signIn(app, jar);
         for (const [query, landing] of [
-            ["?return=wrapped&locale=de", "/de/wrapped"],
-            ["?return=wrapped", "/wrapped"],
+            [`?return=${key}&locale=de`, `/de/${key}`],
+            [`?return=${key}`, `/${key}`],
             ["?return=https%3A%2F%2Fevil.test&locale=de", "/de/dashboard"],
         ] as const) {
             const res = await app.request(`/dashboard/login${query}`, {
@@ -948,13 +958,22 @@ describe("returning to Nutrition Wrapped", () => {
     test("editing the target segment breaks the state check", async () => {
         for (const [query, edit] of [
             // Drop the target: the flow would land on the dashboard.
-            ["?return=wrapped", (v: string) => v.replace(".wrapped.", ".")],
+            [`?return=${key}`, (v: string) => v.replace(`.${key}.`, ".")],
+            // Swap it for the other target.
+            [
+                `?return=${key}`,
+                (v: string) =>
+                    v.replace(
+                        `.${key}.`,
+                        key === "partner" ? ".wrapped." : ".partner.",
+                    ),
+            ],
             // Add one to a dashboard flow.
             [
                 "",
                 (v: string) => {
                     const p = v.split(".");
-                    return `${p[0]}.${p[1]}.wrapped.${p[2]}`;
+                    return `${p[0]}.${p[1]}.${key}.${p[2]}`;
                 },
             ],
         ] as const) {
@@ -987,14 +1006,14 @@ describe("returning to Nutrition Wrapped", () => {
         }
     });
 
-    test("a failed wrapped sign-in offers a retry that keeps the target", async () => {
+    test("a failed sign-in offers a retry that keeps the target", async () => {
         const { app } = build();
         const jar = new Jar();
         const { location } = await startLogin(
             app,
             jar,
             HTTPS,
-            "?return=wrapped&locale=de",
+            `?return=${key}&locale=de`,
         );
         const res = await app.request(
             `/dashboard/callback?${new URLSearchParams({
@@ -1005,7 +1024,7 @@ describe("returning to Nutrition Wrapped", () => {
         );
         expect(res.status).toBe(400);
         expect(await res.text()).toContain(
-            'href="/dashboard/login?return=wrapped&amp;locale=de"',
+            `href="/dashboard/login?return=${key}&amp;locale=de"`,
         );
     });
 });

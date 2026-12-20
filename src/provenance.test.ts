@@ -20,6 +20,7 @@ import {
     resolveNutrientSources,
     scaleSourceDetail,
     toleranceFor,
+    userLabelsAsEstimates,
     verifiedKeys,
     metaFor,
     type FoodRef,
@@ -1358,4 +1359,40 @@ describe("memoizeRecordLookup", () => {
         expect(await memo("usda", "1")).toBeNull();
         expect(calls).toBe(1);
     });
+});
+
+test("a copy for another person carries no user label, and keeps the records", () => {
+    expect(
+        userLabelsAsEstimates({
+            calories: { s: "user" },
+            protein_g: { s: "usda", ref: FDC },
+            carbs_g: {
+                s: "mixed",
+                parts: [
+                    { s: "usda", share: 50 },
+                    { s: "user", share: 30 },
+                    { s: "estimate", share: 20 },
+                ],
+            },
+            fat_g: {
+                s: "mixed",
+                parts: [
+                    { s: "user", share: 60 },
+                    { s: "estimate", share: 40 },
+                ],
+            },
+        }),
+    ).toEqual({
+        calories: { s: "estimate" },
+        protein_g: { s: "usda", ref: FDC },
+        carbs_g: {
+            s: "mixed",
+            parts: [
+                { s: "usda", share: 50 },
+                { s: "estimate", share: 50 },
+            ],
+        },
+        fat_g: { s: "estimate" },
+    });
+    expect(userLabelsAsEstimates(null)).toBeNull();
 });

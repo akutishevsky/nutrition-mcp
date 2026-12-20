@@ -63,6 +63,13 @@
         "wrapped": {
             "badge": "Neu"
         },
+        "partner": {
+            "label": "Essenspartner",
+            "newTitle": "{name} ist jetzt dein Essenspartner.",
+            "newBody": "Ihr könnt gegenseitig eure Essenspläne sehen.",
+            "open": "Ansehen, was ihr teilt",
+            "dismiss": "Ausblenden"
+        },
         "signOut": "Abmelden",
         "signOutFailed": "Die Abmeldung hat gerade nicht geklappt, dieser Browser ist also noch angemeldet. Versuche es gleich noch einmal.",
         "sync": {
@@ -232,7 +239,7 @@
         "modeGroupAriaLabel": "Konto",
         "showPasswordLabel": "Passwort anzeigen",
         "hidePasswordLabel": "Passwort verbergen",
-        "consentNote": "Wenn du fortfährst, bestätigst du, dass du mindestens 16 Jahre alt bist, stimmst den {terms} und der {privacy} zu und willigst ein, dass wir die von dir erfassten Mahlzeiten-, Gewichts-, Körpermaß- und Alkoholangaben speichern – das sind Gesundheitsdaten.",
+        "consentNote": "Wenn du fortfährst, bestätigst du, dass du mindestens 16 Jahre alt bist, stimmst den {terms} und der {privacy} zu und willigst ein, dass wir die von dir erfassten Mahlzeiten-, Gewichts-, Körpermaß-, Schlaf- und Alkoholangaben speichern – das sind Gesundheitsdaten.",
         "termsLinkText": "Nutzungsbedingungen",
         "privacyLinkText": "Datenschutzerklärung",
         "newHereNote": "Neu hier? Gib deine E-Mail-Adresse und ein Passwort ein und wähl dann „Konto erstellen“.",
@@ -253,7 +260,7 @@
         "unknownHost": "{host} ist kein Assistent, den wir kennen. Fahr nur dann fort, wenn du die Verbindung selbst von {host} aus gestartet hast.",
         "loopback": "Du wirst zu einem Programm zurückgeleitet, das auf diesem Computer läuft ({host}). Fahr nur dann fort, wenn du diese Verbindung selbst von dort aus gestartet hast.",
         "healthSync": "Mit der Anmeldung verbindest du die Synchronisierung mit Apple Health auf dem Gerät, das diese Seite geöffnet hat. Wenn du das nicht gerade eben selbst über den Nutrition MCP-Kurzbefehl auf deinem eigenen iPhone gestartet hast, schließ diese Seite.",
-        "dashboard": "Mit der Anmeldung öffnest du dein Nutrition MCP-Dashboard in diesem Browser. Wenn du das Dashboard nicht gerade eben selbst hier geöffnet hast, schließ diese Seite."
+        "dashboard": "Mit der Anmeldung öffnest du dein Nutrition MCP-Dashboard oder die Seite „Essenspartner“ in diesem Browser. Wenn du nicht gerade eben selbst eine dieser Seiten hier geöffnet hast, schließ diese Seite."
     },
     "loginDashboard": {
         "title": "Dein Dashboard",
@@ -297,7 +304,7 @@
                 },
                 {
                     "title": "Import &amp; volle Kontrolle über deine Daten",
-                    "body": "Importier deinen Mahlzeiten-Verlauf aus dem CSV-Export einer anderen App – eingelesen in deinem Browser, nicht von der KI. Nimm jederzeit alles wieder mit: ein ZIP mit deinen Mahlzeiten, gespeicherten Mahlzeiten, Wasser, Gewicht, Körpermaßen, Zielen und deinem Profil, dazu deinen Kontodaten, der Nutzungs-Telemetrie und deinen verbundenen Apps, als CSV-Dateien. Bisher lassen sich nur Mahlzeiten wieder importieren. Oder lösch dein Konto – genauso einfach."
+                    "body": "Importier deinen Mahlzeiten-Verlauf aus dem CSV-Export einer anderen App – eingelesen in deinem Browser, nicht von der KI. Nimm jederzeit alles wieder mit: ein ZIP mit deinen Mahlzeiten, gespeicherten Mahlzeiten, Wasser, Gewicht, Körpermaßen, Schlaf, Zielen und deinem Profil, dazu deinen Kontodaten, der Nutzungs-Telemetrie und deinen verbundenen Apps, als CSV-Dateien. Bisher lassen sich nur Mahlzeiten wieder importieren. Oder lösch dein Konto – genauso einfach."
                 },
                 {
                     "title": "Open Source &amp; kostenlos",
@@ -934,7 +941,7 @@
             "note": "Das alles ist optional. Ob jetzt, später oder nie – fang einfach an zu erfassen und stell das ein, wann immer du willst.",
             "toolsCta": {
                 "heading": "Neugierig, was es alles kann?",
-                "body": "Sieh dir alle 58 Werkzeuge an – Erfassen, Barcodes, Wasser, Aktivkalorien, Gewicht und Körpermaße, Ziele und Trends –, jeweils mit Beschreibung und Beispielsatz.",
+                "body": "Sieh dir alle 61 Werkzeuge an – Erfassen, Barcodes, Wasser, Aktivkalorien, Schlaf, Gewicht und Körpermaße, Ziele und Trends –, jeweils mit Beschreibung und Beispielsatz.",
                 "arrow": "Werkzeuge entdecken"
             }
         },
@@ -1307,7 +1314,7 @@
                 },
                 "export-data": {
                     "title": "Deine Daten mitnehmen",
-                    "description": "Eine Anfrage packt alles, was über dich gespeichert ist – Mahlzeiten, gespeicherte Mahlzeiten samt ihren Zutaten, Wasser, Gewichtseinträge, Körpermaße, Ziele, Profileinstellungen, deinen Kontodatensatz, Nutzungstelemetrie und App-Verbindungen –, in ein ZIP aus CSV-Dateien samt README. Zeitstempel stehen in deiner Zeitzone, und meals.csv lässt sich direkt wieder importieren.",
+                    "description": "Eine Anfrage packt alles, was über dich gespeichert ist – Mahlzeiten, gespeicherte Mahlzeiten samt ihren Zutaten, Wasser, Gewichtseinträge, Körpermaße, Schlaf, Ziele, Profileinstellungen, deinen Kontodatensatz, Nutzungstelemetrie und App-Verbindungen –, in ein ZIP aus CSV-Dateien samt README. Zeitstempel stehen in deiner Zeitzone, und meals.csv lässt sich direkt wieder importieren.",
                     "toolNotes": {
                         "export_all_data": "Packt alle CSV-Dateien und ein README in ein ZIP hinter einem 60-Minuten-Link"
                     },
@@ -1387,7 +1394,7 @@
                 },
                 {
                     "title": "Export & volle Kontrolle über deine Daten",
-                    "body": "Nimm alles mit, was wir über dich speichern – Mahlzeiten, gespeicherte Mahlzeiten samt Zutaten, Wasser, Gewicht, Körpermaße, Ziele und Profil, dazu deinen Kontodatensatz, die Nutzungstelemetrie und deine verbundenen Apps – als ein ZIP mit CSV-Dateien. Bisher lassen sich nur die Mahlzeiten wieder importieren. Lösch dein Konto und deine Daten, wann immer du willst."
+                    "body": "Nimm alles mit, was wir über dich speichern – Mahlzeiten, gespeicherte Mahlzeiten samt Zutaten, Wasser, Gewicht, Körpermaße, Schlaf, Ziele und Profil, dazu deinen Kontodatensatz, die Nutzungstelemetrie und deine verbundenen Apps – als ein ZIP mit CSV-Dateien. Bisher lassen sich nur die Mahlzeiten wieder importieren. Lösch dein Konto und deine Daten, wann immer du willst."
                 }
             ]
         },
@@ -1465,7 +1472,7 @@
         },
         "dashboard": {
             "title": "Dein Ernährungs-Dashboard im Browser",
-            "lead": "Alles, was du im Chat erfasst, erscheint auch in einem Web-Dashboard: Kalorien und Makros von heute, dein Ernährungstagebuch, Nährstoff-Trends und dein Gewicht. Du meldest dich mit demselben Konto an, das deine KI-App nutzt; einrichten musst du nichts.",
+            "lead": "Das meiste, was du im Chat erfasst, erscheint auch in einem Web-Dashboard: Kalorien und Makros von heute, dein Ernährungstagebuch, Nährstoff-Trends und dein Gewicht. Du meldest dich mit demselben Konto an, das deine KI-App nutzt; einrichten musst du nichts.",
             "cards": [
                 {
                     "title": "Heute",
@@ -1545,22 +1552,22 @@
             },
             {
                 "question": "Sind meine Daten privat?",
-                "visibleHtml": "Deine Einträge werden in der EU gespeichert und sind deinem eigenen Konto zugeordnet, das du über die KI-Apps erreichst, die du verbindest. Nutrition MCP verkauft deine Daten nie und gibt sie nie an Dritte weiter – außer die Lebensmittelnamen, die zum Nachschlagen an USDA FoodData Central oder Open Food Facts gesendet werden – und nutzt sie nie für Werbung; die Startseite zeigt nur anonyme Gesamtzahlen für die ganze Seite. Alles, was deine KI über die Werkzeuge liest, geht an den Anbieter dieser KI, nach deiner eigenen Vereinbarung mit ihm. Du kannst jederzeit alles exportieren, was wir über dich speichern, oder dein Konto und alle seine Daten löschen – die <a href=\"/privacy\" data-link=\"privacy\">Datenschutzerklärung</a> enthält die Details."
+                "visibleHtml": "Deine Einträge werden in der EU gespeichert und sind deinem eigenen Konto zugeordnet, das du über die KI-Apps erreichst, die du verbindest. Nutrition MCP verkauft deine Daten nie und gibt sie nie an Dritte weiter – außer die Lebensmittelnamen, die zum Nachschlagen an USDA FoodData Central oder Open Food Facts gesendet werden – und nutzt sie nie für Werbung; die Startseite zeigt nur anonyme Gesamtzahlen für die ganze Seite. Wenn du dich mit einem Essenspartner verbindest, sieht diese eine Person deine geplanten Mahlzeiten und deine Ziele für Kalorien, Protein, Kohlenhydrate und Fett, aber nie, was du erfasst hast. Alles, was deine KI über die Werkzeuge liest, geht an den Anbieter dieser KI, nach deiner eigenen Vereinbarung mit ihm. Du kannst jederzeit alles exportieren, was wir über dich speichern, oder dein Konto und alle seine Daten löschen – die <a href=\"/privacy\" data-link=\"privacy\">Datenschutzerklärung</a> enthält die Details."
             }
         ]
     },
     "tools": {
         "meta": {
-            "title": "58 Werkzeuge für Kalorien, Makros, Wasser & Gewicht",
-            "description": "Alle 58 Werkzeuge für Claude, ChatGPT & Co.: Mahlzeiten erfassen, häufige Mahlzeiten speichern, Barcodes scannen, MyFitnessPal- oder Cronometer-CSV importieren, Wasser, Gewicht und Körpermaße tracken.",
-            "ogDescription": "Alle 58 Werkzeuge, die der Nutrition-MCP-Server deiner KI bereitstellt – von gespeicherten Mahlzeiten bis zum CSV-Importer für deinen Verlauf, mit Beschreibungen und Beispielsätzen."
+            "title": "61 Werkzeuge für Kalorien, Makros, Wasser & Gewicht",
+            "description": "Alle 61 Werkzeuge für Claude, ChatGPT & Co.: Mahlzeiten erfassen, häufige Mahlzeiten speichern, Barcodes scannen, MyFitnessPal- oder Cronometer-CSV importieren, Wasser, Gewicht und Körpermaße tracken.",
+            "ogDescription": "Alle 61 Werkzeuge, die der Nutrition-MCP-Server deiner KI bereitstellt – von gespeicherten Mahlzeiten bis zum CSV-Importer für deinen Verlauf, mit Beschreibungen und Beispielsätzen."
         },
         "hero": {
             "eyebrow": "Referenz",
             "titleBeforeEm": "Alles, was deine KI ",
             "titleEm": "kann",
             "lead": "Du rufst diese Werkzeuge nie selbst auf – du sprichst einfach mit Claude, ChatGPT oder einem anderen MCP-Client, und der wählt das passende Werkzeug. Hier findest du jedes Werkzeug, das der Nutrition-MCP-Server für Mahlzeiten und gespeicherte Mahlzeiten, Kalorien und Makros, Wasser und Gewicht bereitstellt – jeweils mit Beschreibung und einem Beispielsatz, der es auslöst.",
-            "countBold": "58 Werkzeuge",
+            "countBold": "61 Werkzeuge",
             "countTail": "in 7 Bereichen"
         },
         "categories": {
@@ -1808,7 +1815,7 @@
                 "example": "Welche Mahlzeiten habe ich gespeichert?"
             },
             "export_all_data": {
-                "description": "Exportiere alles, was der Dienst über dich speichert, als eine einzige ZIP-Datei – meals.csv, meal_items.csv (die Zutaten jeder erfassten Mahlzeit), saved_meals.csv und saved_meal_items.csv (deine gespeicherten Mahlzeiten und ihre Zutaten), planned_meals.csv und planned_meal_items.csv (dein Essensplan), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (jede Änderung deiner Ziele, mit Datum), profile.csv, account.csv (dein Anmeldekonto), telemetry.csv (Aufzeichnungen zur Werkzeugnutzung), connections.csv (deine verbundenen KI-Apps und Apple Health Sync, ohne Tokens), health_sync.csv (was Apple Health Sync in den letzten 8 Tagen gesendet hat) und eine README.txt, die Spalten und Einheiten erklärt und aufzählt, was nicht enthalten ist – und erhalte einen privaten Download-Link, der 60 Minuten gültig ist. Vorerst lassen sich nur die Mahlzeiten wieder importieren.",
+                "description": "Exportiere alles, was der Dienst über dich speichert, als eine einzige ZIP-Datei – meals.csv, meal_items.csv (die Zutaten jeder erfassten Mahlzeit), saved_meals.csv und saved_meal_items.csv (deine gespeicherten Mahlzeiten und ihre Zutaten), planned_meals.csv und planned_meal_items.csv (dein Essensplan), partner.csv (deine Verbindung mit einem Essenspartner), water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (jede Änderung deiner Ziele, mit Datum), profile.csv, account.csv (dein Anmeldekonto), telemetry.csv (Aufzeichnungen zur Werkzeugnutzung), connections.csv (deine verbundenen KI-Apps und Apple Health Sync, ohne Tokens), health_sync.csv (was Apple Health Sync in den letzten 8 Tagen gesendet hat) und eine README.txt, die Spalten und Einheiten erklärt und aufzählt, was nicht enthalten ist – und erhalte einen privaten Download-Link, der 60 Minuten gültig ist. Vorerst lassen sich nur die Mahlzeiten wieder importieren.",
                 "example": "Exportier alle meine Daten – Mahlzeiten, Wasser, Gewicht und Ziele"
             },
             "log_water": {
@@ -1861,6 +1868,33 @@
                     "id": "UUID des zu löschenden Aktivkalorien-Eintrags"
                 },
                 "example": "Entfern den letzten Aktivkalorien-Eintrag"
+            },
+            "log_sleep": {
+                "description": "Erfasse den Hauptschlaf einer Nacht: die Minuten, die du geschlafen hast, und, falls bekannt, wann du ins Bett gegangen und aufgewacht bist. Eine Nacht gehört zu dem Datum, an dem du aufgewacht bist, und jedes Datum hat höchstens einen Eintrag. Ein vorhandener Eintrag wird nie überschrieben; um ihn zu ändern, lösch ihn und erfasse die Nacht neu. Nickerchen, Schlafphasen und Schlafwerte (Scores) werden nicht gespeichert.",
+                "params": {
+                    "asleep_minutes": "Tatsächlich geschlafene Zeit in Minuten, eine ganze Zahl von 1 bis 1.440.",
+                    "date": "Das Datum, an dem du aufgewacht bist, im Format JJJJ-MM-TT. Standard ist das Datum von wake_time, sonst heute.",
+                    "bed_time": "Wann du ins Bett gegangen bist: Datum und Uhrzeit in Ortszeit oder eine vollständige ISO-Zeit mit Offset.",
+                    "wake_time": "Wann du aufgewacht bist, in denselben Formaten wie bed_time.",
+                    "notes": "Optionale kurze Notiz."
+                },
+                "example": "Ich habe letzte Nacht 7 Stunden 25 Minuten geschlafen"
+            },
+            "get_sleep": {
+                "description": "Liste deinen erfassten Schlaf für eine Nacht oder einen Zeitraum auf: das Datum, an dem du aufgewacht bist, die Schlafdauer, Zubettgeh- und Aufwachzeit, falls erfasst, Notiz und ID. Ein Zeitraum endet mit dem Durchschnitt über die erfassten Nächte und nennt deren Anzahl; Nächte ohne Eintrag zählen nicht als null. Standard ist die letzte Nacht. Ein Zeitraum umfasst höchstens 92 Tage.",
+                "params": {
+                    "date": "Ein Aufwachdatum im Format JJJJ-MM-TT. Entweder dieses oder start_date und end_date, nicht beides.",
+                    "start_date": "Erstes Datum des Zeitraums, JJJJ-MM-TT, einschließlich.",
+                    "end_date": "Letztes Datum des Zeitraums, JJJJ-MM-TT, einschließlich."
+                },
+                "example": "Wie viel habe ich diese Woche geschlafen?"
+            },
+            "delete_sleep": {
+                "description": "Entferne einen Schlaf-Eintrag, den du versehentlich hinzugefügt hast oder mit anderen Werten neu erfassen willst.",
+                "params": {
+                    "id": "UUID des zu löschenden Schlaf-Eintrags"
+                },
+                "example": "Lösch den Schlaf-Eintrag von letzter Nacht"
             },
             "log_weight": {
                 "description": "Erfasse dein Körpergewicht in kg oder lb. Mehrere Messungen pro Tag sind kein Problem, und der Server speichert den Wert einheitlich, sodass deine Einheiten-Einstellung die Zahl nie verfälscht.",
@@ -2013,7 +2047,7 @@
                 "example": "Gibt es Muster in meinem Essverhalten – etwa späte Abendessen oder ausgelassenes Frühstück?"
             },
             "get_profile": {
-                "description": "Sieh deine aktuellen Einstellungen auf einen Blick: Zeitzone (plus lokales Datum und Uhrzeit), Widget-Sprache, bevorzugte Gewichts- und Längeneinheit, ob In-Chat-Widgets angezeigt werden und ob die Alkohol-Erfassung eingeschaltet ist.",
+                "description": "Sieh deine aktuellen Einstellungen auf einen Blick: Zeitzone (plus lokales Datum und Uhrzeit), Widget-Sprache, bevorzugte Gewichts- und Längeneinheit, ob In-Chat-Widgets angezeigt werden, ob die Alkohol-Erfassung eingeschaltet ist und mit welchem Essenspartner du verbunden bist, falls du einen hast.",
                 "example": "Welche Einstellungen habe ich gerade?"
             },
             "set_timezone": {
@@ -2059,9 +2093,10 @@
                 "example": "Lösch mein Konto und alle meine Daten"
             },
             "plan_meal": {
-                "description": "Trag eine Mahlzeit im Voraus in deinen Kalender ein, um einen Essensplan zu erstellen. Plane eine gespeicherte Mahlzeit (nach Portionen skaliert, mit einzelnen geänderten oder weggelassenen Zutaten, wie beim Erfassen) oder beschreibe die Mahlzeit so, wie du sie beim Erfassen beschreiben würdest. Eine geplante Mahlzeit bleibt getrennt von dem, was du gegessen hast: Sie zählt zu keiner Summe, keinem Ziel und keinem Trend, bis du sie bestätigst.",
+                "description": "Trag eine Mahlzeit im Voraus in deinen Kalender ein, um einen Essensplan zu erstellen. Plane eine gespeicherte Mahlzeit (nach Portionen skaliert, mit einzelnen geänderten oder weggelassenen Zutaten, wie beim Erfassen) oder beschreibe die Mahlzeit so, wie du sie beim Erfassen beschreiben würdest. Eine geplante Mahlzeit bleibt getrennt von dem, was du gegessen hast: Sie zählt zu keiner Summe, keinem Ziel und keinem Trend, bis du sie bestätigst. Wenn du mit einem Essenspartner verbunden bist, kann die Mahlzeit auch in dessen Plan eingetragen werden oder in beide Pläne zugleich.",
                 "params": {
                     "planned_for": "Für wann die Mahlzeit geplant ist, ab heute bis zu 92 Tage im Voraus",
+                    "plan_for": "In wessen Plan sie kommt: <code>me</code> (Standard, dein eigener), <code>partner</code> oder <code>both</code> (beide). Setzt einen verbundenen Essenspartner voraus",
                     "saved_meal": "Die gespeicherte Mahlzeit, die geplant wird, nach Name oder mit ihrer ID aus get_saved_meals oder search_meals",
                     "servings": "Mit einer gespeicherten Mahlzeit: wie viele Portionen, mehr als 0 und bis zu 20 (Standard 1)",
                     "item_amounts": "Mit einer gespeicherten Mahlzeit: die geplanten Mengen einzelner Zutaten, nach Name oder Position",
@@ -2073,7 +2108,7 @@
                     "protein_g": "Protein in Gramm",
                     "carbs_g": "Kohlenhydrate in Gramm",
                     "fat_g": "Fett in Gramm",
-                    "notes": "Zusätzliche Notizen"
+                    "notes": "Zusätzliche Notizen. Sie bleiben in deinem eigenen Plan; ein Partner sieht sie nie"
                 },
                 "example": "Plane meine Haferflocken-Bowl nächste Woche jeden Tag zum Frühstück"
             },
@@ -2097,17 +2132,18 @@
                 "example": "Verschieb das geplante Abendessen vom Donnerstag auf Freitag"
             },
             "delete_planned_meal": {
-                "description": "Entferne eine geplante Mahlzeit aus deinem Plan. Bereits erfasste Mahlzeiten bleiben unberührt.",
+                "description": "Entferne eine geplante Mahlzeit aus deinem Plan oder nimm eine zurück, die du im Plan deines Partners eingetragen hast. Bereits erfasste Mahlzeiten bleiben unberührt.",
                 "params": {
                     "id": "ID der zu löschenden geplanten Mahlzeit aus get_meal_plan"
                 },
                 "example": "Streich das geplante Mittagessen am Samstag"
             },
             "get_meal_plan": {
-                "description": "Sieh dir deine geplanten Mahlzeiten Tag für Tag an: heute und die nächsten 6 Tage, sofern du keine Daten angibst (bis zu 31 Tage). Jeder Tag zeigt, was geplant ist, und seine Hochrechnung: die an dem Tag bereits erfassten Mahlzeiten plus die geplanten, verglichen mit deinen Zielen. So siehst du, ob der Plan deine Ziele erreicht, bevor du etwas gegessen hast.",
+                "description": "Sieh dir deine geplanten Mahlzeiten Tag für Tag an: heute und die nächsten 6 Tage, sofern du keine Daten angibst (bis zu 31 Tage). Jeder Tag zeigt, was geplant ist, und seine Hochrechnung: die an dem Tag bereits erfassten Mahlzeiten plus die geplanten, verglichen mit deinen Zielen. So siehst du, ob der Plan deine Ziele erreicht, bevor du etwas gegessen hast. Du kannst dir auch die geplanten Mahlzeiten eines verbundenen Partners ansehen, zusammen mit den Zielen für Kalorien, Protein, Kohlenhydrate und Fett, die er mit dir teilt; was er erfasst hat, bleibt privat.",
                 "params": {
                     "start_date": "Erster Tag (JJJJ-MM-TT), standardmäßig heute",
-                    "end_date": "Letzter Tag (JJJJ-MM-TT), standardmäßig 6 Tage nach start_date"
+                    "end_date": "Letzter Tag (JJJJ-MM-TT), standardmäßig 6 Tage nach start_date",
+                    "whose": "Wessen Plan angezeigt wird: <code>me</code> (Standard, dein eigener) oder <code>partner</code>"
                 },
                 "example": "Zeig mir meinen Essensplan für diese Woche"
             }
@@ -2180,7 +2216,7 @@
                 },
                 "delete-account": {
                     "question": "Wie lösche ich mein Konto?",
-                    "answerHtml": "Bitte die KI, dein Nutrition-MCP-Konto zu löschen (<a href=\"#delete_account\"><code>delete_account</code></a>). Sie bittet dich um Bestätigung und löscht dann endgültig deine Mahlzeiten, deine gespeicherten Mahlzeiten, Wasser-, Gewichts- und Körpermaß-Einträge, Ziele, Einstellungen, die Aufzeichnung darüber, welche Werkzeuge deine KI-App verwendet hat, eine eventuelle Exportdatei, deine Anmeldedaten und das Konto selbst. Das lässt sich nicht rückgängig machen – exportiere deine Daten also vorher, wenn du eine Kopie behalten willst. Entferne danach den Connector aus deiner App. Meldest du dich später mit derselben E-Mail-Adresse wieder an, wird ein neues, leeres Konto angelegt."
+                    "answerHtml": "Bitte die KI, dein Nutrition-MCP-Konto zu löschen (<a href=\"#delete_account\"><code>delete_account</code></a>). Sie bittet dich um Bestätigung und löscht dann endgültig deine Mahlzeiten, deine gespeicherten Mahlzeiten, Wasser-, Gewichts-, Körpermaß- und Schlaf-Einträge, Ziele, Einstellungen, die Aufzeichnung darüber, welche Werkzeuge deine KI-App verwendet hat, eine eventuelle Exportdatei, deine Anmeldedaten und das Konto selbst. Das lässt sich nicht rückgängig machen – exportiere deine Daten also vorher, wenn du eine Kopie behalten willst. Entferne danach den Connector aus deiner App. Meldest du dich später mit derselben E-Mail-Adresse wieder an, wird ein neues, leeres Konto angelegt."
                 },
                 "report-a-problem": {
                     "question": "Wie melde ich einen Fehler oder ein Sicherheitsproblem?",
@@ -2663,7 +2699,15 @@
             "barAriaPartial": ", Rest des Tages noch nicht geplant",
             "showMeals": "Mahlzeiten anzeigen",
             "eaten": "gegessen",
-            "planned": "geplant"
+            "planned": "geplant",
+            "partnerTitle": "Essensplan von {name}",
+            "partnerEmpty": "{name} hat für {range} keine Mahlzeiten geplant.",
+            "partnerGoals": "Ziele: {list}",
+            "partnerHint": "Nur geplante Mahlzeiten. Was {name} gegessen hat, wird nicht geteilt.",
+            "unplanned": "{amount} nicht geplant",
+            "barAriaPartner": "{planned} geplant, {total} kcal",
+            "addedBy": "hinzugefügt von {name}",
+            "addedByYou": "von dir hinzugefügt"
         },
         "trends": {
             "loading": "Trends werden geladen …",
@@ -3578,7 +3622,7 @@
         "tocLabel": "Auf dieser Seite",
         "metaDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
         "ogDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
-        "lastUpdated": "7. Dezember 2026",
+        "lastUpdated": "20. Dezember 2026",
         "backToHome": "Zurück zur Startseite",
         "sections": [
             {
@@ -3598,15 +3642,17 @@
                             "<strong>Mahlzeiten-Einträge</strong> – Beschreibung, Mahlzeitentyp, Kalorien, Makronährstoffe, Ballaststoffe, Gesamtzucker, zugesetzter Zucker, gesättigte Fettsäuren, Transfette, Milligramm Natrium, Gramm Alkohol, Milligramm Koffein, Notizen und Zeitstempel. Jeder Nährwert vermerkt außerdem seine Herkunft: einen Eintrag aus USDA FoodData Central oder Open Food Facts, der zur erfassten Menge passt, einen Wert, den du selbst angegeben hast, oder eine Schätzung. Wenn du eine Mahlzeit mit ihren Zutaten erfasst, speichern wir auch jede Zutat – Name, Menge, Einheit und Nährwerte – sowie die gespeicherte Mahlzeit, aus der sie erfasst wurde, sofern es eine gibt. Essensfotos wertet dein KI-Assistent aus; sie werden nie zu uns hochgeladen oder bei uns gespeichert.",
                             "<strong>Gespeicherte Mahlzeiten</strong> – eine Mahlzeit, die du unter einem Namen speicherst: Name, Beschreibung, Standard-Mahlzeitentyp und Werte pro Portion, ihre Zutaten, falls du welche angegeben hast (Name, Menge, Einheit und Nährwerte jeder Zutat), sowie Zeitpunkte von Erstellung und letzter Änderung. Mahlzeiten, die du aus einer gespeicherten Mahlzeit erfasst, behalten eine eigene Kopie ihrer Werte; änderst oder löschst du die gespeicherte Mahlzeit, bleiben sie unverändert.",
                             "<strong>Geplante Mahlzeiten</strong> – eine Mahlzeit, die du für einen Essensplan im Voraus einträgst: für wann sie geplant ist, Mahlzeitentyp, Beschreibung, Werte und Notizen, ihre Zutaten, falls sie welche hat (Name, Menge, Einheit und Nährwerte jeder Zutat), die gespeicherte Mahlzeit, aus der sie geplant wurde, sofern es eine gibt, sowie Zeitpunkte von Erstellung und letzter Änderung. Eine geplante Mahlzeit zählt zu keiner deiner Summen und keinem deiner Ziele; sobald du bestätigst, dass du sie gegessen hast, wird sie zu einem Mahlzeiten-Eintrag und verschwindet aus deinem Plan.",
+                            "<strong>Essenspartner</strong> – nur wenn du dich unter nutrition-mcp.com/partner mit einer anderen Person verbindest, um gemeinsam Mahlzeiten zu planen: mit welchem Konto deines verbunden ist, der Name, den jede und jeder von euch für die andere Person sieht (von einem von euch eingegeben und von der Person änderbar, die ihn sieht), wann ihr euch verbunden habt, wann du die Partnerseite danach zum ersten Mal geöffnet hast und welche geplanten Mahlzeiten dein Partner zu deinem Plan hinzugefügt hat. Wenn du einen Einladungslink erstellst, speichern wir den Namen, den du dafür angibst, wann der Link erstellt wurde und wann er abläuft, und den Code im Link nur als Einweg-Hash. Der Code steht in einem Teil des Links, den Browser beim Öffnen einer Seite nicht mitsenden; unser Server erhält ihn erst, wenn die eingeladene Person angemeldet ist und die Einladung ansieht oder annimmt. Währenddessen hält ihr Browser den Code im Sitzungsspeicher dieses Tabs.",
                             "<strong>Wasser-Einträge</strong> – Menge, Notizen und Zeitstempel.",
                             "<strong>Aktivkalorien-Einträge</strong> – die Kalorien, die du als durch Bewegung verbrannt einträgst (meist von einer Uhr oder einer Fitness-App übernommen): die Menge, der Anteil davon, der auf deine Aufnahme angerechnet wird (den du gewählt hast und der mit jedem Eintrag gespeichert wird, sodass eine spätere Änderung ältere Einträge unverändert lässt), eine optionale Notiz und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
+                            "<strong>Schlaf-Einträge</strong> – ein Eintrag pro Nacht, die du erfasst: das Datum, an dem du aufgewacht bist, die Minuten, die du geschlafen hast, die Zubettgeh- und die Aufwachzeit, falls du sie angibst, eine optionale Notiz und wann der Eintrag erstellt wurde. Nickerchen, Schlafphasen und Schlafwerte (Scores) werden nicht gespeichert. Wir haben nur, was du über deinen KI-Assistenten erfasst; aus Apple Health wird nichts über deinen Schlaf gelesen. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Gewichtseinträge</strong> – Körpergewicht, Notizen und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Körpermaß-Einträge</strong> – welche Körperstelle gemessen wurde (Taille, Hüfte, Hals, Brust, Schultern, Oberarm, Unterarm, Oberschenkel oder Wade), der Wert so, wie du ihn eingegeben hast, und seine Einheit (cm oder in), Notizen und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Ziele</strong> – deine täglichen Ziele für Kalorien, Protein, Kohlenhydrate, Fett, gesättigte Fettsäuren, Ballaststoffe, Zucker, zugesetzten Zucker, Alkohol, Koffein, Natrium und Wasser sowie dein Zielgewicht. Jedes Mal, wenn sie sich ändern, bewahren wir außerdem eine datierte Kopie auf, damit ein vergangener Tag mit den Zielen verglichen werden kann, die an diesem Tag galten.",
                             "<strong>Profileinstellungen</strong> – deine IANA-Zeitzone, deine bevorzugte Gewichtseinheit, deine bevorzugte Längeneinheit für Körpermaße, der Prozentsatz der Aktivkalorien, der auf deine Aufnahme angerechnet wird, ob die Alkohol-Erfassung eingeschaltet ist und in welcher Standardgetränk-Einheit Alkohol angezeigt wird, ob In-Chat-Widgets aktiviert sind, ob sie aufgeklappt geöffnet werden und in welcher Sprache sie angezeigt werden.",
                             "<strong>Synchronisierung mit Apple Health</strong> – nur wenn du sie über den Kurzbefehl Nutrition MCP Health auf deinem iPhone verbindest: die Verbindung (welche Tagessummen sie sendet, ob Wasser dabei ist, ab welchem Datum sie gilt, die Zeitzone, die dein iPhone gemeldet hat und die nur genutzt wird, solange dein Profil keine hat, sowie wann sie erstellt, zuletzt genutzt und zuletzt synchronisiert wurde); für jeden der letzten 8 Tage die bereits an Apple Health gesendeten Summen und deren Zeitpunkt, damit jeder Tag einmal gesendet und danach nur noch um Hinzugekommenes ergänzt wird; und während du die Verbindung herstellst, eine offene Verbindungsanfrage für bis zu 30 Minuten. Alkohol wird nie gesendet.",
                             "<strong>Aktivitäts-Synchronisierung mit Apple Health</strong> – nur wenn du den optionalen Kurzbefehl Nutrition MCP Activity auf deinem iPhone verbindest: die Tagessummen der Aktiven Energie, die er für heute und die 2 Tage davor aus Apple Health liest und die als deine Aktivkalorien gespeichert werden (ein Eintrag pro Tag, den jede Synchronisierung ersetzt und der als Eintrag aus Apple Health gekennzeichnet ist); die Verbindung (die Zeitzone, die dein iPhone gemeldet hat und die nur genutzt wird, solange dein Profil keine hat, sowie wann sie erstellt, zuletzt genutzt und zuletzt synchronisiert wurde); und während du die Verbindung herstellst, eine offene Verbindungsanfrage für bis zu 30 Minuten. Aus Apple Health wird sonst nichts gelesen.",
-                            "<strong>Dashboard-Sitzungen</strong> – nur wenn du dich im Web-Dashboard unter nutrition-mcp.com/dashboard anmeldest: für jeden Browser, in dem du angemeldet bist, wann die Sitzung begann, wann sie zuletzt genutzt wurde und wann sie abläuft. Dein Browser hält die Sitzung in einem unbedingt erforderlichen Cookie (<code>__Host-nm_dash</code>), das nur einen Zufallswert enthält; diesen Wert speichern wir nur als Einweg-Hash. Wenn du dort eine Anmeldung beginnst, wird für höchstens 10 Minuten ein weiteres unbedingt erforderliches Cookie gesetzt, das nur einen Zufallswert, die Sprache der Seite, die Seite, zu der du danach zurückkehrst (das Dashboard oder den Jahresrückblick), und seinen Ablaufzeitpunkt enthält; es wird gelöscht, sobald die Anmeldung abgeschlossen ist.",
+                            "<strong>Dashboard-Sitzungen</strong> – nur wenn du dich im Web-Dashboard unter nutrition-mcp.com/dashboard anmeldest: für jeden Browser, in dem du angemeldet bist, wann die Sitzung begann, wann sie zuletzt genutzt wurde und wann sie abläuft. Dein Browser hält die Sitzung in einem unbedingt erforderlichen Cookie (<code>__Host-nm_dash</code>), das nur einen Zufallswert enthält; diesen Wert speichern wir nur als Einweg-Hash. Wenn du dort eine Anmeldung beginnst, wird für höchstens 10 Minuten ein weiteres unbedingt erforderliches Cookie gesetzt, das nur einen Zufallswert, die Sprache der Seite, die Seite, zu der du danach zurückkehrst (das Dashboard, den Jahresrückblick oder die Essenspartner-Seite), und seinen Ablaufzeitpunkt enthält; es wird gelöscht, sobald die Anmeldung abgeschlossen ist.",
                             "<strong>Telemetrie zur Werkzeugnutzung</strong> – für jeden MCP-Werkzeugaufruf: welches Werkzeug ausgeführt wurde, ob der Aufruf erfolgreich war, wie lange er dauerte, bei einem Fehler eine grobe Fehlerkategorie, bei einer Abfrage über einen Zeitraum dessen Länge in Tagen, die MCP-Sitzungs-ID, die Revision des MCP-Protokolls, mit der sich deine KI-App verbunden hat, sowie Name und Version, die diese App von sich angibt (zum Beispiel &bdquo;claude-ai/1.0&ldquo;), sofern sie diese mitsendet. Diese Telemetrie ist mit deiner Konto-ID verknüpft und enthält nie den Inhalt deiner Einträge.",
                             "<strong>Server-Laufzeitprotokoll</strong> – für jede Anfrage an den Server: Methode, Pfad, Antwortstatus und Antwortzeit, deine IP-Adresse ohne ihren letzten Teil sowie bei MCP-Anfragen die Protokollrevision und Name und Version, die deine KI-App angibt. Für jeden Werkzeugaufruf hält es außerdem den Namen des Werkzeugs fest, ob der Aufruf erfolgreich war, wie lange er dauerte und bei einem Fehler einen kurzen Referenzcode und die Fehlermeldung – die einen Wert wiedergeben kann, den deine KI-App gesendet hat, etwa ein ungültiges Datum. Wenn sich deine KI-App anmeldet oder ihre Verbindung erneuert, hält es das Ergebnis fest, die zufällige Kennung, die deine KI-App bei der Registrierung bei unserem Anmeldedienst erhalten hat, und die Website, zu der sie zurückgeleitet werden wollte (zum Beispiel claude.ai). Das Protokoll wird in das Laufzeitprotokoll unseres Hosting-Anbieters geschrieben, enthält weder deine Konto-ID noch deine E-Mail-Adresse und wird nur kurz aufbewahrt: Es ist ein Ringpuffer, in dem neue Anfragen die jeweils ältesten Zeilen überschreiben."
                         ]
@@ -3626,7 +3672,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Deine Mahlzeiten-, gespeicherten Mahlzeiten-, geplanten Mahlzeiten-, Wasser-, Gewichts-, Körpermaß-, Aktivkalorien- und Zieldaten verwenden wir ausschließlich, um den Dienst zur Ernährungserfassung bereitzustellen, und in anonymer, aggregierter Form für die öffentlichen Statistiken auf der Startseite. Wir <strong>verkaufen sie nie, geben sie nie an Dritte weiter und nutzen sie nie für Werbung</strong>; wir speisen sie auch in kein Werbe- oder Profiling-System ein. Die unten beschriebene Synchronisierung mit Apple Health ändert daran nichts: Sie ist eine Übertragung, die du selbst auslöst, auf dein eigenes iPhone, und wir senden nichts an Apple. Auch der optionale Aktivitäts-Kurzbefehl ändert daran nichts; er ist eine Übertragung, die du selbst auslöst, diesmal in die andere Richtung, von Apple Health auf deinem eigenen iPhone zu uns. Von Apple erhalten wir direkt nichts."
+                        "html": "Deine Mahlzeiten-, gespeicherten Mahlzeiten-, geplanten Mahlzeiten-, Wasser-, Gewichts-, Körpermaß-, Aktivkalorien-, Schlaf- und Zieldaten verwenden wir ausschließlich, um den Dienst zur Ernährungserfassung bereitzustellen, und in anonymer, aggregierter Form für die öffentlichen Statistiken auf der Startseite. Wir <strong>verkaufen sie nie, geben sie nie an Dritte weiter und nutzen sie nie für Werbung</strong>; wir speisen sie auch in kein Werbe- oder Profiling-System ein. Die einzige andere Person, die über den Dienst etwas davon sehen kann, ist ein Essenspartner, und zwar nur, wenn du dich selbst dafür entscheidest, dich mit einem zu verbinden, und nur das, was unten aufgeführt ist. Die unten beschriebene Synchronisierung mit Apple Health ändert daran nichts: Sie ist eine Übertragung, die du selbst auslöst, auf dein eigenes iPhone, und wir senden nichts an Apple. Auch der optionale Aktivitäts-Kurzbefehl ändert daran nichts; er ist eine Übertragung, die du selbst auslöst, diesmal in die andere Richtung, von Apple Health auf deinem eigenen iPhone zu uns. Von Apple erhalten wir direkt nichts."
                     },
                     {
                         "type": "p",
@@ -3658,12 +3704,16 @@
                     },
                     {
                         "type": "p",
+                        "html": "Du kannst dein Konto mit dem einer einzigen anderen Person verbinden, um gemeinsam Mahlzeiten zu planen. Dafür braucht es euch beide: Eine Person erstellt unter nutrition-mcp.com/partner einen Einladungslink, die andere öffnet ihn, meldet sich mit dem eigenen Konto an und nimmt an. Von da an und bis eine Person die Verbindung trennt, könnt ihr jeweils die <strong>geplanten Mahlzeiten</strong> der anderen Person sehen (Beschreibung, Mahlzeitentyp, geplante Zeit, Nährwerte, einschließlich Alkohol, falls eine geplante Mahlzeit welchen enthält, und Zutaten) sowie ihre <strong>täglichen Ziele für Kalorien, Protein, Kohlenhydrate und Fett</strong>, einschließlich abweichender Ziele für einzelne Wochentage. Außerdem könnt ihr jeweils geplante Mahlzeiten zum Plan der anderen Person hinzufügen und die selbst dort hinzugefügten löschen, solange sie noch geplant sind. Sonst wird nichts geteilt: Dein Partner sieht weder deine erfassten Mahlzeiten noch daraus gebildete Summen, weder die Notizen zu deinen geplanten Mahlzeiten noch deine gespeicherten Mahlzeiten, dein Wasser, dein Gewicht, deine Körpermaße, deine Aktivkalorien, deinen Schlaf, deine anderen Ziele, deine E-Mail-Adresse oder deine Zeitzone, und kann deine eigenen Pläne nicht ändern oder löschen, keine geplante Mahlzeit bestätigen und nichts für dich erfassen. Wenn dein Partner seinen KI-Assistenten nach deinem Plan fragt, geht das, was dieser liest, an den Anbieter dieses Assistenten, nach dessen Vereinbarung mit deinem Partner, nicht nach deiner. Jede und jeder von euch kann die Verbindung auf derselben Seite jederzeit trennen, ohne Zustimmung der anderen Person; das Teilen endet dann sofort für beide. Geplante Mahlzeiten, die bereits zu einem Plan hinzugefügt wurden, bleiben darin und gehören der Person, deren Plan es ist. Zu all dem verschicken wir keine E-Mails."
+                    },
+                    {
+                        "type": "p",
                         "html": "Zwei Arten von Analysen gibt es allerdings, und keine davon berührt den Inhalt deiner Einträge:"
                     },
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Website-Analyse.</strong> Mit deiner Einwilligung laden diese Seiten Google Analytics, das uns aggregierte Statistiken zu den Besucherzahlen liefert (Seitenaufrufe, verweisende Seiten, ungefähre Herkunftsregion, Gerätetyp), und Microsoft Clarity, das als Sitzungsaufzeichnungen und Heatmaps festhält, wie Besucherinnen und Besucher die Website nutzen (Klicks, Tippen, Scrollen, Mausbewegungen), damit wir sehen, an welchen Stellen die Seiten für Verwirrung sorgen. Beide werden erst geladen, wenn du im Cookie-Banner zustimmst. Lehnst du ab, wird keines von beiden geladen; sendet dein Browser ein Global-Privacy-Control-Signal, wird keines von beiden geladen, es sei denn, du willigst selbst über die Fußzeile ein. Deine Zustimmung erlaubt nur das Speichern zu Analysezwecken: Das Speichern zu Werbezwecken und Google Signals bleiben ausgeschaltet. Google erhält bei jeder Anfrage deine IP-Adresse, protokolliert oder speichert sie nach eigenen Angaben bei Besucherinnen und Besuchern aus der EU, der Schweiz und dem Vereinigten Königreich aber nicht und nutzt sie nur, um einen ungefähren Standort abzuleiten. Clarity maskiert, was du in Formulare eingibst, und erhält ebenfalls deine IP-Adresse und Angaben zu deinem Browser. Auf der Anmeldeseite, im Dashboard und im Jahresrückblick (/wrapped) läuft keines von beiden. Du kannst deine Einwilligung jederzeit über &bdquo;Cookie-Einstellungen&ldquo; in der Fußzeile widerrufen; dabei werden auch die auf dieser Website gesetzten Analyse-Cookies gelöscht. Deine Wahl wird bis zu 6 Monate im lokalen Speicher deines Browsers aufbewahrt.",
+                            "<strong>Website-Analyse.</strong> Mit deiner Einwilligung laden diese Seiten Google Analytics, das uns aggregierte Statistiken zu den Besucherzahlen liefert (Seitenaufrufe, verweisende Seiten, ungefähre Herkunftsregion, Gerätetyp), und Microsoft Clarity, das als Sitzungsaufzeichnungen und Heatmaps festhält, wie Besucherinnen und Besucher die Website nutzen (Klicks, Tippen, Scrollen, Mausbewegungen), damit wir sehen, an welchen Stellen die Seiten für Verwirrung sorgen. Beide werden erst geladen, wenn du im Cookie-Banner zustimmst. Lehnst du ab, wird keines von beiden geladen; sendet dein Browser ein Global-Privacy-Control-Signal, wird keines von beiden geladen, es sei denn, du willigst selbst über die Fußzeile ein. Deine Zustimmung erlaubt nur das Speichern zu Analysezwecken: Das Speichern zu Werbezwecken und Google Signals bleiben ausgeschaltet. Google erhält bei jeder Anfrage deine IP-Adresse, protokolliert oder speichert sie nach eigenen Angaben bei Besucherinnen und Besuchern aus der EU, der Schweiz und dem Vereinigten Königreich aber nicht und nutzt sie nur, um einen ungefähren Standort abzuleiten. Clarity maskiert, was du in Formulare eingibst, und erhält ebenfalls deine IP-Adresse und Angaben zu deinem Browser. Auf der Anmeldeseite, im Dashboard, im Jahresrückblick (/wrapped) und auf der Essenspartner-Seite (/partner) läuft keines von beiden. Du kannst deine Einwilligung jederzeit über &bdquo;Cookie-Einstellungen&ldquo; in der Fußzeile widerrufen; dabei werden auch die auf dieser Website gesetzten Analyse-Cookies gelöscht. Deine Wahl wird bis zu 6 Monate im lokalen Speicher deines Browsers aufbewahrt.",
                             "<strong>Server-Telemetrie.</strong> Jeder MCP-Werkzeugaufruf erzeugt einen Telemetrie-Datensatz – welches Werkzeug ausgeführt wurde, ob der Aufruf erfolgreich war, wie lange er dauerte, welche MCP-Protokollrevision verwendet wurde und welche KI-App (mit dem Namen und der Version, die sie angibt) den Aufruf ausgelöst hat. Er ist mit deiner Konto-ID verknüpft, aber nicht mit dem, was du eingetragen hast. Wir nutzen ihn, um langsame und fehlerhafte Werkzeuge zu finden. Er wird an niemanden weitergegeben und zusammen mit allem anderen gelöscht, wenn du dein Konto löschst."
                         ]
                     },
@@ -3687,7 +3737,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Deine Mahlzeiten-Einträge, gespeicherten und geplanten Mahlzeiten, Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen und deine Telemetrie zur Werkzeugnutzung bewahren wir auf, solange dein Konto besteht – für keine dieser Daten gibt es ein eigenes Ablaufdatum oder eine planmäßige Löschung. Wenn du dein Konto löschst, wird all das sofort und unwiderruflich gelöscht, wie unten beschrieben. Zurück bleiben nur: der Telemetrie-Datensatz zur Löschung selbst, der ohne deine Konto-ID gespeichert wird; das oben beschriebene kurzlebige Server-Laufzeitprotokoll, das nie deine Konto-ID enthält; die eigenen Betriebsprotokolle unseres Datenbankanbieters, die für begrenzte Zeit aufbewahrt werden (in unserem Tarif bis zu 7 Tage); sowie seine rollierenden Backups, die nach einem eigenen Zeitplan automatisch auslaufen."
+                        "html": "Deine Mahlzeiten-Einträge, gespeicherten und geplanten Mahlzeiten, Wasser-, Gewichts-, Körpermaß-, Aktivkalorien- und Schlaf-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen und deine Telemetrie zur Werkzeugnutzung bewahren wir auf, solange dein Konto besteht – für keine dieser Daten gibt es ein eigenes Ablaufdatum oder eine planmäßige Löschung. Wenn du dein Konto löschst, wird all das sofort und unwiderruflich gelöscht, wie unten beschrieben. Zurück bleiben nur: der Telemetrie-Datensatz zur Löschung selbst, der ohne deine Konto-ID gespeichert wird; das oben beschriebene kurzlebige Server-Laufzeitprotokoll, das nie deine Konto-ID enthält; die eigenen Betriebsprotokolle unseres Datenbankanbieters, die für begrenzte Zeit aufbewahrt werden (in unserem Tarif bis zu 7 Tage); sowie seine rollierenden Backups, die nach einem eigenen Zeitplan automatisch auslaufen."
                     },
                     {
                         "type": "p",
@@ -3696,6 +3746,10 @@
                     {
                         "type": "p",
                         "html": "Auch die Synchronisierung mit Apple Health ist zeitlich begrenzt. Die Verbindung endet, sobald sie 90 Tage lang nicht genutzt wurde, und in jedem Fall 365 Tage nachdem du sie hergestellt hast; danach muss der Kurzbefehl neu verbunden werden. Die Aufzeichnung dessen, was gesendet wurde, umfasst nur die letzten 8 Tage, und eine Verbindungsanfrage, die du nicht abschließt, gilt 30 Minuten. Abgelaufene Verbindungen, Aufzeichnungen und Anfragen werden innerhalb einer Stunde automatisch gelöscht. Wählst du im Kurzbefehl &bdquo;Disconnect&ldquo;, werden die Verbindung und ihre Aufzeichnung sofort gelöscht. Die Verbindung des optionalen Aktivitäts-Kurzbefehls unterliegt denselben Fristen von 90 und 365 Tagen, und ihre Verbindungsanfrage gilt 30 Minuten; wählst du in diesem Kurzbefehl &bdquo;Disconnect&ldquo;, wird seine Verbindung sofort gelöscht. Bereits gesendete Aktivkalorien werden wie die, die du selbst erfasst, aufbewahrt, bis du sie oder dein Konto löschst."
+                    },
+                    {
+                        "type": "p",
+                        "html": "Eine Verbindung mit einem Essenspartner bleibt gespeichert, bis eine oder einer von euch sie trennt oder das eigene Konto löscht; ihr Datensatz wird dann für beide zugleich gelöscht. Ein Einladungslink funktioniert einmal und 24 Stunden lang. Die gespeicherte Einladung wird gelöscht, sobald sie angenommen oder zurückgezogen wird; eine neue ersetzt sie, und eine abgelaufene wird innerhalb einer Stunde automatisch gelöscht. Geplante Mahlzeiten, die eine Person zum Plan der anderen hinzugefügt hat, werden wie der übrige Plan dieser Person aufbewahrt. Eine Mahlzeit, die du durch Bestätigen einer solchen geplanten Mahlzeit erfasst, eine gespeicherte Mahlzeit, die du daraus kopierst, und Mahlzeiten, die du aus dieser gespeicherten Mahlzeit erfasst oder planst, tragen einen Vermerk, dass ihr Text von einem Essenspartner stammt, damit dein KI-Assistent ihn als Text einer anderen Person angezeigt bekommt; Bearbeiten entfernt den Vermerk nicht, Löschen des Eintrags schon. Nach einer Trennung speichern wir nur noch diese Vermerke bei geplanten, erfassten und gespeicherten Mahlzeiten, dass ein Essenspartner die Mahlzeit hinzugefügt oder ihren Text geschrieben hat, nicht wer es war."
                     },
                     {
                         "type": "p",
@@ -3708,7 +3762,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Du kannst dein Konto und alle zugehörigen Daten jederzeit löschen, indem du deinen KI-Assistenten, während er mit dem Nutrition-MCP-Server verbunden ist, bittest, <strong>dein Konto zu löschen</strong>. Die Löschung erfolgt sofort und ist unwiderruflich. Sie entfernt deine Mahlzeiten-Einträge samt ihren Zutaten, deine gespeicherten Mahlzeiten samt ihren Zutaten, deine geplanten Mahlzeiten samt ihren Zutaten, deine Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen, ein noch gespeichertes Exportarchiv, deine Telemetrie zur Werkzeugnutzung, deine Zugriffstokens, deine Dashboard-Sitzungen, deine Verbindung zur Synchronisierung mit Apple Health samt der Aufzeichnung dessen, was gesendet wurde, die Verbindung des Aktivitäts-Kurzbefehls und das Konto selbst. Dazu gehört auch jeder Alkoholwert, den du je eingetragen hast, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet war. Summen, die der Kurzbefehl bereits in Apple Health geschrieben hat, liegen auf deinem iPhone, nicht auf unseren Servern; sie bleiben dort, bis du sie in der Health-App löschst."
+                        "html": "Du kannst dein Konto und alle zugehörigen Daten jederzeit löschen, indem du deinen KI-Assistenten, während er mit dem Nutrition-MCP-Server verbunden ist, bittest, <strong>dein Konto zu löschen</strong>. Die Löschung erfolgt sofort und ist unwiderruflich. Sie entfernt deine Mahlzeiten-Einträge samt ihren Zutaten, deine gespeicherten Mahlzeiten samt ihren Zutaten, deine geplanten Mahlzeiten samt ihren Zutaten, deine Verbindung mit einem Essenspartner (für euch beide) und einen von dir erstellten Einladungslink, deine Wasser-, Gewichts-, Körpermaß-, Aktivkalorien- und Schlaf-Einträge, Ziele samt dem Verlauf ihrer Änderungen, Profileinstellungen, ein noch gespeichertes Exportarchiv, deine Telemetrie zur Werkzeugnutzung, deine Zugriffstokens, deine Dashboard-Sitzungen, deine Verbindung zur Synchronisierung mit Apple Health samt der Aufzeichnung dessen, was gesendet wurde, die Verbindung des Aktivitäts-Kurzbefehls und das Konto selbst. Dazu gehört auch jeder Alkoholwert, den du je eingetragen hast, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet war. Summen, die der Kurzbefehl bereits in Apple Health geschrieben hat, liegen auf deinem iPhone, nicht auf unseren Servern; sie bleiben dort, bis du sie in der Health-App löschst. Geplante Mahlzeiten, die du zum Plan eines Partners hinzugefügt hast, sind Teil seines Plans: Sie bleiben dort, ohne Verknüpfung zu dir, und wenn dein Partner sein Konto löscht, bleiben die Mahlzeiten, die er zu deinem Plan hinzugefügt hat, bei dir."
                     }
                 ]
             },
@@ -3726,7 +3780,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Dein Konto und deine Einträge</strong> – um den Dienst bereitzustellen, für den du dich registriert hast (Vertragserfüllung). Mahlzeiten, Gewicht, Körpermaße, Aktivkalorien und Alkohol sind Gesundheitsdaten. Wir verarbeiten sie daher auf Grundlage deiner ausdrücklichen Einwilligung, die du bei der Kontoerstellung und bei jeder Anmeldung erteilst (bei einer App, die verbunden wurde, bevor die Anmeldeseite nach dieser Einwilligung fragte, indem du bis zu deiner nächsten Anmeldung Einträge vornimmst) und jederzeit widerrufen kannst, indem du die Einträge oder dein Konto löschst. Die Synchronisierung mit Apple Health beruht auf derselben Einwilligung und läuft erst, wenn du sie verbindest; trennst du sie im Kurzbefehl, widerrufst du diese Einwilligung für die Synchronisierung. Der optionale Aktivitäts-Kurzbefehl beruht auf derselben Einwilligung und liest die Aktive Energie erst, wenn du ihn verbindest und in der Health-App erlaubst; trennst du ihn oder schaltest du diese Berechtigung aus, widerrufst du diese Einwilligung für das Lesen.",
+                            "<strong>Dein Konto und deine Einträge</strong> – um den Dienst bereitzustellen, für den du dich registriert hast (Vertragserfüllung). Mahlzeiten, Gewicht, Körpermaße, Aktivkalorien, Schlaf und Alkohol sind Gesundheitsdaten. Wir verarbeiten sie daher auf Grundlage deiner ausdrücklichen Einwilligung, die du bei der Kontoerstellung und bei jeder Anmeldung erteilst (bei einer App, die verbunden wurde, bevor die Anmeldeseite nach dieser Einwilligung fragte oder bevor sie Schlaf nannte, indem du bis zu deiner nächsten Anmeldung Einträge vornimmst) und jederzeit widerrufen kannst, indem du die Einträge oder dein Konto löschst. Die Synchronisierung mit Apple Health beruht auf derselben Einwilligung und läuft erst, wenn du sie verbindest; trennst du sie im Kurzbefehl, widerrufst du diese Einwilligung für die Synchronisierung. Der optionale Aktivitäts-Kurzbefehl beruht auf derselben Einwilligung und liest die Aktive Energie erst, wenn du ihn verbindest und in der Health-App erlaubst; trennst du ihn oder schaltest du diese Berechtigung aus, widerrufst du diese Einwilligung für das Lesen. Auch dass ein Essenspartner deine geplanten Mahlzeiten und die oben genannten Ziele sieht, beruht auf deiner ausdrücklichen Einwilligung, die du erteilst, wenn du eine Einladung erstellst oder annimmst; trennst du die Verbindung unter nutrition-mcp.com/partner, widerrufst du sie.",
                             "<strong>Telemetrie zur Werkzeugnutzung und Server-Laufzeitprotokoll</strong> – unser berechtigtes Interesse daran, den Dienst funktionsfähig, schnell und sicher zu halten (fehlerhafte Werkzeuge finden, Missbrauch durch Ratenbegrenzung eindämmen). Keines von beiden enthält den Inhalt deiner Einträge.",
                             "<strong>Website-Analyse</strong> – deine Einwilligung, die du im Cookie-Banner erteilst und jederzeit über &bdquo;Cookie-Einstellungen&ldquo; in der Fußzeile widerrufen kannst."
                         ]
@@ -3738,8 +3792,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Auskunft und Datenübertragbarkeit</strong> – bitte deinen KI-Assistenten, deine Daten zu exportieren. Du erhältst ein ZIP-Archiv mit CSV-Dateien, das alles enthält, was wir über dich speichern, einschließlich der Herkunft jedes Nährwerts (ein Eintrag aus USDA FoodData Central oder Open Food Facts, ein Wert, den du selbst angegeben hast, oder eine Schätzung): deine Mahlzeiten-Einträge (meals.csv, mit den Spalten für gesättigte Fettsäuren, Transfette und Natrium), die Zutaten jeder erfassten Mahlzeit (meal_items.csv), deine gespeicherten Mahlzeiten (saved_meals.csv) und deren Zutaten (saved_meal_items.csv), deine geplanten Mahlzeiten (planned_meals.csv) und deren Zutaten (planned_meal_items.csv), deine Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge (active_calories.csv, das außerdem den Anteil festhält, der bei jedem Eintrag auf deine Aufnahme angerechnet wurde, und welche Einträge Tagessummen sind, die der Aktivitäts-Kurzbefehl aus Apple Health gelesen hat), deine Ziele und den Verlauf deiner Zieländerungen, deine Einstellungen (profile.csv), deinen Kontodatensatz (E-Mail-Adresse, Anmeldemethoden und Anmeldezeitpunkte sowie gegebenenfalls den Namen oder das Bild, das Google übermittelt hat), deine Telemetrie zur Werkzeugnutzung, die Verbindungen, über die deine KI-Apps und deine Apple-Health-Kurzbefehle angemeldet bleiben, und deine Dashboard-Sitzungen (ohne die Tokens und Cookie-Werte selbst), sowie die Aufzeichnung der Tagessummen, die in den letzten 8 Tagen an Apple Health gesendet wurden. Nicht enthalten sind: die Werte, die wir aus Sicherheitsgründen nur als Einweg-Hashes speichern (dein Passwort, die Tokens deiner Verbindungen und die Cookies deiner Dashboard-Sitzungen), interne Verwaltungsdaten wie Schlüssel zur Duplikaterkennung, das Server-Laufzeitprotokoll, das deine Konto-ID nicht enthält, sowie die kurzlebigen Protokolle und rollierenden Backups unserer Anbieter.",
-                            "<strong>Berichtigung</strong> – bitte deinen KI-Assistenten, einen Mahlzeiten-, Wasser-, Gewichts-, Körpermaß- oder Aktivkalorien-Eintrag, eine geplante Mahlzeit oder eine gespeicherte Mahlzeit zu korrigieren oder zu löschen oder deine Ziele und Einstellungen zu ändern.",
+                            "<strong>Auskunft und Datenübertragbarkeit</strong> – bitte deinen KI-Assistenten, deine Daten zu exportieren. Du erhältst ein ZIP-Archiv mit CSV-Dateien, das alles enthält, was wir über dich speichern, einschließlich der Herkunft jedes Nährwerts (ein Eintrag aus USDA FoodData Central oder Open Food Facts, ein Wert, den du selbst angegeben hast, oder eine Schätzung): deine Mahlzeiten-Einträge (meals.csv, mit den Spalten für gesättigte Fettsäuren, Transfette und Natrium), die Zutaten jeder erfassten Mahlzeit (meal_items.csv), deine gespeicherten Mahlzeiten (saved_meals.csv) und deren Zutaten (saved_meal_items.csv), deine geplanten Mahlzeiten (planned_meals.csv) und deren Zutaten (planned_meal_items.csv), den Namen deines Essenspartners, wie du ihn siehst, den Zeitpunkt eurer Verbindung, eine etwaige offene Einladung von dir und welche erfassten Mahlzeiten den Text eines Partners enthalten (partner.csv), deine Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträge (active_calories.csv, das außerdem den Anteil festhält, der bei jedem Eintrag auf deine Aufnahme angerechnet wurde, und welche Einträge Tagessummen sind, die der Aktivitäts-Kurzbefehl aus Apple Health gelesen hat), deine Schlaf-Einträge (sleep.csv), deine Ziele und den Verlauf deiner Zieländerungen, deine Einstellungen (profile.csv), deinen Kontodatensatz (E-Mail-Adresse, Anmeldemethoden und Anmeldezeitpunkte sowie gegebenenfalls den Namen oder das Bild, das Google übermittelt hat), deine Telemetrie zur Werkzeugnutzung, die Verbindungen, über die deine KI-Apps und deine Apple-Health-Kurzbefehle angemeldet bleiben, und deine Dashboard-Sitzungen (ohne die Tokens und Cookie-Werte selbst), sowie die Aufzeichnung der Tagessummen, die in den letzten 8 Tagen an Apple Health gesendet wurden. Nicht enthalten sind: die Werte, die wir aus Sicherheitsgründen nur als Einweg-Hashes speichern (dein Passwort, die Tokens deiner Verbindungen, die Cookies deiner Dashboard-Sitzungen und der Code in einem Einladungslink), die eigenen Daten deines Partners und das, was du zu seinem Plan hinzugefügt hast (beides steht in seinem Export), interne Verwaltungsdaten wie Schlüssel zur Duplikaterkennung, das Server-Laufzeitprotokoll, das deine Konto-ID nicht enthält, sowie die kurzlebigen Protokolle und rollierenden Backups unserer Anbieter.",
+                            "<strong>Berichtigung</strong> – bitte deinen KI-Assistenten, einen Mahlzeiten-, Wasser-, Gewichts-, Körpermaß- oder Aktivkalorien-Eintrag, eine geplante Mahlzeit oder eine gespeicherte Mahlzeit zu korrigieren oder zu löschen oder deine Ziele und Einstellungen zu ändern. Einen Schlaf-Eintrag berichtigst du, indem du ihn löschst und die Nacht neu erfasst. Den Namen, den du für einen Essenspartner siehst, kannst du unter nutrition-mcp.com/partner ändern und dort auch die Verbindung trennen.",
                             "<strong>Löschung</strong> – bitte deinen KI-Assistenten, dein Konto zu löschen; damit wird alles auf einmal entfernt.",
                             "<strong>Widerspruch und Einschränkung der Verarbeitung</strong> – schreib uns eine E-Mail.",
                             "<strong>Beschwerde</strong> – du kannst dich bei der Datenschutzaufsichtsbehörde an deinem Wohn- oder Arbeitsort beschweren. Wir wären dir aber dankbar, wenn du uns vorher die Gelegenheit gibst, das Problem zu beheben."
@@ -3777,7 +3831,7 @@
         "tocLabel": "Auf dieser Seite",
         "metaDescription": "Die Bedingungen für die Nutzung von Nutrition MCP – dem kostenlosen Open-Source-Ernährungs-Tracker und Remote-MCP-Server für Claude und ChatGPT. Verständliche Regeln zu Konto, zulässiger Nutzung, deinen Daten und Haftung.",
         "ogDescription": "Die Bedingungen für die Nutzung von Nutrition MCP – dem kostenlosen Open-Source-Ernährungs-Tracker und Remote-MCP-Server für Claude und ChatGPT.",
-        "lastUpdated": "7. Dezember 2026",
+        "lastUpdated": "20. Dezember 2026",
         "backToHome": "Zurück zur Startseite",
         "sections": [
             {
@@ -3798,7 +3852,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP ist ein kostenloser Open-Source-Ernährungs-Tracker, der als MCP-Server läuft und mit dem KI-Assistenten wie Claude und ChatGPT in deinem Namen Mahlzeiten, Wasser, Körpergewicht, Körpermaße und Aktivkalorien erfassen können. Optional kann ein Kurzbefehl auf deinem iPhone deine Tagessummen in Apple Health übertragen, und ein zweiter, eigenständiger Kurzbefehl kann deine tägliche Aktive Energie aus Apple Health als Aktivkalorien übernehmen. Mit demselben Konto kannst du dich außerdem im schreibgeschützten Web-Dashboard unter nutrition-mcp.com/dashboard anmelden, um deine Einträge, Ziele und Trends sowie unter nutrition-mcp.com/wrapped einen Jahresrückblick darauf anzusehen; Änderungen nimmst du weiterhin über deinen KI-Assistenten vor. Es gibt keinen kostenpflichtigen Tarif, keine Werbung und keine Gebühr für die Nutzung des Dienstes. Wir nehmen freiwillige Spenden auf Patreon an, die helfen, die Kosten für Hosting und Datenbank zu decken; sie sind ein Geschenk, kein Kauf, und mit ihnen erwirbst du keine Funktionen, keinen Tarif und keinerlei Vorrang. Zahlende Unterstützer erhalten außerdem Zugang zu einer Community auf Discord, die nicht Teil des Dienstes ist. Der Quellcode ist unter der MIT-Lizenz auf <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> veröffentlicht, und es steht dir frei, ihn selbst zu hosten."
+                        "html": "Nutrition MCP ist ein kostenloser Open-Source-Ernährungs-Tracker, der als MCP-Server läuft und mit dem KI-Assistenten wie Claude und ChatGPT in deinem Namen Mahlzeiten, Wasser, Körpergewicht, Körpermaße, Aktivkalorien und Schlaf erfassen können. Optional kann ein Kurzbefehl auf deinem iPhone deine Tagessummen in Apple Health übertragen, und ein zweiter, eigenständiger Kurzbefehl kann deine tägliche Aktive Energie aus Apple Health als Aktivkalorien übernehmen. Mit demselben Konto kannst du dich außerdem im schreibgeschützten Web-Dashboard unter nutrition-mcp.com/dashboard anmelden, um deine Einträge, Ziele und Trends sowie unter nutrition-mcp.com/wrapped einen Jahresrückblick darauf anzusehen; Änderungen nimmst du weiterhin über deinen KI-Assistenten vor. Die einzige Ausnahme ist nutrition-mcp.com/partner: Dort kannst du dein Konto mit dem einer einzigen anderen Person verbinden, um gemeinsam Mahlzeiten zu planen, und die Verbindung wieder trennen. Es gibt keinen kostenpflichtigen Tarif, keine Werbung und keine Gebühr für die Nutzung des Dienstes. Wir nehmen freiwillige Spenden auf Patreon an, die helfen, die Kosten für Hosting und Datenbank zu decken; sie sind ein Geschenk, kein Kauf, und mit ihnen erwirbst du keine Funktionen, keinen Tarif und keinerlei Vorrang. Zahlende Unterstützer erhalten außerdem Zugang zu einer Community auf Discord, die nicht Teil des Dienstes ist. Der Quellcode ist unter der MIT-Lizenz auf <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> veröffentlicht, und es steht dir frei, ihn selbst zu hosten."
                     }
                 ]
             },
@@ -3873,7 +3927,11 @@
                     },
                     {
                         "type": "p",
-                        "html": "Du kannst jederzeit alle deine Daten exportieren, indem du deinen KI-Assistenten darum bittest. Der Export ist ein ZIP-Archiv mit CSV-Dateien zu deinen Mahlzeiten-Einträgen und deren Zutaten, gespeicherten Mahlzeiten und deren Zutaten, geplanten Mahlzeiten und deren Zutaten, Wasser-, Gewichts-, Körpermaß- und Aktivkalorien-Einträgen, Zielen, dem Zielverlauf, Profileinstellungen, deinem Kontodatensatz, deiner Telemetrie zur Werkzeugnutzung, deinen verbundenen KI-Apps, deinen Dashboard-Sitzungen und der Synchronisierung mit Apple Health; Alkohol ist enthalten, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet ist. Der Download-Link, den du von uns erhältst, ist privat und läuft nach 60 Minuten ab."
+                        "html": "Du kannst jederzeit alle deine Daten exportieren, indem du deinen KI-Assistenten darum bittest. Der Export ist ein ZIP-Archiv mit CSV-Dateien zu deinen Mahlzeiten-Einträgen und deren Zutaten, gespeicherten Mahlzeiten und deren Zutaten, geplanten Mahlzeiten und deren Zutaten, deiner Verbindung mit einem Essenspartner, Wasser-, Gewichts-, Körpermaß-, Aktivkalorien- und Schlaf-Einträgen, Zielen, dem Zielverlauf, Profileinstellungen, deinem Kontodatensatz, deiner Telemetrie zur Werkzeugnutzung, deinen verbundenen KI-Apps, deinen Dashboard-Sitzungen und der Synchronisierung mit Apple Health; Alkohol ist enthalten, unabhängig davon, ob die Alkohol-Erfassung eingeschaltet ist. Der Download-Link, den du von uns erhältst, ist privat und läuft nach 60 Minuten ab."
+                    },
+                    {
+                        "type": "p",
+                        "html": "Du kannst dein Konto mit jeweils einem Essenspartner verbinden, und nur, wenn ihr beide zustimmt: Eine Person erstellt einen Einladungslink, der einmal und 24 Stunden lang funktioniert, und die andere nimmt ihn an. Solange ihr verbunden seid, könnt ihr jeweils die geplanten Mahlzeiten der anderen Person (ohne deren Notizen) und ihre Ziele für Kalorien, Protein, Kohlenhydrate und Fett sehen, geplante Mahlzeiten zu ihrem Plan hinzufügen und die selbst dort hinzugefügten löschen, solange sie noch geplant sind. Keiner von euch kann die erfassten Mahlzeiten oder andere Einträge der anderen Person sehen, deren eigene Pläne ändern oder etwas für sie erfassen; eine geplante Mahlzeit gilt erst als gegessen, wenn die Person sie bestätigt, deren Plan es ist. Schick den Link nur der Person, mit der du dich verbinden willst, denn wer ihn zuerst annimmt, wird dein Partner, und nutze den geteilten Plan nur, um gemeinsam Mahlzeiten zu planen. Du bist für das verantwortlich, was du zum Plan eines Partners hinzufügst, und wir prüfen nicht, was ein Partner zu deinem hinzufügt. Jede und jeder von euch kann die Verbindung jederzeit unter nutrition-mcp.com/partner trennen; auch das Löschen deines Kontos trennt sie. Bereits hinzugefügte geplante Mahlzeiten bleiben in dem Plan, zu dem sie hinzugefügt wurden."
                     },
                     {
                         "type": "p",
@@ -3885,7 +3943,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Außerdem erfassen wir grundlegende Betriebstelemetrie darüber, wie der Dienst genutzt wird: für jeden Werkzeugaufruf den Namen des Werkzeugs, ob der Aufruf erfolgreich war, wie lange er dauerte, bei einem Fehler eine grobe Fehlerkategorie, die Länge eines abgefragten Zeitraums, die Sitzungs-ID, die MCP-Protokollrevision, mit der sich deine KI-App verbunden hat, sowie Name und Version, die diese App von sich angibt. Diese Datensätze sind mit deiner Konto-ID verknüpft. Sie enthalten nicht, was du eingetragen hast – keine Lebensmittelbeschreibungen, keine Kalorien, keine Gewichts- oder Körpermaßwerte. Wir nutzen sie, um den Dienst am Laufen zu halten und zu erkennen, bei welchen Werkzeugen sich Verbesserungen lohnen; sie werden zusammen mit allem anderen gelöscht, wenn du dein Konto löschst."
+                        "html": "Außerdem erfassen wir grundlegende Betriebstelemetrie darüber, wie der Dienst genutzt wird: für jeden Werkzeugaufruf den Namen des Werkzeugs, ob der Aufruf erfolgreich war, wie lange er dauerte, bei einem Fehler eine grobe Fehlerkategorie, die Länge eines abgefragten Zeitraums, die Sitzungs-ID, die MCP-Protokollrevision, mit der sich deine KI-App verbunden hat, sowie Name und Version, die diese App von sich angibt. Diese Datensätze sind mit deiner Konto-ID verknüpft. Sie enthalten nicht, was du eingetragen hast – keine Lebensmittelbeschreibungen, keine Kalorien, keine Gewichts-, Körpermaß- oder Schlafwerte. Wir nutzen sie, um den Dienst am Laufen zu halten und zu erkennen, bei welchen Werkzeugen sich Verbesserungen lohnen; sie werden zusammen mit allem anderen gelöscht, wenn du dein Konto löschst."
                     },
                     {
                         "type": "p",
@@ -4198,6 +4256,133 @@
                 "other": "Tage im Ziel"
             },
             "topFood": "Am häufigsten erfasst"
+        }
+    },
+    "partner": {
+        "meta": {
+            "title": "Nutrition MCP – Essenspartner",
+            "description": "Verbinde dich mit einer anderen Person, um eure Mahlzeiten in Nutrition MCP gemeinsam zu sehen und zu planen."
+        },
+        "noScript": "Diese Seite braucht JavaScript. Aktiviere es und öffne die Seite dann noch einmal.",
+        "eyebrow": "Gemeinsam planen",
+        "title": "Essenspartner",
+        "lead": "Verbinde dich mit einer Person, mit der du isst. Ihr seht gegenseitig eure Essenspläne und könnt dort Mahlzeiten hinzufügen.",
+        "loading": "Wird geladen …",
+        "signedOut": {
+            "title": "Zum gemeinsamen Planen anmelden",
+            "body": "Nutze das Konto, das du mit deinem KI-Assistenten verbunden hast.",
+            "inviteTitle": "Du hast eine Einladung",
+            "inviteBody": "Jemand möchte mit dir Mahlzeiten planen. Melde dich an oder erstelle ein Konto, um zu sehen, wer es ist. Geteilt wird erst etwas, wenn du annimmst.",
+            "openAgain": "Dein Browser speichert für diese Website keine Daten. Öffne den Einladungslink deshalb nach der Anmeldung noch einmal.",
+            "button": "Anmelden"
+        },
+        "create": {
+            "title": "Lade deinen Partner ein",
+            "body": "Erstelle einen Link und schick ihn der Person. Verbunden seid ihr erst, wenn sie annimmt.",
+            "nameLabel": "Dein Name",
+            "nameHint": "Diesen Namen sieht dein Partner.",
+            "button": "Einladungslink erstellen",
+            "busy": "Wird erstellt …"
+        },
+        "invite": {
+            "readyTitle": "Dein Link ist fertig",
+            "readyBody": "Schick ihn nur deinem Partner. Kopiere ihn jetzt: Der Link wird nur einmal angezeigt.",
+            "waitingTitle": "Warten auf deinen Partner",
+            "waitingBody": "Dein Einladungslink funktioniert noch. Wir können ihn nicht noch einmal anzeigen. Falls du ihn nicht mehr hast, erstelle einen neuen.",
+            "linkLabel": "Einladungslink",
+            "copy": "Link kopieren",
+            "copied": "Kopiert",
+            "copyFailed": "Kopieren hat nicht geklappt. Markiere den Link und kopiere ihn selbst.",
+            "share": "Teilen",
+            "shareText": "Lass uns unsere Mahlzeiten gemeinsam in Nutrition MCP planen.",
+            "expires": "Funktioniert einmal, bis {date}.",
+            "newLink": "Neuen Link erstellen",
+            "newLinkHint": "Mit einem neuen Link wird dieser hier ungültig.",
+            "cancel": "Einladung zurückziehen",
+            "cancelled": "Einladung zurückgezogen. Der Link funktioniert nicht mehr."
+        },
+        "accept": {
+            "title": "{name} möchte mit dir Mahlzeiten planen",
+            "body": "Nimm nur an, wenn du weißt, wer dir diesen Link geschickt hat.",
+            "nameLabel": "Dein Name",
+            "nameHint": "Diesen Namen sieht {name}.",
+            "button": "Annehmen",
+            "busy": "Wird verbunden …",
+            "notNow": "Nicht jetzt",
+            "expires": "Diese Einladung gilt bis {date}."
+        },
+        "shared": {
+            "title": "Was ihr teilt",
+            "see": {
+                "title": "Ihr seht beide",
+                "items": [
+                    "Geplante Mahlzeiten: was, wann, Zutaten und Nährwerte",
+                    "Ziele für Kalorien, Protein, Kohlenhydrate und Fett"
+                ]
+            },
+            "can": {
+                "title": "Ihr könnt beide",
+                "items": [
+                    "Mahlzeiten zum Plan der anderen Person hinzufügen",
+                    "Geplante Mahlzeiten entfernen, die ihr dort hinzugefügt habt"
+                ]
+            },
+            "private": {
+                "title": "Bleibt privat",
+                "items": [
+                    "Erfasste Mahlzeiten und deine Notizen",
+                    "Gewicht, Körpermaße, Wasser, Aktivität und Schlaf",
+                    "Gespeicherte Mahlzeiten, andere Ziele und deine E-Mail-Adresse"
+                ]
+            }
+        },
+        "paired": {
+            "title": "Du planst mit {name}",
+            "since": "Verbunden seit dem {date}",
+            "newTitle": "{name} hat deine Einladung angenommen",
+            "newBody": "Ihr könnt jetzt gegenseitig eure Essenspläne sehen. Nicht die Person, die du erwartet hast? Trenne unten die Verbindung.",
+            "trySaying": "Sag deinem Assistenten zum Beispiel",
+            "examples": [
+                "„Plane für uns beide morgen um 19 Uhr Hähnchen-Curry“",
+                "„Was will mein Partner diese Woche essen?“"
+            ],
+            "dashboard": "Zum Dashboard",
+            "inviteTitle": "Du hast schon einen Partner",
+            "inviteBody": "Du hast einen Einladungslink geöffnet, kannst aber immer nur einen Partner haben. Um ihn zu nutzen, trenne zuerst die Verbindung mit {name}.",
+            "inviteDismiss": "Einladung ignorieren"
+        },
+        "rename": {
+            "button": "Namen ändern",
+            "label": "So nennst du deinen Partner",
+            "hint": "Diesen Namen siehst nur du.",
+            "save": "Speichern",
+            "busy": "Wird gespeichert …",
+            "cancel": "Abbrechen",
+            "saved": "Name gespeichert."
+        },
+        "disconnect": {
+            "button": "Verbindung trennen",
+            "title": "Verbindung mit {name} trennen?",
+            "body": "Ihr seht eure Pläne und Ziele dann sofort nicht mehr gegenseitig. Mahlzeiten, die ihr füreinander geplant habt, bleiben. Um euch wieder zu verbinden, braucht ihr einen neuen Link.",
+            "confirm": "Ja, trennen",
+            "busy": "Wird getrennt …",
+            "cancel": "Verbunden bleiben",
+            "done": "Die Verbindung ist getrennt."
+        },
+        "errors": {
+            "invalidTitle": "Diese Einladung funktioniert nicht",
+            "invalidBody": "Der Link ist vielleicht abgelaufen, zurückgezogen oder schon benutzt worden. Bitte deinen Partner um einen neuen.",
+            "ownTitle": "Das ist deine eigene Einladung",
+            "ownBody": "Schick den Link deinem Partner. Die Person muss ihn öffnen und sich mit dem eigenen Konto anmelden.",
+            "continue": "Weiter",
+            "loadTitle": "Diese Seite konnte nicht geladen werden",
+            "retry": "Erneut versuchen",
+            "unavailable": "Wir erreichen den Server gerade nicht. Versuch es gleich noch einmal.",
+            "rateLimited": "Zu viele Versuche. Warte eine Minute und versuch es dann noch einmal.",
+            "generic": "Etwas ist schiefgelaufen. Versuch es noch einmal.",
+            "outdated": "Diese Seite war nicht mehr aktuell. Wir haben sie neu geladen und nichts geändert. Sieh sie dir an und versuch es dann noch einmal.",
+            "nameRequired": "Gib einen Namen ein.",
+            "nameInvalid": "Der Name muss 1 bis 40 Zeichen lang sein."
         }
     }
 }

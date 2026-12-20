@@ -63,6 +63,13 @@
         "wrapped": {
             "badge": "Novità"
         },
+        "partner": {
+            "label": "Partner",
+            "newTitle": "{name} è ora il tuo partner per i pasti.",
+            "newBody": "Ognuno può vedere il piano pasti dell'altro.",
+            "open": "Vedi cosa condividi",
+            "dismiss": "Ignora"
+        },
         "signOut": "Esci",
         "signOutFailed": "Non è stato possibile uscire in questo momento, quindi questo browser ha ancora l'accesso. Riprova tra poco.",
         "sync": {
@@ -231,7 +238,7 @@
         "createAccountButton": "Crea account",
         "showPasswordLabel": "Mostra password",
         "hidePasswordLabel": "Nascondi password",
-        "consentNote": "Continuando confermi di avere almeno 16 anni, accetti i {terms} e l'{privacy} e ci dai il consenso a conservare i pasti, il peso, le misure corporee e l'alcol che registri, che sono dati sanitari.",
+        "consentNote": "Continuando confermi di avere almeno 16 anni, accetti i {terms} e l'{privacy} e ci dai il consenso a conservare i pasti, il peso, le misure corporee, il sonno e l'alcol che registri, che sono dati sanitari.",
         "termsLinkText": "Termini di servizio",
         "privacyLinkText": "Informativa sulla privacy",
         "newHereNote": "Prima volta qui? Inserisci la tua email e una password, poi scegli “Crea account”.",
@@ -252,7 +259,7 @@
         "unknownHost": "{host} non è un assistente che conosciamo. Continua solo se hai avviato tu il collegamento da {host}.",
         "loopback": "Ti riporteremo a un programma in esecuzione su questo computer ({host}). Continua solo se hai avviato tu questo collegamento da lì.",
         "healthSync": "Accedendo colleghi la sincronizzazione con Apple Health sul dispositivo che ha aperto questa pagina. Se non hai appena avviato tu questa procedura dal comando rapido Nutrition MCP sul tuo iPhone, chiudi questa pagina.",
-        "dashboard": "Accedendo apri la tua dashboard di Nutrition MCP in questo browser. Se non hai appena aperto tu la dashboard qui, chiudi questa pagina."
+        "dashboard": "Accedendo apri la tua dashboard di Nutrition MCP o la pagina Partner per i pasti in questo browser. Se non hai appena aperto tu una di queste pagine qui, chiudi questa pagina."
     },
     "loginDashboard": {
         "title": "La tua dashboard",
@@ -295,7 +302,7 @@
                 },
                 {
                     "title": "Importa i dati e tienili tuoi",
-                    "body": "Importa lo storico dei pasti dall'esportazione CSV di un'altra app: il file viene letto nel tuo browser, non dall'IA. Riprenditi tutto quando vuoi: un unico ZIP con pasti, pasti salvati, acqua, peso, misure corporee, obiettivi e profilo, più i dati dell'account, la telemetria di utilizzo e le app collegate, in file CSV. Per ora solo i pasti si possono reimportare. Oppure elimina l'account, con la stessa facilità."
+                    "body": "Importa lo storico dei pasti dall'esportazione CSV di un'altra app: il file viene letto nel tuo browser, non dall'IA. Riprenditi tutto quando vuoi: un unico ZIP con pasti, pasti salvati, acqua, peso, misure corporee, sonno, obiettivi e profilo, più i dati dell'account, la telemetria di utilizzo e le app collegate, in file CSV. Per ora solo i pasti si possono reimportare. Oppure elimina l'account, con la stessa facilità."
                 },
                 {
                     "title": "Open source e gratuito",
@@ -933,7 +940,7 @@
             "note": "È tutto facoltativo. Puoi farlo ora, più tardi o mai: inizia pure a registrare e imposta queste opzioni quando vuoi.",
             "toolsCta": {
                 "heading": "Vuoi sapere cosa sa fare davvero?",
-                "body": "Sfoglia tutti i 58 strumenti (registrazione, codici a barre, acqua, calorie attive, peso e misure corporee, obiettivi e andamenti), ciascuno con una descrizione e una richiesta di esempio.",
+                "body": "Sfoglia tutti i 61 strumenti (registrazione, codici a barre, acqua, calorie attive, sonno, peso e misure corporee, obiettivi e andamenti), ciascuno con una descrizione e una richiesta di esempio.",
                 "arrow": "Esplora gli strumenti"
             }
         },
@@ -1302,7 +1309,7 @@
                 },
                 "export-data": {
                     "title": "Porta via i tuoi dati",
-                    "description": "Con una sola richiesta raccoglie tutto ciò che è conservato su di te (pasti, pasti salvati e i loro ingredienti, acqua, pesate, misure corporee, obiettivi, impostazioni del profilo, dati dell'account, telemetria di utilizzo e app collegate) in uno ZIP di file CSV con un README. Gli orari sono nel tuo fuso orario, e meals.csv si reimporta direttamente.",
+                    "description": "Con una sola richiesta raccoglie tutto ciò che è conservato su di te (pasti, pasti salvati e i loro ingredienti, acqua, pesate, misure corporee, sonno, obiettivi, impostazioni del profilo, dati dell'account, telemetria di utilizzo e app collegate) in uno ZIP di file CSV con un README. Gli orari sono nel tuo fuso orario, e meals.csv si reimporta direttamente.",
                     "toolNotes": {
                         "export_all_data": "Crea uno ZIP con tutti i file CSV e un README, scaricabile da un link valido 60 minuti"
                     },
@@ -1383,7 +1390,7 @@
                 },
                 {
                     "title": "Esporta i tuoi dati: restano tuoi",
-                    "body": "Porta via tutto ciò che conserviamo su di te (pasti, pasti salvati con i loro ingredienti, acqua, peso, misure corporee, obiettivi e profilo, oltre ai dati dell'account, alla telemetria di utilizzo e alle app collegate) in un unico ZIP di file CSV. Per ora i pasti sono l'unica parte che si può reimportare. Puoi eliminare account e dati quando vuoi."
+                    "body": "Porta via tutto ciò che conserviamo su di te (pasti, pasti salvati con i loro ingredienti, acqua, peso, misure corporee, sonno, obiettivi e profilo, oltre ai dati dell'account, alla telemetria di utilizzo e alle app collegate) in un unico ZIP di file CSV. Per ora i pasti sono l'unica parte che si può reimportare. Puoi eliminare account e dati quando vuoi."
                 }
             ]
         },
@@ -1461,7 +1468,7 @@
         },
         "dashboard": {
             "title": "La tua dashboard nutrizionale, nel browser",
-            "lead": "Tutto ciò che registri in chat compare anche in una dashboard web: calorie e macro di oggi, lo storico del tuo diario alimentare, gli andamenti dei nutrienti e il tuo peso. Accedi con lo stesso account che usa la tua app di IA; non c'è niente da configurare.",
+            "lead": "La maggior parte di ciò che registri in chat compare anche in una dashboard web: calorie e macro di oggi, lo storico del tuo diario alimentare, gli andamenti dei nutrienti e il tuo peso. Accedi con lo stesso account che usa la tua app di IA; non c'è niente da configurare.",
             "cards": [
                 {
                     "title": "Oggi",
@@ -1541,22 +1548,22 @@
             },
             {
                 "question": "I miei dati sono privati?",
-                "visibleHtml": "I tuoi dati sono conservati nell’UE e collegati al tuo account, a cui accedi tramite le app di IA che colleghi. Nutrition MCP non vende mai i tuoi dati e non li condivide mai con terzi, salvo i nomi dei cibi inviati a USDA FoodData Central o Open Food Facts per una ricerca, e non li usa mai per la pubblicità; la home page mostra solo totali anonimi dell’intero sito. Tutto ciò che la tua IA legge tramite gli strumenti viene inviato al fornitore di quella IA, secondo il tuo accordo con loro. Puoi esportare tutto ciò che conserviamo su di te, oppure eliminare il tuo account e tutti i suoi dati, in qualsiasi momento; i dettagli sono nell’<a href=\"/privacy\" data-link=\"privacy\">informativa sulla privacy</a>."
+                "visibleHtml": "I tuoi dati sono conservati nell’UE e collegati al tuo account, a cui accedi tramite le app di IA che colleghi. Nutrition MCP non vende mai i tuoi dati e non li condivide mai con terzi, salvo i nomi dei cibi inviati a USDA FoodData Central o Open Food Facts per una ricerca, e non li usa mai per la pubblicità; la home page mostra solo totali anonimi dell’intero sito. Se scegli di collegarti con un partner per i pasti, quella sola persona vede i tuoi pasti pianificati e i tuoi obiettivi di calorie, proteine, carboidrati e grassi, mai ciò che hai registrato. Tutto ciò che la tua IA legge tramite gli strumenti viene inviato al fornitore di quella IA, secondo il tuo accordo con loro. Puoi esportare tutto ciò che conserviamo su di te, oppure eliminare il tuo account e tutti i suoi dati, in qualsiasi momento; i dettagli sono nell’<a href=\"/privacy\" data-link=\"privacy\">informativa sulla privacy</a>."
             }
         ]
     },
     "tools": {
         "meta": {
-            "title": "58 strumenti per calorie, macro, acqua e peso",
-            "description": "I 58 strumenti per Claude, ChatGPT e altre IA: registra pasti, salva i pasti che mangi spesso, scansiona codici a barre, importa CSV da MyFitnessPal o Cronometer, monitora acqua, peso e misure corporee.",
-            "ogDescription": "Tutti i 58 strumenti che il server Nutrition MCP mette a disposizione della tua IA, dai pasti salvati a un importatore CSV per il tuo storico, con descrizioni ed esempi di richieste."
+            "title": "61 strumenti per calorie, macro, acqua e peso",
+            "description": "I 61 strumenti per Claude, ChatGPT e altre IA: registra pasti, salva i pasti che mangi spesso, scansiona codici a barre, importa CSV da MyFitnessPal o Cronometer, monitora acqua, peso e misure corporee.",
+            "ogDescription": "Tutti i 61 strumenti che il server Nutrition MCP mette a disposizione della tua IA, dai pasti salvati a un importatore CSV per il tuo storico, con descrizioni ed esempi di richieste."
         },
         "hero": {
             "eyebrow": "Guida di riferimento",
             "titleBeforeEm": "Tutto quello che la tua IA può ",
             "titleEm": "fare",
             "lead": "Non devi mai usarli direttamente: parli con Claude, ChatGPT o un altro client MCP e l'assistente sceglie lo strumento giusto. Ecco tutti gli strumenti che il server Nutrition MCP offre per pasti e pasti salvati, calorie e macro, acqua e peso, con cosa fa ciascuno e una frase che lo attiva.",
-            "countBold": "58 strumenti",
+            "countBold": "61 strumenti",
             "countTail": "in 7 aree"
         },
         "categories": {
@@ -1807,7 +1814,7 @@
                 "example": "Quali pasti ho salvato?"
             },
             "export_all_data": {
-                "description": "Esporta in un unico file ZIP tutto ciò che il servizio conserva su di te — meals.csv, meal_items.csv (gli ingredienti di ogni pasto registrato), saved_meals.csv e saved_meal_items.csv (i tuoi pasti salvati e i loro ingredienti), planned_meals.csv e planned_meal_items.csv (il tuo piano alimentare), water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (ogni modifica ai tuoi obiettivi, con data), profile.csv, account.csv (il tuo account di accesso), telemetry.csv (i dati sull'uso degli strumenti), connections.csv (le app di IA collegate e la sincronizzazione con Apple Health, senza alcun token), health_sync.csv (ciò che la sincronizzazione con Apple Health ha inviato negli ultimi 8 giorni) e un README.txt che spiega colonne, unità di misura e cosa non è incluso — e ti restituisce un link privato per il download, valido 60 minuti. Per ora solo i pasti si possono reimportare.",
+                "description": "Esporta in un unico file ZIP tutto ciò che il servizio conserva su di te — meals.csv, meal_items.csv (gli ingredienti di ogni pasto registrato), saved_meals.csv e saved_meal_items.csv (i tuoi pasti salvati e i loro ingredienti), planned_meals.csv e planned_meal_items.csv (il tuo piano alimentare), partner.csv (il collegamento con il tuo partner per i pasti), water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (ogni modifica ai tuoi obiettivi, con data), profile.csv, account.csv (il tuo account di accesso), telemetry.csv (i dati sull'uso degli strumenti), connections.csv (le app di IA collegate e la sincronizzazione con Apple Health, senza alcun token), health_sync.csv (ciò che la sincronizzazione con Apple Health ha inviato negli ultimi 8 giorni) e un README.txt che spiega colonne, unità di misura e cosa non è incluso — e ti restituisce un link privato per il download, valido 60 minuti. Per ora solo i pasti si possono reimportare.",
                 "example": "Esporta tutti i miei dati: pasti, acqua, peso e obiettivi"
             },
             "log_water": {
@@ -1860,6 +1867,33 @@
                     "id": "UUID della voce di calorie attive da eliminare"
                 },
                 "example": "Elimina l'ultima voce di calorie attive"
+            },
+            "log_sleep": {
+                "description": "Registra il sonno principale di una notte: i minuti di sonno effettivo e, se li hai, l'orario in cui vai a letto e quello del risveglio. Una notte appartiene alla data del risveglio, e ogni data contiene una sola voce. Una voce esistente non viene mai sovrascritta; per cambiarla, eliminala e registra di nuovo la notte. Sonnellini, fasi del sonno e punteggi non vengono conservati.",
+                "params": {
+                    "asleep_minutes": "Tempo effettivamente dormito, in minuti: un numero intero da 1 a 1.440.",
+                    "date": "La data del risveglio (AAAA-MM-GG). Predefinita: la data di wake_time, altrimenti oggi.",
+                    "bed_time": "L'orario in cui vai a letto: data e orario locali, o un orario ISO completo con fuso.",
+                    "wake_time": "L'orario del risveglio, negli stessi formati di bed_time.",
+                    "notes": "Breve nota facoltativa."
+                },
+                "example": "Stanotte ho dormito 7 ore e 25 minuti"
+            },
+            "get_sleep": {
+                "description": "Elenca il sonno che hai registrato per una notte o un intervallo di date: la data del risveglio, il tempo dormito, l'orario in cui vai a letto e quello del risveglio se registrati, la nota e l'id. Un intervallo si chiude con la media delle notti registrate e indica quante sono; le notti senza voce non contano come zero. Predefinito: la notte scorsa. Un intervallo copre al massimo 92 giorni.",
+                "params": {
+                    "date": "Una data di risveglio (AAAA-MM-GG). Usa questa oppure start_date ed end_date, non entrambe.",
+                    "start_date": "Prima data dell'intervallo (AAAA-MM-GG), inclusa.",
+                    "end_date": "Ultima data dell'intervallo (AAAA-MM-GG), inclusa."
+                },
+                "example": "Quanto ho dormito questa settimana?"
+            },
+            "delete_sleep": {
+                "description": "Rimuove una voce di sonno aggiunta per errore, o che vuoi registrare di nuovo con valori diversi.",
+                "params": {
+                    "id": "UUID della voce di sonno da eliminare"
+                },
+                "example": "Elimina la voce di sonno della notte scorsa"
             },
             "log_weight": {
                 "description": "Registra una misurazione del peso corporeo in kg o lb. Puoi registrare anche più pesate al giorno e il server salva il valore in un'unità standard, così l'unità che preferisci non altera mai il dato.",
@@ -2012,7 +2046,7 @@
                 "example": "Ci sono abitudini ricorrenti nel modo in cui mangio, tipo cene tardi o colazioni saltate?"
             },
             "get_profile": {
-                "description": "Mostra in un colpo solo tutte le tue impostazioni attuali: fuso orario (con data e ora locali), lingua dei widget, unità di peso e di lunghezza preferite, se i widget in chat sono visibili e se il monitoraggio dell'alcol è attivo.",
+                "description": "Mostra in un colpo solo tutte le tue impostazioni attuali: fuso orario (con data e ora locali), lingua dei widget, unità di peso e di lunghezza preferite, se i widget in chat sono visibili, se il monitoraggio dell'alcol è attivo e il partner per i pasti collegato, se ne hai uno.",
                 "example": "Quali sono le mie impostazioni attuali?"
             },
             "set_timezone": {
@@ -2058,7 +2092,7 @@
                 "example": "Elimina il mio account e tutti i miei dati"
             },
             "plan_meal": {
-                "description": "Inserisci un pasto in anticipo nel calendario per costruire un piano alimentare. Pianifica un pasto salvato (riportato alle porzioni indicate, con singoli ingredienti modificati o esclusi, come quando lo registri) oppure descrivi il pasto come faresti registrandolo. Un pasto pianificato resta separato da ciò che hai mangiato: non conta in nessun totale, obiettivo o andamento finché non lo confermi.",
+                "description": "Inserisci un pasto in anticipo nel calendario per costruire un piano alimentare. Pianifica un pasto salvato (riportato alle porzioni indicate, con singoli ingredienti modificati o esclusi, come quando lo registri) oppure descrivi il pasto come faresti registrandolo. Un pasto pianificato resta separato da ciò che hai mangiato: non conta in nessun totale, obiettivo o andamento finché non lo confermi. Se hai collegato un partner per i pasti, il pasto può andare anche nel suo piano, o in entrambi insieme.",
                 "params": {
                     "planned_for": "Per quando è pianificato il pasto, da oggi fino a 92 giorni in avanti",
                     "saved_meal": "Il pasto salvato da pianificare, per nome oppure con il suo ID da get_saved_meals o search_meals",
@@ -2072,7 +2106,8 @@
                     "protein_g": "Proteine in grammi",
                     "carbs_g": "Carboidrati in grammi",
                     "fat_g": "Grassi in grammi",
-                    "notes": "Note aggiuntive"
+                    "notes": "Note aggiuntive. Restano nel tuo piano; il partner non le vede mai",
+                    "plan_for": "In quale piano inserirlo: <code>me</code> (il tuo, predefinito), <code>partner</code> (quello del partner) o <code>both</code> (entrambi). Gli ultimi due richiedono un partner per i pasti collegato"
                 },
                 "example": "Pianifica la mia ciotola di avena a colazione ogni giorno della prossima settimana"
             },
@@ -2096,17 +2131,18 @@
                 "example": "Sposta la cena pianificata di giovedì a venerdì"
             },
             "delete_planned_meal": {
-                "description": "Togli un pasto pianificato dal tuo piano. I pasti già registrati non cambiano.",
+                "description": "Togli un pasto pianificato dal tuo piano, o ritira quello che hai aggiunto al piano del tuo partner. I pasti già registrati non cambiano.",
                 "params": {
                     "id": "ID del pasto pianificato da eliminare, da get_meal_plan"
                 },
                 "example": "Togli il pranzo pianificato di sabato"
             },
             "get_meal_plan": {
-                "description": "Consulta i tuoi pasti pianificati giorno per giorno: oggi e i 6 giorni successivi, se non indichi date (fino a 31 giorni). Ogni giorno mostra cosa è pianificato e la sua proiezione: i pasti già registrati quel giorno più quelli pianificati, confrontati con i tuoi obiettivi, così vedi se il piano raggiunge i tuoi obiettivi prima ancora di mangiare.",
+                "description": "Consulta i tuoi pasti pianificati giorno per giorno: oggi e i 6 giorni successivi, se non indichi date (fino a 31 giorni). Ogni giorno mostra cosa è pianificato e la sua proiezione: i pasti già registrati quel giorno più quelli pianificati, confrontati con i tuoi obiettivi, così vedi se il piano raggiunge i tuoi obiettivi prima ancora di mangiare. Puoi anche vedere i pasti pianificati del partner collegato e gli obiettivi di calorie, proteine, carboidrati e grassi che condivide con te; ciò che ha registrato resta privato.",
                 "params": {
                     "start_date": "Primo giorno (AAAA-MM-GG), predefinito oggi",
-                    "end_date": "Ultimo giorno (AAAA-MM-GG), predefinito 6 giorni dopo start_date"
+                    "end_date": "Ultimo giorno (AAAA-MM-GG), predefinito 6 giorni dopo start_date",
+                    "whose": "Quale piano mostrare: <code>me</code> (il tuo, predefinito) o <code>partner</code> (quello del partner)"
                 },
                 "example": "Mostrami il mio piano alimentare di questa settimana"
             }
@@ -2179,7 +2215,7 @@
                 },
                 "delete-account": {
                     "question": "Come elimino il mio account?",
-                    "answerHtml": "Chiedi all'IA di eliminare il tuo account Nutrition MCP (<a href=\"#delete_account\"><code>delete_account</code></a>). Ti chiederà di confermare, poi eliminerà definitivamente pasti, pasti salvati, acqua, peso, misure corporee, obiettivi, impostazioni, il registro degli strumenti usati dalla tua app di IA, eventuali file di esportazione, i tuoi dati di accesso e l'account stesso. L'operazione non si può annullare, quindi, se vuoi una copia dei tuoi dati, esportali prima. Poi rimuovi il connettore dalla tua app. Se in futuro accedi di nuovo con la stessa email, verrà creato un nuovo account vuoto."
+                    "answerHtml": "Chiedi all'IA di eliminare il tuo account Nutrition MCP (<a href=\"#delete_account\"><code>delete_account</code></a>). Ti chiederà di confermare, poi eliminerà definitivamente pasti, pasti salvati, acqua, peso, misure corporee, sonno, obiettivi, impostazioni, il registro degli strumenti usati dalla tua app di IA, eventuali file di esportazione, i tuoi dati di accesso e l'account stesso. L'operazione non si può annullare, quindi, se vuoi una copia dei tuoi dati, esportali prima. Poi rimuovi il connettore dalla tua app. Se in futuro accedi di nuovo con la stessa email, verrà creato un nuovo account vuoto."
                 },
                 "report-a-problem": {
                     "question": "Come segnalo un bug o un problema di sicurezza?",
@@ -2658,7 +2694,15 @@
             "barAriaPartial": ", resto della giornata ancora da pianificare",
             "showMeals": "Mostra i pasti",
             "eaten": "mangiato",
-            "planned": "previsto"
+            "planned": "previsto",
+            "partnerTitle": "Piano pasti di {name}",
+            "partnerEmpty": "{name} non ha pasti previsti per {range}.",
+            "partnerGoals": "Obiettivi: {list}",
+            "partnerHint": "Solo pasti previsti. Quello che {name} ha mangiato non è condiviso.",
+            "unplanned": "{amount} non pianificate",
+            "barAriaPartner": "{planned} previsti, {total} kcal",
+            "addedBy": "aggiunto da {name}",
+            "addedByYou": "aggiunto da te"
         },
         "trends": {
             "loading": "Caricamento dell'andamento…",
@@ -3572,7 +3616,7 @@
         "title": "Informativa sulla privacy",
         "metaDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "ogDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
-        "lastUpdated": "7 dicembre 2026",
+        "lastUpdated": "20 dicembre 2026",
         "backToHome": "Torna alla home",
         "lead": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "documentsLabel": "Documenti legali",
@@ -3595,15 +3639,17 @@
                             "<strong>Registri dei pasti</strong>: descrizione, tipo di pasto, calorie, macro, fibre, zuccheri totali, zuccheri aggiunti, grassi saturi, grassi trans, milligrammi di sodio, grammi di alcol, milligrammi di caffeina, note, data e ora. Ogni valore nutrizionale riporta anche la sua origine: una scheda di USDA FoodData Central o di Open Food Facts con cui corrisponde per la quantità registrata, un valore che hai indicato tu o una stima. Se registri un pasto con i suoi ingredienti, si conservano anche gli ingredienti, uno per uno (nome, quantità, unità e valori nutrizionali), insieme al pasto salvato da cui il pasto è stato registrato, se c'è. Le foto dei pasti vengono interpretate dal tuo assistente IA e non vengono mai caricate sui nostri sistemi né conservate da noi.",
                             "<strong>Pasti salvati</strong>: un pasto che salvi con un nome, con il suo nome, la descrizione, il tipo di pasto predefinito e i valori per porzione, gli ingredienti se li hai indicati (nome, quantità, unità e valori nutrizionali per ciascuno), e quando è stato creato e modificato l'ultima volta. I pasti che registri da un pasto salvato conservano una propria copia dei suoi valori, quindi modificare o eliminare il pasto salvato lascia invariati quelli già registrati.",
                             "<strong>Pasti pianificati</strong>: un pasto che inserisci in anticipo nel calendario per un piano alimentare, con il momento per cui è pianificato, il tipo di pasto, la descrizione, i valori e le note, gli ingredienti se ne ha (nome, quantità, unità e valori nutrizionali per ciascuno), il pasto salvato da cui è stato pianificato, se c'è, e quando è stato creato e modificato l'ultima volta. Un pasto pianificato non conta in nessuno dei tuoi totali né dei tuoi obiettivi; quando confermi di averlo mangiato, diventa una voce del registro dei pasti ed esce dal tuo piano.",
+                            "<strong>Partner per i pasti</strong>: solo se colleghi il tuo account a quello di un'altra persona per pianificare i pasti insieme su nutrition-mcp.com/partner; a quale account è collegato il tuo, il nome con cui ciascuno di voi vede l'altro (scritto da uno dei due e modificabile da chi lo vede), quando vi siete collegati, quando hai aperto per la prima volta la pagina del partner dopo quel momento e quali pasti pianificati il partner ha aggiunto al tuo piano. Se crei un link di invito, conserviamo il nome che ci hai messo, quando è stato creato e quando scade, e il codice contenuto nel link solo sotto forma di hash unidirezionale. Il codice si trova in una parte del link che i browser non inviano quando aprono una pagina; il nostro server lo riceve solo quando la persona che hai invitato ha effettuato l'accesso e visualizza o accetta l'invito. Mentre lo fa, il suo browser conserva il codice nella memoria di sessione di quella scheda.",
                             "<strong>Registri dell'acqua</strong>: quantità, note, data e ora.",
                             "<strong>Registri delle calorie attive</strong>: le calorie che registri come bruciate con l'attività fisica, di solito prese da un orologio o da un'app di fitness: la quantità, la quota di esse che viene conteggiata nell'apporto (quella che hai scelto, salvata con ogni voce così che cambiarla in seguito non modifichi le voci passate), una nota facoltativa e data e ora. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
+                            "<strong>Registri del sonno</strong>: una voce per ogni notte che registri: la data del risveglio, i minuti di sonno effettivo, l'orario in cui vai a letto e quello del risveglio, se li indichi, una nota facoltativa e quando è stata creata la voce. Sonnellini, fasi del sonno e punteggi non vengono conservati. Abbiamo solo ciò che registri tramite il tuo assistente IA; da Apple Health non viene letto nulla sul sonno. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
                             "<strong>Registri del peso corporeo</strong>: peso, note, data e ora. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
                             "<strong>Registri delle misure corporee</strong>: la zona misurata (vita, fianchi, collo, torace, spalle, braccio, avambraccio, coscia o polpaccio), il valore così come l'hai inserito e la sua unità (cm o in), note, data e ora. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
                             "<strong>Obiettivi</strong>: i tuoi obiettivi giornalieri di calorie, proteine, carboidrati, grassi, grassi saturi, fibre, zuccheri, zuccheri aggiunti, alcol, caffeina, sodio e acqua, oltre al tuo peso obiettivo. Ogni volta che cambiano conserviamo anche una copia datata, così un giorno passato può essere confrontato con gli obiettivi in vigore quel giorno.",
                             "<strong>Impostazioni del profilo</strong>: il tuo fuso orario IANA, l'unità di peso che preferisci, l'unità di lunghezza che preferisci per le misure corporee, la quota di calorie attive conteggiata nell'apporto, se il monitoraggio dell'alcol è attivo e in quale drink standard viene espresso, se i widget in chat sono attivi, se si aprono espansi e in quale lingua vengono mostrati.",
                             "<strong>Sincronizzazione con Apple Health</strong>: solo se la colleghi dal comando rapido Nutrition MCP Health sul tuo iPhone. Conserviamo il collegamento (quali totali giornalieri invia, se include l'acqua, la data da cui parte, il fuso orario indicato dal tuo iPhone, usato solo finché il tuo profilo non ne ha uno, e quando è stato creato, usato l'ultima volta e sincronizzato l'ultima volta); per ciascuno degli ultimi 8 giorni, i totali già inviati ad Apple Health e quando, così che ogni giorno venga inviato una volta e poi solo integrato con ciò che è stato aggiunto; e, mentre ti colleghi, una richiesta di collegamento in sospeso per al massimo 30 minuti. L'alcol non viene mai inviato.",
                             "<strong>Sincronizzazione attività con Apple Health</strong>: solo se colleghi il comando rapido facoltativo Nutrition MCP Activity sul tuo iPhone: i totali giornalieri di Energia attiva che legge da Apple Health per oggi e per i 2 giorni precedenti, conservati come le tue calorie attive (una voce per giorno, che ogni sincronizzazione sostituisce, contrassegnata come proveniente da Apple Health); il collegamento (il fuso orario indicato dal tuo iPhone, usato solo finché il tuo profilo non ne ha uno, e quando è stato creato, usato l'ultima volta e sincronizzato l'ultima volta); e, mentre ti colleghi, una richiesta di collegamento in sospeso per al massimo 30 minuti. Non viene letto nient'altro da Apple Health.",
-                            "<strong>Sessioni della dashboard</strong>: solo se accedi alla dashboard web su nutrition-mcp.com/dashboard; per ogni browser in cui hai effettuato l'accesso, quando è iniziata la sessione, quando è stata usata l'ultima volta e quando scade. Il browser conserva la sessione in un cookie strettamente necessario (<code>__Host-nm_dash</code>) che contiene solo un valore casuale, che noi conserviamo solo sotto forma di hash unidirezionale. Avviare lì un accesso imposta, per al massimo 10 minuti, un altro cookie strettamente necessario che contiene solo un valore casuale, la lingua della pagina, la pagina a cui tornare dopo (la dashboard o il riepilogo annuale) e il momento in cui scade; viene eliminato al termine dell'accesso.",
+                            "<strong>Sessioni della dashboard</strong>: solo se accedi alla dashboard web su nutrition-mcp.com/dashboard; per ogni browser in cui hai effettuato l'accesso, quando è iniziata la sessione, quando è stata usata l'ultima volta e quando scade. Il browser conserva la sessione in un cookie strettamente necessario (<code>__Host-nm_dash</code>) che contiene solo un valore casuale, che noi conserviamo solo sotto forma di hash unidirezionale. Avviare lì un accesso imposta, per al massimo 10 minuti, un altro cookie strettamente necessario che contiene solo un valore casuale, la lingua della pagina, la pagina a cui tornare dopo (la dashboard, il riepilogo annuale o la pagina del partner per i pasti) e il momento in cui scade; viene eliminato al termine dell'accesso.",
                             "<strong>Telemetria sull'uso degli strumenti</strong>: per ogni chiamata a uno strumento MCP, quale strumento è stato eseguito, se è andato a buon fine, quanto tempo ha impiegato, una categoria generica dell'errore in caso di fallimento, l'ampiezza in giorni dell'eventuale intervallo di date richiesto, l'ID della sessione MCP, la revisione del protocollo MCP con cui si è collegata la tua app di IA e, se li invia, il nome e la versione con cui quell'app si identifica (per esempio &ldquo;claude-ai/1.0&rdquo;). È collegata all'ID del tuo account. Non contiene mai il contenuto dei tuoi registri.",
                             "<strong>Registro di esecuzione del server</strong>: per ogni richiesta al server, il metodo, il percorso, lo stato e il tempo di risposta, il tuo indirizzo IP con l'ultima parte rimossa e, per le richieste MCP, la revisione del protocollo e il nome e la versione dichiarati dalla tua app di IA. Per ogni chiamata a uno strumento registra inoltre il nome dello strumento, se è andata a buon fine, quanto tempo ha impiegato e, in caso di fallimento, un breve codice di riferimento e il messaggio di errore, che può riportare un valore inviato dalla tua app di IA, come una data non valida. Quando la tua app di IA accede o rinnova la connessione, il registro annota l'esito, l'identificativo casuale assegnato alla tua app di IA quando si è registrata presso il nostro servizio di accesso e il sito verso cui ha chiesto di essere reindirizzata (per esempio claude.ai). Viene scritto nel registro di esecuzione del nostro fornitore di hosting, non contiene l'ID del tuo account né il tuo indirizzo email e viene conservato solo per poco tempo: quel registro è un buffer circolare che sovrascrive le righe più vecchie man mano che arriva nuovo traffico."
                         ]
@@ -3623,7 +3669,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "I tuoi dati su pasti, pasti salvati, pasti pianificati, acqua, peso, misure corporee, calorie attive e obiettivi vengono usati esclusivamente per fornire il servizio di monitoraggio nutrizionale e, in forma anonima e aggregata, per le statistiche pubbliche della home page. Non li <strong>vendiamo mai, non li condividiamo mai con terze parti e non li usiamo mai a fini pubblicitari</strong>, né li inseriamo in sistemi pubblicitari o di profilazione. La sincronizzazione con Apple Health, descritta più avanti, non cambia le cose: è un trasferimento che avvii tu, verso il tuo iPhone, e noi non inviamo nulla ad Apple. Neppure il comando rapido facoltativo per l'attività le cambia: è un trasferimento che avvii tu, nell'altra direzione, da Apple Health sul tuo iPhone verso di noi, e non riceviamo nulla da Apple direttamente."
+                        "html": "I tuoi dati su pasti, pasti salvati, pasti pianificati, acqua, peso, misure corporee, calorie attive, sonno e obiettivi vengono usati esclusivamente per fornire il servizio di monitoraggio nutrizionale e, in forma anonima e aggregata, per le statistiche pubbliche della home page. Non li <strong>vendiamo mai, non li condividiamo mai con terze parti e non li usiamo mai a fini pubblicitari</strong>, né li inseriamo in sistemi pubblicitari o di profilazione. L'unica altra persona che può vederne una parte tramite il servizio è un partner per i pasti, solo se scegli di collegarti con qualcuno e solo per quanto indicato più avanti. La sincronizzazione con Apple Health, descritta più avanti, non cambia le cose: è un trasferimento che avvii tu, verso il tuo iPhone, e noi non inviamo nulla ad Apple. Neppure il comando rapido facoltativo per l'attività le cambia: è un trasferimento che avvii tu, nell'altra direzione, da Apple Health sul tuo iPhone verso di noi, e non riceviamo nulla da Apple direttamente."
                     },
                     {
                         "type": "p",
@@ -3655,12 +3701,16 @@
                     },
                     {
                         "type": "p",
+                        "html": "Puoi collegare il tuo account a quello di un'altra persona per pianificare i pasti insieme. Serve l'accordo di entrambi: uno crea un link di invito su nutrition-mcp.com/partner e l'altro lo apre, accede al proprio account e accetta. Da quel momento, e finché uno dei due non si scollega, ciascuno può vedere i <strong>pasti pianificati</strong> dell'altro (descrizione, tipo di pasto, orario previsto, valori nutrizionali, compreso l'alcol se un pasto pianificato ne contiene, e ingredienti) e i suoi <strong>obiettivi giornalieri di calorie, proteine, carboidrati e grassi</strong>, compresi gli obiettivi diversi a seconda del giorno della settimana. Ciascuno può anche aggiungere pasti pianificati al piano dell'altro ed eliminare quelli che vi ha aggiunto finché sono ancora pianificati. Non viene condiviso nient'altro: il partner non può vedere i tuoi pasti registrati né alcun totale ricavato da essi, le note dei tuoi pasti pianificati, i tuoi pasti salvati, l'acqua, il peso, le misure corporee, le calorie attive, il sonno, gli altri tuoi obiettivi, il tuo indirizzo email o il tuo fuso orario, e non può modificare o eliminare i tuoi piani, confermare un pasto pianificato o registrare qualcosa per te. Se il partner chiede al suo assistente IA del tuo piano, ciò che l'assistente legge viene inviato al fornitore di quell'assistente secondo l'accordo del partner con esso, non il tuo. Ciascuno dei due può scollegarsi dalla stessa pagina in qualsiasi momento, senza il consenso dell'altro, e la condivisione si interrompe subito per entrambi. I pasti pianificati già aggiunti a un piano vi restano e appartengono alla persona a cui appartiene il piano. Non inviamo alcuna email su tutto questo."
+                    },
+                    {
+                        "type": "p",
                         "html": "Esistono due tipi di analisi, e nessuno dei due riguarda il contenuto dei tuoi registri:"
                     },
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Analisi del sito web.</strong> Con il tuo consenso, queste pagine caricano Google Analytics, che ci fornisce statistiche aggregate sul traffico (visualizzazioni di pagina, siti di provenienza, area geografica approssimativa, tipo di dispositivo), e Microsoft Clarity, che registra come i visitatori usano il sito (clic, tocchi, scorrimento, movimenti del mouse) sotto forma di registrazioni delle sessioni e mappe di calore, così vediamo in quali punti le pagine creano confusione. Nessuno dei due viene caricato finché non dai il consenso nel banner dei cookie; se rifiuti, non se ne carica nessuno; e se il tuo browser invia un segnale Global Privacy Control, nessuno dei due si carica finché non sei tu ad acconsentire dal piè di pagina. Il consenso autorizza solo l'archiviazione a fini di analisi: l'archiviazione a fini pubblicitari e Google Signals restano disattivati. Google riceve il tuo indirizzo IP a ogni richiesta ma, secondo quanto dichiara, non lo registra né lo conserva per i visitatori dell'UE, della Svizzera e del Regno Unito, e lo usa solo per ricavare una posizione approssimativa. Clarity maschera ciò che scrivi nei moduli e riceve anch'esso il tuo indirizzo IP e i dati del browser. Nessuno dei due è attivo nella pagina di accesso, nella dashboard né nel riepilogo annuale (/wrapped). Puoi revocare il consenso in qualsiasi momento con &ldquo;Impostazioni cookie&rdquo; nel piè di pagina, che elimina anche i cookie di analisi impostati da questo sito; la tua scelta viene conservata nella memoria locale del browser per un massimo di 6 mesi.",
+                            "<strong>Analisi del sito web.</strong> Con il tuo consenso, queste pagine caricano Google Analytics, che ci fornisce statistiche aggregate sul traffico (visualizzazioni di pagina, siti di provenienza, area geografica approssimativa, tipo di dispositivo), e Microsoft Clarity, che registra come i visitatori usano il sito (clic, tocchi, scorrimento, movimenti del mouse) sotto forma di registrazioni delle sessioni e mappe di calore, così vediamo in quali punti le pagine creano confusione. Nessuno dei due viene caricato finché non dai il consenso nel banner dei cookie; se rifiuti, non se ne carica nessuno; e se il tuo browser invia un segnale Global Privacy Control, nessuno dei due si carica finché non sei tu ad acconsentire dal piè di pagina. Il consenso autorizza solo l'archiviazione a fini di analisi: l'archiviazione a fini pubblicitari e Google Signals restano disattivati. Google riceve il tuo indirizzo IP a ogni richiesta ma, secondo quanto dichiara, non lo registra né lo conserva per i visitatori dell'UE, della Svizzera e del Regno Unito, e lo usa solo per ricavare una posizione approssimativa. Clarity maschera ciò che scrivi nei moduli e riceve anch'esso il tuo indirizzo IP e i dati del browser. Nessuno dei due è attivo nella pagina di accesso, nella dashboard, nel riepilogo annuale (/wrapped) né nella pagina del partner per i pasti (/partner). Puoi revocare il consenso in qualsiasi momento con &ldquo;Impostazioni cookie&rdquo; nel piè di pagina, che elimina anche i cookie di analisi impostati da questo sito; la tua scelta viene conservata nella memoria locale del browser per un massimo di 6 mesi.",
                             "<strong>Telemetria del server.</strong> Ogni chiamata a uno strumento MCP scrive una riga di telemetria d'uso (quale strumento è stato eseguito, se è andato a buon fine, quanto tempo ha impiegato, quale revisione del protocollo MCP e quale app di IA, con il nome e la versione che dichiara, hanno effettuato la chiamata), collegata all'ID del tuo account ma non a ciò che hai registrato. La usiamo per individuare gli strumenti lenti o difettosi. Non viene condivisa con nessuno e viene eliminata insieme a tutto il resto quando elimini il tuo account."
                         ]
                     },
@@ -3684,7 +3734,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "I tuoi registri dei pasti, i pasti salvati e pianificati, acqua, peso, misure corporee e calorie attive, gli obiettivi e la cronologia delle loro modifiche, le impostazioni del profilo e la telemetria sull'uso degli strumenti vengono conservati finché esiste il tuo account: nessuno di questi dati ha una scadenza propria o una cancellazione programmata. Quando elimini il tuo account, tutto viene eliminato immediatamente e in modo irreversibile, come descritto più avanti. Le uniche tracce che restano sono la riga di telemetria relativa all'eliminazione stessa, registrata senza l'ID del tuo account; il registro di esecuzione del server a breve conservazione descritto sopra, che non contiene mai l'ID del tuo account; i registri operativi del nostro fornitore di database, conservati per un periodo limitato (fino a 7 giorni con il nostro piano); e i suoi backup a rotazione, che scadono secondo il loro calendario."
+                        "html": "I tuoi registri dei pasti, i pasti salvati e pianificati, acqua, peso, misure corporee, calorie attive e sonno, gli obiettivi e la cronologia delle loro modifiche, le impostazioni del profilo e la telemetria sull'uso degli strumenti vengono conservati finché esiste il tuo account: nessuno di questi dati ha una scadenza propria o una cancellazione programmata. Quando elimini il tuo account, tutto viene eliminato immediatamente e in modo irreversibile, come descritto più avanti. Le uniche tracce che restano sono la riga di telemetria relativa all'eliminazione stessa, registrata senza l'ID del tuo account; il registro di esecuzione del server a breve conservazione descritto sopra, che non contiene mai l'ID del tuo account; i registri operativi del nostro fornitore di database, conservati per un periodo limitato (fino a 7 giorni con il nostro piano); e i suoi backup a rotazione, che scadono secondo il loro calendario."
                     },
                     {
                         "type": "p",
@@ -3693,6 +3743,10 @@
                     {
                         "type": "p",
                         "html": "Anche la sincronizzazione con Apple Health ha una durata limitata. Il collegamento termina quando resta inutilizzato per 90 giorni e, in ogni caso, 365 giorni dopo che l'hai collegato; dopo occorre collegare di nuovo il comando rapido. La registrazione di ciò che è stato inviato conserva solo gli ultimi 8 giorni, e una richiesta di collegamento che non completi dura 30 minuti. Collegamenti, registrazioni e richieste scaduti vengono eliminati automaticamente entro un'ora. Scegliendo Disconnect nel comando rapido, il collegamento e la sua registrazione vengono eliminati immediatamente. Il collegamento del comando rapido facoltativo per l'attività segue gli stessi limiti di 90 e 365 giorni, e la sua richiesta di collegamento dura 30 minuti; scegliendo Disconnect in quel comando rapido, il suo collegamento viene eliminato subito. Le calorie attive che ha già inviato vengono conservate come quelle che registri tu, finché non le elimini o non elimini il tuo account."
+                    },
+                    {
+                        "type": "p",
+                        "html": "Il collegamento con un partner per i pasti viene conservato finché uno dei due non si scollega o non elimina il proprio account; a quel punto la sua registrazione viene eliminata per entrambi insieme. Un link di invito funziona una sola volta e per 24 ore. L'invito conservato viene eliminato non appena viene accettato o annullato, crearne uno nuovo lo sostituisce e un invito scaduto viene eliminato automaticamente entro un'ora. I pasti pianificati che uno dei due ha aggiunto al piano dell'altro vengono conservati come il resto del piano di quella persona. Un pasto che registri confermando uno di questi, un pasto salvato che copi da quella voce e i pasti che registri o pianifichi da quel pasto salvato riportano l'indicazione che il loro testo viene da un partner per i pasti, così al tuo assistente IA viene mostrato come testo di un'altra persona; modificare la voce non toglie l'indicazione, eliminarla sì. Dopo lo scollegamento conserviamo solo queste indicazioni, sui pasti pianificati, registrati e salvati, che un partner per i pasti ha aggiunto il pasto o ne ha scritto il testo, non chi fosse."
                     },
                     {
                         "type": "p",
@@ -3705,7 +3759,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Puoi eliminare il tuo account e tutti i dati associati in qualsiasi momento chiedendo al tuo assistente IA di <strong>eliminare il tuo account</strong> mentre è collegato al server Nutrition MCP. L'operazione è immediata e irreversibile. Rimuove i tuoi registri di pasti e gli ingredienti di ciascuno, i tuoi pasti salvati e i loro ingredienti, i tuoi pasti pianificati e i loro ingredienti, acqua, peso, misure corporee e calorie attive, gli obiettivi e la cronologia delle loro modifiche, le impostazioni del profilo, qualsiasi archivio di esportazione ancora presente nello spazio di archiviazione, la tua telemetria sull'uso degli strumenti, i tuoi token di accesso, le tue sessioni della dashboard, il collegamento della sincronizzazione con Apple Health con la registrazione di ciò che è stato inviato, il collegamento del comando rapido per l'attività, e l'account stesso. Sono compresi tutti i valori di alcol che tu abbia mai registrato, indipendentemente dal fatto che il monitoraggio dell'alcol fosse attivo o no. I totali che il comando rapido ha già scritto in Apple Health si trovano sul tuo iPhone, non sui nostri server; restano lì finché non li elimini nell'app Salute."
+                        "html": "Puoi eliminare il tuo account e tutti i dati associati in qualsiasi momento chiedendo al tuo assistente IA di <strong>eliminare il tuo account</strong> mentre è collegato al server Nutrition MCP. L'operazione è immediata e irreversibile. Rimuove i tuoi registri di pasti e gli ingredienti di ciascuno, i tuoi pasti salvati e i loro ingredienti, i tuoi pasti pianificati e i loro ingredienti, il collegamento con il tuo partner per i pasti (per entrambi) e qualsiasi link di invito tu abbia creato, acqua, peso, misure corporee, calorie attive e sonno, gli obiettivi e la cronologia delle loro modifiche, le impostazioni del profilo, qualsiasi archivio di esportazione ancora presente nello spazio di archiviazione, la tua telemetria sull'uso degli strumenti, i tuoi token di accesso, le tue sessioni della dashboard, il collegamento della sincronizzazione con Apple Health con la registrazione di ciò che è stato inviato, il collegamento del comando rapido per l'attività, e l'account stesso. Sono compresi tutti i valori di alcol che tu abbia mai registrato, indipendentemente dal fatto che il monitoraggio dell'alcol fosse attivo o no. I totali che il comando rapido ha già scritto in Apple Health si trovano sul tuo iPhone, non sui nostri server; restano lì finché non li elimini nell'app Salute. I pasti pianificati che hai aggiunto al piano di un partner fanno parte del suo piano: restano lì, senza alcun collegamento con te, e se il partner elimina il suo account, quelli che ha aggiunto al tuo restano a te."
                     }
                 ]
             },
@@ -3723,7 +3777,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Il tuo account e i tuoi registri</strong>: per fornirti il servizio a cui ti sei iscritto (esecuzione di un contratto). Pasti, peso, misure corporee, calorie attive e alcol sono dati relativi alla salute, quindi li trattiamo sulla base del tuo consenso esplicito, che dai quando crei il tuo account e ogni volta che accedi (se la tua app era già collegata prima che la pagina di accesso chiedesse questo consenso, lo dai registrando le voci fino al tuo prossimo accesso) e che puoi revocare in qualsiasi momento eliminando le voci o il tuo account. La sincronizzazione con Apple Health si basa sullo stesso consenso e funziona solo dopo che la colleghi; scollegarla nel comando rapido revoca quel consenso per la sincronizzazione. Il comando rapido facoltativo per l'attività si basa sullo stesso consenso e legge l'Energia attiva solo dopo che lo colleghi e lo autorizzi nell'app Salute; scollegarlo, o disattivare quell'autorizzazione, revoca il consenso per la lettura.",
+                            "<strong>Il tuo account e i tuoi registri</strong>: per fornirti il servizio a cui ti sei iscritto (esecuzione di un contratto). Pasti, peso, misure corporee, calorie attive, sonno e alcol sono dati relativi alla salute, quindi li trattiamo sulla base del tuo consenso esplicito, che dai quando crei il tuo account e ogni volta che accedi (se la tua app era già collegata prima che la pagina di accesso chiedesse questo consenso, o prima che menzionasse il sonno, lo dai registrando le voci fino al tuo prossimo accesso) e che puoi revocare in qualsiasi momento eliminando le voci o il tuo account. La sincronizzazione con Apple Health si basa sullo stesso consenso e funziona solo dopo che la colleghi; scollegarla nel comando rapido revoca quel consenso per la sincronizzazione. Il comando rapido facoltativo per l'attività si basa sullo stesso consenso e legge l'Energia attiva solo dopo che lo colleghi e lo autorizzi nell'app Salute; scollegarlo, o disattivare quell'autorizzazione, revoca il consenso per la lettura. Anche mostrare a un partner per i pasti i tuoi pasti pianificati e gli obiettivi indicati sopra si basa sul tuo consenso esplicito, che dai quando crei o accetti un invito; scollegarti su nutrition-mcp.com/partner lo revoca.",
                             "<strong>Telemetria sull'uso degli strumenti e registro di esecuzione del server</strong>: il nostro legittimo interesse a mantenere il servizio funzionante, veloce e sicuro (individuare gli strumenti difettosi, limitare gli abusi con limiti di frequenza). Nessuno dei due contiene il contenuto dei tuoi registri.",
                             "<strong>Analisi del sito web</strong>: il tuo consenso, dato nel banner dei cookie e revocabile in qualsiasi momento con &ldquo;Impostazioni cookie&rdquo; nel piè di pagina."
                         ]
@@ -3735,8 +3789,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Accesso e portabilità</strong>: chiedi al tuo assistente IA di esportare i tuoi dati. Ricevi uno ZIP di file CSV con tutto ciò che conserviamo su di te, compresa l'origine di ogni valore nutrizionale (una scheda di USDA FoodData Central o di Open Food Facts, un valore che hai indicato tu o una stima): i registri dei pasti (meals.csv, con le colonne di grassi saturi, grassi trans e sodio), gli ingredienti di ogni pasto registrato (meal_items.csv), i tuoi pasti salvati (saved_meals.csv) e i loro ingredienti (saved_meal_items.csv), i tuoi pasti pianificati (planned_meals.csv) e i loro ingredienti (planned_meal_items.csv), acqua, peso, misure corporee e calorie attive (active_calories.csv, che registra anche la quota conteggiata nell'apporto al momento del salvataggio di ogni voce e quali voci sono totali giornalieri letti da Apple Health dal comando rapido per l'attività), i tuoi obiettivi e la cronologia delle loro modifiche, le tue impostazioni, i dati del tuo account (indirizzo email, metodi e date di accesso, più l'eventuale nome o immagine inviati da Google), la telemetria sull'uso degli strumenti, le connessioni che mantengono l'accesso delle tue app di IA e dei tuoi comandi rapidi per Apple Health, e le tue sessioni della dashboard (senza i token né i valori dei cookie veri e propri), e la registrazione dei totali giornalieri inviati ad Apple Health negli ultimi 8 giorni. Restano esclusi: i valori che conserviamo solo sotto forma di hash unidirezionale per motivi di sicurezza (la tua password, i token delle tue connessioni e i cookie delle tue sessioni della dashboard), i dati di gestione interna come le chiavi per il rilevamento dei duplicati, il registro di esecuzione del server, che non contiene l'ID del tuo account, e i registri a breve conservazione e i backup a rotazione dei nostri fornitori.",
-                            "<strong>Rettifica</strong>: chiedi al tuo assistente IA di correggere o eliminare qualsiasi voce di pasto, acqua, peso, misura corporea o calorie attive e qualsiasi pasto salvato o pianificato, o di modificare i tuoi obiettivi e le tue impostazioni.",
+                            "<strong>Accesso e portabilità</strong>: chiedi al tuo assistente IA di esportare i tuoi dati. Ricevi uno ZIP di file CSV con tutto ciò che conserviamo su di te, compresa l'origine di ogni valore nutrizionale (una scheda di USDA FoodData Central o di Open Food Facts, un valore che hai indicato tu o una stima): i registri dei pasti (meals.csv, con le colonne di grassi saturi, grassi trans e sodio), gli ingredienti di ogni pasto registrato (meal_items.csv), i tuoi pasti salvati (saved_meals.csv) e i loro ingredienti (saved_meal_items.csv), i tuoi pasti pianificati (planned_meals.csv) e i loro ingredienti (planned_meal_items.csv), il nome del tuo partner per i pasti così come lo vedi tu, quando vi siete collegati, l'eventuale invito che hai in sospeso e quali pasti registrati contengono il testo di un partner (partner.csv), acqua, peso, misure corporee e calorie attive (active_calories.csv, che registra anche la quota conteggiata nell'apporto al momento del salvataggio di ogni voce e quali voci sono totali giornalieri letti da Apple Health dal comando rapido per l'attività), le tue voci di sonno (sleep.csv), i tuoi obiettivi e la cronologia delle loro modifiche, le tue impostazioni (profile.csv), i dati del tuo account (indirizzo email, metodi e date di accesso, più l'eventuale nome o immagine inviati da Google), la telemetria sull'uso degli strumenti, le connessioni che mantengono l'accesso delle tue app di IA e dei tuoi comandi rapidi per Apple Health, e le tue sessioni della dashboard (senza i token né i valori dei cookie veri e propri), e la registrazione dei totali giornalieri inviati ad Apple Health negli ultimi 8 giorni. Restano esclusi: i valori che conserviamo solo sotto forma di hash unidirezionale per motivi di sicurezza (la tua password, i token delle tue connessioni, i cookie delle tue sessioni della dashboard e il codice di un link di invito), i dati del tuo partner e ciò che hai aggiunto al suo piano, che si trovano nella sua esportazione, i dati di gestione interna come le chiavi per il rilevamento dei duplicati, il registro di esecuzione del server, che non contiene l'ID del tuo account, e i registri a breve conservazione e i backup a rotazione dei nostri fornitori.",
+                            "<strong>Rettifica</strong>: chiedi al tuo assistente IA di correggere o eliminare qualsiasi voce di pasto, acqua, peso, misura corporea o calorie attive e qualsiasi pasto salvato o pianificato, o di modificare i tuoi obiettivi e le tue impostazioni. Una voce di sonno si corregge eliminandola e registrando di nuovo la notte. Puoi cambiare il nome con cui vedi un partner per i pasti, o scollegarti, su nutrition-mcp.com/partner.",
                             "<strong>Cancellazione</strong>: chiedi al tuo assistente IA di eliminare il tuo account; così rimuovi tutto in una volta.",
                             "<strong>Opposizione e limitazione</strong>: scrivici un'email.",
                             "<strong>Reclamo</strong>: puoi proporre reclamo all'autorità di controllo per la protezione dei dati del paese in cui vivi o lavori. Ci piacerebbe però avere prima l'occasione di risolvere il problema."
@@ -3771,7 +3825,7 @@
         "title": "Termini di servizio",
         "metaDescription": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT. Termini in linguaggio semplice su account, uso consentito, i tuoi dati e responsabilità.",
         "ogDescription": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT.",
-        "lastUpdated": "7 dicembre 2026",
+        "lastUpdated": "20 dicembre 2026",
         "backToHome": "Torna alla home",
         "lead": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT.",
         "documentsLabel": "Documenti legali",
@@ -3795,7 +3849,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP è un tracker nutrizionale gratuito e open source che funziona come server MCP e permette ad assistenti IA come Claude e ChatGPT di registrare pasti, acqua, peso corporeo, misure corporee e calorie attive per tuo conto. Facoltativamente, un comando rapido sul tuo iPhone può copiare i tuoi totali giornalieri in Apple Health, e un secondo comando rapido, separato, può portare la tua Energia attiva giornaliera da Apple Health come calorie attive. Con lo stesso account puoi anche accedere a una dashboard web di sola lettura su nutrition-mcp.com/dashboard per vedere i tuoi registri, obiettivi e andamenti, oltre a un loro riepilogo annuale su nutrition-mcp.com/wrapped; le modifiche si fanno sempre tramite il tuo assistente IA. Non esistono piani a pagamento, pubblicità né costi per l'uso del servizio. Accettiamo donazioni volontarie su Patreon per contribuire ai costi di hosting e del database; sono un regalo, non un acquisto, e non danno diritto ad alcuna funzionalità, piano o priorità. I sostenitori paganti ottengono anche l'accesso a una community su Discord, che non fa parte del servizio. Il codice sorgente è pubblicato con licenza MIT su <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> e puoi liberamente ospitarlo tu stesso."
+                        "html": "Nutrition MCP è un tracker nutrizionale gratuito e open source che funziona come server MCP e permette ad assistenti IA come Claude e ChatGPT di registrare pasti, acqua, peso corporeo, misure corporee, calorie attive e sonno per tuo conto. Facoltativamente, un comando rapido sul tuo iPhone può copiare i tuoi totali giornalieri in Apple Health, e un secondo comando rapido, separato, può portare la tua Energia attiva giornaliera da Apple Health come calorie attive. Con lo stesso account puoi anche accedere a una dashboard web di sola lettura su nutrition-mcp.com/dashboard per vedere i tuoi registri, obiettivi e andamenti, oltre a un loro riepilogo annuale su nutrition-mcp.com/wrapped; le modifiche si fanno sempre tramite il tuo assistente IA. L'unica eccezione è nutrition-mcp.com/partner, dove puoi collegare il tuo account a quello di un'altra persona per pianificare i pasti insieme, e scollegarlo. Non esistono piani a pagamento, pubblicità né costi per l'uso del servizio. Accettiamo donazioni volontarie su Patreon per contribuire ai costi di hosting e del database; sono un regalo, non un acquisto, e non danno diritto ad alcuna funzionalità, piano o priorità. I sostenitori paganti ottengono anche l'accesso a una community su Discord, che non fa parte del servizio. Il codice sorgente è pubblicato con licenza MIT su <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> e puoi liberamente ospitarlo tu stesso."
                     }
                 ]
             },
@@ -3870,7 +3924,11 @@
                     },
                     {
                         "type": "p",
-                        "html": "Puoi esportare tutti i tuoi dati in qualsiasi momento chiedendolo al tuo assistente IA. L'esportazione è un archivio ZIP che contiene file CSV con pasti e i relativi ingredienti, pasti salvati e i loro ingredienti, pasti pianificati e i loro ingredienti, acqua, peso, misure corporee, calorie attive, obiettivi, cronologia degli obiettivi, impostazioni del profilo, dati dell'account, telemetria sull'uso degli strumenti, app di IA collegate, sessioni della dashboard e sincronizzazione con Apple Health; l'alcol è incluso indipendentemente dal fatto che il monitoraggio dell'alcol sia attivo. Il link di download che ti forniamo è privato e scade dopo 60 minuti."
+                        "html": "Puoi esportare tutti i tuoi dati in qualsiasi momento chiedendolo al tuo assistente IA. L'esportazione è un archivio ZIP che contiene file CSV con pasti e i relativi ingredienti, pasti salvati e i loro ingredienti, pasti pianificati e i loro ingredienti, collegamento con il partner per i pasti, acqua, peso, misure corporee, calorie attive, sonno, obiettivi, cronologia degli obiettivi, impostazioni del profilo, dati dell'account, telemetria sull'uso degli strumenti, app di IA collegate, sessioni della dashboard e sincronizzazione con Apple Health; l'alcol è incluso indipendentemente dal fatto che il monitoraggio dell'alcol sia attivo. Il link di download che ti forniamo è privato e scade dopo 60 minuti."
+                    },
+                    {
+                        "type": "p",
+                        "html": "Puoi collegare il tuo account a un solo partner per i pasti alla volta, e solo se siete d'accordo entrambi: uno crea un link di invito, che funziona una sola volta e per 24 ore, e l'altro lo accetta. Finché siete collegati, ciascuno può vedere i pasti pianificati dell'altro (senza le note) e i suoi obiettivi di calorie, proteine, carboidrati e grassi, può aggiungere pasti pianificati al piano dell'altro e può eliminare quelli che vi ha aggiunto finché sono ancora pianificati. Nessuno dei due può vedere i pasti registrati o gli altri registri dell'altro, modificare i piani propri dell'altro o registrare qualcosa al suo posto; un pasto pianificato conta come mangiato solo quando lo conferma la persona a cui appartiene il piano. Invia il link solo alla persona con cui vuoi collegarti, perché chi lo accetta per primo diventa il tuo partner, e usa il piano condiviso solo per pianificare i pasti insieme. Sei responsabile di ciò che aggiungi al piano di un partner, e noi non controlliamo ciò che un partner aggiunge al tuo. Ciascuno dei due può scollegarsi su nutrition-mcp.com/partner in qualsiasi momento; anche eliminare il tuo account ti scollega. I pasti pianificati già aggiunti restano nel piano a cui sono stati aggiunti."
                     },
                     {
                         "type": "p",
@@ -3882,7 +3940,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Registriamo anche una telemetria operativa di base sull'uso del servizio: per ogni chiamata a uno strumento, il nome dello strumento, se è andata a buon fine, quanto tempo ha impiegato, una categoria generica dell'errore in caso di fallimento, la durata dell'eventuale intervallo di date richiesto, l'ID della sessione, la revisione del protocollo MCP con cui si è collegata la tua app di IA e il nome e la versione con cui quell'app si identifica. Queste righe sono collegate all'ID del tuo account. Non contengono ciò che hai registrato: nessuna descrizione degli alimenti, nessuna caloria, nessun peso, nessuna misura. Le usiamo per mantenere il servizio funzionante e per capire quali strumenti vale la pena migliorare, e vengono eliminate insieme a tutto il resto quando elimini il tuo account."
+                        "html": "Registriamo anche una telemetria operativa di base sull'uso del servizio: per ogni chiamata a uno strumento, il nome dello strumento, se è andata a buon fine, quanto tempo ha impiegato, una categoria generica dell'errore in caso di fallimento, la durata dell'eventuale intervallo di date richiesto, l'ID della sessione, la revisione del protocollo MCP con cui si è collegata la tua app di IA e il nome e la versione con cui quell'app si identifica. Queste righe sono collegate all'ID del tuo account. Non contengono ciò che hai registrato: nessuna descrizione degli alimenti, nessuna caloria, nessun peso, nessuna misura, nessun dato sul sonno. Le usiamo per mantenere il servizio funzionante e per capire quali strumenti vale la pena migliorare, e vengono eliminate insieme a tutto il resto quando elimini il tuo account."
                     },
                     {
                         "type": "p",
@@ -4195,6 +4253,133 @@
                 "other": "giorni in obiettivo"
             },
             "topFood": "Il più registrato"
+        }
+    },
+    "partner": {
+        "meta": {
+            "title": "Nutrition MCP — Partner per i pasti",
+            "description": "Collega il tuo account a quello di un'altra persona per vedere e pianificare i pasti insieme in Nutrition MCP."
+        },
+        "noScript": "Questa pagina ha bisogno di JavaScript. Attivalo, poi riapri la pagina.",
+        "eyebrow": "Pianificate insieme",
+        "title": "Partner per i pasti",
+        "lead": "Collega il tuo account a quello di una persona con cui mangi. Ognuno vede il piano pasti dell'altro e può aggiungervi pasti.",
+        "loading": "Caricamento…",
+        "signedOut": {
+            "title": "Accedi per pianificare insieme",
+            "body": "Usa l'account che hai collegato al tuo assistente IA.",
+            "inviteTitle": "Hai un invito",
+            "inviteBody": "Qualcuno vuole pianificare i pasti con te. Accedi o crea un account per vedere chi è. Non viene condiviso nulla finché non accetti.",
+            "openAgain": "Il tuo browser non salva dati per questo sito, quindi riapri il link di invito dopo aver effettuato l'accesso.",
+            "button": "Accedi"
+        },
+        "create": {
+            "title": "Invita il tuo partner",
+            "body": "Crea un link e invialo. Il collegamento si attiva solo quando l'invito viene accettato.",
+            "nameLabel": "Il tuo nome",
+            "nameHint": "Il tuo partner vedrà questo nome.",
+            "button": "Crea link di invito",
+            "busy": "Creazione…"
+        },
+        "invite": {
+            "readyTitle": "Il tuo link è pronto",
+            "readyBody": "Invialo solo al tuo partner. Copialo adesso: il link viene mostrato una sola volta.",
+            "waitingTitle": "In attesa del tuo partner",
+            "waitingBody": "Il tuo link di invito funziona ancora. Non possiamo mostrarlo di nuovo, quindi creane uno nuovo se l'hai perso.",
+            "linkLabel": "Link di invito",
+            "copy": "Copia link",
+            "copied": "Copiato",
+            "copyFailed": "Copia non riuscita. Seleziona il link e copialo a mano.",
+            "share": "Condividi",
+            "shareText": "Pianifichiamo insieme i nostri pasti su Nutrition MCP.",
+            "expires": "Funziona una sola volta. Scadenza: {date}.",
+            "newLink": "Crea un nuovo link",
+            "newLinkHint": "Se crei un nuovo link, questo smette di funzionare.",
+            "cancel": "Annulla invito",
+            "cancelled": "Invito annullato. Il link non funziona più."
+        },
+        "accept": {
+            "title": "{name} vuole pianificare i pasti con te",
+            "body": "Accetta solo se sai chi ti ha inviato questo link.",
+            "nameLabel": "Il tuo nome",
+            "nameHint": "{name} vedrà questo nome.",
+            "button": "Accetta",
+            "busy": "Collegamento…",
+            "notNow": "Non ora",
+            "expires": "Scadenza dell'invito: {date}."
+        },
+        "shared": {
+            "title": "Cosa condividete",
+            "see": {
+                "title": "Entrambi vedete",
+                "items": [
+                    "Pasti pianificati: cosa, quando, ingredienti e valori nutrizionali",
+                    "Obiettivi di calorie, proteine, carboidrati e grassi"
+                ]
+            },
+            "can": {
+                "title": "Entrambi potete",
+                "items": [
+                    "Aggiungere pasti al piano dell'altro",
+                    "Togliere i pasti pianificati che vi avete aggiunto"
+                ]
+            },
+            "private": {
+                "title": "Resta privato",
+                "items": [
+                    "I pasti che hai registrato e le tue note",
+                    "Peso, misure, acqua, attività e sonno",
+                    "Pasti salvati, altri obiettivi e la tua email"
+                ]
+            }
+        },
+        "paired": {
+            "title": "Pianifichi con {name}",
+            "since": "Data del collegamento: {date}",
+            "newTitle": "{name} ha accettato il tuo invito",
+            "newBody": "Ora ognuno può vedere il piano pasti dell'altro. Non è la persona che ti aspettavi? Scollegati qui sotto.",
+            "trySaying": "Prova a dire al tuo assistente",
+            "examples": [
+                "“Pianifica pollo al curry per tutti e due domani alle 19”",
+                "“Cosa ha in programma di mangiare il mio partner questa settimana?”"
+            ],
+            "dashboard": "Vai alla dashboard",
+            "inviteTitle": "Hai già un partner",
+            "inviteBody": "Hai aperto un link di invito, ma puoi avere un solo partner alla volta. Per usarlo, prima scollegati da {name}.",
+            "inviteDismiss": "Ignora l'invito"
+        },
+        "rename": {
+            "button": "Cambia nome",
+            "label": "Come chiami il tuo partner",
+            "hint": "Solo tu vedi questo nome.",
+            "save": "Salva",
+            "busy": "Salvataggio…",
+            "cancel": "Annulla",
+            "saved": "Nome salvato."
+        },
+        "disconnect": {
+            "button": "Scollega",
+            "title": "Vuoi scollegarti da {name}?",
+            "body": "Smetterete subito di vedere i piani e gli obiettivi l'uno dell'altro. I pasti che avete pianificato l'uno per l'altro restano. Per collegarvi di nuovo vi servirà un nuovo link.",
+            "confirm": "Sì, scollega",
+            "busy": "Scollegamento…",
+            "cancel": "Mantieni il collegamento",
+            "done": "Collegamento rimosso."
+        },
+        "errors": {
+            "invalidTitle": "Questo invito non funziona",
+            "invalidBody": "Il link potrebbe essere scaduto, essere stato annullato o essere già stato usato. Chiedine uno nuovo al tuo partner.",
+            "ownTitle": "Questo invito è tuo",
+            "ownBody": "Invia il link al tuo partner, che deve aprirlo e accedere con il proprio account.",
+            "continue": "Continua",
+            "loadTitle": "Impossibile caricare questa pagina",
+            "retry": "Riprova",
+            "unavailable": "Al momento non riusciamo a raggiungere il server. Riprova tra poco.",
+            "rateLimited": "Troppi tentativi. Attendi un minuto, poi riprova.",
+            "generic": "Qualcosa è andato storto. Riprova.",
+            "outdated": "Questa pagina non era aggiornata, quindi l'abbiamo ricaricata senza modificare nulla. Controllala e riprova.",
+            "nameRequired": "Inserisci un nome.",
+            "nameInvalid": "Usa un nome da 1 a 40 caratteri."
         }
     }
 }

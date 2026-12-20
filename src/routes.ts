@@ -212,6 +212,7 @@ export const ANALYTICS_FREE_PAGES: ReadonlySet<string> = new Set(["/wrapped"]);
 export const RETURN_TARGETS = {
     dashboard: "/dashboard",
     wrapped: "/wrapped",
+    partner: "/partner",
 } as const;
 export type ReturnTarget = keyof typeof RETURN_TARGETS;
 
@@ -227,11 +228,19 @@ export function returnPath(locale: SiteLocale, target: ReturnTarget): string {
 // X-Robots-Tag header), carry no analytics, and have no sitemap entry or
 // hreflang set, and every PAGE_ROUTES walker (sitemap, consent, hreflang
 // tests) assumes the opposite. A signed-out visit is redirected to sign-in
-// by src/index.ts before the file is read.
+// by src/index.ts before the file is read, except on SIGNED_OUT_APP_PAGES.
 export const APP_PAGE_ROUTES: Record<string, string> = {
     // The web dashboard (scripts/gen-dashboard.ts, public/dashboard.js).
     "/dashboard": "dashboard.html",
+    // Meal-planning partners (scripts/gen-partner.ts, public/partner.js).
+    "/partner": "partner.html",
 };
+
+// APP_PAGE_ROUTES suffixes served to a signed-out visitor too, instead of the
+// redirect to sign-in. A partner invite link carries its token in the URL
+// fragment, which the server never sees: partner.js has to read it and put it
+// away before it sends the visitor to sign in.
+export const SIGNED_OUT_APP_PAGES: ReadonlySet<string> = new Set(["/partner"]);
 
 export const SITE = "https://nutrition-mcp.com";
 

@@ -613,7 +613,7 @@ const INDEX_EN: IndexDoc = {
         note: "Everything here is optional. You can do it now, later, or never — just start logging and set these whenever you like.",
         toolsCta: {
             heading: "Curious what it can actually do?",
-            body: "Browse all 58 tools — logging, barcodes, water, active calories, weight and body measurements, goals, and trends — with a description and an example prompt for each.",
+            body: "Browse all 61 tools — logging, barcodes, water, active calories, sleep, weight and body measurements, goals, and trends — with a description and an example prompt for each.",
             arrow: "Explore the tools",
         },
     },
@@ -1186,7 +1186,7 @@ const INDEX_EN: IndexDoc = {
                 id: "export-data",
                 title: "Take your data",
                 description:
-                    "One request packs everything stored about you — meals, saved meals and their ingredients, water, weigh-ins, body measurements, goals, profile settings, your account record, usage telemetry and app connections — into a ZIP of CSV files with a README. Timestamps use your timezone, and meals.csv imports straight back in.",
+                    "One request packs everything stored about you — meals, saved meals and their ingredients, water, weigh-ins, body measurements, sleep, goals, profile settings, your account record, usage telemetry and app connections — into a ZIP of CSV files with a README. Timestamps use your timezone, and meals.csv imports straight back in.",
                 toolNotes: {
                     export_all_data:
                         "Zips every CSV file and a README behind a 60-minute link",
@@ -1273,7 +1273,7 @@ const INDEX_EN: IndexDoc = {
             },
             {
                 title: "Export & own your data",
-                body: "Take everything we store about you — meals, saved meals and their ingredients, water, weight, body measurements, goals, and profile, plus your account record, usage telemetry, and connected apps — as one ZIP of CSV files. Meals are the only part that can be imported back in for now. Delete your account and data whenever you want.",
+                body: "Take everything we store about you — meals, saved meals and their ingredients, water, weight, body measurements, sleep, goals, and profile, plus your account record, usage telemetry, and connected apps — as one ZIP of CSV files. Meals are the only part that can be imported back in for now. Delete your account and data whenever you want.",
             },
         ],
     },
@@ -1354,7 +1354,7 @@ const INDEX_EN: IndexDoc = {
     },
     dashboard: {
         title: "Your nutrition dashboard, in the browser",
-        lead: "Everything you log in chat also appears on a web dashboard: today's calories and macros, your food diary history, nutrient trends and your weight. Sign in with the same account your AI app uses; there is nothing to set up.",
+        lead: "Most of what you log in chat also appears on a web dashboard: today's calories and macros, your food diary history, nutrient trends and your weight. Sign in with the same account your AI app uses; there is nothing to set up.",
         cards: [
             {
                 title: "Today",
@@ -1457,7 +1457,7 @@ const INDEX_EN: IndexDoc = {
         {
             question: "Is my data private?",
             visibleHtml:
-                'Your logs are stored in the EU and linked to your own account, which you reach through the AI apps you connect. Nutrition MCP never sells your data, never shares it with third parties, apart from the food names it sends to USDA FoodData Central or Open Food Facts to look a food up, and never uses it for advertising; the home page shows only anonymous site-wide totals. Whatever your AI reads through the tools is sent to that AI\'s provider under your own agreement with them. You can export everything we store about you, or delete your account and all its data, at any time — the <a href="/privacy" data-link="privacy">privacy policy</a> has the details.',
+                'Your logs are stored in the EU and linked to your own account, which you reach through the AI apps you connect. Nutrition MCP never sells your data, never shares it with third parties, apart from the food names it sends to USDA FoodData Central or Open Food Facts to look a food up, and never uses it for advertising; the home page shows only anonymous site-wide totals. If you choose to pair with a meal partner, that one person sees your planned meals and your calorie, protein, carbs and fat goals, never what you logged. Whatever your AI reads through the tools is sent to that AI\'s provider under your own agreement with them. You can export everything we store about you, or delete your account and all its data, at any time — the <a href="/privacy" data-link="privacy">privacy policy</a> has the details.',
         },
     ],
 };

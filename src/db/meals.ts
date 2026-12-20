@@ -70,6 +70,11 @@ export interface Meal {
     // null again when that saved meal is deleted: the logged row keeps its
     // values, only the link goes.
     saved_meal_id: string | null;
+    // True when the description and ingredients are a meal partner's text:
+    // confirmed from a plan they added, or logged from a saved meal copied
+    // from one. Only the rpcs set it, and no edit clears it. Absent reads as
+    // false.
+    added_by_partner?: boolean;
     // Where each nutrient came from (src/provenance.ts) and the records those
     // labels point at. NULL on rows written before provenance existed; never
     // back-labelled.

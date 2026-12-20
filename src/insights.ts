@@ -1,4 +1,8 @@
-import { averageTarget, type CalorieTarget } from "./goals-history.js";
+import {
+    averageTarget,
+    type DailyGoalColumn,
+    type GoalSchedule,
+} from "./goals-history.js";
 import type { Meal, NutritionGoals, WaterEntry } from "./supabase.js";
 import { dateInTz, hourInTz } from "./tz.js";
 import { formatWeight, fromGrams, type WeightUnit } from "./units.js";
@@ -235,8 +239,9 @@ interface Trailing {
 }
 
 interface StatSeries {
-    /** Daily values behind every figure on the line. */
+    /** Daily values behind every figure on the line, and their dates. */
     values: number[];
+    dates: string[];
     trailing: Trailing[];
     /** True when a day can be absent from `values`, which changes the wording
      * from a bare "3/7" to "3/7 days with data". */
@@ -257,6 +262,7 @@ function fullSeries(
 ): StatSeries {
     return {
         values: buckets.map((b) => b[field] as number),
+        dates: buckets.map((b) => b.date),
         trailing: WINDOWS.map((n) => {
             const slice = buckets.slice(-n);
             const values = slice.map((b) => b[field] as number);
@@ -277,10 +283,13 @@ function coveredSeries(
     buckets: DailyBucket[],
     nutrient: PartialNutrient,
 ): StatSeries {
+    const carrying = (bs: DailyBucket[]) =>
+        bs.filter((b) => dayCarries(b.meals, nutrient));
     const valuesOf = (bs: DailyBucket[]) =>
-        bs.filter((b) => dayCarries(b.meals, nutrient)).map((b) => b[nutrient]);
+        carrying(bs).map((b) => b[nutrient]);
     return {
         values: valuesOf(buckets),
+        dates: carrying(buckets).map((b) => b.date),
         trailing: WINDOWS.map((n) => {
             const slice = buckets.slice(-n);
             const values = valuesOf(slice);
@@ -367,6 +376,29 @@ export function withinBand(value: number, target: number): boolean {
  * GoalDirection used by formatGoalLine in mcp.ts. */
 type StatDirection = "floor" | "ceiling";
 
+/** A goal for a stat block. `daily` is set when a weekday overrides the goal:
+ * the target of each day behind the figures, in order, with `target` their
+ * mean. */
+interface StatTarget {
+    target: number | null;
+    daily?: readonly (number | null)[];
+}
+
+const NO_TARGET: StatTarget = { target: null };
+
+/** The goal for the days a figure was drawn from. With none of them recorded
+ * there is nothing to average, so the default is named. */
+function targetOver(
+    dates: readonly string[],
+    column: DailyGoalColumn,
+    goals: NutritionGoals | null,
+    schedule: GoalSchedule | undefined,
+): StatTarget {
+    const on = schedule?.target(column);
+    if (!on || !dates.length) return { target: goals?.[column] ?? null };
+    return { target: averageTarget(dates, on, column), daily: dates.map(on) };
+}
+
 /** Renders one nutrient's block. Returns null when a partial nutrient has no
  * data anywhere in the window — the caller drops the section rather than
  * printing an average of nothing as "0g" next to a target.
@@ -384,7 +416,7 @@ function formatStatLine(
     label: string,
     unit: string,
     series: StatSeries,
-    target: number | null,
+    { target, daily }: StatTarget,
     direction: StatDirection = "floor",
     // Decimal places for every figure that carries `unit`. Caffeine passes 0:
     // mcp.ts renders it as whole milligrams everywhere (see formatMg there), and
@@ -392,7 +424,6 @@ function formatStatLine(
     // report the same day as "165 mg" and "165.1 mg". The tenth is not real
     // precision either — no label, export or column in this database carries it.
     decimals = 1,
-    dailyTargets?: readonly (number | null)[],
 ): string | null {
     const { values, trailing, partial } = series;
     if (partial && values.length === 0) return null;
@@ -429,17 +460,21 @@ function formatStatLine(
             // cap dead-on is not the goal. Count the misses rather than the
             // wins: "Days under limit" would score every never-logged day as a
             // success, and a high hit-rate on a cap reads as praise for it.
-            const daysOver = values.filter((v) => v > limit).length;
-            parts.push(`  Limit: ${shownLimit}${unit}`);
+            const daysOver = values.filter(
+                (v, index) => v > (daily?.[index] ?? limit),
+            ).length;
+            parts.push(
+                `  ${daily ? "Average limit" : "Limit"}: ${shownLimit}${unit}`,
+            );
             parts.push(`  Days over limit: ${daysOver}${of}`);
         } else {
             // targetApplies(…, "floor") above already requires limit > 0, so
             // withinBand's own `target > 0` guard changes nothing here.
             const daysOnTarget = values.filter((value, index) =>
-                withinBand(value, dailyTargets?.[index] ?? limit),
+                withinBand(value, daily?.[index] ?? limit),
             ).length;
             parts.push(
-                `  ${dailyTargets ? "Average target" : "Target"}: ${shownLimit}${unit}`,
+                `  ${daily ? "Average target" : "Target"}: ${shownLimit}${unit}`,
             );
             parts.push(`  Days within ±10% of target: ${daysOnTarget}${of}`);
         }
@@ -456,29 +491,26 @@ function formatStatLine(
 function calorieComparison(
     buckets: DailyBucket[],
     goals: NutritionGoals | null,
-    calorieTarget?: CalorieTarget,
+    schedule?: GoalSchedule,
 ) {
-    const target = calorieTarget
-        ? averageTarget(
-              buckets.map((day) => day.date),
-              calorieTarget,
-          )
-        : (goals?.daily_calories ?? null);
+    const on = schedule?.target("daily_calories");
+    const { target } = targetOver(
+        buckets.map((day) => day.date),
+        "daily_calories",
+        goals,
+        schedule,
+    );
     const distance = (day: DailyBucket) =>
-        Math.abs(day.calories - (calorieTarget?.(day.date) ?? target ?? 0));
+        Math.abs(day.calories - (on?.(day.date) ?? target ?? 0));
     return { target, distance };
 }
 
 export function computeTrends(
     buckets: DailyBucket[],
     goals: NutritionGoals | null,
-    calorieTarget?: CalorieTarget,
+    schedule?: GoalSchedule,
 ): string {
-    const { target, distance } = calorieComparison(
-        buckets,
-        goals,
-        calorieTarget,
-    );
+    const { target, distance } = calorieComparison(buckets, goals, schedule);
     if (buckets.length === 0) return "No data in range.";
 
     const logged = buckets.filter(nonEmpty);
@@ -492,6 +524,8 @@ export function computeTrends(
     const push = (line: string | null) => {
         if (line != null) sections.push(line);
     };
+    const goalOver = (series: StatSeries, column: DailyGoalColumn) =>
+        targetOver(series.dates, column, goals, schedule);
 
     sections.push(
         `Trends — ${buckets[0]!.date} to ${buckets[buckets.length - 1]!.date} (${buckets.length} days)`,
@@ -513,10 +547,7 @@ export function computeTrends(
             "Calories",
             " kcal",
             fullSeries(buckets, "calories"),
-            target,
-            "floor",
-            1,
-            calorieTarget && buckets.map((day) => calorieTarget(day.date)),
+            goalOver(fullSeries(buckets, "calories"), "daily_calories"),
         ),
     );
     push(
@@ -524,7 +555,7 @@ export function computeTrends(
             "Protein",
             "g",
             fullSeries(buckets, "protein_g"),
-            goals?.daily_protein_g ?? null,
+            goalOver(fullSeries(buckets, "protein_g"), "daily_protein_g"),
         ),
     );
     push(
@@ -532,7 +563,7 @@ export function computeTrends(
             "Carbs",
             "g",
             fullSeries(buckets, "carbs_g"),
-            goals?.daily_carbs_g ?? null,
+            goalOver(fullSeries(buckets, "carbs_g"), "daily_carbs_g"),
         ),
     );
     push(
@@ -540,7 +571,7 @@ export function computeTrends(
             "Fat",
             "g",
             fullSeries(buckets, "fat_g"),
-            goals?.daily_fat_g ?? null,
+            goalOver(fullSeries(buckets, "fat_g"), "daily_fat_g"),
         ),
     );
     // Saturated fat is part of the fat above, with a daily ceiling (the
@@ -552,7 +583,10 @@ export function computeTrends(
         "Saturated fat",
         "g",
         coveredSeries(buckets, "saturated_fat_g"),
-        saturatedLimit,
+        goalOver(
+            coveredSeries(buckets, "saturated_fat_g"),
+            "daily_saturated_fat_g",
+        ),
         "ceiling",
     );
     push(
@@ -566,7 +600,7 @@ export function computeTrends(
             "Trans fat",
             "g",
             coveredSeries(buckets, "trans_fat_g"),
-            null,
+            NO_TARGET,
         ),
     );
     // Fiber and sugar are never gated by a preference, but a window with no
@@ -577,7 +611,7 @@ export function computeTrends(
             "Fiber",
             "g",
             coveredSeries(buckets, "fiber_g"),
-            goals?.daily_fiber_g ?? null,
+            goalOver(coveredSeries(buckets, "fiber_g"), "daily_fiber_g"),
         ),
     );
     push(
@@ -585,7 +619,7 @@ export function computeTrends(
             "Sugar",
             "g",
             coveredSeries(buckets, "sugar_g"),
-            goals?.daily_sugar_g ?? null,
+            goalOver(coveredSeries(buckets, "sugar_g"), "daily_sugar_g"),
             "ceiling",
         ),
     );
@@ -603,7 +637,10 @@ export function computeTrends(
         "Added sugar",
         "g",
         coveredSeries(buckets, "added_sugar_g"),
-        addedSugarLimit,
+        goalOver(
+            coveredSeries(buckets, "added_sugar_g"),
+            "daily_added_sugar_g",
+        ),
         "ceiling",
     );
     push(
@@ -621,7 +658,7 @@ export function computeTrends(
                 "Alcohol",
                 "g",
                 alcoholSeries,
-                goals?.daily_alcohol_g ?? null,
+                goalOver(alcoholSeries, "daily_alcohol_g"),
                 "ceiling",
             ),
         );
@@ -639,7 +676,7 @@ export function computeTrends(
                 "Caffeine",
                 " mg",
                 caffeineSeries,
-                goals?.daily_caffeine_mg ?? null,
+                goalOver(caffeineSeries, "daily_caffeine_mg"),
                 "ceiling",
                 0,
             ),
@@ -655,7 +692,7 @@ export function computeTrends(
         "Sodium",
         " mg",
         coveredSeries(buckets, "sodium_mg"),
-        sodiumLimit,
+        goalOver(coveredSeries(buckets, "sodium_mg"), "daily_sodium_mg"),
         "ceiling",
         0,
     );
@@ -670,7 +707,7 @@ export function computeTrends(
             "Water",
             " ml",
             fullSeries(buckets, "waterMl"),
-            goals?.daily_water_ml ?? null,
+            goalOver(fullSeries(buckets, "waterMl"), "daily_water_ml"),
         ),
     );
 
@@ -961,13 +998,9 @@ export function computeMealPatterns(
 export function computeWeeklyDigest(
     buckets: DailyBucket[],
     goals: NutritionGoals | null,
-    calorieTarget?: CalorieTarget,
+    schedule?: GoalSchedule,
 ): string {
-    const { target, distance } = calorieComparison(
-        buckets,
-        goals,
-        calorieTarget,
-    );
+    const { target, distance } = calorieComparison(buckets, goals, schedule);
     if (buckets.length === 0) return "No data in the past week.";
 
     const logged = buckets.filter(nonEmpty);
@@ -985,7 +1018,20 @@ export function computeWeeklyDigest(
                     ? round(mean(days.map((b) => b[nutrient])))
                     : null,
             days: days.length,
+            dates: days.map((b) => b.date),
         };
+    };
+    const wholeMg = (v: number | null) => (v == null ? null : Math.round(v));
+    const everyDate = buckets.map((b) => b.date);
+    // The goal over the days a figure averages, at the figure's own precision
+    // when it is a mean of weekday targets.
+    const goalOver = (
+        column: DailyGoalColumn,
+        dates: readonly string[] = everyDate,
+        decimals = 1,
+    ): number | null => {
+        const { target, daily } = targetOver(dates, column, goals, schedule);
+        return daily && target != null ? round(target, decimals) : target;
     };
     const fiber = covered("fiber_g");
     const sugar = covered("sugar_g");
@@ -1052,19 +1098,10 @@ export function computeWeeklyDigest(
         const pct = round((val / target!) * 100, 0);
         return `  ${label}: ${val}${unit} / ${target}${unit} ${noun} (${pct}%)${note}`;
     };
-    lines.push(
-        line(
-            "Calories",
-            avgCals,
-            " kcal",
-            calorieTarget && target != null ? round(target) : target,
-        ),
-    );
-    lines.push(
-        line("Protein", avgProtein, "g", goals?.daily_protein_g ?? null),
-    );
-    lines.push(line("Carbs", avgCarbs, "g", goals?.daily_carbs_g ?? null));
-    lines.push(line("Fat", avgFat, "g", goals?.daily_fat_g ?? null));
+    lines.push(line("Calories", avgCals, " kcal", goalOver("daily_calories")));
+    lines.push(line("Protein", avgProtein, "g", goalOver("daily_protein_g")));
+    lines.push(line("Carbs", avgCarbs, "g", goalOver("daily_carbs_g")));
+    lines.push(line("Fat", avgFat, "g", goalOver("daily_fat_g")));
     // Saturated fat carries a ceiling, so a week with none recorded says so
     // rather than vanishing; trans fat has no limit and no row when unrecorded.
     if (saturated.avg != null) {
@@ -1073,7 +1110,7 @@ export function computeWeeklyDigest(
                 "Saturated fat",
                 saturated.avg,
                 "g",
-                goals?.daily_saturated_fat_g ?? null,
+                goalOver("daily_saturated_fat_g", saturated.dates),
                 "limit",
                 saturated.days,
             ),
@@ -1096,7 +1133,7 @@ export function computeWeeklyDigest(
                 "Fiber",
                 fiber.avg,
                 "g",
-                goals?.daily_fiber_g ?? null,
+                goalOver("daily_fiber_g", fiber.dates),
                 "target",
                 fiber.days,
             ),
@@ -1108,7 +1145,7 @@ export function computeWeeklyDigest(
                 "Sugar",
                 sugar.avg,
                 "g",
-                goals?.daily_sugar_g ?? null,
+                goalOver("daily_sugar_g", sugar.dates),
                 "limit",
                 sugar.days,
             ),
@@ -1125,7 +1162,7 @@ export function computeWeeklyDigest(
                 "Added sugar",
                 addedSugar.avg,
                 "g",
-                goals?.daily_added_sugar_g ?? null,
+                goalOver("daily_added_sugar_g", addedSugar.dates),
                 "limit",
                 addedSugar.days,
             ),
@@ -1144,7 +1181,7 @@ export function computeWeeklyDigest(
                 "Alcohol",
                 alcohol.avg,
                 "g",
-                goals?.daily_alcohol_g ?? null,
+                goalOver("daily_alcohol_g", alcohol.dates),
                 "limit",
                 alcohol.days,
             ),
@@ -1163,9 +1200,7 @@ export function computeWeeklyDigest(
                 // as the figure it is compared against, and as formatGoals in
                 // mcp.ts already echoes it. daily_caffeine_mg is numeric(7,2),
                 // so it is the one goal column that can carry a stray decimal.
-                goals?.daily_caffeine_mg != null
-                    ? Math.round(goals.daily_caffeine_mg)
-                    : null,
+                wholeMg(goalOver("daily_caffeine_mg", caffeine.dates, 0)),
                 "limit",
                 caffeine.days,
             ),
@@ -1180,9 +1215,7 @@ export function computeWeeklyDigest(
                 "Sodium",
                 sodiumAvg,
                 " mg",
-                goals?.daily_sodium_mg != null
-                    ? Math.round(goals.daily_sodium_mg)
-                    : null,
+                wholeMg(goalOver("daily_sodium_mg", sodium.dates, 0)),
                 "limit",
                 sodium.days,
             ),
@@ -1192,7 +1225,7 @@ export function computeWeeklyDigest(
             `  Sodium: ${limitNotRecorded("period", goals!.daily_sodium_mg!, " mg")}`,
         );
     }
-    lines.push(line("Water", avgWater, " ml", goals?.daily_water_ml ?? null));
+    lines.push(line("Water", avgWater, " ml", goalOver("daily_water_ml")));
 
     // Best and worst day this week (by calorie target if set)
     if (logged.length > 0) {

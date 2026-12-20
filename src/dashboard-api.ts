@@ -41,7 +41,7 @@ import {
     type DashboardErrorMeta,
 } from "./analytics.js";
 import { newErrorRef } from "./errors.js";
-import { calorieTargetResolver, type CalorieGoals } from "./goals-history.js";
+import { calorieTargetResolver, type DailyGoals } from "./goals-history.js";
 import { dateDiffDays } from "./insights.js";
 import { isCalendarDate } from "./health-sync.js";
 import { buildMcpServer, type RegistrationFilter } from "./mcp.js";
@@ -439,7 +439,7 @@ export function buildCalendarDays(input: {
     today: string;
     meals: readonly Pick<Meal, "logged_at" | "calories">[];
     water: readonly Pick<WaterEntry, "logged_at" | "amount_ml">[];
-    goals: CalorieGoals | null;
+    goals: DailyGoals | null;
     history: readonly NutritionGoalsHistoryRow[] | null;
 }): CalendarDay[] {
     const kcal = new Map<string, number>();

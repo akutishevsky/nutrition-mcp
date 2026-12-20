@@ -89,6 +89,7 @@ import {
     loggedAtFailureReason,
     parseLoggedAt,
     resolveWriteLoggedAt,
+    type WriteTimeField,
     shiftLocalDate,
     todayInTz,
 } from "../tz.js";
@@ -111,6 +112,12 @@ import {
     SATURATED_FAT_META_KEY,
     SODIUM_META_KEY,
 } from "../widgets.js";
+import {
+    isPartnerText,
+    lineDescription,
+    lineItemsByMeal,
+    quoted,
+} from "../partner-text.js";
 import { PLAN_AHEAD_MAX_DAYS, SNAPSHOT_WRITE_ATTEMPTS } from "./constants.js";
 import {
     formatProgress,
@@ -128,7 +135,7 @@ import {
 } from "./schemas.js";
 import {
     activityMetaEntry,
-    scheduledCalories,
+    readGoalSchedule,
     mealBreakdown,
     nutrientPresence,
     sumMeals,
@@ -166,6 +173,7 @@ export async function mealItemsMetaEntry(
                 userId,
                 rowMeals.map((m) => m.id),
             ));
+        items = lineItemsByMeal(rowMeals, items);
     } catch (err) {
         const ref = newErrorRef();
         console.warn(
@@ -288,11 +296,8 @@ export async function buildMealProgress(
                 return [];
             }),
     ]);
-    const target = await scheduledCalories(userId, current, tz, mealDate);
-    const goals =
-        target && current
-            ? { ...current, daily_calories: target(mealDate) }
-            : current;
+    const schedule = await readGoalSchedule(userId, current, tz, mealDate);
+    const goals = current && { ...current, ...schedule?.on(mealDate) };
     const totals = sumMeals(meals);
     totals.water_ml = sumWater(waterEntries);
     const present = nutrientPresence(meals);
@@ -317,7 +322,7 @@ export async function buildMealProgress(
         drink_unit: alcohol,
         locale,
         logged_meal: {
-            description: meal.description,
+            description: lineDescription(meal),
             meal_type: meal.meal_type ?? null,
             calories: meal.calories ?? null,
             protein_g: meal.protein_g ?? null,
@@ -397,8 +402,26 @@ export async function resolveWriteTimestamp(
     userId: string,
     raw: string | undefined,
 ): Promise<{ iso: string | undefined; note: string; tz: string }> {
-    const profile = await getProfile(userId);
-    const tz = timezoneFromProfile(profile);
+    return resolveTimestampIn(
+        timezoneFromProfile(await getProfile(userId)),
+        raw,
+    );
+}
+
+/** resolveWriteTimestamp for a timezone already read (null when unset), so a
+ *  call with two times reads the profile once. `field` names the argument in
+ *  errors. */
+export function resolveTimestampIn(
+    tz: string | null,
+    raw: string | undefined,
+    field: WriteTimeField = "logged_at",
+): {
+    iso: string | undefined;
+    note: string;
+    tz: string;
+    /** True when the value had no UTC offset and was placed with the zone. */
+    isLocal: boolean;
+} {
     // The zone a confirmation renders the stored instant in: the same one the
     // read paths bucket by, UTC when none is set.
     const displayTz = tz ?? "UTC";
@@ -410,12 +433,18 @@ export async function resolveWriteTimestamp(
             tz === null
                 ? "\n\nNote: this account has no timezone set, so today's date is being read in UTC — the user can set one with set_timezone."
                 : "";
-        return { iso: undefined, note, tz: displayTz };
+        return { iso: undefined, note, tz: displayTz, isLocal: false };
     }
 
     let resolved;
     try {
-        resolved = resolveWriteLoggedAt(raw, tz ?? "UTC", Date.now());
+        resolved = resolveWriteLoggedAt(
+            raw,
+            tz ?? "UTC",
+            Date.now(),
+            undefined,
+            field,
+        );
     } catch (err) {
         if (
             err instanceof LoggedAtError &&
@@ -431,7 +460,12 @@ export async function resolveWriteTimestamp(
         resolved.usedProfileTimezone && tz === null
             ? `\n\nNote: ${unsetTzNote(raw)} If they do, this entry's time may need correcting.`
             : "";
-    return { iso: resolved.instant.toISOString(), note, tz: displayTz };
+    return {
+        iso: resolved.instant.toISOString(),
+        note,
+        tz: displayTz,
+        isLocal: resolved.usedProfileTimezone,
+    };
 }
 
 // Resolve the unit to use when WRITING a weight value: an explicit unit wins,
@@ -853,6 +887,34 @@ export async function describedMealValues(
     };
 }
 
+/** applyItemChanges on a saved meal's items. Its refusals name items, and for a
+ *  partner's text those names are quoted: the refusal is then its own
+ *  positions-only wording (logText) with the quoted list after it. */
+function savedItemChanges(
+    saved: SavedMealWithItems,
+    servings: number,
+    changes: Parameters<typeof applyItemChanges>[1],
+): MealItemValues[] {
+    try {
+        return applyItemChanges(scaleItems(saved.items, servings), changes);
+    } catch (err) {
+        if (
+            !isPartnerText(saved) ||
+            !(err instanceof ToolError) ||
+            err.logText === undefined
+        )
+            throw err;
+        const list = saved.items
+            .map((i) => `${i.position}. ${quoted(i.name)}`)
+            .join("\n");
+        throw toolErrorWithUserText(
+            `${err.logText}\nItems:\n${list}`,
+            err.logText,
+            err.category,
+        );
+    }
+}
+
 /** A saved meal's values for one entry: scaled by servings, then items set to
  *  the amounts actually eaten or left out. Shared by log_saved_meal and
  *  plan_meal. */
@@ -876,7 +938,7 @@ export async function savedMealEntryValues(
     if (saved.items.length > 0) {
         // Servings first, then the item changes, so an item_amounts value is
         // the amount in this entry rather than one servings multiplies again.
-        items = applyItemChanges(scaleItems(saved.items, servings), {
+        items = savedItemChanges(saved, servings, {
             item_amounts: args.item_amounts,
             leave_out: args.leave_out,
         });

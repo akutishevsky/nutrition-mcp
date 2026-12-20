@@ -18,8 +18,14 @@
 
   Data is get_meal_plan's structuredContent (MEAL_PLAN_OUTPUT_SCHEMA in
   src/mcp/schemas.ts): only the days with a plan, so the widget fills in the
-  other dates of start_date..end_date. Designed in .design-ref/meal-plan-round1
-  (the "Week of day bars" concept). Standalone preview uses SAMPLE below.
+  other dates of start_date..end_date. With _meta "nutrition-mcp.com/partner"
+  the plan is a meal-planning partner's (view "partner": planned meals and four
+  goals, never what they logged, so nothing here may say "0 eaten"), or the
+  user's own (view "own", always sent), with the meals a partner added marked.
+  Some hosts drop _meta: without the key, and with no logged meal to prove the
+  plan is the user's, it could be either person's, so the card says only what
+  holds for both. Designed in .design-ref/meal-plan-round1 (the "Week of day
+  bars" concept). Standalone preview uses SAMPLE below.
 -->
 <html lang="en">
     <head>
@@ -436,6 +442,35 @@
                 color: var(--text-dim);
                 margin: 2px 0 -1px;
             }
+            /* Beside .d, not in it: a long name clamps at two lines. */
+            .meal .by {
+                display: block;
+                font-size: 10px;
+                color: var(--text-dim);
+                overflow-wrap: anywhere;
+            }
+            .meal .dw {
+                min-width: 0;
+            }
+            /* A partner's plan: the goals they share and what is not shown. */
+            .mp-sub {
+                font-size: 11px;
+                line-height: 1.35;
+                color: var(--text-dim);
+                margin: -2px 0 6px;
+                overflow-wrap: anywhere;
+            }
+            .mp-foot {
+                font-size: 11px;
+                line-height: 1.35;
+                color: var(--text-dim);
+                margin-top: 8px;
+                overflow-wrap: anywhere;
+            }
+            .mp-head .ptitle {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
             .mp-empty {
                 font-size: 12px;
                 color: var(--text-dim);
@@ -499,6 +534,8 @@
             /*@include shared/i18n.js@*/
 
             /*@include shared/date.js@*/
+
+            /*@include shared/goal-targets.js@*/
 
             /*@include shared/bridge.js@*/
 
@@ -770,20 +807,40 @@
                 ];
             }
 
+            // The partner payload, or null when a host dropped _meta: whose
+            // plan this is, is then unknown. An own plan without a partner has
+            // an empty name; a partner's always has one.
+            function partnerPayload(meta) {
+                const p = meta?.["nutrition-mcp.com/partner"];
+                if (p?.v !== 1 || typeof p.name !== "string") return null;
+                return p.view === "own" || (p.view === "partner" && p.name)
+                    ? p
+                    : null;
+            }
+
             function render(data, meta) {
                 setLocale(pickLocale(data.locale, null));
                 const S = T.mealPlan;
+                const who = partnerPayload(meta);
+                const theirs = who?.view === "partner";
+                // Known to be the user's own: only then may the card speak of
+                // eaten food or calories left. A partner's logged meals are
+                // never sent, so one logged meal settles it without _meta.
+                const own =
+                    who?.view === "own" ||
+                    (!who &&
+                        (data.days || []).some((d) => (d.logged || []).length));
+                const added = new Set(
+                    who?.name && Array.isArray(who.added) ? who.added : [],
+                );
                 const root = document.getElementById("root");
                 const goal =
                     typeof data.calorie_goal === "number" &&
                     data.calorie_goal > 0
                         ? data.calorie_goal
                         : null;
-                const targets = meta?.["nutrition-mcp.com/calorie-targets"];
-                const goalOn = (date) => {
-                    const kcal = targets?.v === 1 && targets.days?.[date];
-                    return Number.isFinite(kcal) && kcal > 0 ? kcal : goal;
-                };
+                const targets = goalTargets(meta);
+                const goalOn = (date) => targets.on("calories", date) ?? goal;
                 const today = data.today || "";
                 const byDate = {};
                 for (const d of data.days || []) byDate[d.date] = d;
@@ -798,10 +855,48 @@
                     0,
                 );
 
-                const head = `<div class="phead mp-head"><div class="ptitle">${esc(S.title)}</div><div class="mp-range">${esc(range)}</div><div class="mp-key"><span><i class="sw eat"></i>${esc(S.keyEaten)}</span><span><i class="sw plan"></i>${esc(S.keyPlanned)}</span></div></div>`;
+                const title = theirs
+                    ? tpl(S.partnerTitle, { name: who.name })
+                    : S.title;
+                const top = `<div class="ptitle">${esc(title)}</div><div class="mp-range">${esc(range)}</div>`;
+                const sub = theirs ? goalsLine() : "";
+                const foot = theirs
+                    ? `<div class="mp-foot">${esc(tpl(S.partnerHint, { name: who.name }))}</div>`
+                    : "";
+                // Off the user's own plan every meal drawn is planned, so no key.
+                const head = !own
+                    ? `<div class="phead mp-head">${top}</div>${sub}`
+                    : `<div class="phead mp-head">${top}<div class="mp-key"><span><i class="sw eat"></i>${esc(S.keyEaten)}</span><span><i class="sw plan"></i>${esc(S.keyPlanned)}</span></div></div>`;
                 if (!planned) {
-                    root.innerHTML = `<div class="panel"><div class="phead mp-head"><div class="ptitle">${esc(S.title)}</div><div class="mp-range">${esc(range)}</div></div><div class="mp-empty">${esc(tpl(S.empty, { range }))}</div></div>`;
+                    root.innerHTML = `<div class="panel"><div class="phead mp-head">${top}</div>${sub}<div class="mp-empty">${esc(theirs ? tpl(S.partnerEmpty, { name: who.name, range }) : tpl(S.empty, { range }))}</div>${foot}</div>`;
                     return;
+                }
+
+                // "Goals: 2,200 kcal · Protein 120 g · …", the set ones only. A
+                // goal that differs by weekday shows as its range.
+                function goalsLine() {
+                    const list = [];
+                    const kcals = dates.map(goalOn).filter((v) => v != null);
+                    if (kcals.length) {
+                        const lo = Math.min(...kcals);
+                        const hi = Math.max(...kcals);
+                        list.push(
+                            lo === hi ? kcText(lo) : `${num(lo)}–${kcText(hi)}`,
+                        );
+                    }
+                    for (const key of ["protein_g", "carbs_g", "fat_g"]) {
+                        const v = who.goals?.[`daily_${key}`];
+                        if (!(typeof v === "number" && v > 0)) continue;
+                        const grams = dates.map((d) => targets.on(key, d) ?? v);
+                        const lo = Math.min(...grams);
+                        const hi = Math.max(...grams);
+                        list.push(
+                            `${T.macros.labels[key]} ${lo === hi ? "" : `${num(lo, 1)}–`}${num(hi, 1)} ${T.macros.units.g}`,
+                        );
+                    }
+                    return list.length
+                        ? `<div class="mp-sub num">${esc(tpl(S.partnerGoals, { list: list.join(" · ") }))}</div>`
+                        : "";
                 }
 
                 const totals = (data.days || []).map(
@@ -887,7 +982,7 @@
                     const over = goal != null && tot > goal;
                     if (goal != null)
                         h += `<span class="tick${over ? " over" : ""}" style="left:${goalPct}%"></span>`;
-                    let aria = tpl(S.barAria, {
+                    let aria = tpl(own ? S.barAria : S.barAriaPartner, {
                         eaten: (d.logged || []).length,
                         planned: (d.planned || []).length,
                         total: num(tot),
@@ -954,16 +1049,20 @@
                         else if (partial)
                             s += `<small>${esc(S.restNotPlannedYet)}</small>`;
                         else
-                            s += `<span class="lf">${esc(tpl(S.left, { amount: kcText(goal - tot) }))}</span>`;
+                            s += `<span class="lf">${esc(tpl(own ? S.left : S.unplanned, { amount: kcText(goal - tot) }))}</span>`;
                     }
                     s += `</div>`;
                     const row = (m) => {
                         const desc = esc(m.description);
                         const state = m.eaten ? S.eaten : S.planned;
                         const tn = typeName(m.meal_type);
+                        const by =
+                            !m.eaten && m.id && added.has(m.id)
+                                ? `<span class="by">${esc(theirs ? S.addedByYou : tpl(S.addedBy, { name: who.name }))}</span>`
+                                : "";
                         return (
                             `<li class="meal"><span class="mi" role="img" aria-label="${esc(tn ? `${tn}, ${state}` : state)}"><span class="pc ${m.eaten ? "eat" : "plan"}">${icon(m.meal_type)}</span></span>` +
-                            `<span class="t num">${esc(m.time || "")}<i>${esc(tn)}</i></span><span class="d" title="${desc}">${desc}</span><span class="k">${kc(m.calories)}</span></li>`
+                            `<span class="t num">${esc(m.time || "")}<i>${esc(tn)}</i></span><span class="dw"><span class="d" title="${desc}">${desc}</span>${by}</span><span class="k">${kc(m.calories)}</span></li>`
                         );
                     };
                     const all = dayMeals(d);
@@ -989,12 +1088,15 @@
                         }
                         s += `</div>`;
                     }
-                    const hint =
-                        date === today
-                            ? S.hintToday
-                            : ate.length
-                              ? ""
-                              : plural(S.hintPlanned, plan.length);
+                    // On a partner's plan the line under the week says it once;
+                    // on an unknown one nothing can be said about eating.
+                    const hint = !own
+                        ? ""
+                        : date === today
+                          ? S.hintToday
+                          : ate.length
+                            ? ""
+                            : plural(S.hintPlanned, plan.length);
                     if (hint) s += `<div class="hint">${esc(hint)}</div>`;
                     return s;
                 }
@@ -1025,7 +1127,7 @@
                         `<span class="dl${isTodayRow ? " today" : ""}">${esc(label)}</span>${bar(date, d, r)}<span class="dn${over ? " over" : ""}">${kc(tot)}</span>${MP_CHEV}${note(date, d)}</button>` +
                         `<div class="open" id="o-${date}" role="region" aria-labelledby="b-${date}" hidden>${opened(date, d)}</div></div>`;
                 });
-                h += `</div></div>`;
+                h += `</div>${foot}</div>`;
                 root.innerHTML = h;
                 fitLabels(root);
             }

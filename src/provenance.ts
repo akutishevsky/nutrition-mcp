@@ -663,6 +663,35 @@ export function deriveMealProvenance(
     return { sources, detail: pruneDetail(merged, sources) };
 }
 
+/** The labels for a copy that goes to another person: "user" there would say
+ * that person gave the figure, so it becomes "estimate", inside mixed tags too.
+ * Record-backed labels stay. */
+export function userLabelsAsEstimates(
+    sources: NutrientSources | null | undefined,
+): NutrientSources | null | undefined {
+    if (!sources) return sources;
+    const out: NutrientSources = {};
+    for (const key of PROVENANCE_NUTRIENT_KEYS) {
+        const tag = sources[key];
+        if (!tag) continue;
+        if (tag.s === "user") out[key] = { s: "estimate" };
+        else if (tag.s !== "mixed") out[key] = tag;
+        else {
+            const shares = new Map<NutrientSource, number>();
+            for (const p of tag.parts) {
+                const s = p.s === "user" ? "estimate" : p.s;
+                shares.set(s, (shares.get(s) ?? 0) + p.share);
+            }
+            const parts = [...shares].map(([s, share]) => ({ s, share }));
+            out[key] =
+                parts.length === 1 && parts[0]!.s === "estimate"
+                    ? { s: "estimate" }
+                    : { s: "mixed", parts };
+        }
+    }
+    return out;
+}
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
     !!v && typeof v === "object" && !Array.isArray(v);
 

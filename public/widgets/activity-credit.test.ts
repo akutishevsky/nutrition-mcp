@@ -64,7 +64,12 @@ type View = {
             small: string;
             over?: boolean;
         }[];
-        gauge: { glab: string; aria: string; over: boolean };
+        gauge: {
+            glab: string;
+            aria: string;
+            over: boolean;
+            basePct?: number | null;
+        };
     };
 };
 
@@ -77,6 +82,7 @@ async function card(key: string) {
          nvMount = (root, V) => { __view = V; };
          return {
              draw(data, meta) { __view = null; render(data, meta); return __view; },
+             hero(V) { return nvHeroHtml(V, { open: false, sel: null }); },
              // The opened calories panel's header (shared/nutrients.js).
              panel(V) { return nvPanelHtml(V, { sel: "calories" }, false); },
              SAMPLE,
@@ -84,6 +90,7 @@ async function card(key: string) {
     );
     return factory() as {
         draw: (data: unknown, meta: unknown) => View;
+        hero: (V: View) => string;
         panel: (V: View) => string;
         SAMPLE: Record<string, unknown>;
     };
@@ -117,8 +124,34 @@ test("trends keeps the same daily target for intake and net, with credit applied
     expect(net.onT).toBe(7);
 });
 
+test("trends judge each day against its own macro target and limit", async () => {
+    const head = await script("trends");
+    const draw = new Function(`${head}
+        const data=SAMPLE.data;
+        const days=data.days.slice(-7);
+        const targets={};
+        for (const [index,day] of days.entries()){
+            day.meal_count=1;
+            targets[day.date]={carbs_g:index===0?350:250,caffeine_mg:index===0?0:200,water_ml:index===0?3000:2000};
+            day.carbs_g=targets[day.date].carbs_g;
+            day.caffeine_mg=100;
+        }
+        STATE.model=buildModel(data,{"nutrition-mcp.com/goal-targets":{v:1,days:targets}});
+        const stat=key=>statOf(DEF.find(def=>def[0]===key),{n:7,endsToday:false});
+        return ["carbs","caffeine","water","calories"].map(stat);`);
+    const [carbs, caffeine, water, calories] = draw();
+    expect(carbs.targets).toEqual([350, 250, 250, 250, 250, 250, 250]);
+    expect(carbs.onT).toBe(7);
+    // 0 is a real limit: the first day is over it, the other six are under.
+    expect(caffeine.targets[0]).toBe(0);
+    expect(caffeine.onT).toBe(6);
+    expect(caffeine.overN).toBe(1);
+    expect(water.targets.slice(0, 2)).toEqual([3, 2]);
+    expect(calories.targets).toBeNull();
+});
+
 describe("meal-logged card", async () => {
-    const { draw, panel, SAMPLE } = await card("meal-logged");
+    const { draw, hero, panel, SAMPLE } = await card("meal-logged");
     const data = {
         ...SAMPLE,
         date: DAY,
@@ -129,6 +162,155 @@ describe("meal-logged card", async () => {
         totals: { ...(SAMPLE.totals as object), calories: 1900 },
         logged_meal: { ...(SAMPLE.logged_meal as object), calories: 600 },
     };
+
+    // The segments drawn on the arc, in order.
+    const parts = (html: string) =>
+        [...html.matchAll(/class="gpart (\w+)"[^>]*? d="([^"]*)"/g)].map(
+            (m) => ({ cls: m[1]!, d: m[2]! }),
+        );
+
+    test("the track and both labels use only the credited portion", () => {
+        const html = hero(draw(data, META));
+        // One whole track; the credit is a segment on it like the intake's.
+        expect(html).toContain('class="gtrk"');
+        expect(parts(html).map((p) => p.cls)).toEqual([
+            "gwas",
+            "gnow",
+            "gcredit",
+        ]);
+        expect(
+            html.match(/<span class="gcredit-label">\+ 400 active<\/span>/g),
+        ).toHaveLength(2);
+        const ja = hero(draw({ ...data, locale: "ja" }, META));
+        expect(ja).toContain('<span class="gcredit-label">+ 活動 400</span>');
+    });
+
+    test("the gauge uses Saturday's resolved goal even if the host drops activity metadata", () => {
+        const date = "2026-07-25";
+        const saturday = {
+            ...data,
+            date,
+            goals: { ...data.goals, calories: 2500 },
+            totals: { ...data.totals, calories: 1640 },
+        };
+        const v = draw(saturday, {
+            [ACTIVITY]: {
+                v: 1,
+                days: [{ date, burned_kcal: 600, credited_kcal: 300 }],
+            },
+        });
+        expect(plain(v.hero.gauge.glab)).toBe("of 2,500 + 300 active");
+        expect(v.hero.gauge.basePct).toBeCloseTo(89.29);
+        expect(plain(v.hero.deltaHtml)).toContain("1,160 kcal left");
+        expect(hero(v)).toContain("gpart gcredit");
+
+        const fallback = draw(saturday, null);
+        expect(plain(fallback.hero.gauge.glab)).toBe("of 2,500 kcal");
+        expect(plain(fallback.hero.deltaHtml)).toContain("860 kcal left");
+        expect(hero(fallback)).not.toContain("credit");
+    });
+
+    test("a burn with zero credit renders exactly like no activity", () => {
+        const zero = {
+            [ACTIVITY]: {
+                v: 1,
+                days: [{ date: DAY, burned_kcal: 500, credited_kcal: 0 }],
+            },
+        };
+        const html = hero(draw(data, zero));
+        expect(html).toBe(hero(draw(data, {})));
+        expect(html).not.toContain("gcredit");
+        expect(html).not.toContain("gpart");
+    });
+
+    test("the credit segment is whole and the same shape however much was eaten", () => {
+        const at = (calories: number) =>
+            hero(draw({ ...data, totals: { ...data.totals, calories } }, META));
+        const credit = (html: string) =>
+            parts(html).find((p) => p.cls === "gcredit")!.d;
+        // Short of the base, into the credit, over both.
+        expect(credit(at(1990))).toBe(credit(at(900)));
+        expect(credit(at(2100))).toBe(credit(at(900)));
+        expect(credit(at(2600))).toBe(credit(at(900)));
+        // The same commands as a meal's segment between two others.
+        const shape = (d: string) => d.replace(/[^A-Z]/g, "");
+        const now = parts(at(1200)).find((p) => p.cls === "gnow")!;
+        expect(shape(credit(at(900)))).toBe(shape(now.d));
+        expect(at(1990)).not.toContain("in-credit");
+        expect(at(2100)).toContain("in-credit");
+        // The goal was already used up before this 600 kcal meal.
+        expect(parts(at(2700)).map((p) => p.cls)).toEqual(["gwas", "gcredit"]);
+    });
+
+    // The day's gauge when this meal added `meal` of its `calories`.
+    const added = (calories: number, meal: number, meta: unknown = META) =>
+        hero(
+            draw(
+                {
+                    ...data,
+                    totals: { ...data.totals, calories },
+                    logged_meal: { ...data.logged_meal, calories: meal },
+                },
+                meta,
+            ),
+        );
+    const drawn = (html: string) => parts(html).map((p) => p.cls);
+
+    test("a 0 kcal meal draws no segment of its own", () => {
+        // Short of the goal, barely started, into the credit, over both.
+        for (const eaten of [900, 1, 2100, 2600]) {
+            expect(drawn(added(eaten, 0))).toEqual(["gwas", "gcredit"]);
+            // As without credit: what was eaten before, and no meal arc.
+            const noCredit = added(eaten, 0, {});
+            expect(noCredit).toContain('class="gpre"');
+            expect(noCredit).not.toContain('class="gadd"');
+        }
+        expect(drawn(added(0, 0))).toEqual(["gcredit"]);
+    });
+
+    test("a small meal keeps its segment until the goal is used up", () => {
+        for (const eaten of [900, 1990]) {
+            expect(drawn(added(eaten, 1))).toEqual(["gwas", "gnow", "gcredit"]);
+        }
+    });
+
+    test("extreme goals, credits and totals draw finite segments", () => {
+        for (const [goal, credit, calories] of [
+            [2000, 1, 1990],
+            [1, 3000, 900],
+            [2000, 400, 600],
+            [2000, 400, 1],
+            [2000, 400, 0],
+        ] as const) {
+            const html = hero(
+                draw(
+                    {
+                        ...data,
+                        goals: { ...data.goals, calories: goal },
+                        totals: { ...data.totals, calories },
+                        logged_meal: {
+                            ...data.logged_meal,
+                            calories: Math.min(600, calories),
+                        },
+                    },
+                    {
+                        [ACTIVITY]: {
+                            v: 1,
+                            days: [
+                                {
+                                    date: DAY,
+                                    burned_kcal: credit,
+                                    credited_kcal: credit,
+                                },
+                            ],
+                        },
+                    },
+                ),
+            );
+            expect(parts(html).at(-1)!.cls).toBe("gcredit");
+            expect(html).not.toContain("NaN");
+        }
+    });
 
     test("counts the day's credited activity in what is left", () => {
         const v = draw(data, META);
@@ -180,6 +362,7 @@ describe("meal-logged card", async () => {
             META,
         );
         expect(v.hero.gauge.over).toBe(true);
+        expect(hero(v)).toContain("gpart gcredit");
         expect(plain(v.hero.deltaHtml)).toContain("200 kcal over that day");
     });
 
@@ -205,7 +388,7 @@ describe("meal-logged card", async () => {
 });
 
 describe("nutrition-summary card, one day", async () => {
-    const { draw, panel, SAMPLE } = await card("nutrition-summary");
+    const { draw, hero, panel, SAMPLE } = await card("nutrition-summary");
     const day = {
         ...(SAMPLE.days as Record<string, unknown>[])[0],
         date: DAY,
@@ -228,6 +411,13 @@ describe("nutrition-summary card, one day", async () => {
         expect(plain(v.hero.gauge.glab)).toBe("of 2,000 + 400 active");
         expect(plain(v.hero.stats[0]!.small)).toBe("/ 2,000 + 400 active");
         expect(plain(v.hero.stats[1]!.value)).toBe("500");
+        // The credit is tinted in both labels; the gaps here mean meals, so
+        // the track stays whole.
+        const html = hero(v);
+        expect(
+            html.match(/<span class="gcredit-label">\+ 400 active<\/span>/g),
+        ).toHaveLength(2);
+        expect(html).not.toContain("gpart");
         expect(plain(panel(v))).toContain(
             "1,900 / 2,000 + 400 active · 500 kcal left",
         );
@@ -276,6 +466,29 @@ describe("nutrition-summary card, one day", async () => {
         expect(plain(draw(input, META).hero.gauge.glab)).toBe(
             "avg/day of 2,000 + 200 active",
         );
+    });
+
+    test("a range reads each nutrient against the mean of its days' own goals", () => {
+        const input = {
+            ...range(1900),
+            logged_days: 2,
+            goals: { calories: 2000, carbs_g: 250, protein_g: 120 },
+            days: [{ ...day, date: "2026-07-25" }, day],
+        };
+        const meta = {
+            "nutrition-mcp.com/goal-targets": {
+                v: 1,
+                days: {
+                    "2026-07-25": { carbs_g: 350 },
+                    [DAY]: { carbs_g: 250 },
+                },
+            },
+        };
+        const goalsOf = (m: unknown) =>
+            (draw(input, m) as unknown as { goal: Record<string, number> })
+                .goal;
+        expect(goalsOf(meta)).toMatchObject({ carbs_g: 300, protein_g: 120 });
+        expect(goalsOf({})).toMatchObject({ carbs_g: 250 });
     });
 
     test("a range counts the logged days' own credit, averaged over them", () => {

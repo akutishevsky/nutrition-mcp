@@ -14,6 +14,7 @@ import { LOCALE_NAMES, SITE_LOCALES, type SiteLocale } from "../../routes.js";
 import {
     alcoholTrackingEnabledFromProfile,
     deleteAllUserData,
+    getPartner,
     getProfile,
     localeFromProfile,
     preferredDrinkUnitFromProfile,
@@ -24,7 +25,8 @@ import {
     widgetsEnabledFromProfile,
     widgetsExpandedFromProfile,
 } from "../../supabase.js";
-import { todayInTz, validateTz } from "../../tz.js";
+import { dateInTz, todayInTz, validateTz } from "../../tz.js";
+import { PARTNER_PAGE_URL } from "../constants.js";
 import type { ToolContext } from "../context.js";
 import {
     drinkUnitLabel,
@@ -32,6 +34,7 @@ import {
     healthActivityProfileLine,
     healthSyncProfileLine,
 } from "../formatters.js";
+import { quoted } from "../partner.js";
 import { activityCreditLine } from "../totals.js";
 
 export function registerProfileTools(ctx: ToolContext): void {
@@ -192,7 +195,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         {
             title: "Export All Data",
             description:
-                "Export EVERYTHING this server stores about the user — meals with their ingredients and the source of each nutrient value (a food record, a value the user gave, or an estimate), saved meals with their ingredients, the meal plan (planned meals with their ingredients), water, active calories, weight, body measurements, nutrition goals and every dated change to them, profile settings, the sign-in account (email, sign-in methods and dates), tool-usage telemetry, the AI-app connections (OAuth grants, without the tokens) and the Apple Health sync connection with its 8-day record of what was sent — as a single ZIP archive (meals.csv, meal_items.csv, saved_meals.csv, saved_meal_items.csv, planned_meals.csv, planned_meal_items.csv, water.csv, active_calories.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv, profile.csv, account.csv, telemetry.csv, connections.csv, health_sync.csv, plus a README.txt describing the columns, the units they are in, and what is not included) and return a private, time-limited download link (valid 60 minutes). Timestamps use the user's timezone if set, otherwise UTC; health_sync.csv rows use the timezone each day was counted in. Only meals.csv can be read back in; every other file is export-only. This is the server's only export path: it covers a full backup, an account takeout, and a request for the meal history alone, which is meals.csv inside the archive. The link is for the user to download the archive.",
+                "Export EVERYTHING this server stores about the user — meals with their ingredients and the source of each nutrient value (a food record, a value the user gave, or an estimate), saved meals with their ingredients, the meal plan (planned meals with their ingredients), the meal-planning partner connection, water, active calories, weight, body measurements, sleep, nutrition goals and every dated change to them, profile settings, the sign-in account (email, sign-in methods and dates), tool-usage telemetry, the AI-app connections (OAuth grants, without the tokens) and the Apple Health sync connection with its 8-day record of what was sent — as a single ZIP archive (meals.csv, meal_items.csv, saved_meals.csv, saved_meal_items.csv, planned_meals.csv, planned_meal_items.csv, partner.csv, water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv, profile.csv, account.csv, telemetry.csv, connections.csv, health_sync.csv, plus a README.txt describing the columns, the units they are in, and what is not included) and return a private, time-limited download link (valid 60 minutes). Timestamps use the user's timezone if set, otherwise UTC; health_sync.csv rows use the timezone each day was counted in. Only meals.csv can be read back in; every other file is export-only. This is the server's only export path: it covers a full backup, an account takeout, and a request for the meal history alone, which is meals.csv inside the archive. The link is for the user to download the archive.",
             annotations: {
                 title: "Export All Data",
                 readOnlyHint: false,
@@ -228,6 +231,7 @@ export function registerProfileTools(ctx: ToolContext): void {
                         `${counts.water} water ${counts.water === 1 ? "entry" : "entries"}`,
                         `${counts.weight} weight ${counts.weight === 1 ? "entry" : "entries"}`,
                         `${counts.bodyMeasurements} body measurement${counts.bodyMeasurements === 1 ? "" : "s"}`,
+                        `${counts.sleep} sleep ${counts.sleep === 1 ? "entry" : "entries"}`,
                         goals ? "nutrition goals" : "no nutrition goals set",
                         `${counts.goalsHistory} goal ${counts.goalsHistory === 1 ? "change" : "changes"}`,
                         profile ? "profile settings" : "no profile settings",
@@ -255,7 +259,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         {
             title: "Get Profile",
             description:
-                "Get the user's current settings in one call: timezone (plus local date and time), widget language, preferred weight unit, preferred length unit, whether in-chat widgets are shown, and whether alcohol tracking is on and what share of active calories counts against intake — everything set_timezone, set_language, set_weight_unit, set_length_unit, set_widget_display, set_alcohol_tracking and set_activity_credit each control. Prefer this over guessing a setting from context, and use it once instead of calling several separate settings tools when you need more than one.",
+                "Get the user's current settings in one call: timezone (plus local date and time), widget language, preferred weight unit, preferred length unit, whether in-chat widgets are shown, and whether alcohol tracking is on and what share of active calories counts against intake — everything set_timezone, set_language, set_weight_unit, set_length_unit, set_widget_display, set_alcohol_tracking and set_activity_credit each control. It also names the connected meal-planning partner, if there is one. Prefer this over guessing a setting from context, and use it once instead of calling several separate settings tools when you need more than one.",
             annotations: {
                 title: "Get Profile",
                 readOnlyHint: true,
@@ -268,7 +272,7 @@ export function registerProfileTools(ctx: ToolContext): void {
             return withAnalytics(
                 "get_profile",
                 async () => {
-                    const [profile, healthSync, activitySync] =
+                    const [profile, healthSync, activitySync, partner] =
                         await Promise.all([
                             getProfile(userId),
                             // Read beside the profile, and never allowed to fail
@@ -286,6 +290,14 @@ export function registerProfileTools(ctx: ToolContext): void {
                             createSupabaseHealthActivityLinkStore()
                                 .getActivityLinkStatus(userId)
                                 .catch(() => undefined),
+                            // One line of many too, so a failed read drops it.
+                            getPartner(userId).catch((err: unknown) => {
+                                const ref = newErrorRef();
+                                console.warn(
+                                    `[get_profile] partner read error ref=${ref}: ${JSON.stringify(err instanceof Error ? err.message : String(err))}`,
+                                );
+                                return null;
+                            }),
                         ]);
                     const tz = timezoneFromProfile(profile);
                     const locale = localeFromProfile(profile);
@@ -319,6 +331,9 @@ export function registerProfileTools(ctx: ToolContext): void {
                         activityCreditLine(profile),
                         healthSyncProfileLine(healthSync, tz ?? "UTC"),
                         healthActivityProfileLine(activitySync, tz ?? "UTC"),
+                        partner
+                            ? `Meal-planning partner: ${quoted(partner.name)}, connected since ${dateInTz(partner.since, tz ?? "UTC")}.${partner.seen ? "" : ` New: the user has not opened ${PARTNER_PAGE_URL} since the two were connected.`} Each sees the other's planned meals and calorie, protein, carbs and fat goals, and nothing that was logged.`
+                            : null,
                     ].filter((l): l is string => l !== null);
 
                     return {
@@ -340,7 +355,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         {
             title: "Set Timezone",
             description:
-                "Set the user's IANA timezone (e.g. 'America/Los_Angeles', 'Europe/Berlin', 'Asia/Tokyo'). It decides which calendar day meals, water, active calories, weight and body measurements are grouped into when they are read — a meal logged at 11pm in LA counts on that LA day, not the next UTC day — and how a logged_at with no UTC offset is turned into an exact moment when it is written. That second part is permanent: an entry keeps the moment it was resolved to, so correcting the timezone later regroups existing entries under the new zone's days but does not re-read their original local times (a meal entered as 21:00 while the account was on UTC shows as 00:00 the next day once Europe/Kyiv is set in summer). Until one is set, the account uses UTC.",
+                "Set the user's IANA timezone (e.g. 'America/Los_Angeles', 'Europe/Berlin', 'Asia/Tokyo'). It decides which calendar day meals, water, active calories, weight and body measurements are grouped into when they are read — a meal logged at 11pm in LA counts on that LA day, not the next UTC day — and how a logged_at with no UTC offset is turned into an exact moment when it is written. That second part is permanent: an entry keeps the moment it was resolved to, so correcting the timezone later regroups existing entries under the new zone's days but does not re-read their original local times (a meal entered as 21:00 while the account was on UTC shows as 00:00 the next day once Europe/Kyiv is set in summer). A sleep entry keeps its wake-up date; only its bed and wake times are shown in the new zone. Until one is set, the account uses UTC.",
             annotations: {
                 title: "Set Timezone",
                 readOnlyHint: false,
@@ -475,7 +490,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         {
             title: "Delete Nutrition Account",
             description:
-                "Permanently delete the user's Nutrition MCP account and all data this service stores about them (meals and their ingredients, saved meals and their ingredients, water, active calories, weight, body measurements, goals, settings, exports, usage records, sign-in tokens, and the Apple Health sync connection with its record of values sent). Totals already written to Apple Health stay on the user's iPhone. Irreversible. Always confirm with the user before calling this tool.",
+                "Permanently delete the user's Nutrition MCP account and all data this service stores about them (meals and their ingredients, saved meals and their ingredients, water, active calories, weight, body measurements, sleep, goals, settings, exports, usage records, sign-in tokens, the meal-planning partner connection, and the Apple Health sync connection with its record of values sent). Planned meals the user added to a partner's plan stay there as the partner's own. Totals already written to Apple Health stay on the user's iPhone. Irreversible. Always confirm with the user before calling this tool.",
             annotations: {
                 title: "Delete Nutrition Account",
                 readOnlyHint: false,

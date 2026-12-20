@@ -29,6 +29,7 @@ import {
     type RegistrationTarget,
     type ToolContext,
 } from "./mcp/context.js";
+import { parseToolGroups, registrationForGroups } from "./mcp/tool-groups.js";
 import { registerFoodsTools } from "./mcp/tools/foods.js";
 import { registerGoalsTools } from "./mcp/tools/goals.js";
 import { registerInsightsTools } from "./mcp/tools/insights.js";
@@ -37,7 +38,7 @@ import { registerMetricsTools } from "./mcp/tools/metrics.js";
 import { registerProfileTools } from "./mcp/tools/profile.js";
 import { registerPlannedMealsTools } from "./mcp/tools/planned-meals.js";
 import { registerSavedMealsTools } from "./mcp/tools/saved-meals.js";
-import { gateAlcohol, scheduledCalories } from "./mcp/totals.js";
+import { gateAlcohol, readGoalSchedule } from "./mcp/totals.js";
 import { type AlcoholDisplay } from "./meal-listing.js";
 import {
     alcoholTrackingEnabledFromProfile,
@@ -60,6 +61,7 @@ export type { RegistrationFilter } from "./mcp/context.js";
 export * from "./mcp/formatters.js";
 export * from "./mcp/helpers.js";
 export * from "./mcp/schemas.js";
+export * from "./mcp/tool-groups.js";
 export * from "./mcp/totals.js";
 
 // Exported for tests: the only way to exercise a tool handler end-to-end
@@ -358,7 +360,7 @@ export function registerTools(
                             text: computeWeeklyDigest(
                                 gateAlcohol(buckets, alcohol),
                                 goals,
-                                await scheduledCalories(
+                                await readGoalSchedule(
                                     userId,
                                     goals,
                                     tz,
@@ -385,7 +387,10 @@ export function registerTools(
 // by both factory paths so the surface a `server/discover` probe is answered
 // from cannot drift from the one a tools/call is served by — the two responses
 // come from the same literal.
-function newMcpServer(baseUrl: string): McpServer {
+function newMcpServer(
+    baseUrl: string,
+    instructions = SERVER_INSTRUCTIONS,
+): McpServer {
     return new McpServer(
         {
             name: "nutrition-mcp",
@@ -422,7 +427,7 @@ function newMcpServer(baseUrl: string): McpServer {
                 tools: { listChanged: false },
                 resources: { listChanged: false },
             },
-            instructions: SERVER_INSTRUCTIONS,
+            instructions,
         },
     );
 }
@@ -433,7 +438,8 @@ function newMcpServer(baseUrl: string): McpServer {
 //
 // Exported for the web dashboard (src/dashboard-api.ts), which runs the same
 // registered read tools in-process with `surface: "dashboard"` and an `only`
-// filter naming just those tools and their widgets; /mcp never passes either.
+// filter naming just those tools and their widgets. /mcp passes no surface, and
+// an `only` just for a URL that picks tool groups (?tools=…).
 export async function buildMcpServer(
     baseUrl: string,
     userId: string,
@@ -441,7 +447,7 @@ export async function buildMcpServer(
     surface?: ToolSurface,
     only?: RegistrationFilter,
 ): Promise<McpServer> {
-    const server = newMcpServer(baseUrl);
+    const server = newMcpServer(baseUrl, only?.instructions);
 
     // ONE `select * from profiles` for all three display preferences. The
     // getWidgetsEnabled / getAlcoholTrackingEnabled / getPreferredDrinkUnit
@@ -542,14 +548,32 @@ const mcpHandler = createMcpHandler(
             ? getBaseUrl(ctx.requestInfo)
             : "http://localhost";
 
+        // The tool groups picked in the URL, if any. handleMcp has already
+        // refused an invalid selection, so a failure here is a wiring bug.
+        const selection = ctx.requestInfo
+            ? parseToolGroups(ctx.requestInfo.url)
+            : ({ ok: true, groups: null } as const);
+        if (!selection.ok) {
+            throw new Error("mcp: unvalidated tool groups reached the factory");
+        }
+        const only = selection.groups
+            ? registrationForGroups(selection.groups)
+            : undefined;
+
         const mcpMethod = ctx.requestInfo?.headers.get("mcp-method") ?? "";
         if (ctx.era === "modern" && IDENTITY_ONLY_METHODS.has(mcpMethod)) {
-            const bare = newMcpServer(baseUrl);
+            const bare = newMcpServer(baseUrl, only?.instructions);
             if (trace) trace.server = bare;
             return bare;
         }
 
-        const server = await buildMcpServer(baseUrl, userId, ctx.era);
+        const server = await buildMcpServer(
+            baseUrl,
+            userId,
+            ctx.era,
+            undefined,
+            only,
+        );
         if (trace) trace.server = server;
         return server;
     },
@@ -632,6 +656,21 @@ export const handleMcp = async (c: Context) => {
             },
             405,
             { Allow: "POST" },
+        );
+    }
+
+    // A typo in ?tools= is answered here, before any server is built, with the
+    // valid names in the message: a client shows a connection error, and that
+    // is the only place the user can learn what to fix.
+    const selection = parseToolGroups(c.req.url);
+    if (!selection.ok) {
+        return c.json(
+            {
+                jsonrpc: JSONRPC_VERSION,
+                id: null,
+                error: { code: -32602, message: selection.message },
+            },
+            400,
         );
     }
 

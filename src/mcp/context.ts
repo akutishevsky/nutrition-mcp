@@ -6,15 +6,18 @@ import { WIDGET_PREFS_META_KEY } from "../widgets.js";
 
 /**
  * Which tools and resources a server registers, by registration name. Absent
- * (every /mcp server) means all of them. The web dashboard passes one naming
+ * (plain /mcp) means all of them. The web dashboard passes one naming
  * only the read tools it can call and their widget resources, so each of its
  * in-process calls skips registering ~50 tools nobody on that surface can
- * reach. A name the filter lists that no registration carries simply registers
+ * reach; /mcp?tools=… passes the chosen groups' (tool-groups.ts).
+ * A name the filter lists that no registration carries simply registers
  * nothing, so a typo shows up as a missing tool, never as an extra one.
  */
 export interface RegistrationFilter {
     tools: ReadonlySet<string>;
     resources: ReadonlySet<string>;
+    /** Server instructions to send instead of SERVER_INSTRUCTIONS. */
+    instructions?: string;
 }
 
 // The registration calls below stay literal registerTool calls on `server`

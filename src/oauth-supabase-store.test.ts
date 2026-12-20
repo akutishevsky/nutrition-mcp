@@ -7,6 +7,7 @@ import {
     storeRefreshToken,
     storeToken,
 } from "./supabase.js";
+import { tokenCache } from "./token-cache.js";
 import { hashSecret, newOpaqueToken } from "./token-hash.js";
 
 // The hash-at-rest contract of the REAL src/supabase.ts token functions.
@@ -140,6 +141,91 @@ describe("access tokens", () => {
         expect(await getUserIdByToken(hashSecret(raw))).toEqual({
             status: "invalid",
         });
+    });
+});
+
+describe("access token cache", () => {
+    const reads = () =>
+        requests.filter((r) => r.method === "GET" && r.table === "oauth_tokens")
+            .length;
+
+    test("a valid token is read once, then served from memory", async () => {
+        const raw = newOpaqueToken();
+        await storeToken(raw, USER, 3600);
+        const before = reads();
+        const valid = { status: "valid", userId: USER } as const;
+        expect(await getUserIdByToken(raw)).toEqual(valid);
+        expect(await getUserIdByToken(raw)).toEqual(valid);
+        expect(reads()).toBe(before + 1);
+
+        // Once its user is forgotten the database decides again.
+        tables.oauth_tokens = tables.oauth_tokens!.filter(
+            (r) => r.token !== hashSecret(raw),
+        );
+        tokenCache.forgetUser(USER);
+        expect(await getUserIdByToken(raw)).toEqual({ status: "invalid" });
+        expect(reads()).toBe(before + 2);
+    });
+
+    test("an invalid token is read every time", async () => {
+        const raw = newOpaqueToken();
+        const before = reads();
+        await getUserIdByToken(raw);
+        await getUserIdByToken(raw);
+        expect(reads()).toBe(before + 2);
+    });
+
+    test("an outage is not cached", async () => {
+        const raw = newOpaqueToken();
+        await storeToken(raw, USER, 3600);
+        // A 400 rather than a 5xx or a throw, which supabase-js may retry.
+        fetchSpy.mockImplementation(
+            (async () =>
+                new Response(JSON.stringify({ message: "down" }), {
+                    status: 400,
+                    headers: { "content-type": "application/json" },
+                })) as unknown as typeof fetch,
+        );
+        try {
+            expect(await getUserIdByToken(raw)).toEqual({
+                status: "unavailable",
+            });
+        } finally {
+            fetchSpy.mockImplementation(fakePostgrest as typeof fetch);
+        }
+        expect(await getUserIdByToken(raw)).toEqual({
+            status: "valid",
+            userId: USER,
+        });
+    });
+
+    test("a lookup in flight when the account is deleted is not cached", async () => {
+        const raw = newOpaqueToken();
+        await storeToken(raw, USER, 3600);
+        let release!: () => void;
+        const held = new Promise<void>((r) => (release = r));
+        let reached!: () => void;
+        const read = new Promise<void>((r) => (reached = r));
+        fetchSpy.mockImplementation((async (
+            input: string | URL | Request,
+            init?: RequestInit,
+        ) => {
+            // The row is read here; the answer arrives after the deletion.
+            const res = await fakePostgrest(input, init);
+            reached();
+            await held;
+            return res;
+        }) as typeof fetch);
+        try {
+            const lookup = getUserIdByToken(raw);
+            await read;
+            tokenCache.forgetUser(USER);
+            release();
+            await lookup;
+        } finally {
+            fetchSpy.mockImplementation(fakePostgrest as typeof fetch);
+        }
+        expect(tokenCache.get(raw)).toBeUndefined();
     });
 });
 
