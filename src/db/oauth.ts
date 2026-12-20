@@ -1,4 +1,5 @@
 import type { PatreonTokens, PatreonTokenStore } from "../patreon.js";
+import { tokenCache } from "../token-cache.js";
 import { hashSecret } from "../token-hash.js";
 import { getSupabase, PGRST_NO_ROWS } from "./client.js";
 
@@ -43,20 +44,36 @@ export type TokenLookup =
     | { status: "invalid" }
     | { status: "unavailable" };
 
+// Served from tokenCache (src/token-cache.ts) when this process saw the token
+// valid in the last minute. Only "valid" is cached.
 export async function getUserIdByToken(token: string): Promise<TokenLookup> {
+    const cached = tokenCache.get(token);
+    if (cached !== undefined) return { status: "valid", userId: cached };
+
+    // Both taken before the read: see TokenCache.remember.
+    const epoch = tokenCache.epoch;
+    const startedAt = Date.now();
     try {
         const { data, error } = await getSupabase()
             .from("oauth_tokens")
-            .select("user_id")
+            .select("user_id, expires_at")
             .eq("token", hashSecret(token))
-            .gt("expires_at", new Date().toISOString())
+            .gt("expires_at", new Date(startedAt).toISOString())
             .maybeSingle();
 
         // maybeSingle reports no row as data: null, so any error is a real
         // failure to find out.
         if (error) return { status: "unavailable" };
         if (!data) return { status: "invalid" };
-        return { status: "valid", userId: data.user_id as string };
+        const userId = data.user_id as string;
+        tokenCache.remember(
+            token,
+            userId,
+            Date.parse(data.expires_at as string),
+            epoch,
+            startedAt,
+        );
+        return { status: "valid", userId };
     } catch {
         // Network-level failure never reaches the `error` field.
         return { status: "unavailable" };

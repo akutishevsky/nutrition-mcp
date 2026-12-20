@@ -32,6 +32,7 @@ import {
     previewPartnerInvite,
     renamePartner,
 } from "./supabase.js";
+import { tokenCache } from "./token-cache.js";
 import type { MealItemValues } from "./meal-items.js";
 import { hashSecret } from "./token-hash.js";
 
@@ -933,6 +934,20 @@ describe("deleteAllUserData", () => {
             p_since: null,
         });
         expect(calls.at(-1)).toContain("/auth/v1/admin/users/");
+    });
+
+    test("cached access tokens stop working with the account", async () => {
+        rpcReplies.disconnect_partner = { body: "none" };
+        const expiry = Date.now() + 3_600_000;
+        tokenCache.remember("mine", ME, expiry, tokenCache.epoch);
+        tokenCache.remember("other", "someone-else", expiry, tokenCache.epoch);
+        try {
+            await deleteAllUserData(ME);
+            expect(tokenCache.get("mine")).toBeUndefined();
+            expect(tokenCache.get("other")).toBe("someone-else");
+        } finally {
+            tokenCache.clear();
+        }
     });
 
     test("a failed disconnect stops the deletion", async () => {
