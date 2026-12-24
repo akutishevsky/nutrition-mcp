@@ -296,7 +296,14 @@ export async function buildMealProgress(
                 return [];
             }),
     ]);
-    const schedule = await readGoalSchedule(userId, current, tz, mealDate);
+    const schedule = await readGoalSchedule(
+        userId,
+        current,
+        tz,
+        mealDate,
+        undefined,
+        mealDate,
+    );
     const goals = current && { ...current, ...schedule?.on(mealDate) };
     const totals = sumMeals(meals);
     totals.water_ml = sumWater(waterEntries);

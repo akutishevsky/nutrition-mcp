@@ -1005,6 +1005,8 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                         goals,
                         tz,
                         start,
+                        undefined,
+                        end,
                     );
                     const goalsOn = (date: string) =>
                         goals && { ...goals, ...schedule?.on(date) };

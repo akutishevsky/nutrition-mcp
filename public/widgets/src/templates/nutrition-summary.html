@@ -37,6 +37,8 @@
             /*@include shared/gauge.css@*/
 
             /*@include shared/nutrients.css@*/
+            /*@include shared/form.css@*/
+            /*@include shared/rebalance.css@*/
 
             /* Active calories under the gauge (ACTIVITY_META_KEY). The shared
                hero grid gets one more row for it: mobile, between the gauge
@@ -295,6 +297,8 @@
             /*@include shared/nutrients.js@*/
 
             /*@include shared/goal-targets.js@*/
+            /*@inlinets src/rebalance.ts@*/
+            /*@include shared/rebalance.js@*/
 
             // ---- Dates --------------------------------------------------------
             // Calendar dates in the USER's timezone, parsed by hand: new
@@ -946,6 +950,17 @@
                     row.className = "gact";
                     row.textContent = actText;
                     gw.insertAdjacentElement("afterend", row);
+                }
+                if (single && __widgetApi?.canCallTools) {
+                    mountRebalance(
+                        root,
+                        __widgetApi,
+                        m[REBALANCE_META_KEY],
+                        theDay,
+                        t,
+                        gBase,
+                        Math.round(credit),
+                    );
                 }
             }
 

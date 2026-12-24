@@ -1407,6 +1407,24 @@ test("current and historical weekday targets survive CSV export", () => {
     expect(past.weekday_goals).toEqual(current.weekday_goals);
 });
 
+test("goals.csv includes dated adjustments only for accounts with a plan record", () => {
+    const rebalance = {
+        limits: { floor_kcal: 1750, cap_kcal: 125, week_start: 1 },
+        days: { "2026-12-25": { base: 2100, reduction: 117, tz: "UTC" } },
+    };
+    const row = fieldsByName(
+        buildGoalsCsv(
+            goals({ rebalance, rebalance_version: crypto.randomUUID() }),
+            "UTC",
+        ),
+    );
+    expect(row.rebalance).toBe(JSON.stringify(rebalance));
+    expect(row.rebalance_version).toBeUndefined();
+    expect(
+        fieldsByName(buildGoalsCsv(goals(), "UTC")).rebalance,
+    ).toBeUndefined();
+});
+
 test("goals.csv is header-only when the account has never set goals", () => {
     // Header-only, not absent and not empty: the archive always has the same
     // six files with the same headers, so a reader never has to discover which

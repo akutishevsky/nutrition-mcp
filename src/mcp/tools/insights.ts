@@ -184,6 +184,8 @@ export function registerInsightsTools(ctx: ToolContext): void {
                             goals,
                             tz,
                             start,
+                            undefined,
+                            today,
                         ),
                         now,
                         tz,
@@ -334,6 +336,7 @@ export function registerInsightsTools(ctx: ToolContext): void {
                         tz,
                         startDate,
                         history,
+                        endDate,
                     );
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
 

@@ -916,7 +916,9 @@ export function buildGoalsCsv(
 ): string {
     const scheduled = goals?.weekday_goals != null;
     const rows = [
-        GOALS_CSV_COLUMNS.join(",") + (scheduled ? ",weekday_goals" : ""),
+        GOALS_CSV_COLUMNS.join(",") +
+            (scheduled ? ",weekday_goals" : "") +
+            (goals?.rebalance ? ",rebalance" : ""),
     ];
     if (goals) {
         rows.push(
@@ -938,6 +940,9 @@ export function buildGoalsCsv(
                 csvEscape(tz),
                 ...(scheduled
                     ? [csvEscape(JSON.stringify(goals.weekday_goals))]
+                    : []),
+                ...(goals.rebalance
+                    ? [csvEscape(JSON.stringify(goals.rebalance))]
                     : []),
             ].join(","),
         );
@@ -1540,7 +1545,7 @@ export function buildExportReadme(opts: {
         `sleep.csv    ${rows(counts.sleep)} — every night of sleep you logged: sleep_date is the date you woke up on, asleep_minutes the time asleep, and bed_time and wake_time are empty when they were not given.`,
         `weight.csv   ${rows(counts.weight)} — every weigh-in, as stored grams and as ${weightUnit}.`,
         `body_measurements.csv ${rows(counts.bodyMeasurements)} — every body measurement (waist, hips, neck, chest, shoulders, upper arm, forearm, thigh, calf): the stored millimetres, and the value exactly as entered with its unit (cm or in).`,
-        "goals.csv    your current daily targets — one row, or a header alone if you have never set goals. Where present, weekday_goals is JSON keyed by ISO weekday (1 Monday to 7 Sunday).",
+        "goals.csv    your current daily targets — one row, or a header alone if you have never set goals. Where present, weekday_goals is JSON keyed by ISO weekday (1 Monday to 7 Sunday). The optional rebalance JSON holds personal limits and date-specific adjustments.",
         `goals_history.csv ${rows(counts.goalsHistory)} — every change to your daily targets, oldest first: when the new values took effect (effective_at) and the targets from then on, in the same columns and units as goals.csv. Goals set before this history was kept appear once, as of their last change.`,
         "profile.csv  your settings: timezone, preferred weight, length and drink units (empty preferred_length_unit = never chosen), display toggles (widgets_enabled; widgets_expanded = widgets open with their detail already shown), pinned_metrics (the nutrients pinned under the calorie gauge on the meal card, in order; empty = none), widget language and activity_credit_pct (the share of active calories that counts against intake for entries logged from now on; empty = never chosen, which counts as 100) — one row, or a header alone if you have no profile yet. An empty locale means no widget language was ever chosen, so widgets use English.",
         'account.csv  your sign-in account: one "account" row (account id, email address, when the account was created, when the email was confirmed, last sign-in, sign-in methods) and one "identity" row per sign-in method (the provider, the provider\'s id for you, and any name or picture it sent — Google accounts created before September 27, 2026 may still hold them).',

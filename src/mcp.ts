@@ -110,6 +110,7 @@ export function registerTools(
     );
 
     const ctx: ToolContext = {
+        canSetGoals: !only || only.tools.has("set_nutrition_goals"),
         server,
         userId,
         widgetsEnabled,
@@ -375,6 +376,8 @@ export function registerTools(
                                     goals,
                                     tz,
                                     startDate,
+                                    undefined,
+                                    endDate,
                                 ),
                             ),
                         },

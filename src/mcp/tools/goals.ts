@@ -1,3 +1,8 @@
+import {
+    REBALANCE_ACTION,
+    rebalanceSummary,
+    writeRebalance,
+} from "../rebalance.js";
 import { z } from "zod";
 import {
     activityByDate,
@@ -512,6 +517,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                   currentGoals,
                                   tz,
                                   start_date,
+                                  undefined,
+                                  end_date,
                               );
                     const goals =
                         start_date === end_date
@@ -551,6 +558,20 @@ export function registerGoalsTools(ctx: ToolContext): void {
                               })}`
                             : "";
 
+                    const plan =
+                        start_date === end_date &&
+                        currentGoals?.rebalance?.limits
+                            ? await rebalanceSummary(
+                                  userId,
+                                  currentGoals,
+                                  tz,
+                                  start_date,
+                                  ctx.canSetGoals ?? true,
+                                  sumMeals(meals).calories,
+                                  activityByDay.get(start_date)
+                                      ?.credited_kcal ?? 0,
+                              )
+                            : { text: "", meta: {} };
                     if (meals.length === 0 && water.length === 0) {
                         const activitySections = [...activityByDay.keys()]
                             .sort()
@@ -564,7 +585,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                         end_date,
                                         activitySections,
                                         activityNote,
-                                    ),
+                                    ) + plan.text,
                                 },
                             ],
                             structuredContent: {
@@ -592,6 +613,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 meals: [],
                             },
                             _meta: {
+                                ...plan.meta,
                                 [MEAL_CONTRIBUTORS_META_KEY]:
                                     emptyMealContributors(alcohol),
                                 [ADDED_SUGAR_META_KEY]: buildAddedSugarMeta({
@@ -775,7 +797,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 text:
                                     sections.join("\n\n") +
                                     activityNote +
-                                    footer,
+                                    footer +
+                                    plan.text,
                             },
                         ],
                         structuredContent: {
@@ -800,6 +823,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             meals: breakdown.meals,
                         },
                         _meta: {
+                            ...plan.meta,
                             ...goalTargetsMeta(
                                 days.map((day) => day.date),
                                 schedule,
@@ -895,6 +919,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                 // Bounded in the schema for the same reason as log_meal, with
                 // the gram ceiling set by the numeric(6,2) goal columns rather
                 // than by what a plausible meal carries.
+                rebalance: REBALANCE_ACTION.optional(),
                 weekday_goals: z
                     .partialRecord(WEEKDAY_KEY, WEEKDAY_TARGETS.nullable())
                     .nullable()
@@ -1071,6 +1096,18 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         getNutritionGoals(userId),
                         getPreferredWeightUnit(userId),
                     ]);
+                    if (args.rebalance) {
+                        if (
+                            Object.entries(args).some(
+                                ([key, value]) =>
+                                    key !== "rebalance" && value !== undefined,
+                            )
+                        )
+                            throw new ToolError(
+                                "Calorie plans are separate from recurring goal edits. Nothing was saved.",
+                            );
+                        return writeRebalance(userId, existing, args.rebalance);
+                    }
                     const target_weight_g = await targetWeightGrams(
                         userId,
                         args.target_weight,
@@ -1157,7 +1194,11 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         content: [
                             {
                                 type: "text",
-                                text: formatGoals(goals, unit ?? "kg", alcohol),
+                                text:
+                                    formatGoals(goals, unit ?? "kg", alcohol) +
+                                    (goals?.rebalance?.limits
+                                        ? `\nOptional weekly previews enabled. Minimum ${goals.rebalance.limits.floor_kcal} kcal, maximum daily reduction ${goals.rebalance.limits.cap_kcal} kcal, week starts on ISO day ${goals.rebalance.limits.week_start}. Revision ${goals.rebalance_version}.`
+                                        : ""),
                             },
                         ],
                     };

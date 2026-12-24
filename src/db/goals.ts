@@ -1,3 +1,5 @@
+import type { ActivityEntry } from "../activity.js";
+import type { RebalanceState } from "../rebalance.js";
 import { ToolError, newErrorRef } from "../errors.js";
 import {
     GOAL_COLUMNS,
@@ -13,6 +15,8 @@ import { assertWindowComplete, fetchAllPages, getSupabase } from "./client.js";
 // ---------- Nutrition goals ----------
 
 export interface NutritionGoals {
+    rebalance?: RebalanceState | null;
+    rebalance_version?: string;
     user_id: string;
     daily_calories: number | null;
     weekday_goals?: WeekdayGoals | null;
@@ -241,7 +245,12 @@ export async function getGoalsSnapshot(userId: string) {
         getStoredGoalsHistory(userId),
         getNutritionGoals(userId),
     ]);
-    return { current, history: withCurrentGoals(stored, current) };
+    const rows = withCurrentGoals(stored, current);
+    // The date ledger is independent of revisions to recurring targets. Share
+    // one reference on read only, never include it in pickGoals or history writes.
+    if (current?.rebalance)
+        for (const row of rows) row.rebalance = current.rebalance;
+    return { current, history: rows };
 }
 
 /**
@@ -305,4 +314,57 @@ export async function getNutritionGoals(
 
     if (error) throw new Error(`Failed to get goals: ${error.message}`);
     return (data as NutritionGoals | null) ?? null;
+}
+
+/** Only inputs used to compute a weekly preview. Never send these rows to the widget. */
+export interface RebalanceInputs {
+    start: string;
+    meals: { id: string; logged_at: string; calories: number | null }[];
+    activity: (ActivityEntry & { id: string })[];
+    history: NutritionGoalsHistoryRow[];
+}
+
+export async function getRebalanceInputs(
+    userId: string,
+    revision: string,
+    today: string,
+    tz: string,
+    start: string,
+): Promise<RebalanceInputs | null> {
+    const { data, error } = await getSupabase().rpc(
+        "calorie_rebalance_inputs",
+        {
+            p_user_id: userId,
+            p_revision: revision,
+            p_today: today,
+            p_tz: tz,
+            p_start: start,
+        },
+    );
+    if (error) throw new Error("Failed to read calorie plan inputs.");
+    return data as RebalanceInputs | null;
+}
+
+export async function saveCalorieRebalance(
+    userId: string,
+    revision: string,
+    today: string,
+    tz: string,
+    state: RebalanceState,
+    inputs: RebalanceInputs | null,
+): Promise<string> {
+    const { data, error } = await getSupabase().rpc("save_calorie_rebalance", {
+        p_user_id: userId,
+        p_revision: revision,
+        p_today: today,
+        p_tz: tz,
+        p_state: state,
+        p_inputs: inputs,
+    });
+    if (error) throw new Error("Failed to save the calorie plan.");
+    if (typeof data !== "string")
+        throw new ToolError(
+            "The day or records changed. A fresh daily summary has the current values.",
+        );
+    return data;
 }

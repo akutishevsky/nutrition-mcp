@@ -21,7 +21,13 @@ import {
 } from "../../mcp.js";
 import type { PinnedMetric } from "../../pinned-metrics.js";
 import type { Meal } from "../../supabase.js";
-import { dateInTz, formatLocalDateTime, weekdayInTz } from "../../tz.js";
+import {
+    dateInTz,
+    formatLocalDateTime,
+    weekdayInTz,
+    todayInTz,
+    shiftLocalDate,
+} from "../../tz.js";
 import {
     getWidgetHtml,
     GOAL_DAY_META_KEY,
@@ -47,6 +53,517 @@ import {
 } from "../test-harness.js";
 
 export function registerGoalSuites(): void {
+    describe("confirmed weekly calorie adjustments", () => {
+        const key = "nutrition-mcp.com/calorie-rebalance";
+        const tz = "America/Sao_Paulo",
+            date = todayInTz(tz),
+            next = shiftLocalDate(date, 1);
+        const iso = new Date(date + "T00:00:00Z").getUTCDay() || 7;
+        const enable = {
+            action: "enable",
+            confirmed: true,
+            cap_kcal: 125,
+            floor_kcal: 1750,
+            week_start: iso,
+        };
+        function setup() {
+            db.profile = { ...PROFILE_BASE, timezone: tz };
+            db.goals = goals({
+                daily_calories: 1900,
+                rebalance_version: crypto.randomUUID(),
+                weekday_goals: {
+                    [String((iso % 7) + 1)]: { daily_calories: 2100 },
+                },
+            });
+            // The following UTC date, still the requested local day.
+            const logged_at = next + "T01:00:00Z";
+            db.meals = [meal({ logged_at, calories: 2400 })];
+            db.activeEntries = [
+                {
+                    logged_at,
+                    kcal: 800,
+                    credit_pct: 50,
+                    notes: null,
+                    id: "entry",
+                    user_id: "u1",
+                    created_at: logged_at,
+                    idempotency_key: null,
+                },
+            ];
+        }
+        const summary = (call: CallTool) =>
+            call("get_nutrition_summary", { start_date: date, end_date: date });
+        const write = (call: CallTool, rebalance: object) =>
+            call("set_nutrition_goals", { rebalance });
+        const meta = (r: ToolResult) =>
+            r._meta?.[key] as {
+                revision: string;
+                fingerprint: string;
+                skipped: string[];
+                available: number;
+                stale: boolean;
+                saved: number;
+                reason: string;
+            };
+        test("opt-in, strict dates and bounds, stale writes, activity review and undo", async () => {
+            setup();
+            await withTools(null, async (call) => {
+                expect(meta(await summary(call))).toBeUndefined();
+                expect(
+                    (await write(call, { ...enable, cap_kcal: 126 })).isError,
+                ).toBe(true);
+                expect(
+                    (await write(call, { ...enable, confirmed: false }))
+                        .isError,
+                ).toBe(true);
+                expect((await write(call, enable)).isError).toBeFalsy();
+                const p = meta(await summary(call));
+                expect(p.available).toBe(100);
+                const apply = {
+                    action: "apply",
+                    date,
+                    confirmed: true,
+                    entries_complete: true,
+                    revision: p.revision,
+                    fingerprint: p.fingerprint,
+                    reductions: { [next]: 35 },
+                };
+                for (const reductions of [
+                    { [next]: 101 },
+                    { [date]: 1 },
+                    { [shiftLocalDate(date, 7)]: 1 },
+                    { [next]: 0 },
+                    {},
+                ]) {
+                    expect(
+                        (await write(call, { ...apply, reductions })).isError,
+                    ).toBe(true);
+                }
+                expect(
+                    (await write(call, { ...apply, entries_complete: false }))
+                        .isError,
+                ).toBe(true);
+                expect(
+                    (
+                        await call("set_nutrition_goals", {
+                            rebalance: apply,
+                            daily_calories: 2000,
+                        })
+                    ).isError,
+                ).toBe(true);
+                expect((await write(call, apply)).isError).toBeFalsy();
+                expect((await write(call, apply)).isError).toBe(true);
+                expect(db.goals?.daily_calories).toBe(1900);
+                const progress = await call("get_goal_progress", {
+                    date: next,
+                });
+                expect(progress.structuredContent?.goals).toMatchObject({
+                    calories: 2065,
+                });
+                const range = await call("get_nutrition_summary", {
+                    start_date: date,
+                    end_date: next,
+                });
+                expect(range.structuredContent?.goals).toMatchObject({
+                    calories: 1900,
+                });
+                expect(range._meta?.[key]).toBeUndefined();
+                const recorded = db.meals.slice();
+                db.meals.push(
+                    meal({ logged_at: next + "T01:10:00Z", calories: null }),
+                );
+                expect(meta(await summary(call))).toMatchObject({
+                    saved: 35,
+                    available: 0,
+                    reason: "incomplete",
+                    intake: 2400,
+                });
+                db.meals = [];
+                expect(meta(await summary(call))).toMatchObject({
+                    saved: 35,
+                    available: 0,
+                    reason: "incomplete",
+                    intake: 0,
+                });
+                db.meals = recorded;
+                db.activeEntries[0]!.kcal = 802;
+                const under = await summary(call);
+                expect(meta(under)).toMatchObject({
+                    difference: 99,
+                    available: 0,
+                    saved: 35,
+                    stale: true,
+                });
+                expect(textOf(under)).toContain(
+                    "No additional adjustment is available today.",
+                );
+                db.activeEntries[0]!.kcal = 1000;
+                const review = meta(await summary(call));
+                expect(review.stale).toBe(true);
+                expect(review.saved).toBe(35);
+                expect(review.available).toBe(0);
+                expect(
+                    (
+                        await write(call, {
+                            action: "undo",
+                            date,
+                            confirmed: true,
+                            revision: review.revision,
+                        })
+                    ).isError,
+                ).toBeFalsy();
+                expect(db.goals?.rebalance?.days).toEqual({});
+                expect(
+                    (await call("get_goal_progress", { date: next }))
+                        .structuredContent?.goals,
+                ).toMatchObject({ calories: 2100 });
+            });
+        });
+        test("a dated cut needs no weekday schedule and disable preserves history", async () => {
+            setup();
+            const prior = shiftLocalDate(date, -1);
+            db.meals.push(
+                meal({ logged_at: next + "T15:00:00Z", calories: 300 }),
+            );
+            db.goals!.weekday_goals = null;
+            db.goals!.rebalance = {
+                limits: { floor_kcal: 1750, cap_kcal: 125, week_start: iso },
+                days: {
+                    [prior]: { base: 1900, tz, reduction: 20 },
+                    [next]: { base: 1900, tz, reduction: 35 },
+                },
+            };
+            await withTools(null, async (call) => {
+                const r = await call("get_nutrition_summary", {
+                    start_date: date,
+                    end_date: next,
+                });
+                expect(
+                    r._meta?.["nutrition-mcp.com/calorie-targets"],
+                ).toMatchObject({ days: { [date]: 1900, [next]: 1865 } });
+                expect(r.structuredContent?.goals).toMatchObject({
+                    calories: 1900,
+                });
+                await write(call, {
+                    action: "disable",
+                    confirmed: true,
+                    date,
+                    revision: db.goals!.rebalance_version,
+                });
+                expect(db.goals!.rebalance?.days[next]).toBeUndefined();
+                db.goalsHistory = [
+                    historyRow(prior + "T04:00:00Z", {
+                        daily_calories: 1900,
+                        rebalance: db.goals!.rebalance,
+                    }),
+                ];
+                const previous = await call("get_goal_progress", {
+                    date: prior,
+                });
+                expect(previous.structuredContent?.goals).toMatchObject({
+                    calories: 1880,
+                });
+            });
+        });
+        test("clearing the base pauses future adjustments and still allows Undo", async () => {
+            setup();
+            db.goals!.weekday_goals = null;
+            db.goals!.rebalance = {
+                limits: { floor_kcal: 1750, cap_kcal: 125, week_start: iso },
+                days: { [next]: { base: 1900, tz, reduction: 35 } },
+            };
+            await withTools(null, async (call) => {
+                await call("set_nutrition_goals", { daily_calories: null });
+                const result = await summary(call);
+                const p = meta(result);
+                expect(p).toMatchObject({
+                    goal: 0,
+                    credit: 400,
+                    saved: 35,
+                    available: 0,
+                    reason: "changed",
+                });
+                expect(JSON.stringify(result.content)).toContain(
+                    "No calorie goal is set for today",
+                );
+                expect(
+                    (
+                        await write(call, {
+                            action: "undo",
+                            confirmed: true,
+                            date,
+                            revision: p.revision,
+                        })
+                    ).isError,
+                ).toBeFalsy();
+                expect(db.goals!.daily_calories).toBeNull();
+            });
+        });
+        test("2,000 + 300, a late credit or edit before Apply, and unrelated goal writes", async () => {
+            setup();
+            db.goals!.daily_calories = 2000;
+            db.activeEntries[0]!.kcal = 600;
+            db.meals.push(
+                meal({ logged_at: next + "T01:01:00Z", calories: 0 }),
+            );
+            await withTools(null, async (call) => {
+                await write(call, enable);
+                for (const kcal of [2150, 2300, 2301, 2399]) {
+                    db.meals[0]!.calories = kcal;
+                    expect(meta(await summary(call))).toBeUndefined();
+                }
+                db.meals[0]!.calories = 2401;
+                const initial = await summary(call);
+                expect(textOf(initial)).toContain(
+                    "Optional weekly calorie plan",
+                );
+                expect(initial.structuredContent?.goals).toMatchObject({
+                    calories: 2000,
+                });
+                expect(meta(initial).available).toBe(101);
+                const apply = {
+                    action: "apply",
+                    date,
+                    confirmed: true,
+                    entries_complete: true,
+                    revision: meta(initial).revision,
+                    fingerprint: meta(initial).fingerprint,
+                    reductions: { [next]: 1 },
+                };
+                db.activeEntries[0]!.kcal = 602;
+                expect((await write(call, apply)).isError).toBe(true);
+                db.activeEntries[0]!.kcal = 600;
+                db.meals[0]!.calories = 2402;
+                expect((await write(call, apply)).isError).toBe(true);
+                expect(db.goals!.rebalance!.days).toEqual({});
+                db.meals[0]!.calories = 2401;
+                expect((await write(call, apply)).isError).toBeFalsy();
+                const undo = {
+                    action: "undo",
+                    confirmed: true,
+                    date,
+                    revision: db.goals!.rebalance_version,
+                };
+                await call("set_nutrition_goals", {
+                    daily_calories: 2050,
+                    daily_protein_g: 145,
+                });
+                expect((await write(call, undo)).isError).toBe(true);
+                expect(
+                    (
+                        await write(call, {
+                            ...undo,
+                            revision: db.goals!.rebalance_version,
+                        })
+                    ).isError,
+                ).toBeFalsy();
+                expect(db.goals).toMatchObject({
+                    daily_calories: 2050,
+                    daily_protein_g: 145,
+                    rebalance: { days: {} },
+                });
+            });
+        });
+        test("a new day keeps previous reservations through a second preview", async () => {
+            setup();
+            await withTools(null, async (call) => {
+                const prior = shiftLocalDate(date, -1);
+                const weekday = iso === 1 ? 7 : iso - 1;
+                db.goalsHistory = [
+                    historyRow(prior + "T04:00:00Z", { daily_calories: 1900 }),
+                ];
+                db.goals!.rebalance = {
+                    limits: {
+                        floor_kcal: 1750,
+                        cap_kcal: 125,
+                        week_start: weekday,
+                    },
+                    days: { [next]: { base: 2100, tz, reduction: 100 } },
+                    review: { origin: prior, reserved: 0, inputs: "old" },
+                };
+                // The range stub returns the entire fixture, so use a separate range
+                // bucket for the previous day's meals.
+                db.priorMeals = [
+                    meal({ logged_at: prior + "T14:00:00Z", calories: 2000 }),
+                ];
+                const p = meta(await summary(call));
+                expect(p.available).toBe(200);
+                expect(
+                    (
+                        await write(call, {
+                            action: "apply",
+                            date,
+                            confirmed: true,
+                            entries_complete: true,
+                            revision: p.revision,
+                            fingerprint: p.fingerprint,
+                            reductions: {
+                                [next]: 100,
+                                [shiftLocalDate(date, 2)]: 35,
+                            },
+                        })
+                    ).isError,
+                ).toBeFalsy();
+                const reopened = meta(await summary(call));
+                expect(reopened.available).toBe(200);
+                db.meals[0]!.calories = 2301;
+                expect(meta(await summary(call)).available).toBe(0);
+                db.goals!.weekday_goals = undefined;
+                expect(meta(await summary(call)).reason).toBe("changed");
+            });
+        });
+        test("inclusive 100 kcal threshold after credit and missing days", async () => {
+            setup();
+            await withTools(null, async (call) => {
+                await write(call, enable);
+                for (const excess of [-1, 0, 1, 35, 99, 100, 101, 200, 201]) {
+                    db.meals[0]!.calories = 2300 + excess;
+                    const p = meta(await summary(call));
+                    if (excess >= 100) expect(p.available).toBe(excess);
+                    else expect(p).toBeUndefined();
+                }
+                db.meals.push(
+                    meal({ logged_at: next + "T01:01:00Z", calories: null }),
+                );
+                expect(meta(await summary(call))).toBeUndefined();
+                db.meals.pop();
+                await write(call, {
+                    ...enable,
+                    week_start: iso === 1 ? 7 : iso - 1,
+                });
+                const gap = meta(await summary(call));
+                expect(gap.skipped).toEqual([shiftLocalDate(date, -1)]);
+                expect(gap.available).toBe(201);
+                expect(
+                    (
+                        await write(call, {
+                            ...enable,
+                            week_start: (iso % 7) + 1,
+                        })
+                    ).isError,
+                ).toBeFalsy();
+                expect(meta(await summary(call))).toMatchObject({
+                    reason: "end",
+                    available: 0,
+                });
+            });
+        });
+
+        test("Keep goals lasts for this local date without undoing approved dates", async () => {
+            setup();
+            await withTools(null, async (call) => {
+                await write(call, enable);
+                const dismiss = {
+                    action: "dismiss",
+                    confirmed: true,
+                    date,
+                    revision: meta(await summary(call)).revision,
+                };
+                expect(
+                    (await write(call, { ...dismiss, date: next })).isError,
+                ).toBe(true);
+                expect((await write(call, dismiss)).isError).toBeFalsy();
+                expect(db.goals!.rebalance!.dismissed).toBe(date);
+                expect(meta(await summary(call))).toBeUndefined();
+                db.meals[0]!.calories = 2500;
+                expect(meta(await summary(call))).toBeUndefined();
+                // A dismissal from yesterday must not block the next eligible day.
+                db.goals!.rebalance!.dismissed = shiftLocalDate(date, -1);
+                const x = meta(await summary(call));
+                expect(x.available).toBe(200);
+                const apply = {
+                    action: "apply",
+                    date,
+                    confirmed: true,
+                    entries_complete: true,
+                    revision: x.revision,
+                    fingerprint: x.fingerprint,
+                    reductions: { [next]: 100 },
+                };
+                const receipt = await write(call, apply);
+                const current = meta(await summary(call));
+                expect(meta(receipt).fingerprint).toBe(current.fingerprint);
+                expect((await write(call, dismiss)).isError).toBe(true);
+                expect(
+                    (
+                        await write(call, {
+                            ...dismiss,
+                            revision: current.revision,
+                        })
+                    ).isError,
+                ).toBeFalsy();
+                expect(db.goals!.rebalance!.days[next]?.reduction).toBe(100);
+                expect(meta(await summary(call))).toMatchObject({
+                    saved: 100,
+                    available: 0,
+                });
+            });
+        });
+        test("skips incomplete earlier dates and rejects every changed preview even if the cut still fits", async () => {
+            setup();
+            const prior = shiftLocalDate(date, -1),
+                missing = shiftLocalDate(date, -2),
+                first = shiftLocalDate(date, -3);
+            db.goalsHistory = [
+                historyRow(first + "T08:00:00Z", { daily_calories: 1900 }),
+            ];
+            db.priorMeals = [
+                meal({ logged_at: first + "T13:00:00Z", calories: 1880 }),
+                meal({ logged_at: prior + "T13:00:00Z", calories: null }),
+            ];
+            await withTools(null, async (call) => {
+                await write(call, {
+                    ...enable,
+                    week_start: new Date(first + "T00:00:00Z").getUTCDay() || 7,
+                });
+                const summaryResult = await summary(call);
+                const p = meta(summaryResult);
+                expect(p.skipped).toEqual([missing, prior]);
+                expect(p.available).toBe(80);
+                expect(textOf(summaryResult)).toContain(missing + ", " + prior);
+                expect(textOf(summaryResult)).toContain(p.fingerprint);
+                const apply = {
+                    action: "apply",
+                    confirmed: true,
+                    entries_complete: true,
+                    date,
+                    revision: p.revision,
+                    fingerprint: p.fingerprint,
+                    reductions: { [next]: 25 },
+                };
+                const refused = async () =>
+                    expect((await write(call, apply)).isError).toBe(true);
+                expect(
+                    (await write(call, { ...apply, fingerprint: undefined }))
+                        .isError,
+                ).toBe(true);
+                db.priorMeals[1]!.calories = 1900;
+                await refused();
+                db.priorMeals[1]!.calories = null;
+                db.goalsHistory[0]!.daily_calories = 1901;
+                await refused();
+                db.goalsHistory[0]!.daily_calories = 1900;
+                db.goals!.rebalance!.limits!.cap_kcal = 115;
+                await refused();
+                db.goals!.rebalance!.limits!.cap_kcal = 125;
+                db.goals!.rebalance!.days[date] = {
+                    base: 1900,
+                    reduction: 1,
+                    tz,
+                };
+                await refused();
+                delete db.goals!.rebalance!.days[date];
+                db.profile!.timezone = "America/Argentina/Buenos_Aires";
+                await refused();
+                db.profile!.timezone = tz;
+                expect(db.goals!.rebalance!.days).toEqual({});
+                expect(meta(await summary(call)).fingerprint).toBe(
+                    p.fingerprint,
+                );
+                expect((await write(call, apply)).isError).toBeFalsy();
+            });
+        });
+    });
     describe("weekday calorie targets", () => {
         test("partial updates preserve other days until explicitly cleared", async () => {
             await withTools(null, async (call) => {

@@ -1,3 +1,4 @@
+import type { RebalanceState } from "./rebalance.js";
 import { dateInTz } from "./tz.js";
 
 /**
@@ -61,6 +62,7 @@ export type WeekdayOverrides = Partial<Record<DailyGoalColumn, number>>;
 export type WeekdayGoals = Record<string, WeekdayOverrides>;
 
 export type DailyGoals = Partial<Record<DailyGoalColumn, number | null>> & {
+    rebalance?: RebalanceState | null;
     weekday_goals?: WeekdayGoals | null;
 };
 
@@ -70,6 +72,20 @@ export function applyWeekday<G extends DailyGoals>(goals: G, date: string): G {
     if (!goals.weekday_goals) return goals;
     const weekday = new Date(date + "T00:00:00Z").getUTCDay() || 7;
     return { ...goals, ...goals.weekday_goals[weekday] };
+}
+
+/** Apply only the approved local date and base. A new recurring target or
+ * time zone never silently inherits a cut approved against a different one. */
+export function goalsWithAdjustment<G extends DailyGoals>(
+    goals: G,
+    date: string,
+    tz: string,
+): G {
+    const base = applyWeekday(goals, date);
+    const entry = goals.rebalance?.days[date];
+    if (!entry || entry.tz !== tz || entry.base !== base.daily_calories)
+        return base;
+    return { ...base, daily_calories: entry.base - entry.reduction };
 }
 
 /** The columns at least one weekday overrides. */
@@ -96,7 +112,7 @@ export function dailyGoalsResolver(
             const row = lookup(date);
             if (row) return row.goals;
         }
-        return current ? applyWeekday(current, date) : null;
+        return current ? goalsWithAdjustment(current, date, tz) : null;
     };
 }
 
@@ -129,7 +145,9 @@ export function goalSchedule(
     today: string,
     tz: string,
 ): GoalSchedule {
-    const columns = scheduledColumns(current);
+    const columns = new Set(scheduledColumns(current));
+    if (current.rebalance && Object.keys(current.rebalance.days).length)
+        columns.add("daily_calories");
     const goalsOn = dailyGoalsResolver(current, history, today, tz);
     // A past date from before the goal was set has none of its own. It takes
     // the current one, as it would without a weekday override; otherwise a new
@@ -251,7 +269,10 @@ export function mergeWeekdayGoals(
     };
 }
 
-export type GoalValues = { weekday_goals?: WeekdayGoals | null } & Record<
+export type GoalValues = {
+    weekday_goals?: WeekdayGoals | null;
+    rebalance?: RebalanceState | null;
+} & Record<
     Exclude<GoalColumn, "daily_saturated_fat_g" | "daily_sodium_mg">,
     number | null
 > &
@@ -306,7 +327,12 @@ export function goalsOnDateResolver(
     const lookup = goalSetResolver(history, tz);
     return (date) => {
         const found = lookup(date);
-        return found && { ...found, goals: applyWeekday(found.goals, date) };
+        return (
+            found && {
+                ...found,
+                goals: goalsWithAdjustment(found.goals, date, tz),
+            }
+        );
     };
 }
 
@@ -330,6 +356,7 @@ export function goalSetResolver(
         let g = picked.get(i);
         if (!g) {
             g = pickGoals(history[i]!);
+            if (history[i]!.rebalance) g.rebalance = history[i]!.rebalance;
             picked.set(i, g);
         }
         return g;

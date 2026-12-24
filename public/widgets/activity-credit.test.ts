@@ -900,3 +900,83 @@ describe("digest card", async () => {
         });
     });
 });
+
+describe("daily rebalance metadata", () => {
+    test("requires matching date, effective goal and credit, with at least 100 kcal after credit", async () => {
+        const head = await script("nutrition-summary");
+        const valid = new Function(`${head}\nreturn validRebalance;`)();
+        const p = {
+            v: 1,
+            date: DAY,
+            start: "2026-07-25",
+            end: "2026-07-31",
+            revision: "00000000-0000-4000-8000-000000000001",
+            intake: 2400,
+            credit: 400,
+            goal: 1900,
+            difference: 100,
+            fingerprint: "a".repeat(64),
+            skipped: [],
+            saved: 0,
+            stale: false,
+            reason: null,
+            limits: { cap_kcal: 125, floor_kcal: 1750 },
+            total: 100,
+            available: 100,
+            rows: [{ date: "2026-07-27", base: 1900, cap: 125, saved: 0 }],
+        };
+        expect(valid(p, DAY, 2400, 1900, 400)).toBe(true);
+        expect(
+            valid({ ...p, intake: 2399, difference: 99 }, DAY, 2399, 1900, 400),
+        ).toBe(false);
+        expect(
+            valid(
+                { ...p, intake: 2401, difference: 101 },
+                DAY,
+                2401,
+                1900,
+                400,
+            ),
+        ).toBe(true);
+        expect(valid({ ...p, skipped: [p.start] }, DAY, 2400, 1900, 400)).toBe(
+            true,
+        );
+        expect(valid(p, DAY, 2400, 1900, 0)).toBe(false);
+        const paused = {
+            ...p,
+            goal: 0,
+            difference: 0,
+            reason: "changed",
+            stale: true,
+            total: 0,
+            available: 0,
+            saved: 35,
+            rows: [{ date: "2026-07-27", base: 0, cap: 0, saved: 35 }],
+        };
+        expect(valid(paused, DAY, 2400, 0, 400)).toBe(true);
+        expect(valid({ ...paused, reason: "floor" }, DAY, 2400, 0, 400)).toBe(
+            false,
+        );
+        expect(
+            valid(
+                { ...p, saved: 130, rows: [{ ...p.rows[0], saved: 130 }] },
+                DAY,
+                2400,
+                1900,
+                400,
+            ),
+        ).toBe(false);
+        for (const bad of [
+            null,
+            { ...p, date: "2026-07-25" },
+            { ...p, revision: "bad" },
+            { ...p, fingerprint: "bad" },
+            { ...p, skipped: [DAY] },
+            { ...p, skipped: [p.start, p.start] },
+            { ...p, goal: 2000 },
+            { ...p, available: 2 },
+            { ...p, rows: [...p.rows, ...p.rows] },
+        ])
+            expect(valid(bad, DAY, 2400, 1900, 400)).toBe(false);
+    });
+});

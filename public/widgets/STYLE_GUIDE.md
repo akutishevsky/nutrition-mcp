@@ -1602,3 +1602,7 @@ icon (sunrise, sun, moon, apple; hidden under 15px by a container query).
   some hosts drop. A logged meal in the result settles it as the user's own;
   with neither, the card uses wording true for either person: the plain title,
   no key, and nothing, aria included, that says eaten or left.
+
+### Optional adjustments in the daily summary
+
+The single-day summary keeps the existing segmented gauge, activity line and nutrient controls. With verified `nutrition-mcp.com/calorie-rebalance` metadata and host tool calls, a hairline separates the invitation from the hero. The offer starts at 100 kcal above the effective goal. Keep goals dismisses it for the local day. Preview lists excluded dates and uses `shared/form.css` and the same card, with original and proposed kcal side by side. Returning to the summary preserves the nutrient accordion. The host bridge sends one confirmed operation to `set_nutrition_goals`. Missing metadata or host capabilities leave the existing card alone.

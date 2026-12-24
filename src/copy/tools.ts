@@ -574,6 +574,7 @@ export const TOOLS: ToolIdentity[] = [
             { name: "daily_calories", required: false },
             { name: "weekday_goals", required: false },
             { name: "weekday_calories", required: false },
+            { name: "rebalance", required: false },
             { name: "daily_protein_g", required: false },
             { name: "daily_carbs_g", required: false },
             { name: "daily_fat_g", required: false },
@@ -1526,6 +1527,8 @@ const TOOLS_EN: ToolsDoc = {
                     "Default daily calorie target (kcal). Null to clear.",
                 weekday_goals:
                     "Optional targets that differ on some weekdays (1 Monday to 7 Sunday), for any of the daily goals. For example, 350 g of carbs on Monday and a default of 250 g gives Tuesday 250 g. Each needs a daily default. A null goal or day restores the default. Null clears all overrides.",
+                rebalance:
+                    "Optional weekly calorie plan. Personal limits enable previews in the daily summary from 100 kcal over after activity credit. Keep goals hides the offer for today. Only confirmed dates change. Undo removes future adjustments.",
                 weekday_calories:
                     "The calories-only form of weekday_goals: kcal by weekday. For example, 2,500 on Saturday and a default of 2,000 gives Sunday 2,000. A null day restores the default. Null clears all calorie overrides.",
                 daily_protein_g: "Daily protein target (grams). Null to clear.",
