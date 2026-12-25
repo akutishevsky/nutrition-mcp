@@ -1014,7 +1014,7 @@ const BRIEF13: Record<
         oldCarveOut: "зберігає строк дії, з яким його видали",
     },
     zh: {
-        healthConsent: "这些都是健康数据",
+        healthConsent: "饮酒记录等健康数据",
         regions: "制裁和出口管制法律",
         aggregateStats: "至少三个用户",
         oldCarveOut: "保留签发时的有效期",

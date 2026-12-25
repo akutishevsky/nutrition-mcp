@@ -47,7 +47,7 @@
         },
         "consent": {
             "title": "用于分析的 Cookie",
-            "body": "经你同意后，我们才会加载 Google Analytics 和 Microsoft Clarity。前者统计访问量，后者记录点击和滚动操作，供我们回放访问过程，了解哪些页面有帮助、哪些地方不好用。",
+            "body": "经你同意后，我们才会加载 Google Analytics 和 Microsoft Clarity。前者统计访问量，后者记录点按和滚动操作，供我们回放访问过程，了解哪些页面有帮助、哪些地方不好用。",
             "accept": "接受",
             "reject": "拒绝",
             "settings": "Cookie 设置"
@@ -79,7 +79,7 @@
             "dismiss": "关闭"
         },
         "signOut": "退出登录",
-        "signOutFailed": "退出失败，此浏览器仍处于登录状态。请稍后重试。",
+        "signOutFailed": "退出失败，当前仍处于登录状态。请稍后重试。",
         "sync": {
             "updated": "更新于 {time}",
             "updating": "更新中……",
@@ -134,7 +134,7 @@
             "earlier": "往前看五周",
             "later": "往后看五周",
             "resultsTitle": {
-                "one": "找到 {n} 餐与“{q}”匹配",
+                "one": "找到 {n} 条匹配“{q}”的餐食记录",
                 "other": "找到 {n} 餐与“{q}”匹配"
             },
             "resultsSub": "按餐食名称和食材搜索，最新记录排在前面",
@@ -154,7 +154,7 @@
             "cellTodaySuffix": " （今天）",
             "cellNothing": "，暂无记录",
             "cellKcal": "，{kcal} 千卡",
-            "summary": "{n} 个完整日内日均 {avg} 千卡 · 达标 {on} 天 · 超标 {over} 天 · 低于目标 {under} 天 · 未记录 {missing} 天",
+            "summary": "过去有记录的 {n} 天，日均摄入 {avg} 千卡 · 达标 {on} 天 · 超标 {over} 天 · 低于目标 {under} 天 · 未记录 {missing} 天",
             "summaryNone": "这五周内还没有记录完整的一天。",
             "dayEmpty": "{date} 没有任何记录。",
             "dayFailed": "无法加载 {date} 的记录，请稍后重试。",
@@ -178,7 +178,7 @@
             "measTitle": "身体围度",
             "measSub": "围度记录 · 最近测量于 {date}",
             "notMeasured": "尚未测量：",
-            "hintCm": "告诉助手“腰围 83.5 厘米”就能添加记录。变化量以 {date} 的首次记录为准。你也可以在聊天中把单位改为英寸。",
+            "hintCm": "告诉助手“腰围 83.5 厘米”就能添加记录。这里的变化量是和 {date} 的首次记录相比算出来的。你也可以在聊天中把单位改为英寸。",
             "hintIn": "告诉助手“腰围 33 英寸”就能添加记录。变化量以 {date} 的首次记录为准。你也可以在聊天中把单位改为厘米。",
             "sinceFirst": "较首次测量 {delta}",
             "firstEntry": "首次记录",
@@ -248,7 +248,7 @@
         "passwordLabel": "密码",
         "signInButton": "登录",
         "createAccountButton": "创建账号",
-        "consentNote": "继续即表示你确认已满 16 岁，接受{terms}和{privacy}，并同意我们存储你记录的饮食、体重、身体围度、睡眠及饮酒情况。这些都是健康数据。",
+        "consentNote": "继续即表示你确认已满 16 岁，接受{terms}和{privacy}，并同意我们存储你的饮食、体重、身体围度、睡眠和饮酒记录等健康数据。",
         "termsLinkText": "服务条款",
         "privacyLinkText": "隐私政策",
         "newHereNote": "第一次使用？输入邮箱和密码，然后选择“创建账号”。",
@@ -269,7 +269,7 @@
     },
     "loginClientNotice": {
         "returnTo": "登录后将返回 {host}。",
-        "unknownHost": "我们无法识别 {host} 对应的助手。请确认你刚才是从 {host} 主动发起连接后再继续。",
+        "unknownHost": "暂时无法识别 {host} 是哪款应用。请确认是你刚刚从 {host} 发起了连接，再继续操作。",
         "loopback": "登录后将返回本机上运行的程序（{host}）。请确认你刚才是从该程序主动发起连接后再继续。",
         "healthSync": "登录后，当前设备将连接 Apple 健康（Apple Health）同步。如果你没有在自己的 iPhone 上通过 Nutrition MCP 快捷指令发起连接，请关闭此页面。",
         "dashboard": "登录后，此浏览器将打开你的 Nutrition MCP 营养面板或饮食伙伴页面。如果你没有主动打开这些页面，请关闭此页。"
@@ -292,7 +292,7 @@
             "heroLead": "{app} 没有提供可公开连接的 MCP 服务器，因此无法从 Claude 或 ChatGPT 直接写入你的 {app} 饮食日记。你可以用免费开源的 Nutrition MCP，在聊天中另建饮食记录。",
             "ctaConnect": "一分钟连接指南",
             "ctaSeeComparison": "查看对比",
-            "answerEyebrow": "简要解答",
+            "answerEyebrow": "一句话总结",
             "answerTitle": "{app} 暂无官方公开的 MCP 服务器。",
             "answerBodyHtml": "模型上下文协议（MCP）是一项开放标准，让 Claude 和 ChatGPT 等 AI 助手能使用外部工具。{app} 未公开提供 MCP 服务器，因此没有官方渠道让 AI 写入你的 {app} 饮食日记。如果你搜索“{app} MCP”或“把 {app} 连接到 Claude”，希望<em>在 AI 助手里</em>直接记饮食，Nutrition MCP 就能做到。",
             "insteadEyebrow": "主要功能",
@@ -320,7 +320,7 @@
                 },
                 {
                     "title": "免费开源",
-                    "body": "采用 MIT 许可证，无广告、无付费限制，也不会推销升级服务。你可以查看源码或自行部署。"
+                    "body": "采用 MIT 许可证，无广告、无付费限制，也不会诱导你付费升级。你可以查看源码或自行部署。"
                 }
             ],
             "compareEyebrow": "{app} 和 Nutrition MCP 对比",
@@ -329,7 +329,7 @@
             "pros": [
                 "通过 MCP 服务器直接在 Claude 和 ChatGPT 中使用",
                 "描述餐食即可记录。普通食物优先采用 USDA 数据，缺少数据时会估算，每个数值都标明来源。保存常用餐食后，一句话就能再记一餐。",
-                "条码扫描、趋势、CSV 导入和导出 — 全部免费",
+                "扫码、查看趋势、导入和导出 CSV 都免费",
                 "无需另装应用，开源且无广告"
             ],
             "movingEyebrow": "从 {app} 迁移",
@@ -338,8 +338,8 @@
             "switchEyebrow": "如何开始使用",
             "switchSub": "支持所有兼容 OAuth 2.0 和 PKCE 的 MCP 客户端。首次连接时，可用 Google 账号或邮箱和密码注册。",
             "installSteps": [
-                "打开 <a href=\"https://claude.ai/directory/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">Claude目录中的Nutrition MCP</a>.",
-                "点击<strong>连接</strong>，然后用 Google 账号或邮箱和密码登录。",
+                "打开 <a href=\"https://claude.ai/directory/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">Claude 目录中的 Nutrition MCP</a>。",
+                "点按<strong>连接</strong>，然后用 Google 账号或邮箱和密码登录。",
                 "告诉助手你吃了什么，就能记下第一餐。"
             ],
             "installNoteTemplate": "想用 ChatGPT 或其他客户端？{link}中有 ChatGPT、Cursor、VS Code、Claude Code 等应用的操作步骤。",
@@ -350,7 +350,7 @@
                 "mcpQ": "{app} 有 MCP 服务器吗？",
                 "mcpA": "暂无官方版本。{app} 没有公开提供模型上下文协议（MCP）服务器，无法通过官方渠道从 Claude、ChatGPT 等客户端写入你的 {app} 饮食日记。社区提供了一些非官方服务器，{app} 不负责开发或维护。Nutrition MCP 是独立的免费开源饮食记录服务，原生支持 MCP，有自己的账号系统，也能导入 {app} 导出的 CSV。",
                 "connectQ": "如何将 {app} 连接到 Claude？",
-                "connectA": "{app} 没有公开的 MCP 服务器，因此 Claude 没有官方的 {app} 连接器。你可以使用 Claude 目录中的免费服务 Nutrition MCP。打开 https://claude.ai/directory/nutrition-mcp，点击“连接”并登录，就可以通过对话记录饮食。",
+                "connectA": "{app} 没有公开的 MCP 服务器，因此 Claude 没有官方的 {app} 连接器。你可以使用 Claude 目录中的免费服务 Nutrition MCP。打开 https://claude.ai/directory/nutrition-mcp，点按“连接”并登录，就可以通过对话记录饮食。",
                 "goodAltQ": "Nutrition MCP 适合用来替代 {app} 吗？",
                 "goodAltA": "如果你希望直接在聊天中记录热量、三大营养素、膳食纤维、总糖、咖啡因、钠、饱和脂肪、反式脂肪、饮水和体重，就很合适。描述餐食、发照片或扫描条形码即可。普通食物优先采用 USDA FoodData Central 数据，包装食品按条形码查询 Open Food Facts，其余数值由助手估算。项目免费开源。",
                 "importQ": "我可以导入我的 {app} 数据吗？",
@@ -360,7 +360,7 @@
                 "freeAFallback": "免费。Nutrition MCP 没有高级套餐、广告或付费功能。你需要 Claude 或 ChatGPT 等支持 MCP 的应用，并在首次连接时用 Google 账号或邮箱和密码创建免费的 Nutrition MCP 账号。"
             },
             "importFallbackNote": " 在没有聊天面板的客户端中，你可以粘贴导出内容。",
-            "ctaClosingSub": "免费且开源 — 无需 {app} 账号，无需打开应用程序。",
+            "ctaClosingSub": "免费开源，不用注册 {app} 账号，也不用打开应用。",
             "ctaOtherAlternatives": "其他替代方案"
         },
         "hub": {
@@ -378,9 +378,9 @@
             "importSub": "换应用时，最舍不得的往往是多年积累的数据。让助手打开导入面板，选择导出文件、匹配各列、预览并确认即可。客户端不支持面板时，也可以粘贴导出内容。",
             "importBody": [
                 "导入面板在浏览器中解析文件，省去 AI 逐行转录的步骤。写入前可以核对餐数、热量、异常提示和数据预览。",
-                "支持日/月/年和月/日/年两种日期格式、千焦和千卡、分号分隔且用逗号作小数点的文件，也能处理引号内换行、末尾汇总行和删除标记。系统能识别德语列名 Kalorien、Ballaststoffe，以及西班牙语、法语、意大利语和荷兰语的膳食纤维、糖和咖啡因列。遇到 05/06 这样的日期，会展示原始数据和解析结果，请你确认。系统按行识别重复内容，时区不变时重新导入同一文件不会重复记账。"
+                "支持日/月/年和月/日/年两种日期格式、千焦和千卡、分号分隔且用逗号作小数点的文件，也能处理引号内换行、末尾汇总行和删除标记。系统能识别德语列名 Kalorien、Ballaststoffe，以及西班牙语、法语、意大利语和荷兰语的膳食纤维、糖和咖啡因列。遇到 05/06 这样的日期，会展示原始数据和解析结果，请你确认。系统按行识别重复内容，时区不变时重新导入同一文件不会重复记录。"
             ],
-            "ctaSub": "免费且开源 — 它可与 Claude、ChatGPT 和任何 MCP 客户端配合使用。",
+            "ctaSub": "免费开源，支持 Claude、ChatGPT 和其他 MCP 客户端。",
             "ctaStarGithub": "在 GitHub 上加星标"
         }
     },
@@ -429,7 +429,7 @@
         "before": {
             "title": "开始之前",
             "items": [
-                "需要运行 <strong>iOS 27 或更高版本</strong> 的 iPhone，并安装系统自带的<strong>快捷指令</strong>和<strong>健康</strong>。保持连接需要 iOS 27 新增的存储操作，因此不支持 iOS 26 及更早版本。",
+                "需要运行 <strong>iOS 27 或更高版本</strong> 的 iPhone，并安装系统自带的<strong>快捷指令</strong>和<strong>健康</strong>。保持连接需要用到 iOS 27 为“快捷指令”新增的数据存储操作，因此不支持 iOS 26 及更早版本。",
                 "准备好已连接 Claude、ChatGPT 等 AI 应用的 Nutrition MCP 账号。两个快捷指令都要用这个账号登录。",
                 "建议先在聊天里说<em>“设置我的时区”</em>。个人资料中的时区决定每天何时结算。如果从未设置，系统会使用连接时 iPhone 提供的时区。"
             ]
@@ -462,7 +462,7 @@
                 "label": "Nutrition MCP Activity 的设置",
                 "items": [
                     "登录前只会提示要读取哪些数据。连接后会立即进行首次同步。",
-                    "Apple 健康询问能否读取<strong>活动能量</strong>时，轻点<strong>允许</strong>。随后 iOS 会询问能否将健康样本发送至 nutrition-mcp.com。请选择<strong>始终允许</strong>，否则每次自动运行都会停下来等待确认。"
+                    "Apple 健康询问能否读取<strong>活动能量</strong>时，轻点<strong>允许</strong>。随后 iOS 会询问能否将健康数据发送至 nutrition-mcp.com。请选择<strong>始终允许</strong>，否则每次自动运行都会停下来等待确认。"
                 ]
             },
             "note": "每个登录链接只能使用一次，30 分钟内有效。链接失效后请重新运行快捷指令。请逐个连接。选择从今天开始时，首次饮食同步要等到明天 05:00 之后。选择同时同步过去 7 天时，已有记录会立即发送。"
@@ -591,7 +591,7 @@
             "cons": [
                 "暂无官方 MCP 服务器，无法从 Claude 或 ChatGPT 直接写入饮食日记",
                 "搜索数据库并为每个项目选择正确的条目",
-                "某些功能（例如条形码扫描仪）需要付费套餐",
+                "扫码等功能需要付费",
                 "需要单独的应用和账号，免费版含广告"
             ],
             "note": "MyFitnessPal 的食物数据库很丰富。如果你更希望直接在聊天中记饮食，可以看看两者在日常使用上的区别。",
@@ -619,7 +619,7 @@
                 },
                 {
                     "q": "不用 MyFitnessPal 的食物数据库，怎样记饮食？",
-                    "a": "告诉助手你吃了什么，比如“一碗鸡肉饭，配墨西哥卷饼”。普通食物优先使用 USDA FoodData Central 的数据，缺少的数据会标为估算值。"
+                    "a": "告诉助手你吃了什么，比如“一份墨西哥鸡肉饭碗，多加点米饭”，它就会帮你记下来。普通食物优先查 USDA FoodData Central，包装食品按条形码查 Open Food Facts，查不到的部分再估算。你不用在海量用户提交的条目里挑选，每项数据都会标明来源。"
                 }
             ]
         },
@@ -635,7 +635,7 @@
             "migrate": {
                 "title": "你需要多精细的营养数据？",
                 "body": [
-                    "Cronometer 的优势在于经过筛选的食物数据库，以及对 80 多种微量营养素、维生素和矿物质的追踪。如果需要逐项核对这些数值，Cronometer 能提供更多细节。",
+                    "Cronometer 的优势在于经过筛选的食物数据库，以及对 80 多种微量营养素、维生素和矿物质的记录。如果需要逐项核对这些数值，Cronometer 能提供更多细节。",
                     "如果你主要关心热量和三大营养素，Nutrition MCP 还支持膳食纤维、总糖、咖啡因、钠、饱和脂肪和反式脂肪。普通食物优先使用 USDA FoodData Central 的数据。",
                     "偶尔想了解微量营养素时，可以直接问助手“我今天大概吃了多少铁和维生素 B12？”它可以参考饮食记录给出估算和依据，平时无需逐克查库。"
                 ]
@@ -651,17 +651,17 @@
             "importFaq": "可以。在聊天中要求导入，选择 Cronometer 的 CSV。浏览器会在本地解析文件，供你预览和确认。系统分别读取日期和时间，按位置区分同名的 Amount 列。可导入日期、时间、食物名称、餐别、热量、三大营养素、膳食纤维、总糖、以毫克为单位的咖啡因和钠、饱和脂肪、反式脂肪及备注。酒精需要先开启记录。其他维生素、矿物质和份量不会导入。时区不变时，重复导入同一文件会跳过已有记录。",
             "extraFaqs": [
                 {
-                    "q": "Nutrition MCP 是否像 Cronometer 一样追踪微量营养素？",
-                    "a": "覆盖范围不同。Cronometer 能追踪 80 多种维生素和矿物质。Nutrition MCP 主要记录热量、三大营养素、膳食纤维、糖、钠、咖啡因、饱和脂肪和反式脂肪。"
+                    "q": "Nutrition MCP 也能像 Cronometer 那样记录微量营养素吗？",
+                    "a": "覆盖范围不同。Cronometer 能记录 80 多种维生素和矿物质。Nutrition MCP 主要记录热量、三大营养素、膳食纤维、糖、钠、咖啡因、饱和脂肪和反式脂肪。"
                 },
                 {
                     "q": "Nutrition MCP 与Cronometer一样准确吗？",
-                    "a": "对话估算的精度通常不及 Cronometer 逐克查库。Nutrition MCP 会优先使用 USDA FoodData Central 中的普通食物数据，并标明哪些数值来自估算。"
+                    "a": "靠对话估算通常不如在 Cronometer 里按克数逐项查表准确。Nutrition MCP 会优先使用 USDA FoodData Central 中的普通食物数据，并标明哪些数值来自估算。"
                 }
             ]
         },
         "lose-it-mcp": {
-            "hubBlurb": "没有官方 MCP 服务器。通过与 Claude 或 ChatGPT 交谈来记录膳食 — 免费。",
+            "hubBlurb": "暂无官方 MCP 服务器。你可以用 Nutrition MCP 在 Claude 或 ChatGPT 里聊天记餐，免费使用。",
             "cons": [
                 "暂无官方 MCP 服务器，无法从 Claude 或 ChatGPT 直接写入饮食日记",
                 "手动搜索并记录每个项目",
@@ -736,7 +736,7 @@
             "freeAnswer": "Nutrition MCP 免费开源，无需订阅。MacroFactor 则在免费试用结束后收费。"
         },
         "yazio-mcp": {
-            "hubBlurb": "没有官方 MCP 服务器。通过对话跟踪膳食和三大营养素——免费且开源。",
+            "hubBlurb": "暂无官方 MCP 服务器。用 Nutrition MCP 聊天就能记录饮食和三大营养素，免费开源。",
             "cons": [
                 "暂无官方 MCP 服务器，无法从 Claude 或 ChatGPT 直接写入饮食日记",
                 "在数据库中搜索你记录的每种食物",
@@ -811,7 +811,7 @@
         }
     },
     "index": {
-        "title": "Nutrition MCP — 在 Claude 和 ChatGPT 中记录热量与三大营养素",
+        "title": "Nutrition MCP｜在 Claude 和 ChatGPT 中记录热量与三大营养素",
         "metaDescription": "和 Claude 或 ChatGPT 聊天，记录饮食、热量和三大营养素。支持 USDA 食物数据、条形码查询、保存常用餐食和导出记录。免费开源。",
         "ogDescription": "和 Claude 或 ChatGPT 聊天，记录饮食、热量和三大营养素。支持 USDA 食物数据、条形码查询、保存常用餐食和导出记录。免费开源。",
         "featureList": [
@@ -910,7 +910,7 @@
             "claude": {
                 "cta": "添加到 Claude",
                 "steps": [
-                    "在目录页面点击<strong>连接</strong>，然后用 Google 账号或邮箱和密码登录。",
+                    "在目录页面点按<strong>连接</strong>，然后用 Google 账号或邮箱和密码登录。",
                     "连接成功后，iOS 和 Android 客户端也会自动显示该应用。"
                 ],
                 "note": "支持所有 Claude 套餐，包括免费版。如要手动添加，请依次选择“自定义”→“连接器”→“添加自定义连接器”，填写 https://nutrition-mcp.com/mcp。"
@@ -918,18 +918,18 @@
             "chatgpt": {
                 "steps": [
                     "打开 <strong>ChatGPT 网页版</strong>，依次进入<strong>设置</strong> → <strong>应用</strong>。",
-                    "点击弹窗底部的<strong>创建应用</strong>。如果没看到这个选项，请在<strong>高级设置</strong>中开启<strong>开发者模式</strong>。",
+                    "点按弹窗底部的<strong>创建应用</strong>。如果没看到这个选项，请在<strong>高级设置</strong>中开启<strong>开发者模式</strong>。",
                     "输入名称，例如 <strong>Nutrition</strong>。",
                     "在<strong>连接</strong>一栏粘贴 <code>https://nutrition-mcp.com/mcp</code>。",
                     "在<strong>身份验证</strong>中选择 <strong>OAuth</strong>，其余选项保持默认。",
                     "勾选<strong>“我已了解并希望继续”</strong>。",
-                    "点击<strong>创建</strong>。",
-                    "点击<strong>使用 Nutrition 登录</strong>，在打开的页面中用 Google 账号或邮箱和密码登录。",
+                    "点按<strong>创建</strong>。",
+                    "点按<strong>使用 Nutrition 登录</strong>，在打开的页面中用 Google 账号或邮箱和密码登录。",
                     "连接成功后，iOS 和 Android 客户端也会自动显示该应用。"
                 ]
             },
             "other": {
-                "note": "将上方配置添加到 Cursor、VS Code 或其他客户端。Windsurf 中请将 <code>serverUrl</code> 用作地址字段，替换 <code>url</code>。如果使用 Claude Code，请运行 <code>claude mcp add --transport http nutrition https://nutrition-mcp.com/mcp</code>。客户端会自动引导你完成 OAuth 登录。"
+                "note": "将上方配置添加到 Cursor、VS Code 或其他客户端。在 Windsurf 中，请将字段名 <code>url</code> 改为 <code>serverUrl</code>。如果使用 Claude Code，请运行 <code>claude mcp add --transport http nutrition https://nutrition-mcp.com/mcp</code>。客户端会自动引导你完成 OAuth 登录。"
             },
             "otherTabLabel": "其他客户端"
         },
@@ -976,13 +976,13 @@
             "carouselRoleDescription": "轮播图",
             "threadLabel": "对话",
             "moreToolsLabel": "同时使用",
-            "toolLinkLabel": "“工具”页面上的 {tool}（在新选项卡中打开）",
+            "toolLinkLabel": "“工具”页面上的 {tool}（在新标签页中打开）",
             "photoMealAlt": "照片：一碗罗宋汤，一勺酸奶油和莳萝，旁边是一片黑麦面包",
             "photoPackageAlt": "照片：一罐原味希腊酸奶上的条形码，编号2001234567893",
             "slides": {
                 "log-meal": {
                     "title": "说一声就能记",
-                    "description": "就像和朋友聊天一样。没说份量或餐别时，助手会先问清楚再估算。每条记录都包含膳食纤维、总糖和添加糖，含咖啡因的食物还会记录咖啡因。说“早上 7 点左右”，就会按你的时区记为 07:00。",
+                    "description": "像和朋友聊天一样，告诉助手你吃了什么。如果没说吃了多少，或吃的是哪一餐，助手会先问清楚，再估算营养成分。每次都会记录膳食纤维、总糖和添加糖。如果食物或饮料含有咖啡因，也会记下含量。你说“早上 7 点左右”，助手就会按你所在时区的 07:00 记录。",
                     "toolNotes": {
                         "log_meal": "记录早餐的三大营养素、膳食纤维、总糖、添加糖和咖啡中的咖啡因",
                         "log_water": "将 07:00 喝的 500 毫升水计入今日饮水量",
@@ -1012,7 +1012,7 @@
                 },
                 "photo-meal": {
                     "title": "拍张餐食照片",
-                    "description": "看到照片后，助手会问这顿饭是在家做的还是在餐厅吃的，再参考以前的记录，确认照片里看不出的细节。你可以用一碗、几片这样的说法描述份量。核对无误后才会记录。",
+                    "description": "看到照片后，助手会问这顿饭是在家做的还是在餐厅吃的，再参考以前的记录，确认照片里看不出的细节。你可以用一碗、几片这样的说法描述份量。你确认后，助手才会记下来。",
                     "toolNotes": {
                         "search_meals": "查看你之前在 Tsybulya 吃的罗宋汤和配料",
                         "log_meal": "等你确认后，连同餐厅名称一起记录"
@@ -1072,11 +1072,11 @@
                 },
                 "usda-food": {
                     "title": "用 USDA 数据查普通食物",
-                    "description": "说出食物名称，助手会查询 USDA FoodData Central，把每 100 克的数值换算成你实际吃的份量。缺少的数据会标为估算值，不会直接记作零，每个数值都标明来源。",
+                    "description": "说出食物名称，助手会查询 USDA FoodData Central，把每 100 克的数值换算成你实际吃的份量。查不到的数据会标为估算值。每项数据都会注明来源。",
                     "toolNotes": {
                         "search_foods": "在 USDA 数据库查找烤鸡胸肉",
                         "get_food_macros": "按 150 克换算营养值",
-                        "log_meal": "记录午餐，每个值都标记为 USDA 或估计值"
+                        "log_meal": "记录午餐，逐项标明哪些数据来自 USDA，哪些是估算值"
                     },
                     "cardMeals": ["烤鸡胸肉（150克）"],
                     "messages": [
@@ -1129,7 +1129,7 @@
                             "text": "我想减点脂，每天先定 2,000 千卡、160 克蛋白质吧。我天天喝咖啡，咖啡因上限定多少合适？"
                         },
                         {
-                            "text": "欧洲食品安全局和美国 FDA 给出的健康成年人参考量是每天最多 400 毫克，大约相当于四杯冲泡咖啡。欧洲食品安全局对孕期的建议是每天最多 200 毫克。你想把上限设为 400 毫克吗？"
+                            "text": "欧洲食品安全局和美国 FDA 给出的健康成年人参考量是每天最多 400 毫克，大约相当于四杯现煮咖啡。欧洲食品安全局对孕期的建议是每天最多 200 毫克。你想把上限设为 400 毫克吗？"
                         },
                         {
                             "text": "好，就 400 毫克"
@@ -1157,7 +1157,7 @@
                             "text": "过去两周我吃得怎么样？感觉吃得挺乱的"
                         },
                         {
-                            "text": "过去 14 天里你记了 13 天，最近连续记了 10 天。有 9 天的热量与 2,000 千卡的目标相差不超过 10%。日均 1,830 千卡，不过这个平均值把漏记的那天按 0 算了。"
+                            "text": "过去 14 天你记了 13 天，最近连续记了 10 天。有 9 天的热量和 2,000 千卡的目标相差不超过 10%。按这 14 天算，日均摄入 1,830 千卡，漏记的那天按 0 千卡计。"
                         },
                         {
                             "text": "糖呢？"
@@ -1175,7 +1175,7 @@
                     },
                     "messages": [
                         {
-                            "text": "昨天过得怎么样？"
+                            "text": "我昨天吃得怎么样？"
                         },
                         {
                             "text": "昨天记了 3 餐，摄入 1,150 千卡和 76 克蛋白质，距离 2,000 千卡和 160 克的目标还差 850 千卡和 84 克蛋白质。添加糖 23 克，上限 25 克。钠 1,050 毫克，上限 2,300 毫克。饮水 500 毫升，目标 2,500 毫升。"
@@ -1193,7 +1193,7 @@
                     },
                     "messages": [
                         {
-                            "text": "今天早上78.4公斤。我的趋势怎么样？"
+                            "text": "今早体重 78.4 千克，最近趋势怎么样？"
                         },
                         {
                             "text": "已记下 78.4 千克。2 月 11 日是 80.2 千克，到现在减了 1.8 千克。近 7 天平均 78.7 千克，今天的体重离 75 千克的目标还差 3.4 千克。"
@@ -1214,7 +1214,7 @@
                     },
                     "messages": [
                         {
-                            "text": "我在不吃早餐的日子里会吃得更多吗？感觉就像这样"
+                            "text": "我总觉得不吃早餐的日子反而吃得更多。是这样吗？"
                         },
                         {
                             "text": "确实多一点。过去 30 天有 28 天记了饮食。没吃早餐的 6 天里，日均摄入 2,215 千卡、88 克蛋白质。吃了早餐的 22 天里，日均 1,940 千卡、123 克蛋白质。"
@@ -1223,7 +1223,7 @@
                             "text": "晚饭吃得晚呢？我去健身那几天都得晚上九点才吃"
                         },
                         {
-                            "text": "晚上 8 点或更晚吃晚饭的 9 天里，日均摄入 2,165 千卡，其余 19 天是 1,920 千卡。两组对比都能看出一些规律，但单凭记录还不能确定因果关系。"
+                            "text": "晚上 8 点或更晚吃晚饭的 9 天里，日均摄入 2,165 千卡，其余 19 天是 1,920 千卡。这两组对比确实能看出点规律，但光看记录还说不准是什么原因。"
                         },
                         {
                             "text": "周末呢？"
@@ -1275,10 +1275,10 @@
                         "log_meal": "按毫克记录这碗面的钠含量",
                         "set_nutrition_goals": "设置每日钠摄入上限 2,300 毫克，每次记餐时核对"
                     },
-                    "cardMeals": ["豚骨鸡蛋拉面（1大碗）"],
+                    "cardMeals": ["豚骨拉面加鸡蛋（1 大碗）"],
                     "messages": [
                         {
-                            "text": "晚餐猪骨拉面加鸡蛋，一大碗"
+                            "text": "晚餐吃了一大碗豚骨拉面，加了鸡蛋"
                         },
                         {
                             "text": "晚餐已记录，约 610 千卡、28 克蛋白质和 2,640 毫克钠。光这一碗就比你每天 2,300 毫克的钠上限多了 340 毫克。"
@@ -1427,7 +1427,7 @@
                 "繁琐的手动记录"
             ],
             "newItems": [
-                "用通俗易懂的语言描述饭菜",
+                "像平时说话那样描述你吃了什么",
                 "普通食物优先采用 USDA 数据，缺少的数据由助手估算",
                 "在 Claude 或 ChatGPT 中免费使用",
                 "询问趋势、摘要和目标"
@@ -1437,7 +1437,7 @@
         "trust": [
             {
                 "label": "默认保护隐私",
-                "small": "从未出售、分享或用于广告。"
+                "small": "我们绝不出售或共享你的数据，也不会将其用于广告。"
             },
             {
                 "label": "开源",
@@ -1457,7 +1457,7 @@
             "sub": "Nutrition MCP 免费且无广告。Patreon 赞助用于支付服务器和数据库费用。",
             "updatesTitle": "来自 Patreon 的最新消息",
             "updatesBadge": "免费",
-            "updatesNote": "免费阅读——无需会员资格。",
+            "updatesNote": "免费阅读。",
             "updatesPrevLabel": "上次更新",
             "updatesNextLabel": "下次更新",
             "updatesDotLabel": "更新",
@@ -1478,7 +1478,7 @@
             "title": "一分钟开始记录",
             "sub": "免费开源，在你常用的 AI 应用里就能用。",
             "primary": "快速连接",
-            "secondary": "在 GitHub 上加星标"
+            "secondary": "在 GitHub 上点 Star"
         },
         "contact": {
             "title": "有问题或反馈吗？",
@@ -1528,7 +1528,7 @@
                 "visibleHtml": "模型上下文协议（MCP）是一项开放标准，让 Claude、ChatGPT 等 AI 助手连接外部工具和数据源。你可以把 MCP 服务器理解为助手的插件，Nutrition MCP 提供的就是饮食和营养记录功能。"
             },
             {
-                "question": "如何使用 Claude 或 ChatGPT 追踪热量？",
+                "question": "如何使用 Claude 或 ChatGPT 记录热量？",
                 "visibleHtml": "首次使用时，在 Claude 的连接器目录中添加 Nutrition MCP，或在 ChatGPT 中用服务器地址创建自定义应用，然后登录。以后说说吃了什么、发张餐食照片或提供条形码即可。普通食物优先使用 USDA FoodData Central 数据，包装食品查询 Open Food Facts，其余数值由助手估算。"
             },
             {
@@ -1537,7 +1537,7 @@
                 "jsonLdText": "可以。在 ChatGPT 网页版打开“设置”→“应用”，用 https://nutrition-mcp.com/mcp 创建自定义应用，选择 OAuth 并登录。创建应用需要开发者模式，仅部分 ChatGPT 套餐提供该模式。"
             },
             {
-                "question": "支持哪些其他客户端？",
+                "question": "还支持哪些客户端？",
                 "visibleHtml": "支持兼容 OAuth 2.0 和 PKCE 的 MCP 客户端，包括 Claude.ai、Claude 桌面版和移动版、Claude Code、Cursor、Windsurf 和 VS Code。"
             },
             {
@@ -1549,7 +1549,7 @@
                 "visibleHtml": "完全免费，没有广告、付费等级或隐藏费用。你需要一个支持 MCP 的 AI 应用和一个免费的 Nutrition MCP 账号。"
             },
             {
-                "question": "我可以追踪什么？",
+                "question": "可以记录哪些数据？",
                 "visibleHtml": "可记录热量、蛋白质、碳水化合物、脂肪、饱和脂肪、反式脂肪、膳食纤维、总糖、添加糖、钠和饮水量。你可以直接描述餐食，查询 USDA FoodData Central 中的普通食物，或用条形码查询 Open Food Facts。每餐可以逐项记录食材的份量和营养成分。常吃的餐食可以保存，下次报餐名就能记录。咖啡因按毫克记录，不增加热量。开启饮酒记录后，还能按克记录纯酒精。体重可用千克或磅记录，并查看距目标的差距。腰围、臀围、颈围、胸围、肩围、上臂围、前臂围、大腿围和小腿围可用厘米或英寸记录。你也可以查看每日汇总、按日期查询餐食、修改或删除历史记录、设置目标并查看趋势。"
             },
             {
@@ -1558,10 +1558,10 @@
             },
             {
                 "question": "热量估算有多准？",
-                "visibleHtml": "普通食物优先采用 USDA FoodData Central 数据，查不到时会估算。条形码查询采用 Open Food Facts 的产品数据，并按实际食用量换算。每个数值都标明来源，只有与相应份量的数据库记录相符时才标注 USDA 或 Open Food Facts，其他来源包括你提供的数值和估算值。估算和数据库记录都可能有误，重要数据请自行核实。需要更正或删除时，直接告诉助手即可。Nutrition MCP 仅用于记录，不提供医疗或饮食建议。涉及健康决策，请先咨询医生或营养师，尤其是在孕期、患有疾病或有进食障碍史时。"
+                "visibleHtml": "普通食物优先采用 USDA FoodData Central 数据，查不到时会估算。条形码查询采用 Open Food Facts 的产品数据，并按实际食用量换算。每项数据都会标明来源。只有数值与数据库中对应份量的数据一致时，才会标为 USDA 或 Open Food Facts。其余标为“手动填写”或“估算值”。估算和数据库记录都可能有误，重要数据请自行核实。需要更正或删除时，直接告诉助手即可。Nutrition MCP 仅用于记录，不提供医疗或饮食建议。涉及健康决策，请先咨询医生或营养师，尤其是在孕期、患有疾病或有进食障碍史时。"
             },
             {
-                "question": "它能追踪酒精吗？",
+                "question": "能记录饮酒量吗？",
                 "visibleHtml": "可以，默认关闭。开启后，餐食、目标和简报中会显示纯乙醇的克数，以及你选择的美制标准杯数或英国酒精单位数。系统不会推测饮酒量，只记录你主动提供的饮品数据或导入文件中的酒精列。关闭后会隐藏酒精数据，导入工具也会跳过酒精列，但直接提交的饮品数据仍会保存。导出文件始终包含已记录的酒精数据。如需移除某个数值，请删除对应的餐食记录。"
             },
             {
@@ -1618,7 +1618,7 @@
             "insights-trends": {
                 "pillLabel": "分析",
                 "title": "饮食分析与趋势",
-                "description": "工具会先汇总数据，帮助手找出饮食规律。"
+                "description": "工具会先汇总数据，帮你找出饮食规律。"
             },
             "settings-account": {
                 "pillLabel": "设置",
@@ -1729,7 +1729,7 @@
                 "example": "删除我今天下午记录的零食"
             },
             "save_meal": {
-                "description": "给常吃的餐食起个名字，例如“平时的早餐”，保存每份营养值和可选的食材清单。可直接填写，也可以复制已记录的一餐。保存不会计入当天摄入，吃过后再用 log_saved_meal 记录。",
+                "description": "给常吃的餐食起个名字，例如“常用早餐”，保存每份营养值和可选的食材清单。可直接填写，也可以复制已记录的一餐。保存不会计入当天摄入，吃过后再用 log_saved_meal 记录。",
                 "params": {
                     "name": "名称为 1 至 100 个字符，不能与其他常用餐食重名",
                     "from_meal_id": "要复制营养值和食材的餐食记录 UUID",
@@ -1749,7 +1749,7 @@
                     "caffeine_mg": "每份咖啡因（毫克）",
                     "sodium_mg": "每份钠含量（毫克），请勿填写食盐重量"
                 },
-                "example": "把这顿饭保存为“平时的早餐”"
+                "example": "把这顿饭保存为“常用早餐”"
             },
             "log_saved_meal": {
                 "description": "按当前时间或指定时间记录常用餐食。系统会复制保存的营养值和食材，按份数调整，也可以只为这一餐更改某种食材的用量或去掉它。以后修改常用餐食不会影响已记下的餐食。",
@@ -1764,7 +1764,7 @@
                     "notes": "附加说明",
                     "idempotency_key": "用于去重的标识，重试同一请求时不会重复记录"
                 },
-                "example": "记录一下我平时的早餐，半份"
+                "example": "帮我记半份“常用早餐”"
             },
             "update_saved_meal": {
                 "description": "修改常用餐食的名称、描述、默认餐别、食材或每份营养值。既往饮食记录不受影响。",
@@ -1843,13 +1843,13 @@
                 "example": "取消周六的午餐计划"
             },
             "search_meals": {
-                "description": "按关键词搜索历史餐食，按常见搭配分组，显示记录次数、上次记录时间和典型热量。助手会用这些信息核对餐食照片，或帮你“记录平时的早餐”。搜索也会匹配食材名称，列出名称、描述或成分相匹配的餐食。",
+                "description": "按关键词搜索历史餐食，按常见搭配分组，显示记录次数、上次记录时间和典型热量。助手会用这些信息核对餐食照片，或帮你“记录常用早餐”。搜索也会匹配食材名称，列出名称、描述或成分相匹配的餐食。",
                 "params": {
                     "queries": "同一种食物的不同关键词，可使用记录时的语言",
                     "days": "回顾多久（默认一年）",
                     "limit": "要分析的最大条目数"
                 },
-                "example": "记录我平时的早餐"
+                "example": "帮我记一份“常用早餐”"
             },
             "get_meals_today": {
                 "description": "查看你今天记录的每顿饭。",
@@ -1869,8 +1869,8 @@
             "get_meals_by_date_range": {
                 "description": "一次查询最多 31 天的全部餐食，适合回顾一周或一个月的饮食。",
                 "params": {
-                    "start_date": "开始日期 (YYYY-MM-DD)",
-                    "end_date": "结束日期 (YYYY-MM-DD)，最多 31 天（包括开始日期）",
+                    "start_date": "开始日期（YYYY-MM-DD）",
+                    "end_date": "结束日期（YYYY-MM-DD），最多 31 天（包括开始日期）",
                     "detail": "<code>compact</code>（默认）每餐显示一行，包含 ID。<code>full</code> 还会显示备注和准确时间。"
                 },
                 "example": "列出我周一到周五的饭菜"
@@ -1886,14 +1886,14 @@
                 "description": "按天查看饮食计划，默认显示今天和接下来 6 天，也可自选最多 31 天。每天会把已记录和计划中的餐食相加，对照目标预估全天摄入量。你还能查看饮食伙伴的计划及热量、蛋白质、碳水和脂肪目标，对方实际吃了什么仍然保密。",
                 "params": {
                     "whose": "查看自己的计划 <code>me</code>（默认）或伙伴的计划 <code>partner</code>",
-                    "start_date": "第一天 (YYYY-MM-DD)，默认今天",
-                    "end_date": "最后一天 (YYYY-MM-DD)，默认为 start_date 之后 6 天"
+                    "start_date": "第一天（YYYY-MM-DD），默认今天",
+                    "end_date": "最后一天（YYYY-MM-DD），默认为 start_date 之后 6 天"
                 },
                 "example": "显示我本周的饮食计划"
             },
             "export_all_data": {
                 "description": "将全部数据导出为一个 ZIP 压缩包，专属下载链接在 60 分钟内有效。饮食记录及食材见 meals.csv、meal_items.csv，常用餐食及食材见 saved_meals.csv、saved_meal_items.csv，饮食计划及食材见 planned_meals.csv、planned_meal_items.csv，饮食伙伴关系见 partner.csv。另含 water.csv、active_calories.csv、sleep.csv、weight.csv、body_measurements.csv、goals.csv、goals_history.csv（含每次变更日期）、profile.csv、account.csv（登录账号）、telemetry.csv（工具使用记录）、connections.csv（已连接的 AI 应用及 Apple 健康同步，不含令牌）、health_sync.csv（最近 8 天的同步发送记录）。README.txt 说明各列含义、单位和未包含的数据。目前只有饮食记录支持重新导入。",
-                "example": "导出我的所有数据——膳食、水、体重和目标"
+                "example": "帮我导出所有数据，包括饮食、饮水、体重和目标"
             },
             "log_water": {
                 "description": "记录一次饮水。可以说几杯、几盎司或几升，助手会换算为毫升。",
@@ -1978,7 +1978,7 @@
                 "params": {
                     "weight": "体重，须大于 0，单位由 <code>unit</code> 指定。"
                 },
-                "example": "记录我的体重 — 今天早上 74.2 公斤"
+                "example": "帮我记下体重，今早 74.2 千克"
             },
             "update_weight": {
                 "description": "修改已记录的体重、称重时间或备注。",
@@ -2010,8 +2010,8 @@
             "get_weight_by_date_range": {
                 "description": "查看两个日期之间的全部称重记录，按天分组并计算每日平均值。",
                 "params": {
-                    "start_date": "开始日期 (YYYY-MM-DD)",
-                    "end_date": "结束日期（年-月-日）"
+                    "start_date": "开始日期（YYYY-MM-DD）",
+                    "end_date": "结束日期（YYYY-MM-DD）"
                 },
                 "example": "显示我过去两周的体重"
             },
@@ -2035,14 +2035,14 @@
                     "logged_at": "实际测量时间，默认当前时间",
                     "notes": "附加说明"
                 },
-                "example": "今天早上记录我的腰围 - 82 厘米"
+                "example": "记录我今早的腰围：82 厘米"
             },
             "get_body_measurements": {
                 "description": "按日期从早到晚列出围度记录，可只看某个部位。默认查询最近 30 天，指定日期后每次最多查询 366 天。",
                 "params": {
                     "kind": "仅查看指定部位，例如 <code>waist</code>（腰围）",
-                    "start_date": "开始日期 (YYYY-MM-DD)",
-                    "end_date": "结束日期 (YYYY-MM-DD)，最长 366 天（包括开始日期）"
+                    "start_date": "开始日期（YYYY-MM-DD）",
+                    "end_date": "结束日期（YYYY-MM-DD），最长 366 天（包括开始日期）"
                 },
                 "example": "显示我过去三个月的腰围尺寸"
             },
@@ -2098,8 +2098,8 @@
             "get_nutrition_summary": {
                 "description": "在交互面板中查看指定时段的每日营养总量、三大营养素与目标的对比和逐日明细。一次最多查询 92 天，更长时段可以查看趋势中的滚动平均值。",
                 "params": {
-                    "start_date": "开始日期 (YYYY-MM-DD)",
-                    "end_date": "结束日期 (YYYY-MM-DD)，最多 92 天（包括开始日期）"
+                    "start_date": "开始日期（YYYY-MM-DD）",
+                    "end_date": "结束日期（YYYY-MM-DD），最多 92 天（包括开始日期）"
                 },
                 "example": "给我一个过去一周的总结"
             },
@@ -2108,10 +2108,10 @@
                 "params": {
                     "period": "<code>yesterday</code>（昨天，默认）、<code>today</code>（今天截至目前）、<code>last_7_days</code>（过去 7 天）或 <code>last_30_days</code>（过去 30 天）"
                 },
-                "example": "我昨天表现如何？"
+                "example": "昨天达标了吗？"
             },
             "get_trends": {
-                "description": "查看 7 天、14 天和 30 天滚动平均值、波动幅度、连续记录天数、一周各天的平均热量，以及热量达标情况最好和最差的日期。用 group_by 可以按周、月、季度或年汇总。平均值只按有饮食记录的日期计算，并与当时的目标对比，统计达标天数和可能漏记的天数。",
+                "description": "查看过去 7 天、14 天和 30 天的滚动平均值、波动幅度、连续记录天数、一周各天的平均热量，以及热量最接近和最偏离目标的日期。滚动日均热量按自然日计算，漏记的日子计为 0 千卡。用 group_by 按周、月、季度或年汇总时，日均热量只算有饮食记录的日子。还可以对照当时的目标，查看达标天数和可能漏记的天数。",
                 "params": {
                     "days": "统计天数，默认 30 天，最多 365 天。",
                     "group_by": "选择 <code>week</code>、<code>month</code>、<code>quarter</code> 或 <code>year</code>，分别查看 26 周、24 个月、12 个季度或 5 年的数据，最后一期包含结束日期（默认为今天）。这些跨度固定，<code>days</code> 仍用于计算滚动平均值。"
@@ -2224,7 +2224,7 @@
                 },
                 "health-sync-yesterday": {
                     "question": "为什么 Apple 健康里还看不到昨天的饮食？",
-                    "answerHtml": "每天的饮食数据在次日凌晨 05:00 结算。昨天的记录会在今天 05:00 后首次同步时写入，今天的记录要等到明天。可以通过打开“健康”、停止闹钟等自动化触发同步，或手动运行 <strong>Nutrition MCP Health</strong> 并选择<strong>立即同步</strong>。每次都会检查最近 7 个已结算日，漏掉的记录会自动补上。日期按个人资料中的时区（<a href=\"#get_profile\"><code>get_profile</code></a>）计算，未设置时使用连接时 iPhone 提供的时区。另见<a href=\"#wrong-day\">餐食日期不对</a>。只有连接时选择补同步，才会发送连接前最多 7 天的记录。"
+                    "answerHtml": "每天的饮食数据在次日凌晨 05:00 结算。昨天的记录会在今天 05:00 后首次同步时写入，今天的记录要等到明天。可以通过打开“健康”、停止闹钟等自动化触发同步，或手动运行 <strong>Nutrition MCP Health</strong> 并选择<strong>立即同步</strong>。每次都会检查最近 7 个已结算日，漏掉的记录会自动补上。日期按个人资料中的时区（<a href=\"#get_profile\"><code>get_profile</code></a>）计算，未设置时使用连接时 iPhone 提供的时区。另见“<a href=\"#wrong-day\">餐食日期不对</a>”。只有连接时选择补同步，才会发送连接前最多 7 天的记录。"
                 },
                 "health-sync-higher": {
                     "question": "为什么 Apple 健康里的摄入量比聊天记录高？",
@@ -2236,7 +2236,7 @@
                 },
                 "export-link": {
                     "question": "我的导出下载链接不起作用",
-                    "answerHtml": "下载链接在 60 分钟后失效，每次导出都会替换上一次的文件。请重新导出（<a href=\"#export_all_data\"><code>export_all_data</code></a>）并及时下载。如果导出结果是 0 餐，可能登录了其他邮箱，参见<a href=\"#history-missing\">找不到历史记录</a>。"
+                    "answerHtml": "下载链接在 60 分钟后失效，每次导出都会替换上一次的文件。请重新导出（<a href=\"#export_all_data\"><code>export_all_data</code></a>）并及时下载。如果导出结果是 0 餐，可能登录了其他邮箱，参见“<a href=\"#history-missing\">找不到历史记录</a>”。"
                 },
                 "delete-account": {
                     "question": "如何删除我的账号？",
@@ -2303,9 +2303,9 @@
                 "one": "{n} 种食材",
                 "other": "{n} 种食材"
             },
-            "sourceOff": "OFF",
-            "sourceUser": "自填",
-            "sourceEst": "估算",
+            "sourceOff": "Open Food Facts",
+            "sourceUser": "手动填写",
+            "sourceEst": "估算值",
             "sourceMixed": "多个来源",
             "sourceRecordUsda": "FoodData Central",
             "sourceRecordOff": "条形码",
@@ -2488,8 +2488,8 @@
             "nothingToday": "今天还没有记录任何内容",
             "nothingPast": "当天没有记录任何内容",
             "allOnTrack": {
-                "one": "你的 {n} 项目标进展正常",
-                "other": "全部 {n} 项目标进展正常"
+                "one": "你的 {n} 项目标都按计划进行",
+                "other": "你的 {n} 项目标都按计划进行"
             },
             "allMet": {
                 "one": "共 {n} 项目标已达成",
@@ -2554,7 +2554,7 @@
                 "over": "超出",
                 "near": "接近上限",
                 "togo": "待完成",
-                "ok": "进展正常"
+                "ok": "按计划进行"
             },
             "countersPast": {
                 "over": "超出",
@@ -2562,7 +2562,7 @@
                 "togo": "未达标",
                 "ok": "已达标"
             },
-            "counterAria": "{label}：{n}。点击查看",
+            "counterAria": "{label}：{n}。点按查看",
             "counterAriaZero": "{label}：{n}",
             "nrNoteToday": "以下项目今天未记录，不参与统计：{list}",
             "nrNotePast": "以下项目当天未记录，不参与统计：{list}",
@@ -2576,7 +2576,7 @@
                 "over": "超过上限",
                 "near": "接近上限",
                 "togo": "还差",
-                "ok": "进展正常",
+                "ok": "按计划进行",
                 "nr": "未记录"
             },
             "sectionsPast": {
@@ -2625,7 +2625,7 @@
                 "other": "还需喝 {left}，约 {n} 杯（每杯 250 毫升）。"
             },
             "hintAllK": "一切正常：",
-            "hintAll": "各项目标进展正常。",
+            "hintAll": "各项目标都按计划进行。",
             "leadK": "主要来源：",
             "gapTitle": "你之前记录过的食物",
             "mealsTitle": "摄入来源",
@@ -2662,8 +2662,8 @@
                 "other": "有 {n} 餐未记录{label}，无法计算全天总量，也就无法与{kind} {goal} 比较。"
             },
             "sources": {
-                "user": "你提供的数值",
-                "estimate": "估算",
+                "user": "手动填写",
+                "estimate": "估算值",
                 "mixed": "混合来源"
             },
             "weight": "体重",
@@ -2895,28 +2895,28 @@
             "rangeGroupAriaLabel": "范围",
             "ranges": {
                 "7": {
-                    "label": "7天",
+                    "label": "7 天",
                     "aria": "显示最近 7 天",
                     "word": "最近 7 天",
-                    "inRange": "7天内",
+                    "inRange": "7 天内",
                     "heading": "过去 7 天",
-                    "chip": "7天"
+                    "chip": "7 天"
                 },
                 "30": {
-                    "label": "30天",
+                    "label": "30 天",
                     "aria": "显示最近 30 天",
                     "word": "过去 30 天",
                     "inRange": "30 天内",
                     "heading": "过去 30 天",
-                    "chip": "30天"
+                    "chip": "30 天"
                 },
                 "90": {
-                    "label": "90天",
+                    "label": "90 天",
                     "aria": "查看最近 90 天",
                     "word": "过去 90 天",
-                    "inRange": "90天内",
+                    "inRange": "90 天内",
                     "heading": "过去 90 天",
-                    "chip": "90天"
+                    "chip": "90 天"
                 },
                 "1y": {
                     "label": "1 年",
@@ -3243,7 +3243,7 @@
             },
             "noTimeShort": "未填写时间",
             "lineN": "第 {n} 行",
-            "rowCardAria": "第 {line} 行、{when}、{meal}、{food}、{kcal}",
+            "rowCardAria": "第 {line} 行 · {when} · {meal} · {food} · {kcal}",
             "noMealAria": "未填写餐别",
             "noKcalAria": "未填写热量",
             "noRowsToImport": "按当前列匹配方式，找不到可导入的数据。",
@@ -3262,7 +3262,7 @@
                 "one": "导入完成，共导入 {n} 餐。",
                 "other": "导入完成，共导入 {n} 餐。"
             },
-            "liveNoWrite": "预检查失败，未写入任何数据。",
+            "liveNoWrite": "预检失败，未写入任何数据。",
             "liveFileError": "无法使用该文件。"
         },
         "digest": {
@@ -3337,7 +3337,7 @@
                     "other": "还有 {n} 项未达标"
                 },
                 "allMetPast": "各项目标均已达成",
-                "allMetToday": "各项目标进展正常",
+                "allMetToday": "各项目标都按计划进行",
                 "rising": "{label}上升",
                 "falling": "{label}下降",
                 "logged": "已记录 {n} 天，共 {of} 天",
@@ -3365,7 +3365,7 @@
             "averagesOnly": "此视图中仅提供平均值和目标。",
             "score": {
                 "met": "{of} 项目标中已达成 {n} 项",
-                "onTrack": "{of} 项目标中有 {n} 项进展正常",
+                "onTrack": "{of} 项目标中有 {n} 项按计划进行",
                 "mostly": "{of} 项目标中有 {n} 项基本达成",
                 "partial": "{score} · 记录不全"
             },
@@ -3413,12 +3413,12 @@
                 "ariaMeals": "餐食：{list}",
                 "ariaMeal": "{name} {kcal} 千卡",
                 "segment": "{name}，{kcal} 千卡",
-                "finished": "最终摄入量与目标相比，{b}",
-                "kcalUnder": "还差 {x} 千卡",
-                "kcalOver": "超出 {x} 千卡",
+                "finished": "当天热量{b}",
+                "kcalUnder": "比目标少 {x} 千卡",
+                "kcalOver": "比目标多 {x} 千卡",
                 "kcalLeft": "还剩 {x} 千卡",
                 "todayLine": "{b} · 目前共 {meals}",
-                "hint": "点击餐点查看详细信息",
+                "hint": "点按餐食查看详情",
                 "popMeta": "{meta} · 当天目标的 {pct}%",
                 "totalOnly": "仅记录总量，无食材明细",
                 "closeMeal": "关闭用餐详情"
@@ -3458,7 +3458,7 @@
                 "short": "未达标",
                 "togo": "待完成",
                 "met": "已达标",
-                "onTrack": "进展正常",
+                "onTrack": "按计划进行",
                 "mostlyMet": "多数天达标",
                 "mixed": "部分天数达标",
                 "mostlyMissed": "多数天未达标",
@@ -3575,7 +3575,7 @@
                 "topFoods": "热量贡献最多的食物",
                 "best": "达标情况最好的一天",
                 "tough": "达标情况最差的一天",
-                "goalsMet": "已实现 {n} 个目标（共 {of} 个）",
+                "goalsMet": "已达成 {n}/{of} 项目标",
                 "whyOver": "{list}超标",
                 "whyLimits": {
                     "one": "{n} 项超过上限",
@@ -3613,20 +3613,20 @@
                 },
                 "overToday": "{label}目前已超标",
                 "overPast": "{label}超标",
-                "overEach": " — 主要来源为 {name}，每次 {x}（共 {n} 次）。",
-                "overTotal": " — 最大来源：{name}，总共 {x} (×{n})。",
-                "overOnce": " — 最大来源：{name}，{x}。",
+                "overEach": "，主要来自 {name}，每次 {x}（共 {n} 次）。",
+                "overTotal": "，其中 {name} 占比最大，共 {x}（{n} 次）。",
+                "overOnce": "，其中 {name} 占比最大，共 {x}。",
                 "shortRange": {
                     "one": "{label}有 {n} 天未达标",
                     "other": "{label}有 {n} 天未达标"
                 },
                 "shortToday": "{label}仍未达标",
                 "shortPast": "{label} 未达标",
-                "shortFood": " — 之前记录的 {name} 含 {x}，热量为 {kcal} 千卡。",
+                "shortFood": "，此前记录的 {name} 含 {x}，热量为 {kcal} 千卡。",
                 "allMetA": "目标完成情况：",
                 "allMetRange": "每个目标都基本实现",
                 "allMetPast": "每个目标都达到了",
-                "allMetToday": "各项目标进展正常"
+                "allMetToday": "各项目标都按计划进行"
             },
             "rest": {
                 "kcalLeft": "剩余热量",
@@ -3653,7 +3653,7 @@
                 "short": "{n} 项未达标",
                 "togo": "{n} 项待完成",
                 "met": "{n} 项已达标",
-                "onTrack": "{n} 项进展正常",
+                "onTrack": "{n} 项按计划进行",
                 "mostlyMet": "{n} 项多数天达标",
                 "mixed": "{n} 项部分天数达标",
                 "mostlyMissed": "{n} 项多数天未达标",
@@ -3711,14 +3711,14 @@
                             "<strong>个人设置</strong>包括 IANA 时区、体重和围度单位、运动消耗抵扣比例、饮酒记录开关及显示单位、聊天卡片开关、是否默认展开卡片，以及卡片的显示语言。",
                             "<strong>Apple 健康（Apple Health）同步</strong>。仅在你通过 iPhone 上的 Nutrition MCP Health 快捷指令连接后，我们才会保存同步设置和连接信息，包括每天发送的项目、是否包含饮水、起始日期、手机提供的时区（仅当个人资料中未设置时使用），以及创建、上次使用和上次同步时间。我们还会保存最近 8 天每天已发送的总量和发送时间，方便首次同步后只补差额。待处理的连接请求最多保留 30 分钟。不会发送酒精摄入量。",
                             "<strong>Apple 健康活动同步</strong>。仅在你连接 iPhone 上可选的 Nutrition MCP Activity 快捷指令后，它才会读取今天和前两天各自的活动能量总量，并保存为活动消耗。每天一条，标注来源为 Apple 健康，每次同步都会更新。连接信息包括手机提供的时区（仅当个人资料中未设置时使用），以及创建、上次使用和上次同步时间。待处理的连接请求最多保留 30 分钟。此快捷指令不会从“健康”读取其他数据。",
-                            "<strong>营养面板会话</strong> — 仅当你登录到 nutrition-mcp.com/dashboard 上的 Web 营养面板时：对于你登录的每个浏览器，会话开始时间、上次使用时间以及过期时间。你的浏览器将会话保存在严格必要的 cookie 中（<code>__Host-nm_dash</code>）仅保存一个随机值，我们仅将其存储为单向哈希。开始登录时，会设置一个更严格必要的 cookie，最多保留 10 分钟，仅保存随机值、页面语言、之后返回哪个页面（营养面板、年度回顾或饮食伙伴页面）以及 cookie 何时过期；登录完成后它会被删除。",
+                            "<strong>营养面板会话</strong>。登录 nutrition-mcp.com/dashboard 后，我们会为每个已登录的浏览器记录会话开始时间、上次使用时间和过期时间。浏览器用一个必要的 Cookie（<code>__Host-nm_dash</code>）保存会话。它只含一个随机值，服务器只保存该值的单向哈希。登录时还会设置另一个必要的 Cookie，最多保留 10 分钟，登录完成后即删除。它只保存一个随机值、页面语言、登录后要返回的页面（营养面板、年度回顾或饮食伙伴）和过期时间。",
                             "<strong>工具使用统计</strong>。每次调用 MCP 工具时，我们会记录工具名称、是否成功、耗时、失败时的大致错误类别、所查询日期范围的天数、MCP 会话 ID、连接使用的 MCP 协议版本，以及 AI 应用主动提供的名称和版本（如 claude-ai/1.0）。这些信息与账号 ID 关联，不包含你的饮食等记录内容。",
                             "<strong>服务器运行日志</strong>记录每次请求的方法、路径、响应状态、耗时和去掉最后一段的 IP 地址。MCP 请求还会记录协议版本和 AI 应用报告的名称、版本。工具调用会记录工具名称、是否成功和耗时，失败时还包括简短的参考码及错误信息。错误信息可能包含 AI 应用提交的值，例如无效日期。AI 应用登录或续期时，日志会记录结果、应用注册登录服务时获得的随机标识符和要求跳转的网站（如 claude.ai）。这些日志由托管商短期保存，不含账号 ID 或邮箱地址，新记录会逐步覆盖旧记录。"
                         ]
                     },
                     {
                         "type": "p",
-                        "html": "<strong>饮酒记录也属于健康数据</strong>，比热量数据更敏感。饮酒记录默认关闭，我们只记录你明确提供的数据，例如你记下的饮品或导入文件中的酒精列，不会自行推断。关闭后，批量导入面板会跳过酒精列，餐食、目标、进度和卡片也会隐藏酒精数据。无论开关状态如何，你直接提交的酒精数据仍会写入，已保存的数据也会保留并出现在导出的饮食记录中。如需删除某个酒精数值，请删除对应餐食或账号。"
+                        "html": "<strong>饮酒记录同样属于健康数据</strong>，敏感程度高于普通热量数据。饮酒记录默认关闭，我们只记录你明确提供的数据，例如你记下的饮品或导入文件中的酒精列，不会自行推断。关闭后，批量导入面板会跳过酒精列，餐食、目标、进度和卡片也会隐藏酒精数据。无论开关状态如何，你直接提交的酒精数据仍会写入，已保存的数据也会保留并出现在导出的饮食记录中。如需删除某个酒精数值，请删除对应餐食或账号。"
                     },
                     {
                         "type": "p",
@@ -3772,7 +3772,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>网站分析。</strong>经你同意后，Google Analytics 会提供浏览量、访问来源、大致位置和设备类型等汇总统计。Microsoft Clarity 会记录点击、轻点、滚动和鼠标移动，生成会话回放及热图，帮助我们发现页面中不易使用的地方。在你通过 Cookie 提示同意前，或你拒绝后，两者都不会加载。如果浏览器发送全球隐私控制信号，只有你在页脚主动开启后才会加载。你的同意仅涉及分析存储，广告存储和 Google 信号保持关闭。Google 会收到请求中的 IP 地址。据 Google 说明，来自欧盟、瑞士或英国的访客 IP 地址仅用于推算大致位置，不会被记录或保存。Clarity 会遮蔽表单输入内容，并接收 IP 地址和浏览器信息。登录页、营养面板、年度回顾（/wrapped）和饮食伙伴页（/partner）均不使用这两项服务。你随时可以在页脚的“Cookie 设置”中撤回同意，本站设置的分析 Cookie 也会随之删除。浏览器会在本地保存你的选择，最多 6 个月。",
+                            "<strong>网站分析。</strong>经你同意后，Google Analytics 会提供浏览量、访问来源、大致位置和设备类型等汇总统计。Microsoft Clarity 会记录鼠标点击、屏幕轻触、滚动和鼠标移动，生成会话回放及热图，帮助我们发现页面中不易使用的地方。在你通过 Cookie 提示同意前，或你拒绝后，两者都不会加载。如果浏览器发送全球隐私控制信号，只有你在页脚主动开启后才会加载。你的同意仅涉及分析存储，广告存储和 Google 信号保持关闭。Google 会收到请求中的 IP 地址。据 Google 说明，来自欧盟、瑞士或英国的访客 IP 地址仅用于推算大致位置，不会被记录或保存。Clarity 会遮蔽表单输入内容，并接收 IP 地址和浏览器信息。登录页、营养面板、年度回顾（/wrapped）和饮食伙伴页（/partner）均不使用这两项服务。你随时可以在页脚的“Cookie 设置”中撤回同意，本站设置的分析 Cookie 也会随之删除。浏览器会在本地保存你的选择，最多 6 个月。",
                             "<strong>服务器使用统计。</strong>每次调用 MCP 工具时，我们会记录工具名称、是否成功、耗时、MCP 协议版本，以及 AI 应用报告的名称和版本。统计与账号 ID 关联，不包含你记录的内容。我们用这些数据排查工具响应缓慢或运行失败的原因，不向他人共享，删除账号时一并删除。"
                         ]
                     },
@@ -3787,7 +3787,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "数据存储在欧盟境内 AWS 爱尔兰区域（eu-west-1）的 <a href=\"https://supabase.com\" target=\"_blank\" rel=\"noopener noreferrer\">Supabase</a>（PostgreSQL）。身份验证和导出文件存储也由同一区域的 Supabase 负责。服务器运行在德国法兰克福的 DigitalOcean 上。网站和服务器请求经过托管商使用的 Cloudflare 网络。Cloudflare 会解密连接，处理传输中的往来内容及你的 IP 地址，并可能设置防机器人所必需的 Cookie（<code>__cf_bm</code>，有效期 30 分钟）。"
+                        "html": "数据存储在欧盟境内 AWS 爱尔兰区域（eu-west-1）的 <a href=\"https://supabase.com\" target=\"_blank\" rel=\"noopener noreferrer\">Supabase</a>（PostgreSQL）。身份验证和导出文件存储也由同一区域的 Supabase 负责。服务器运行在德国法兰克福的 DigitalOcean 上。托管商通过 Cloudflare 转发网站和服务器的请求。Cloudflare 会终止加密连接，因此会处理传输中的所有请求和响应内容，以及你的 IP 地址，并可能设置防机器人所必需的 Cookie（<code>__cf_bm</code>，有效期 30 分钟）。"
                     }
                 ]
             },
@@ -3808,7 +3808,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "任一方断开连接或删除账号后，双方的饮食伙伴关系记录都会删除。邀请链接仅可使用一次，24 小时内有效。邀请被接受或取消后立即删除，新邀请会替换旧邀请，过期邀请会在一小时内自动删除。你为对方安排的餐食仍保留在对方的计划中。如果你确认吃过伙伴安排的餐食、将其复制成常用餐食，或据此记录或安排新的餐食，系统会标记文字来自伙伴，以便 AI 助手区分他人提供的内容。编辑不会移除标记，删除对应条目才会一并移除。断开连接后，这些标记只表明餐食或文字来自伙伴，不保留伙伴身份。"
+                        "html": "任一方断开连接或删除账号后，双方的饮食伙伴关系记录都会删除。邀请链接仅可使用一次，24 小时内有效。邀请被接受或取消后立即删除，新邀请会替换旧邀请，过期邀请会在一小时内自动删除。你为对方安排的餐食仍保留在对方的计划中。如果你确认吃过伙伴安排的餐食、将其复制成常用餐食，或据此记录或安排新的餐食，系统会将这段文字标记为“来自伙伴”，以便 AI 助手区分他人提供的内容。编辑不会移除标记，删除对应条目才会一并移除。断开连接后，这些标记只表明餐食或文字来自伙伴，不保留伙伴身份。"
                     },
                     {
                         "type": "p",
@@ -3937,7 +3937,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "本服务不适用于临床用途。如果你正处于进食障碍发病期、正在怀孕，或因营养相关疾病接受临床监护，请在使用前咨询临床医生，并在医生参与下使用。在上述情况下，追踪热量和三大营养素可能带来伤害。"
+                        "html": "本服务不适用于临床用途。如果你正处于进食障碍发病期、正在怀孕，或因营养相关疾病接受临床监护，请在使用前咨询临床医生，并在医生参与下使用。在上述情况下，记录热量和三大营养素可能带来伤害。"
                     },
                     {
                         "type": "p",
@@ -4032,7 +4032,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "条形码产品数据© <a href=\"https://world.openfoodfacts.org\" target=\"_blank\" rel=\"noopener noreferrer\">Open Food Facts</a> 贡献者，可根据 <a href=\"https://opendatacommons.org/licenses/odbl/1-0/\" target=\"_blank\" rel=\"noopener noreferrer\">Open Database License (ODbL)</a>."
+                        "html": "条形码产品数据 © <a href=\"https://world.openfoodfacts.org\" target=\"_blank\" rel=\"noopener noreferrer\">Open Food Facts</a> 贡献者，依据 <a href=\"https://opendatacommons.org/licenses/odbl/1-0/\" target=\"_blank\" rel=\"noopener noreferrer\">Open Database License (ODbL)</a> 授权使用。"
                     },
                     {
                         "type": "p",
@@ -4169,7 +4169,7 @@
             "retry": "再试一次"
         },
         "notEnough": {
-            "title": "你的故事仍在书写中",
+            "title": "记录才刚刚开始",
             "body": {
                 "one": "目前有 {days} 天的饮食记录。至少记录 {min} 天才能生成年度回顾。",
                 "other": "目前有 {days} 天的饮食记录。至少记录 {min} 天才能生成年度回顾。"
@@ -4267,9 +4267,9 @@
             "note": "趋势体重能减少日常波动的影响。"
         },
         "share": {
-            "eyebrow": "这一年，记录在这里",
+            "eyebrow": "我的年度饮食回顾",
             "title": "分享你的年度回顾",
-            "lead": "一张图回顾这一年。分享至动态或群聊，和朋友们一起看看吧。",
+            "lead": "把这一年的饮食记录做成一张图，发给朋友看看。",
             "share": "分享",
             "download": "下载图片",
             "saved": "图片已保存",
@@ -4320,7 +4320,7 @@
             "description": "在 Nutrition MCP 邀请一位饮食伙伴，一起查看和安排餐食。"
         },
         "noScript": "请启用 JavaScript，然后刷新页面。",
-        "eyebrow": "一起安排餐食",
+        "eyebrow": "一起规划三餐",
         "title": "饮食伙伴",
         "lead": "邀请常和你一起吃饭的人。你们可以互相查看饮食计划，也能为对方安排餐食。",
         "loading": "加载中…",
@@ -4391,9 +4391,9 @@
         },
         "paired": {
             "title": "你正在和 {name} 一起安排餐食",
-            "since": "连接于 {date}",
+            "since": "从 {date} 起成为饮食伙伴",
             "newTitle": "{name} 接受了你的邀请",
-            "newBody": "现在你们可以查看彼此的饮食计划。如果接受邀请的人有误，请在下方断开连接。",
+            "newBody": "现在你们可以查看彼此的饮食计划。如果对方不是你要邀请的人，点下方的“断开连接”即可。",
             "trySaying": "试着对你的助手说",
             "examples": [
                 "“帮我们俩安排明晚 7 点吃咖喱鸡”",
