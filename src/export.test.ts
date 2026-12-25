@@ -28,6 +28,7 @@ import {
     buildTelemetryCsv,
     buildWaterCsv,
     buildWeightCsv,
+    buildPersonalKeysCsv,
     EXPORT_ARCHIVE_FILES,
     exportAllData,
     getPartnerForExport,
@@ -1675,6 +1676,7 @@ const README_OPTS = {
         goalsHistory: 4,
         telemetry: 830,
         connections: 3,
+        personalKeys: 1,
         healthSync: 6,
     },
 };
@@ -2470,6 +2472,7 @@ test("EXPORT_ARCHIVE_FILES is the archive's real, ordered file list", () => {
         "account.csv",
         "telemetry.csv",
         "connections.csv",
+        "personal_api_keys.csv",
         "health_sync.csv",
         "README.txt",
     ]);
@@ -2499,6 +2502,7 @@ test("an archive assembled from the builders reads back file for file", () => {
         "account.csv": buildAccountCsv(authUser(), tz),
         "telemetry.csv": buildTelemetryCsv([telemetryRow()], tz),
         "connections.csv": buildConnectionsCsv([grant()], tz, healthLink()),
+        "personal_api_keys.csv": buildPersonalKeysCsv([], tz),
         "health_sync.csv": buildHealthSyncCsv([healthDay()], tz),
         "README.txt": buildExportReadme(README_OPTS),
     };
@@ -2537,6 +2541,7 @@ test("an archive assembled from the builders reads back file for file", () => {
         "account.csv",
         "telemetry.csv",
         "connections.csv",
+        "personal_api_keys.csv",
         "health_sync.csv",
     ] as const) {
         expect(contents[csv]!.split("\n")[0]).not.toBe("");
@@ -2764,6 +2769,10 @@ test("exportAllData asks the injected stores and fails loudly with them", async 
                     asked.push(`goals-history:${userId}`);
                     return [];
                 },
+                getPersonalKeys: async (id) => {
+                    asked.push("personal:" + id);
+                    return [];
+                },
                 getDashboardSessions: async (userId: string) => {
                     asked.push(`dashboard:${userId}`);
                     return [];
@@ -2785,6 +2794,7 @@ test("exportAllData asks the injected stores and fails loudly with them", async 
         "goals-history:user-9",
         "link:user-9",
         "partner:user-9",
+        "personal:user-9",
     ]);
 });
 

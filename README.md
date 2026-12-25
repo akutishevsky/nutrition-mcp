@@ -372,6 +372,7 @@ A second, separate shortcut, **Nutrition MCP Activity**, works the other way rou
 - `profile.csv` and `account.csv` — settings and account details.
 - `telemetry.csv` — the tool-call log kept for the account.
 - `connections.csv` — the apps connected to the account, including the Apple Health sync link and each signed-in dashboard session.
+- `personal_api_keys.csv` — names, permissions and timestamps for personal API keys, without secrets.
 - `health_sync.csv` — the days sent to Apple Health in the last 8 days.
 - `README.txt` — the timezone the timestamps are written in, which columns are in milligrams, and which files can be imported.
 

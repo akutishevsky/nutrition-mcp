@@ -216,6 +216,7 @@ const ARCHIVE_FILES = [
     "account.csv",
     "telemetry.csv",
     "connections.csv",
+    "personal_api_keys.csv",
     "health_sync.csv",
     "partner.csv",
     "README.txt",

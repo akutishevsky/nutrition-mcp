@@ -920,11 +920,12 @@ describe("the migration", () => {
 });
 
 describe("deleteAllUserData", () => {
-    test("ends the pairing and the invite right after the web sessions", async () => {
+    test("revokes sessions and personal keys before clearing the invite and pairing", async () => {
         rpcReplies.disconnect_partner = { body: "none" };
         await deleteAllUserData(ME);
-        expect(calls.slice(0, 3)).toEqual([
+        expect(calls.slice(0, 4)).toEqual([
             "DELETE dashboard_sessions",
+            "DELETE personal_api_keys",
             "DELETE partner_invites",
             "rpc disconnect_partner",
         ]);
