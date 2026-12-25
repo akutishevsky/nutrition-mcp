@@ -147,6 +147,23 @@ const line = (
         wording,
     ).goalLine;
 
+test("Chinese macro captions put the comparison before the amount", async () => {
+    const i18n = await Bun.file(`${SRC}/shared/i18n.js`).text();
+    const macros = await Bun.file(`${SRC}/shared/macros.js`).text();
+    const bits = new Function(
+        "fmt",
+        "esc",
+        "WIDGET_STRINGS",
+        `${i18n}\n${macros}\nsetLocale("zh"); return macroBits;`,
+    )(fmt, esc, WIDGET_STRINGS) as typeof macrosApi.macroBits;
+    const caption = (key: string, value: number) =>
+        bits(macroOf(key), { [key]: value }, { [key]: 20 }).goalLine;
+    expect(caption("sugar_g", 5)).toBe("上限 20 g · 低于上限 15 g");
+    expect(caption("sugar_g", 20)).toBe("上限 20 g · 已达上限");
+    expect(caption("sugar_g", 25)).toBe("上限 20 g · 超出 5 g");
+    expect(caption("protein_g", 5)).toBe("目标 20 g · 剩余 15 g");
+});
+
 // A ceiling is a limit to stay under, never a budget with something "left" in
 // it — the wording a user trying to drink less reads as permission, and which
 // says nothing at all averaged over a week.

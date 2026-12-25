@@ -333,15 +333,21 @@ function macroBits(m, vals, goal, wording) {
         center2 = `<div class="ru">${esc(unitLabel(m))}</div>`;
     } else {
         const delta = target - val;
+        const caption = (word) => {
+            const amount = `${fmt(Math.abs(delta), m.decimals)} ${esc(unitLabel(m))}`;
+            return WIDGET_LOCALE === "zh"
+                ? `${word} ${amount}`
+                : `${amount} ${word}`;
+        };
         if (delta < 0) {
-            deltaStr = `${fmt(-delta, m.decimals)} ${esc(unitLabel(m))} ${overWord}`;
+            deltaStr = caption(overWord);
         } else if (delta === 0 && ceiling) {
             // "0 g under" would be read as room left; exactly at a limit is
             // its own state.
             deltaStr = T.macros.atLimit;
             atLimit = true;
         } else {
-            deltaStr = `${fmt(delta, m.decimals)} ${esc(unitLabel(m))} ${underWord}`;
+            deltaStr = caption(underWord);
         }
         targetStr = `${ceiling ? T.macros.limitPrefix : T.macros.ofPrefix} ${fmt(target, m.decimals)} ${esc(unitLabel(m))}`;
         goalLine = `${targetStr} · ${deltaStr}`;

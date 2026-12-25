@@ -160,7 +160,7 @@
             "dayFailed": "无法加载 {date} 的记录，请稍后重试。",
             "savedTitle": "常用餐食",
             "savedSub": "在聊天中说出餐名即可记录，例如“帮我记一份{name}”。",
-            "savedSubNone": "在聊天中保存的餐食会显示在这里。下次说出餐名就能记录。",
+            "savedSubNone": "在聊天中保存的常用餐食会显示在这里。下次说出餐名就能记录。",
             "perServing": " 千卡/份",
             "items": {
                 "one": "{n} 项",
@@ -316,7 +316,7 @@
                 },
                 {
                     "title": "导入、导出和删除数据",
-                    "body": "可以从其他应用导出的 CSV 中导入饮食记录。文件由浏览器解析，AI 看不到原始数据行。你也能随时下载 ZIP 压缩包，里面的 CSV 文件包括膳食、保存的膳食、饮水、体重、围度、睡眠、目标、个人资料、账号信息、使用统计和已连接的应用。目前仅支持重新导入饮食记录。你也可以随时删除账号。"
+                    "body": "可以从其他应用导出的 CSV 中导入饮食记录。文件由浏览器解析，AI 看不到原始数据行。你也能随时下载 ZIP 压缩包，里面的 CSV 文件包括饮食记录、常用餐食、饮水、体重、围度、睡眠、目标、个人资料、账号信息、使用统计和已连接的应用。目前仅支持重新导入饮食记录。你也可以随时删除账号。"
                 },
                 {
                     "title": "免费开源",
@@ -825,9 +825,9 @@
             "一次下载所有数据，内含多个 CSV 文件"
         ],
         "hero": {
-            "titleBeforeEm": "记录饮食， ",
+            "titleBeforeEm": "记录饮食，",
             "titleEm": "和 AI 聊聊",
-            "titleAfterEm": " 就好。",
+            "titleAfterEm": "就好。",
             "lead": "连接 Claude 或 ChatGPT，说说你吃了什么，AI 就会帮你记录热量、蛋白质、碳水和脂肪。",
             "ctaPrimary": "快速连接",
             "ctaSecondary": "支持项目",
@@ -1355,6 +1355,7 @@
             "unitKgLabel": "公制（kg）",
             "unitLbLabel": "英制（lb）",
             "refreshBefore": "每 5 秒刷新一次 · 距下次刷新 ",
+            "refreshAfter": "秒",
             "sinceOpenLabel": "自从你打开此页面以来",
             "calCaption": "记录的热量",
             "cards": {
@@ -1553,7 +1554,7 @@
             },
             {
                 "question": "可以保存常吃的餐食或自己的食谱吗？",
-                "visibleHtml": "可以。给餐食起个名字，保存每份营养总量或包含食材明细的食谱。下次报餐名即可按份数记录，也能单独修改某种食材的用量或去掉它。每次记录都会保留当时的数据，之后修改或删除常用餐食不会影响历史记录。导出个人数据时也会包含保存的餐食。"
+                "visibleHtml": "可以。给餐食起个名字，保存每份营养总量或包含食材明细的食谱。下次报餐名即可按份数记录，也能单独修改某种食材的用量或去掉它。每次记录都会保留当时的数据，之后修改或删除常用餐食不会影响历史记录。导出个人数据时也会包含常用餐食。"
             },
             {
                 "question": "热量估算有多准？",
@@ -1582,7 +1583,8 @@
         },
         "hero": {
             "eyebrow": "工具参考",
-            "titleBeforeEm": "AI 助手能帮你做什么",
+            "titleBeforeEm": "AI 助手能帮你",
+            "titleEm": "做什么",
             "lead": "直接告诉 Claude、ChatGPT 或其他助手你想做什么，它会自动选择合适的工具。",
             "countBold": "61 个工具",
             "countTail": "涵盖 7 个类别"
@@ -1757,7 +1759,7 @@
                     "item_amounts": "按名称或位置指定某种食材的实际用量。系统先按份数换算整餐，再调整指定食材的用量和营养值。",
                     "leave_out": "按名称或位置指定本次不吃的食材",
                     "meal_type": "本次记录使用的餐别，可替换保存的默认餐别",
-                    "description": "此条目的说明。默认为已保存餐食的描述",
+                    "description": "此条目的说明。默认使用常用餐食的描述",
                     "logged_at": "实际用餐时间，默认当前时间",
                     "notes": "附加说明",
                     "idempotency_key": "用于去重的标识，重试同一请求时不会重复记录"
@@ -2003,7 +2005,7 @@
                 "params": {
                     "date": "YYYY-MM-DD 格式的日期"
                 },
-                "example": "我1号的体重是多少？"
+                "example": "我 1 号的体重是多少？"
             },
             "get_weight_by_date_range": {
                 "description": "查看两个日期之间的全部称重记录，按天分组并计算每日平均值。",
@@ -2238,7 +2240,7 @@
                 },
                 "delete-account": {
                     "question": "如何删除我的账号？",
-                    "answerHtml": "让 AI 助手删除你的 Nutrition MCP 账号（<a href=\"#delete_account\"><code>delete_account</code></a>）。确认后，它会永久删除膳食、保存的膳食、水、体重、围度、睡眠、目标、设置、工具使用记录、导出文件、登录信息和账号本身。如需备份，请先导出数据。删除后，请从应用中移除连接器。以后再用同一邮箱注册，会得到一个空账号。"
+                    "answerHtml": "让 AI 助手删除你的 Nutrition MCP 账号（<a href=\"#delete_account\"><code>delete_account</code></a>）。确认后，它会永久删除饮食记录、常用餐食、水、体重、围度、睡眠、目标、设置、工具使用记录、导出文件、登录信息和账号本身。如需备份，请先导出数据。删除后，请从应用中移除连接器。以后再用同一邮箱注册，会得到一个空账号。"
                 },
                 "report-a-problem": {
                     "question": "如何报告错误或安全问题？",
@@ -2267,9 +2269,10 @@
             "noGoalSet": "未设目标",
             "atLimit": "已达上限",
             "floorUnder": "剩余",
-            "ceilingUnder": "未达标",
+            "ceilingUnder": "低于上限",
             "over": "超出",
             "limitPrefix": "上限",
+            "ofPrefix": "目标",
             "drinkLabels": {
                 "us": "美制标准杯",
                 "uk": "英国酒精单位"
@@ -2300,7 +2303,7 @@
                 "one": "{n} 种食材",
                 "other": "{n} 种食材"
             },
-            "sourceOff": "关闭",
+            "sourceOff": "OFF",
             "sourceUser": "自填",
             "sourceEst": "估算",
             "sourceMixed": "多个来源",
@@ -2589,12 +2592,12 @@
             "collapseAll": "全部折叠",
             "done": "完成",
             "met": "已达标",
-            "toGo": "待完成",
-            "short": "未达标",
+            "toGo": "还差",
+            "short": "还差",
             "over": "超出",
             "left": "剩余",
-            "under": "未达标",
-            "ofLimit": "占上限的比例",
+            "under": "低于预算",
+            "ofLimit": "占上限的",
             "notRecorded": "未记录",
             "noDayTotal": "缺少当日总量",
             "ofGoal": "{value} / {goal}",
@@ -2754,6 +2757,7 @@
             "segDaysAria": "显示每日趋势",
             "periodTitleWeek": "每周平均值",
             "periodTitleMonth": "每月平均值",
+            "quarter": "{year} 年第 {q} 季度",
             "periodTitleQuarter": "季度平均值",
             "periodTitleYear": "年平均值",
             "perLoggedDay": "每个记录日",
@@ -2939,7 +2943,7 @@
                 "other": "约 {n} 周"
             },
             "yearsPlus": "2 年以上",
-            "reachedOn": "预计 {date} 达标",
+            "reachedOn": "已于 {date} 达标",
             "movingAway": "与目标的差距正在扩大",
             "tooFlat": "体重变化太小，无法预测达标日期",
             "hintFew": "这段时间内至少要有 4 次称重记录才能显示趋势线",
@@ -2947,7 +2951,7 @@
             "statPerWeek": "每周",
             "statGoalPace": "按当前趋势预计达标时间",
             "statGoalReached": "目标达成",
-            "statToGoal": "达到目标",
+            "statToGoal": "距目标还差",
             "statSince": "自{date}起",
             "unitWeeks": {
                 "one": "周",
@@ -2956,8 +2960,8 @@
             "unitYears": "年",
             "goalPill": "目标 {goal} · 还差 {left}",
             "goalPillReached": "目标 {goal} ✓",
-            "goalBelow": "目标 {goal} · 低于目标 {left}",
-            "goalAbove": "目标 {goal} · 高于目标 {left}",
+            "goalBelow": "目标 {goal} ↓ 还需减重 {left}",
+            "goalAbove": "目标 {goal} ↑ 还需增重 {left}",
             "today": "今天",
             "yesterday": "昨天",
             "whenTime": "{date}，{time}",
@@ -2965,6 +2969,7 @@
             "hitLabel": "{date}，{value}",
             "hitLabelAvg": "{date}，{value}，共 {n} 次测量的平均值",
             "chartAriaLabel": "体重图，最近一次为 {latest}{goal}{change}。点按日期查看体重。",
+            "chartAriaChange": "，{range}变化 {change}",
             "chartAriaGoal": "，目标 {goal}",
             "close": "关闭",
             "oneTitleFirst": "体重趋势从这里开始",
@@ -3100,12 +3105,14 @@
             "chooseAnotherButton": "选择另一个文件",
             "previewHeading": "预览",
             "datesReadAs": "日期按 {format} 解析，能量{conversion}。",
+            "energyConverted": "{v} 千焦 → {kcal} 千卡",
             "energyConvertedNote": "从千焦换算为千卡",
             "energyReadAsKcal": "按千卡读取",
             "badDatesWarning": {
                 "one": "已跳过 {n} 行，原因是无法按 {format} 解析日期{sample}。请返回上一步，选择与文件一致的日期格式。",
                 "other": "已跳过 {n} 行，原因是无法按 {format} 解析日期{sample}。请返回上一步，选择与文件一致的日期格式。"
             },
+            "sampleAria": "，{sample}",
             "badDateSample": " （例如第 {line} 行：{value}）",
             "noTimeWarning": {
                 "one": "有 {n} 行只有日期，没有时间，将记在当天中午。",
@@ -3430,7 +3437,7 @@
                 "footOver": "{n} 天超标",
                 "footUnder": "{n} 天低于目标",
                 "legendOn": "达到目标",
-                "legendUnder": "未达标",
+                "legendUnder": "低于目标",
                 "legendOver": "超出",
                 "zone": "目标范围 {lo}–{hi} 千卡",
                 "zoneActive": "目标范围 {lo}–{hi} 千卡，另加每天的运动抵扣额",
@@ -3844,8 +3851,8 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>访问和数据可携权。</strong>你可以请 AI 助手导出个人数据。ZIP 压缩包内的 CSV 文件包含每个营养值的来源（USDA FoodData Central、Open Food Facts、你提供的数值或估算值），以及你的饮食记录（meals.csv，含饱和脂肪、反式脂肪和钠）、食材明细（meal_items.csv）、保存的膳食 (saved_meals.csv) 及其食材（saved_meal_items.csv）、餐食计划（planned_meals.csv）及其食材（planned_meal_items.csv）。partner.csv 包含配对期间你看到的伙伴名字、待处理的邀请和带有伙伴文字的餐食标记。导出内容还包括饮水、体重、围度、活动消耗（active_calories.csv，含记录时的抵扣比例及 Apple 健康同步来源标记）、睡眠（sleep.csv）、目标和目标更改历史记录、个人设置（profile.csv）、账号信息（邮箱、登录方式和日期、Google 提供的姓名或头像）、工具使用统计、AI 应用和 Apple 健康快捷指令的连接信息、营养面板会话及最近 8 天发送给 Apple 健康的每日总量。导出内容不包括仅以单向哈希值保存的密码、令牌、会话 Cookie 和邀请码，也不包括伙伴自己的数据和你为其安排的餐食（这些在对方的导出文件中）、去重标识等内部管理数据、不含账号 ID 的服务器运行日志，以及服务商的短期日志和滚动备份。",
-                            "<strong>更正</strong>。你可以让 AI 助手更正或删除饮食、饮水、体重、活动消耗、围度记录，以及任何保存的膳食或计划膳食，也可以修改目标和设置。要更正睡眠数据，请删除后重新记录当晚睡眠。你可以在 nutrition-mcp.com/partner 更改对方的备注名或断开连接。",
+                            "<strong>访问和数据可携权。</strong>你可以请 AI 助手导出个人数据。ZIP 压缩包内的 CSV 文件包含每个营养值的来源（USDA FoodData Central、Open Food Facts、你提供的数值或估算值），以及你的饮食记录（meals.csv，含饱和脂肪、反式脂肪和钠）、食材明细（meal_items.csv）、常用餐食 (saved_meals.csv) 及其食材（saved_meal_items.csv）、餐食计划（planned_meals.csv）及其食材（planned_meal_items.csv）。partner.csv 包含配对期间你看到的伙伴名字、待处理的邀请和带有伙伴文字的餐食标记。导出内容还包括饮水、体重、围度、活动消耗（active_calories.csv，含记录时的抵扣比例及 Apple 健康同步来源标记）、睡眠（sleep.csv）、目标和目标更改历史记录、个人设置（profile.csv）、账号信息（邮箱、登录方式和日期、Google 提供的姓名或头像）、工具使用统计、AI 应用和 Apple 健康快捷指令的连接信息、营养面板会话及最近 8 天发送给 Apple 健康的每日总量。导出内容不包括仅以单向哈希值保存的密码、令牌、会话 Cookie 和邀请码，也不包括伙伴自己的数据和你为其安排的餐食（这些在对方的导出文件中）、去重标识等内部管理数据、不含账号 ID 的服务器运行日志，以及服务商的短期日志和滚动备份。",
+                            "<strong>更正</strong>。你可以让 AI 助手更正或删除饮食、饮水、体重、活动消耗、围度记录，以及常用餐食或计划餐食，也可以修改目标和设置。要更正睡眠数据，请删除后重新记录当晚睡眠。你可以在 nutrition-mcp.com/partner 更改对方的备注名或断开连接。",
                             "<strong>删除权。</strong>让 AI 助手删除账号，账号及相关数据将立即删除。",
                             "<strong>反对和限制处理的权利。</strong>请发邮件联系我们。",
                             "<strong>投诉</strong>。你可以向居住地、工作地或涉嫌侵权行为发生地的数据保护监管机构投诉。"
@@ -3979,7 +3986,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "你可以随时请 AI 助手导出所有数据。下载的 ZIP 压缩包包含多个 CSV 文件，涵盖饮食记录及食材、保存的膳食及其成分、计划餐食及食材、饮食伙伴关系、饮水、体重、围度、活动消耗、睡眠、目标、目标历史记录、个人设置、账号信息、工具使用统计、已连接的 AI 应用、营养面板会话和 Apple 健康同步信息。无论是否开启饮酒记录，导出文件均包含已记录的酒精含量。专属下载链接在 60 分钟内有效。"
+                        "html": "你可以随时请 AI 助手导出所有数据。下载的 ZIP 压缩包包含多个 CSV 文件，涵盖饮食记录及食材、常用餐食及食材、计划餐食及食材、饮食伙伴关系、饮水、体重、围度、活动消耗、睡眠、目标、目标历史记录、个人设置、账号信息、工具使用统计、已连接的 AI 应用、营养面板会话和 Apple 健康同步信息。无论是否开启饮酒记录，导出文件均包含已记录的酒精含量。专属下载链接在 60 分钟内有效。"
                     },
                     {
                         "type": "p",

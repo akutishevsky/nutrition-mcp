@@ -555,6 +555,21 @@ describe("goal-progress card", async () => {
     const cal = (meta: unknown) =>
         gp.gpRows(gp.buildDay(data, meta)).find((r) => r.key === "calories")!;
 
+    test("Chinese past-day captions put the budget comparison before the amount", () => {
+        const render = new Function(
+            "data",
+            "meta",
+            `${head}
+             setLocale("zh");
+             const day = buildDay(data, meta);
+             const rows = gpRows(day);
+             return rowHtml(rows.find(r => r.key === "calories"), 0, false, day, rows, new Set());`,
+        );
+        const html = render(data, META);
+        expect(plain(html)).toContain("低于预算 500 千卡");
+        expect(html).toMatch(/aria-label="[^"]*低于预算 500\s千卡/);
+    });
+
     test("judges calories against the goal plus the day's credit", () => {
         const r = cal(META);
         expect(r).toMatchObject({ t: 1900, g: 2400, base: 2000, credit: 400 });

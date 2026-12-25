@@ -1285,11 +1285,11 @@ const SAVED_MEALS: Record<
     },
     zh: {
         stored: "名称、描述、默认膳食类型",
-        access: "保存的膳食 (saved_meals.csv)",
-        terms: "保存的膳食及其成分",
-        rectification: "任何保存的膳食或计划膳食",
-        deleteAccount: "膳食、保存的膳食、水",
-        altCard: "膳食、保存的膳食",
+        access: "常用餐食 (saved_meals.csv)",
+        terms: "常用餐食及食材",
+        rectification: "常用餐食或计划餐食",
+        deleteAccount: "饮食记录、常用餐食、水",
+        altCard: "饮食记录、常用餐食",
     },
     ja: {
         stored: "名前を付けて保存した食事の、名前、説明、既定の食事の種類、1食分あたりの数値",
