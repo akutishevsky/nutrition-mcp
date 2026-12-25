@@ -27,6 +27,7 @@ import ja from "./translations/ja.json" with { type: "json" };
 import nl from "./translations/nl.json" with { type: "json" };
 import pl from "./translations/pl.json" with { type: "json" };
 import tr from "./translations/tr.json" with { type: "json" };
+import zh from "./translations/zh.json" with { type: "json" };
 import uk from "./translations/uk.json" with { type: "json" };
 
 export type NonEnLocale = Exclude<SiteLocale, "en">;
@@ -61,6 +62,7 @@ export const TRANSLATIONS: Record<NonEnLocale, TranslationBundle> = {
     nl: nl as unknown as TranslationBundle,
     pl: pl as unknown as TranslationBundle,
     tr: tr as unknown as TranslationBundle,
+    zh: zh as unknown as TranslationBundle,
     uk: uk as unknown as TranslationBundle,
 };
 

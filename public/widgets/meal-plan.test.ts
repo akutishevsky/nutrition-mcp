@@ -75,7 +75,7 @@ describe("meal plan whose owner is unknown (no _meta, nothing logged)", () => {
             const mine = words(draw(plan, own()));
             // "0 eaten" as this language's bar label starts or ends.
             const zeroEaten = S.barAria
-                .split(/(?<=\})[,、]|[,、]/)[0]!
+                .split(/(?<=\})[,、，]|[,、，]/)[0]!
                 .replace("{eaten}", "0");
             for (const claim of [zeroEaten, S.hintToday, ` ${S.keyEaten} `]) {
                 expect(mine).toContain(claim);

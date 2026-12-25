@@ -89,6 +89,7 @@ const QUOTES: Record<SiteLocale, [open: string, close: string]> = {
     pl: ["„", "”"],
     it: ["«", "»"],
     uk: ["«", "»"],
+    zh: ["“", "”"],
     ja: ["「", "」"],
     tr: ["“", "”"],
 };

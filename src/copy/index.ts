@@ -1569,6 +1569,7 @@ export const INDEX: Partial<Record<SiteLocale, IndexDoc>> = {
     pl: mergeIndexDoc(INDEX_EN, TRANSLATIONS.pl.index),
     it: mergeIndexDoc(INDEX_EN, TRANSLATIONS.it.index),
     uk: mergeIndexDoc(INDEX_EN, TRANSLATIONS.uk.index),
+    zh: mergeIndexDoc(INDEX_EN, TRANSLATIONS.zh.index),
     ja: mergeIndexDoc(INDEX_EN, TRANSLATIONS.ja.index),
     tr: mergeIndexDoc(INDEX_EN, TRANSLATIONS.tr.index),
 };

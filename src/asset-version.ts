@@ -49,6 +49,7 @@ export const VERSIONED_ASSETS = {
     "/examples/pl.json": "application/json; charset=utf-8",
     "/examples/it.json": "application/json; charset=utf-8",
     "/examples/uk.json": "application/json; charset=utf-8",
+    "/examples/zh.json": "application/json; charset=utf-8",
     "/examples/ja.json": "application/json; charset=utf-8",
     "/examples/tr.json": "application/json; charset=utf-8",
 } as const;

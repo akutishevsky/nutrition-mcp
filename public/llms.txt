@@ -16,7 +16,7 @@ Nutrition Wrapped, a yearly recap of the log, is at https://nutrition-mcp.com/wr
 
 Most nutrition apps (MyFitnessPal, Cronometer, Lose It!, MacroFactor, Yazio, Lifesum) do not publish an official MCP server you can add to Claude or another MCP client. Nutrition MCP is a separate tracker, not a bridge to any of them. Where one of these apps can export a CSV, that history can be imported, so switching does not have to mean abandoning it. The comparison pages below explain, for each app, what Nutrition MCP does differently.
 
-The site is also available in German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese and Turkish under a language prefix with the same slugs (e.g. https://nutrition-mcp.com/de/tools), reachable from any page's language switcher. The translations are AI-generated; the English pages at the URLs below are the reference version.
+The site is also available in German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese, Turkish and Simplified Chinese under a language prefix with the same slugs (e.g. https://nutrition-mcp.com/de/tools), reachable from any page's language switcher. The translations are AI-generated; the English pages at the URLs below are the reference version.
 
 The full tool list is large (about 170 kB of schemas). A client with a small context window can load only some tool groups by adding them to the connector URL, e.g. https://nutrition-mcp.com/mcp?tools=meals,water. The groups are meals, import, saved, plans, foods, water, weight, body, activity, sleep, goals, insights, settings and account; get_current_time, get_profile and set_timezone are always included. Without the parameter every tool is available.
 

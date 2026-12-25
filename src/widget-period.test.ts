@@ -285,9 +285,12 @@ describe("period labels follow the locale (shared/date.js)", () => {
         );
     });
 
-    test("de and ja use their own day/month order and punctuation", () => {
+    test("de, ja and zh use their own day/month order and punctuation", () => {
         expect(label("de", WIDGET_STRINGS.de!)).toContain(
             '<span class="plabel">6.–12. Juli</span>',
+        );
+        expect(label("zh", WIDGET_STRINGS.zh!)).toContain(
+            '<span class="plabel">7月6日至12日</span>',
         );
         expect(label("ja", WIDGET_STRINGS.ja!)).toContain(
             '<span class="plabel">7月6日〜12日</span>',

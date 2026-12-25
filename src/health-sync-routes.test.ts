@@ -583,6 +583,7 @@ describe("helpers", () => {
 
     test("localeFromAcceptLanguage picks the best supported base language", () => {
         expect(localeFromAcceptLanguage(undefined)).toBe("en");
+        expect(localeFromAcceptLanguage("zh-CN,zh;q=0.9")).toBe("zh");
         expect(localeFromAcceptLanguage("de-DE,de;q=0.9,en;q=0.8")).toBe("de");
         expect(localeFromAcceptLanguage("ru-RU,uk;q=0.8,en;q=0.5")).toBe("uk");
         expect(localeFromAcceptLanguage("en;q=0.4,ja;q=0.9")).toBe("ja");
