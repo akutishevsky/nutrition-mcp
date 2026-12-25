@@ -16,6 +16,7 @@ export const LOCALES = [
     "uk",
     "ja",
     "tr",
+    "zh",
 ] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -34,6 +35,7 @@ export const LOCALE_NAMES: Record<SiteLocale, string> = {
     it: "Italiano",
     uk: "Українська",
     ja: "日本語",
+    zh: "简体中文",
     tr: "Türkçe",
 };
 
@@ -80,6 +82,10 @@ export const TRANSLATION_NOTICE: Partial<
     uk: {
         text: "Цю сторінку перекладено за допомогою ШІ з англійської, і її не перевіряла людина.",
         linkText: "Читати оригінал англійською",
+    },
+    zh: {
+        text: "本页由 AI 从英文翻译，未经人工审核。",
+        linkText: "阅读英文原文",
     },
     ja: {
         text: "このページはAIによって英語から翻訳されており、人による確認は行われていません。",
@@ -128,6 +134,10 @@ export const LEGAL_TRANSLATION_NOTICE: Partial<
         text: "Цей переклад зроблено за допомогою ШІ, і він може містити помилки. Чинною є англійська версія.",
         linkText: "Читати англійську версію",
     },
+    zh: {
+        text: "本译文由 AI 生成，可能存在错误。正式条款以英文版为准。",
+        linkText: "阅读英文原文",
+    },
     ja: {
         text: "この翻訳はAIによるもので、誤りを含む可能性があります。正式な内容は英語版をご確認ください。",
         linkText: "英語版を読む",
@@ -150,6 +160,7 @@ export const HTML_LANG: Record<SiteLocale, string> = {
     it: "it",
     uk: "uk",
     ja: "ja",
+    zh: "zh",
     tr: "tr",
 };
 
@@ -164,6 +175,7 @@ export const OG_LOCALE: Record<SiteLocale, string> = {
     it: "it_IT",
     uk: "uk_UA",
     ja: "ja_JP",
+    zh: "zh_CN",
     tr: "tr_TR",
 };
 

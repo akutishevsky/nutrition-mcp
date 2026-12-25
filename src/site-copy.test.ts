@@ -915,6 +915,7 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
         pl: ["20 grudnia 2026", "20 grudnia 2026"],
         it: ["20 dicembre 2026", "20 dicembre 2026"],
         uk: ["20 грудня 2026 року", "20 грудня 2026 року"],
+        zh: ["2026年12月20日", "2026年12月20日"],
         ja: ["2026年12月20日", "2026年12月20日"],
         tr: ["20 Aralık 2026", "20 Aralık 2026"],
     };
@@ -1012,6 +1013,12 @@ const BRIEF13: Record<
         aggregateStats: "щонайменше три профілі",
         oldCarveOut: "зберігає строк дії, з яким його видали",
     },
+    zh: {
+        healthConsent: "这些都是健康数据",
+        regions: "制裁和出口管制法律",
+        aggregateStats: "至少三个用户",
+        oldCarveOut: "保留签发时的有效期",
+    },
     ja: {
         healthConsent: "健康データにあたります",
         regions: "制裁および輸出管理",
@@ -1105,6 +1112,12 @@ const GOALS_HISTORY: Record<
         access: "цілі та історія їхніх змін",
         terms: "історії цілей",
     },
+    zh: {
+        dated: "保留一份注明日期的副本",
+        stored: "目标及其更改历史记录",
+        access: "目标和目标更改历史记录",
+        terms: "目标历史记录",
+    },
     ja: {
         dated: "目標が変わるたびに日付付きの控えも保存し",
         stored: "目標とその変更履歴、プロフィール設定",
@@ -1151,6 +1164,7 @@ const NUTRIENT_SOURCES_ACCESS: Record<SiteLocale, string> = {
     nl: "de herkomst van elke voedingswaarde",
     pl: "pochodzenie każdej wartości odżywczej",
     uk: "походження кожного поживного значення",
+    zh: "每个营养值的来源",
     ja: "各栄養値の出典",
     tr: "her besin değerinin kaynağıyla",
 };
@@ -1269,6 +1283,14 @@ const SAVED_MEALS: Record<
         deleteAccount: "твої прийоми їжі, збережені страви, воду",
         altCard: "прийоми їжі, збережені страви, вода",
     },
+    zh: {
+        stored: "名称、描述、默认膳食类型",
+        access: "保存的膳食 (saved_meals.csv)",
+        terms: "保存的膳食及其成分",
+        rectification: "任何保存的膳食或计划膳食",
+        deleteAccount: "膳食、保存的膳食、水",
+        altCard: "膳食、保存的膳食",
+    },
     ja: {
         stored: "名前を付けて保存した食事の、名前、説明、既定の食事の種類、1食分あたりの数値",
         access: "保存した食事（saved_meals.csv）",
@@ -1339,6 +1361,7 @@ const SEARCH_MEALS_SAVED: Record<SiteLocale, string> = {
     nl: "opgeslagen maaltijden waarvan de naam, beschrijving of ingrediënten overeenkomen",
     pl: "zapisane posiłki, których nazwa, opis lub składniki pasują",
     uk: "збережені страви, чия назва, опис чи інгредієнти збігаються",
+    zh: "名称、描述或成分相匹配的餐食",
     ja: "名前・説明・材料が一致する保存した食事",
     tr: "adı, açıklaması ya da malzemeleri eşleşen kayıtlı yemeklerini",
 };
@@ -1881,6 +1904,7 @@ const LANDING_SAVED_MEALS: Record<
     pl: { saved: "zapisan", ingredient: "składnik" },
     it: { saved: "salvat", ingredient: "ingredient" },
     uk: { saved: "збережен", ingredient: "інгредієнт" },
+    zh: { saved: "保存", ingredient: "成分" },
     ja: { saved: "保存", ingredient: "材料" },
     tr: { saved: "kayıtlı", ingredient: "malzeme" },
 };
@@ -1970,6 +1994,7 @@ const LANDING_TRACK_SATURATED = {
     pl: /nasycon/,
     it: /saturi/,
     uk: /насичен/,
+    zh: /饱和/,
     ja: /飽和/,
     tr: /doymuş/,
 };
@@ -2441,4 +2466,23 @@ test("partner.js sets text only, asks inside the page and logs nothing", async (
             banned,
             used: false,
         });
+});
+
+test("Chinese landing examples translate the dialogue and preserve card and speaker identifiers", () => {
+    const en = INDEX.en!;
+    const zh = INDEX.zh!;
+    expect(zh.hero.chat.exchanges.map((e) => [e.card, e.meal?.type])).toEqual(
+        en.hero.chat.exchanges.map((e) => [e.card, e.meal?.type]),
+    );
+    for (const [i, slide] of zh.examples.slides.entries()) {
+        const source = en.examples.slides[i]!;
+        expect(slide.id).toBe(source.id);
+        expect(slide.title).toMatch(/\p{Script=Han}/u);
+        expect(slide.messages.map((m) => m.from)).toEqual(
+            source.messages.map((m) => m.from),
+        );
+        expect(slide.messages.some((m) => /\p{Script=Han}/u.test(m.text))).toBe(
+            true,
+        );
+    }
 });
