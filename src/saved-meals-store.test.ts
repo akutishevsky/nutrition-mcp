@@ -288,202 +288,241 @@ function savedFromPartner(savedId: unknown): boolean {
     );
 }
 
-/** The write functions, with the effects of the SQL in the migration. */
-function rpc(name: string, a: Record<string, unknown>): Response {
-    const now = new Date().toISOString();
-    const writeItems = (
-        table: "meal_items" | "saved_meal_items" | "planned_meal_items",
-        parentKey: "meal_id" | "saved_meal_id" | "planned_meal_id",
-        parentId: string,
-        items: Record<string, unknown>[],
-    ) => {
-        for (const it of items) {
-            (tables[table] ??= []).push({
-                id: freshId(),
-                [parentKey]: parentId,
-                user_id: a.p_user_id,
-                ...it,
-            });
-        }
-    };
+type RpcArgs = Record<string, unknown>;
 
-    if (name === "insert_meal_with_items") {
-        const meal = a.p_meal as Record<string, unknown>;
-        const existing = (tables.meals ?? []).find(
-            (r) =>
-                r.user_id === a.p_user_id &&
-                r.idempotency_key === meal.idempotency_key,
-        );
-        if (existing) {
-            return json({ meal: existing, deduplicated: true });
-        }
-        // meals.saved_meal_id references saved_meals.
-        if (
-            meal.saved_meal_id != null &&
-            !(tables.saved_meals ?? []).some((r) => r.id === meal.saved_meal_id)
-        ) {
-            return json(
-                {
-                    code: "23503",
-                    message:
-                        'insert or update on table "meals" violates foreign key constraint "meals_saved_meal_id_fkey"',
-                    details: null,
-                    hint: null,
-                },
-                409,
-            );
-        }
-        const row: Row = {
+/** Adds the call's p_items to an item table, under the row they belong to. */
+function writeItems(
+    a: RpcArgs,
+    table: "meal_items" | "saved_meal_items" | "planned_meal_items",
+    parentKey: "meal_id" | "saved_meal_id" | "planned_meal_id",
+    parentId: string,
+) {
+    const items = a.p_items as Record<string, unknown>[];
+    for (const it of items) {
+        (tables[table] ??= []).push({
             id: freshId(),
-            user_id: a.p_user_id as string,
-            ...meal,
-            saved_meal_id: meal.saved_meal_id ?? null,
-            added_by_partner:
-                meal.added_by_partner === true ||
-                savedFromPartner(meal.saved_meal_id),
-        };
-        (tables.meals ??= []).push(row);
-        writeItems(
-            "meal_items",
-            "meal_id",
-            row.id,
-            a.p_items as Record<string, unknown>[],
-        );
-        return json({ meal: row, deduplicated: false });
-    }
-
-    if (name === "update_meal_with_items") {
-        const row = (tables.meals ?? []).find(
-            (r) => r.id === a.p_meal_id && r.user_id === a.p_user_id,
-        );
-        if (!row) return json(null);
-        const fields = a.p_fields as Record<string, unknown>;
-        for (const [k, v] of Object.entries(fields)) row[k] = v;
-        tables.meal_items = (tables.meal_items ?? []).filter(
-            (r) => r.meal_id !== row.id,
-        );
-        writeItems(
-            "meal_items",
-            "meal_id",
-            row.id,
-            a.p_items as Record<string, unknown>[],
-        );
-        return json(row);
-    }
-
-    if (name === "insert_saved_meal") {
-        const saved = a.p_saved as Record<string, unknown>;
-        if (uniqueSavedName(a.p_user_id as string, String(saved.name))) {
-            return conflict();
-        }
-        const row: Row = {
-            id: freshId(),
-            user_id: a.p_user_id as string,
-            created_at: now,
-            updated_at: now,
-            ...saved,
-        };
-        (tables.saved_meals ??= []).push(row);
-        writeItems(
-            "saved_meal_items",
-            "saved_meal_id",
-            row.id,
-            a.p_items as Record<string, unknown>[],
-        );
-        return json(row);
-    }
-
-    if (name === "update_saved_meal") {
-        const row = (tables.saved_meals ?? []).find(
-            (r) => r.id === a.p_id && r.user_id === a.p_user_id,
-        );
-        if (!row) return json(null);
-        const fields = a.p_fields as Record<string, unknown>;
-        const nextName = fields.name ?? row.name;
-        if (uniqueSavedName(a.p_user_id as string, String(nextName), row.id)) {
-            return conflict();
-        }
-        for (const [k, v] of Object.entries(fields)) row[k] = v;
-        row.updated_at = now;
-        if (Array.isArray(a.p_items)) {
-            tables.saved_meal_items = (tables.saved_meal_items ?? []).filter(
-                (r) => r.saved_meal_id !== row.id,
-            );
-            writeItems(
-                "saved_meal_items",
-                "saved_meal_id",
-                row.id,
-                a.p_items as Record<string, unknown>[],
-            );
-        }
-        return json(row);
-    }
-
-    if (name === "insert_planned_meal") {
-        // 20261207120000_planned_meals_limit.sql: a locked count, refused at 200.
-        const held = (tables.planned_meals ?? []).filter(
-            (r) => r.user_id === a.p_user_id,
-        ).length;
-        if (held >= 200)
-            return json(
-                {
-                    code: "P0001",
-                    message: "planned_meal_limit",
-                    details:
-                        "This user already holds the most planned meals allowed.",
-                    hint: null,
-                },
-                400,
-            );
-        const row: Row = {
-            id: freshId(),
-            user_id: a.p_user_id as string,
-            created_at: now,
-            updated_at: now,
-            ...(a.p_meal as Record<string, unknown>),
-            partner_text: savedFromPartner(
-                (a.p_meal as Record<string, unknown>).saved_meal_id,
-            ),
-        };
-        (tables.planned_meals ??= []).push(row);
-        writeItems(
-            "planned_meal_items",
-            "planned_meal_id",
-            row.id,
-            a.p_items as Record<string, unknown>[],
-        );
-        return json(row);
-    }
-
-    if (name === "confirm_planned_meal") {
-        const removed = (tables.planned_meals ?? []).filter(
-            (r) => r.id === a.p_planned_id && r.user_id === a.p_user_id,
-        );
-        if (removed.length === 0) return json(null);
-        // One transaction: a failed meal insert puts the plan back.
-        const before = {
-            planned_meals: tables.planned_meals!,
-            planned_meal_items: tables.planned_meal_items ?? [],
-        };
-        tables.planned_meals = tables.planned_meals!.filter(
-            (r) => !removed.includes(r),
-        );
-        cascadeDelete("planned_meals", removed);
-        const inserted = rpc("insert_meal_with_items", {
-            p_user_id: a.p_user_id,
-            p_meal: {
-                ...(a.p_meal as Record<string, unknown>),
-                added_by_partner: removed.some(
-                    (r) => r.added_by_partner || r.partner_text,
-                ),
-            },
-            p_items: a.p_items,
+            [parentKey]: parentId,
+            user_id: a.p_user_id,
+            ...it,
         });
-        if (!inserted.ok) Object.assign(tables, before);
-        return inserted;
+    }
+}
+
+function rpcInsertMealWithItems(a: RpcArgs): Response {
+    const meal = a.p_meal as Record<string, unknown>;
+    const existing = (tables.meals ?? []).find(
+        (r) =>
+            r.user_id === a.p_user_id &&
+            r.idempotency_key === meal.idempotency_key,
+    );
+    if (existing) {
+        return json({ meal: existing, deduplicated: true });
+    }
+    // meals.saved_meal_id references saved_meals.
+    if (
+        meal.saved_meal_id != null &&
+        !(tables.saved_meals ?? []).some((r) => r.id === meal.saved_meal_id)
+    ) {
+        return json(
+            {
+                code: "23503",
+                message:
+                    'insert or update on table "meals" violates foreign key constraint "meals_saved_meal_id_fkey"',
+                details: null,
+                hint: null,
+            },
+            409,
+        );
+    }
+    const row: Row = {
+        id: freshId(),
+        user_id: a.p_user_id as string,
+        ...meal,
+        saved_meal_id: meal.saved_meal_id ?? null,
+        added_by_partner:
+            meal.added_by_partner === true ||
+            savedFromPartner(meal.saved_meal_id),
+    };
+    (tables.meals ??= []).push(row);
+    writeItems(a, "meal_items", "meal_id", row.id);
+    return json({ meal: row, deduplicated: false });
+}
+
+function rpcUpdateMealWithItems(a: RpcArgs): Response {
+    const row = (tables.meals ?? []).find(
+        (r) => r.id === a.p_meal_id && r.user_id === a.p_user_id,
+    );
+    if (!row) return json(null);
+    const fields = a.p_fields as Record<string, unknown>;
+    for (const [k, v] of Object.entries(fields)) row[k] = v;
+    tables.meal_items = (tables.meal_items ?? []).filter(
+        (r) => r.meal_id !== row.id,
+    );
+    writeItems(a, "meal_items", "meal_id", row.id);
+    return json(row);
+}
+
+function rpcInsertSavedMeal(a: RpcArgs): Response {
+    const now = new Date().toISOString();
+    const saved = a.p_saved as Record<string, unknown>;
+    if (uniqueSavedName(a.p_user_id as string, String(saved.name))) {
+        return conflict();
+    }
+    const row: Row = {
+        id: freshId(),
+        user_id: a.p_user_id as string,
+        created_at: now,
+        updated_at: now,
+        ...saved,
+    };
+    (tables.saved_meals ??= []).push(row);
+    writeItems(a, "saved_meal_items", "saved_meal_id", row.id);
+    return json(row);
+}
+
+function rpcUpdateSavedMeal(a: RpcArgs): Response {
+    const now = new Date().toISOString();
+    const row = (tables.saved_meals ?? []).find(
+        (r) => r.id === a.p_id && r.user_id === a.p_user_id,
+    );
+    if (!row) return json(null);
+    const fields = a.p_fields as Record<string, unknown>;
+    const nextName = fields.name ?? row.name;
+    if (uniqueSavedName(a.p_user_id as string, String(nextName), row.id)) {
+        return conflict();
+    }
+    for (const [k, v] of Object.entries(fields)) row[k] = v;
+    row.updated_at = now;
+    if (Array.isArray(a.p_items)) {
+        tables.saved_meal_items = (tables.saved_meal_items ?? []).filter(
+            (r) => r.saved_meal_id !== row.id,
+        );
+        writeItems(a, "saved_meal_items", "saved_meal_id", row.id);
+    }
+    return json(row);
+}
+
+function rpcInsertPlannedMeal(a: RpcArgs): Response {
+    const now = new Date().toISOString();
+    // 20261207120000_planned_meals_limit.sql: a locked count, refused at 200.
+    const held = (tables.planned_meals ?? []).filter(
+        (r) => r.user_id === a.p_user_id,
+    ).length;
+    if (held >= 200)
+        return json(
+            {
+                code: "P0001",
+                message: "planned_meal_limit",
+                details:
+                    "This user already holds the most planned meals allowed.",
+                hint: null,
+            },
+            400,
+        );
+    const row: Row = {
+        id: freshId(),
+        user_id: a.p_user_id as string,
+        created_at: now,
+        updated_at: now,
+        ...(a.p_meal as Record<string, unknown>),
+        partner_text: savedFromPartner(
+            (a.p_meal as Record<string, unknown>).saved_meal_id,
+        ),
+    };
+    (tables.planned_meals ??= []).push(row);
+    writeItems(a, "planned_meal_items", "planned_meal_id", row.id);
+    return json(row);
+}
+
+function rpcConfirmPlannedMeal(a: RpcArgs): Response {
+    const removed = (tables.planned_meals ?? []).filter(
+        (r) => r.id === a.p_planned_id && r.user_id === a.p_user_id,
+    );
+    if (removed.length === 0) return json(null);
+    // One transaction: a failed meal insert puts the plan back.
+    const before = {
+        planned_meals: tables.planned_meals!,
+        planned_meal_items: tables.planned_meal_items ?? [],
+    };
+    tables.planned_meals = tables.planned_meals!.filter(
+        (r) => !removed.includes(r),
+    );
+    cascadeDelete("planned_meals", removed);
+    const inserted = rpcInsertMealWithItems({
+        p_user_id: a.p_user_id,
+        p_meal: {
+            ...(a.p_meal as Record<string, unknown>),
+            added_by_partner: removed.some(
+                (r) => r.added_by_partner || r.partner_text,
+            ),
+        },
+        p_items: a.p_items,
+    });
+    if (!inserted.ok) Object.assign(tables, before);
+    return inserted;
+}
+
+/** The write functions, with the effects of the SQL in the migration. */
+function rpc(name: string, a: RpcArgs): Response {
+    switch (name) {
+        case "insert_meal_with_items":
+            return rpcInsertMealWithItems(a);
+        case "update_meal_with_items":
+            return rpcUpdateMealWithItems(a);
+        case "insert_saved_meal":
+            return rpcInsertSavedMeal(a);
+        case "update_saved_meal":
+            return rpcUpdateSavedMeal(a);
+        case "insert_planned_meal":
+            return rpcInsertPlannedMeal(a);
+        case "confirm_planned_meal":
+            return rpcConfirmPlannedMeal(a);
+        default:
+            return refuse(`rpc ${name}`);
+    }
+}
+
+/** Answers a GET or HEAD of a table, paged as PostgREST pages it. */
+function readTable(
+    req: Request,
+    table: string,
+    params: URLSearchParams,
+): Response {
+    const accept = req.headers.get("accept") ?? "";
+    const wantsCount = (req.headers.get("prefer") ?? "").includes(
+        "count=exact",
+    );
+    const all = filtered(table, params);
+    const sorted = sortRows(all, params.get("order"));
+
+    if (req.method === "HEAD") {
+        return new Response(null, {
+            status: 200,
+            headers: { "content-range": `*/${all.length}` },
+        });
     }
 
-    return refuse(`rpc ${name}`);
+    if (req.method !== "GET") return refuse(`${req.method} ${table}`);
+
+    const offset = Number(params.get("offset") ?? 0);
+    const limitParam = params.get("limit");
+    const limit = Math.min(
+        limitParam === null ? MAX_ROWS : Number(limitParam),
+        MAX_ROWS,
+    );
+    const page = sorted.slice(offset, offset + limit);
+
+    if (accept.includes("object+json")) {
+        return all.length === 1
+            ? json(all[0])
+            : json({ code: "PGRST116", message: "no rows" }, 406);
+    }
+
+    const range =
+        page.length === 0
+            ? `*/${all.length}`
+            : `${offset}-${offset + page.length - 1}/${wantsCount ? all.length : "*"}`;
+    return json(page, 200, { "content-range": range });
 }
 
 async function fakePostgrest(
@@ -497,9 +536,6 @@ async function fakePostgrest(
     const url = new URL(req.url);
     const path = url.pathname.replace(/^\/rest\/v1\//, "");
     const accept = req.headers.get("accept") ?? "";
-    const wantsCount = (req.headers.get("prefer") ?? "").includes(
-        "count=exact",
-    );
 
     if (path.startsWith("rpc/")) {
         const body = (await req.json()) as Record<string, unknown>;
@@ -542,37 +578,7 @@ async function fakePostgrest(
         return json(removed);
     }
 
-    const all = filtered(table, url.searchParams);
-    const sorted = sortRows(all, url.searchParams.get("order"));
-
-    if (req.method === "HEAD") {
-        return new Response(null, {
-            status: 200,
-            headers: { "content-range": `*/${all.length}` },
-        });
-    }
-
-    if (req.method !== "GET") return refuse(`${req.method} ${table}`);
-
-    const offset = Number(url.searchParams.get("offset") ?? 0);
-    const limitParam = url.searchParams.get("limit");
-    const limit = Math.min(
-        limitParam === null ? MAX_ROWS : Number(limitParam),
-        MAX_ROWS,
-    );
-    const page = sorted.slice(offset, offset + limit);
-
-    if (accept.includes("object+json")) {
-        return all.length === 1
-            ? json(all[0])
-            : json({ code: "PGRST116", message: "no rows" }, 406);
-    }
-
-    const range =
-        page.length === 0
-            ? `*/${all.length}`
-            : `${offset}-${offset + page.length - 1}/${wantsCount ? all.length : "*"}`;
-    return json(page, 200, { "content-range": range });
+    return readTable(req, table, url.searchParams);
 }
 
 function seed(table: string, rows: Record<string, unknown>[]) {

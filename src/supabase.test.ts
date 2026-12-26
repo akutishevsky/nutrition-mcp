@@ -1132,6 +1132,68 @@ describe("goals history", () => {
               ? 1
               : a.id - b.id;
 
+    async function saveGoals(req: Request, url: URL): Promise<Response> {
+        const q = url.searchParams;
+        if (q.get("on_conflict") !== "user_id") refuse("upsert conflict");
+        const body = (await req.json()) as Record<string, unknown>;
+        goalsRow = { ...goalsRow, ...body };
+        const accept = req.headers.get("accept") ?? "";
+        return json(accept.includes("object+json") ? goalsRow : [goalsRow]);
+    }
+
+    function readGoals(req: Request, url: URL): Response {
+        const q = url.searchParams;
+        const userId = q.get("user_id")?.replace(/^eq\./, "");
+        if (!userId) refuse(`unscoped goals read ${url.search}`);
+        const rows = goalsRow && goalsRow.user_id === userId ? [goalsRow] : [];
+        const accept = req.headers.get("accept") ?? "";
+        if (accept.includes("object+json")) {
+            return rows.length === 1
+                ? json(rows[0])
+                : json({ message: "no rows" }, 406);
+        }
+        return json(rows);
+    }
+
+    async function saveHistory(req: Request): Promise<Response> {
+        const body = (await req.json()) as Record<string, unknown>;
+        if (failHistoryInserts > 0) {
+            failHistoryInserts--;
+            return json({ message: "connection reset" }, 503);
+        }
+        historyInserts.push(body);
+        history.push({ id: nextId++, ...body } as HistoryRow);
+        return new Response(null, { status: 201 });
+    }
+
+    function readHistory(req: Request, url: URL): Response {
+        const q = url.searchParams;
+        const userId = q.get("user_id")?.replace(/^eq\./, "");
+        if (!userId) refuse(`unscoped read ${url.search}`);
+        const mine = history
+            .filter((r) => r.user_id === userId)
+            .sort(byEffectiveAtThenId);
+        const order = q.get("order");
+        if (order === "effective_at.desc,id.desc") {
+            if (q.get("limit") !== "1") refuse("latest without limit");
+            return json(mine.slice(-1));
+        }
+        if (order !== "effective_at.asc,id.asc") refuse(`order=${order}`);
+        if (!q.has("offset") || !q.has("limit")) refuse("unbounded read");
+        const offset = Number(q.get("offset"));
+        const limit = Number(q.get("limit"));
+        const page = mine.slice(
+            offset,
+            offset + Math.min(limit, historyMaxRows),
+        );
+        const counted = req.headers.get("prefer")?.includes("count=exact");
+        const range =
+            page.length === 0 ? "*" : `${offset}-${offset + page.length - 1}`;
+        return json(page, 200, {
+            "content-range": `${range}/${counted ? mine.length : "*"}`,
+        });
+    }
+
     async function fakePostgrest(
         input: string | URL | Request,
         init?: RequestInit,
@@ -1142,71 +1204,19 @@ describe("goals history", () => {
                 : new Request(input.toString(), init);
         const url = new URL(req.url);
         const table = url.pathname.replace(/^\/rest\/v1\//, "");
-        const q = url.searchParams;
 
-        if (table === "nutrition_goals" && req.method === "POST") {
-            if (q.get("on_conflict") !== "user_id") refuse("upsert conflict");
-            const body = (await req.json()) as Record<string, unknown>;
-            goalsRow = { ...goalsRow, ...body };
-            const accept = req.headers.get("accept") ?? "";
-            return json(accept.includes("object+json") ? goalsRow : [goalsRow]);
+        switch (`${req.method} ${table}`) {
+            case "POST nutrition_goals":
+                return saveGoals(req, url);
+            case "GET nutrition_goals":
+                return readGoals(req, url);
+            case "POST nutrition_goals_history":
+                return saveHistory(req);
+            case "GET nutrition_goals_history":
+                return readHistory(req, url);
+            default:
+                return refuse(`${req.method} ${req.url}`);
         }
-
-        if (table === "nutrition_goals" && req.method === "GET") {
-            const userId = q.get("user_id")?.replace(/^eq\./, "");
-            if (!userId) refuse(`unscoped goals read ${url.search}`);
-            const rows =
-                goalsRow && goalsRow.user_id === userId ? [goalsRow] : [];
-            const accept = req.headers.get("accept") ?? "";
-            if (accept.includes("object+json")) {
-                return rows.length === 1
-                    ? json(rows[0])
-                    : json({ message: "no rows" }, 406);
-            }
-            return json(rows);
-        }
-
-        if (table === "nutrition_goals_history" && req.method === "POST") {
-            const body = (await req.json()) as Record<string, unknown>;
-            if (failHistoryInserts > 0) {
-                failHistoryInserts--;
-                return json({ message: "connection reset" }, 503);
-            }
-            historyInserts.push(body);
-            history.push({ id: nextId++, ...body } as HistoryRow);
-            return new Response(null, { status: 201 });
-        }
-
-        if (table === "nutrition_goals_history" && req.method === "GET") {
-            const userId = q.get("user_id")?.replace(/^eq\./, "");
-            if (!userId) refuse(`unscoped read ${url.search}`);
-            const mine = history
-                .filter((r) => r.user_id === userId)
-                .sort(byEffectiveAtThenId);
-            const order = q.get("order");
-            if (order === "effective_at.desc,id.desc") {
-                if (q.get("limit") !== "1") refuse("latest without limit");
-                return json(mine.slice(-1));
-            }
-            if (order !== "effective_at.asc,id.asc") refuse(`order=${order}`);
-            if (!q.has("offset") || !q.has("limit")) refuse("unbounded read");
-            const offset = Number(q.get("offset"));
-            const limit = Number(q.get("limit"));
-            const page = mine.slice(
-                offset,
-                offset + Math.min(limit, historyMaxRows),
-            );
-            const counted = req.headers.get("prefer")?.includes("count=exact");
-            const range =
-                page.length === 0
-                    ? "*"
-                    : `${offset}-${offset + page.length - 1}`;
-            return json(page, 200, {
-                "content-range": `${range}/${counted ? mine.length : "*"}`,
-            });
-        }
-
-        refuse(`${req.method} ${req.url}`);
     }
 
     const envBefore = {
@@ -1685,6 +1695,55 @@ describe("meal writes persist added_sugar_g", () => {
         return q.get(col)?.replace(/^eq\./, "");
     }
 
+    // A PATCH is applied only when every guard filter on a sugar column holds,
+    // the way PostgREST would: `eq.<n>` compares the stored number, `is.null`
+    // a NULL.
+    function guardsHold(r: Record<string, unknown>, q: URLSearchParams) {
+        return ["sugar_g", "added_sugar_g"].every((col) => {
+            const f = q.get(col);
+            if (f === null) return true;
+            if (f === "is.null") return r[col] == null;
+            const m = f.match(/^eq\.(.*)$/);
+            if (!m) throw new Error(`meals stub: filter ${col}=${f}`);
+            return r[col] != null && Number(m[1]) === r[col];
+        });
+    }
+
+    function readMeals(q: URLSearchParams, single: boolean): Response {
+        const key = eqParam(q, "idempotency_key");
+        const id = eqParam(q, "id");
+        const found = rows.filter(
+            (r) =>
+                r.user_id === eqParam(q, "user_id") &&
+                (key === undefined || r.idempotency_key === key) &&
+                (id === undefined || r.id === id),
+        );
+        if (single) {
+            return found.length === 1
+                ? json(found[0])
+                : json({ message: "no rows" }, 406);
+        }
+        return json(found);
+    }
+
+    function patchMeal(
+        q: URLSearchParams,
+        single: boolean,
+        body: Record<string, unknown>,
+    ): Response {
+        patchQueries.push(q);
+        const row = rows.find(
+            (r) =>
+                r.id === eqParam(q, "id") &&
+                r.user_id === eqParam(q, "user_id") &&
+                guardsHold(r, q),
+        );
+        if (!row) return single ? json({ message: "no rows" }, 406) : json([]);
+        patches.push(body);
+        Object.assign(row, body);
+        return json(single ? row : [row]);
+    }
+
     async function fakeMeals(
         input: string | URL | Request,
         init?: RequestInit,
@@ -1707,22 +1766,7 @@ describe("meal writes persist added_sugar_g", () => {
             throw new Error(`meals stub: unscoped ${url.search}`);
         }
 
-        if (req.method === "GET") {
-            const key = eqParam(q, "idempotency_key");
-            const id = eqParam(q, "id");
-            const found = rows.filter(
-                (r) =>
-                    r.user_id === userId &&
-                    (key === undefined || r.idempotency_key === key) &&
-                    (id === undefined || r.id === id),
-            );
-            if (single) {
-                return found.length === 1
-                    ? json(found[0])
-                    : json({ message: "no rows" }, 406);
-            }
-            return json(found);
-        }
+        if (req.method === "GET") return readMeals(q, single);
         if (req.method === "POST") {
             const body = (await req.json()) as Record<string, unknown>;
             inserts.push(body);
@@ -1732,30 +1776,7 @@ describe("meal writes persist added_sugar_g", () => {
         }
         if (req.method === "PATCH") {
             const body = (await req.json()) as Record<string, unknown>;
-            patchQueries.push(q);
-            // Applied only when every guard filter on a sugar column holds,
-            // the way PostgREST would: `eq.<n>` compares the stored number,
-            // `is.null` a NULL.
-            const guardsHold = (r: Record<string, unknown>) =>
-                ["sugar_g", "added_sugar_g"].every((col) => {
-                    const f = q.get(col);
-                    if (f === null) return true;
-                    if (f === "is.null") return r[col] == null;
-                    const m = f.match(/^eq\.(.*)$/);
-                    if (!m) throw new Error(`meals stub: filter ${col}=${f}`);
-                    return r[col] != null && Number(m[1]) === r[col];
-                });
-            const row = rows.find(
-                (r) =>
-                    r.id === eqParam(q, "id") &&
-                    r.user_id === userId &&
-                    guardsHold(r),
-            );
-            if (!row)
-                return single ? json({ message: "no rows" }, 406) : json([]);
-            patches.push(body);
-            Object.assign(row, body);
-            return json(single ? row : [row]);
+            return patchMeal(q, single, body);
         }
         throw new Error(`meals stub refused ${req.method} ${req.url}`);
     }
@@ -1955,6 +1976,22 @@ describe("meal writes persist saturated and trans fat (#201)", () => {
         return q.get(col)?.replace(/^eq\./, "");
     }
 
+    function readMeals(q: URLSearchParams, single: boolean): Response {
+        const id = eqParam(q, "id");
+        const key = eqParam(q, "idempotency_key");
+        const found = mealRows.filter(
+            (r) =>
+                (id === undefined || r.id === id) &&
+                (key === undefined || r.idempotency_key === key),
+        );
+        if (single) {
+            return found.length === 1
+                ? json(found[0])
+                : json({ message: "no rows" }, 406);
+        }
+        return json(found);
+    }
+
     async function fakeWrites(
         input: string | URL | Request,
         init?: RequestInit,
@@ -1971,63 +2008,54 @@ describe("meal writes persist saturated and trans fat (#201)", () => {
         );
         const body = req.method === "GET" ? null : await req.json();
 
-        if (req.method === "GET" && path === "meals") {
-            const id = eqParam(q, "id");
-            const key = eqParam(q, "idempotency_key");
-            const found = mealRows.filter(
-                (r) =>
-                    (id === undefined || r.id === id) &&
-                    (key === undefined || r.idempotency_key === key),
-            );
-            if (single) {
-                return found.length === 1
-                    ? json(found[0])
-                    : json({ message: "no rows" }, 406);
+        switch (`${req.method} ${path}`) {
+            case "GET meals": {
+                return readMeals(q, single);
             }
-            return json(found);
+            case "POST meals": {
+                const row = { id: MEAL_ID, ...(body as object) };
+                posts.push({ path, body: body as Record<string, unknown> });
+                mealRows.push(row);
+                return json(single ? row : [row], 201);
+            }
+            case "PATCH meals": {
+                const id = eqParam(q, "id");
+                const row = mealRows.find((r) => r.id === id);
+                if (!row) return json([]);
+                patches.push(body as Record<string, unknown>);
+                Object.assign(row, body);
+                return json(single ? row : [row]);
+            }
+            case "POST rpc/insert_meal_with_items": {
+                const b = body as { p_meal: Record<string, unknown> };
+                posts.push({ path, body: body as Record<string, unknown> });
+                const row = { id: MEAL_ID, ...b.p_meal };
+                mealRows.push(row);
+                return json({ meal: row, deduplicated: false });
+            }
+            case "POST rpc/update_meal_with_items": {
+                posts.push({ path, body: body as Record<string, unknown> });
+                const b = body as { p_meal_id: string; p_fields: object };
+                return json({ id: b.p_meal_id, ...b.p_fields });
+            }
+            // maybeSingle reads the first element of an array: no rows is [].
+            case "GET nutrition_goals":
+            case "GET nutrition_goals_history": {
+                return json([]);
+            }
+            case "POST nutrition_goals": {
+                const row = Array.isArray(body) ? body[0] : body;
+                posts.push({ path, body: row as Record<string, unknown> });
+                return json(single ? row : [row], 201);
+            }
+            case "POST nutrition_goals_history": {
+                return json([], 201);
+            }
+            default:
+                throw new Error(
+                    `meal-writes stub refused ${req.method} ${req.url}`,
+                );
         }
-        if (req.method === "POST" && path === "meals") {
-            const row = { id: MEAL_ID, ...(body as object) };
-            posts.push({ path, body: body as Record<string, unknown> });
-            mealRows.push(row);
-            return json(single ? row : [row], 201);
-        }
-        if (req.method === "PATCH" && path === "meals") {
-            const id = eqParam(q, "id");
-            const row = mealRows.find((r) => r.id === id);
-            if (!row) return json([]);
-            patches.push(body as Record<string, unknown>);
-            Object.assign(row, body);
-            return json(single ? row : [row]);
-        }
-        if (req.method === "POST" && path === "rpc/insert_meal_with_items") {
-            const b = body as { p_meal: Record<string, unknown> };
-            posts.push({ path, body: body as Record<string, unknown> });
-            const row = { id: MEAL_ID, ...b.p_meal };
-            mealRows.push(row);
-            return json({ meal: row, deduplicated: false });
-        }
-        if (req.method === "POST" && path === "rpc/update_meal_with_items") {
-            posts.push({ path, body: body as Record<string, unknown> });
-            const b = body as { p_meal_id: string; p_fields: object };
-            return json({ id: b.p_meal_id, ...b.p_fields });
-        }
-        // maybeSingle reads the first element of an array: no rows is [].
-        if (req.method === "GET" && path === "nutrition_goals") {
-            return json([]);
-        }
-        if (req.method === "GET" && path === "nutrition_goals_history") {
-            return json([]);
-        }
-        if (req.method === "POST" && path === "nutrition_goals") {
-            const row = Array.isArray(body) ? body[0] : body;
-            posts.push({ path, body: row as Record<string, unknown> });
-            return json(single ? row : [row], 201);
-        }
-        if (req.method === "POST" && path === "nutrition_goals_history") {
-            return json([], 201);
-        }
-        throw new Error(`meal-writes stub refused ${req.method} ${req.url}`);
     }
 
     const envBefore = {

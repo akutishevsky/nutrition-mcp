@@ -151,6 +151,42 @@ export function gpStatus(
     return g > 0 && g - t < frac * g ? "near" : "ok";
 }
 
+/** A metric's total for the day: null = not recorded, undefined = no figure. */
+function gpTotal(key: GpKey, day: GpDay): number | null | undefined {
+    const raw = day.totals[key];
+    // A day with no meals has no meal nutrient at all: 0, not "not
+    // recorded" (water is its own total).
+    if (day.meals.length === 0 && key !== "water") return 0;
+    const t = raw === null || Number.isFinite(raw) ? raw : undefined;
+    return key === "alcohol" ? (t ?? 0) : t;
+}
+
+/** The activity credit that raises `key`'s goal: calories only, whole kcal. */
+function gpCredit(key: GpKey, day: GpDay): number {
+    if (key !== "calories") return 0;
+    const credit = day.calCredit ?? 0;
+    return Number.isFinite(credit) && credit > 0 ? Math.round(credit) : 0;
+}
+
+/** The row of a metric that can have a goal, or null when none is set or the
+ * day has no figure to show against it. */
+function gpGoalRow(
+    m: GpMetric,
+    day: GpDay,
+    t: number | null | undefined,
+): GpRow | null {
+    const set = day.goals[m.key];
+    if (!gpActive(m.kind, set) || t === undefined) return null;
+    // Credited activity counts against intake (src/activity.ts), so the
+    // calorie row is judged against the goal plus the day's credit, the
+    // same verdict as the tool's own "net intake" line (#270).
+    const credit = gpCredit(m.key, day);
+    const g = set + credit;
+    const st = t === null ? "nr" : gpStatus(m.kind, m.unit, t, g);
+    const extra = credit > 0 ? { base: set, credit } : {};
+    return { ...m, t, g, st, ...extra };
+}
+
 /**
  * One row per metric the view shows: every goal that is set (scored, or "nr"
  * when the day has no total for it), plus trans fat for reference when the day
@@ -159,16 +195,9 @@ export function gpStatus(
  */
 export function gpRows(day: GpDay): GpRow[] {
     const rows: GpRow[] = [];
-    const noMeals = day.meals.length === 0;
     for (const m of GP_METRICS) {
         if (m.key === "alcohol" && !day.alcoholOn) continue;
-        let t = day.totals[m.key];
-        if (t !== null && (t === undefined || !Number.isFinite(t)))
-            t = undefined;
-        // A day with no meals has no meal nutrient at all: 0, not "not
-        // recorded" (water is its own total).
-        if (noMeals && m.key !== "water") t = 0;
-        if (m.key === "alcohol" && t == null) t = 0;
+        const t = gpTotal(m.key, day);
         if (m.key === "caffeine" && t == null) continue;
         if (m.kind === "none") {
             if (t != null && t > 0) {
@@ -176,25 +205,8 @@ export function gpRows(day: GpDay): GpRow[] {
             }
             continue;
         }
-        const set = day.goals[m.key];
-        if (!gpActive(m.kind, set)) continue;
-        if (t === undefined) continue;
-        // Credited activity counts against intake (src/activity.ts), so the
-        // calorie row is judged against the goal plus the day's credit, the
-        // same verdict as the tool's own "net intake" line (#270).
-        const credit =
-            m.key === "calories" &&
-            Number.isFinite(day.calCredit) &&
-            (day.calCredit ?? 0) > 0
-                ? Math.round(day.calCredit!)
-                : 0;
-        const g = set + credit;
-        const extra = credit > 0 ? { base: set, credit } : {};
-        if (t === null) {
-            rows.push({ ...m, t: null, g, st: "nr", ...extra });
-            continue;
-        }
-        rows.push({ ...m, t, g, st: gpStatus(m.kind, m.unit, t, g), ...extra });
+        const row = gpGoalRow(m, day, t);
+        if (row) rows.push(row);
     }
     return rows;
 }
@@ -479,61 +491,70 @@ function gpNum(v: unknown): number | null {
     return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
 }
 
+function gpFields(v: unknown): Record<string, unknown> | null {
+    return v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+}
+
+/** The entries of a list that `read` accepts, up to `cap` of them. */
+function gpEntries<T>(
+    list: readonly unknown[],
+    cap: number,
+    read: (entry: Record<string, unknown>) => T | null,
+): T[] {
+    const out: T[] = [];
+    for (const raw of list) {
+        if (out.length >= cap) break;
+        const fields = gpFields(raw);
+        const entry = fields && read(fields);
+        if (entry) out.push(entry);
+    }
+    return out;
+}
+
+function gpMealEntry(raw: unknown): GpDayMeal {
+    const missing = gpFields(raw)?.missing;
+    if (!Array.isArray(missing)) return { missing: [] };
+    return {
+        missing: missing.filter(
+            (k): k is string =>
+                typeof k === "string" && GP_ROW_FIELDS.includes(k),
+        ),
+    };
+}
+
+function gpWaterEntry(o: Record<string, unknown>): GpWater | null {
+    const ml = gpNum(o.ml);
+    if (ml == null || ml <= 0) return null;
+    return { time: gpClock(o.time), ml };
+}
+
+function gpFoodEntry(o: Record<string, unknown>): GpFood | null {
+    if (typeof o.name !== "string") return null;
+    const name = o.name.trim();
+    if (!name || name.length > GP_NAME_CHARS) return null;
+    const v: GpValues = {};
+    for (const [key, field] of GP_FOOD_FIELDS) v[key] = gpNum(o[field]);
+    if (v.calories == null) return null;
+    return {
+        name,
+        amount: gpNum(o.amount),
+        unit: typeof o.unit === "string" && o.unit.length <= 16 ? o.unit : null,
+        v,
+    };
+}
+
 export function gpDayMetaOf(raw: unknown): GpDayMeta | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const r = raw as Record<string, unknown>;
     if (r.v !== 1) return null;
-    const meals: GpDayMeal[] = Array.isArray(r.meals)
-        ? r.meals.map((m) => {
-              const o =
-                  m && typeof m === "object"
-                      ? (m as Record<string, unknown>)
-                      : {};
-              return {
-                  missing: Array.isArray(o.missing)
-                      ? o.missing.filter(
-                            (k): k is string =>
-                                typeof k === "string" &&
-                                GP_ROW_FIELDS.includes(k),
-                        )
-                      : [],
-              };
-          })
-        : [];
-    const water: GpWater[] = [];
-    if (Array.isArray(r.water)) {
-        for (const w of r.water) {
-            if (water.length >= GP_WATER_CAP) break;
-            if (!w || typeof w !== "object") continue;
-            const o = w as Record<string, unknown>;
-            const ml = gpNum(o.ml);
-            if (ml == null || ml <= 0) continue;
-            water.push({ time: gpClock(o.time), ml });
-        }
-    }
-    let foods: GpFood[] | null = null;
-    if (Array.isArray(r.foods)) {
-        foods = [];
-        for (const f of r.foods) {
-            if (foods.length >= GP_FOODS_CAP) break;
-            if (!f || typeof f !== "object") continue;
-            const o = f as Record<string, unknown>;
-            if (typeof o.name !== "string") continue;
-            const name = o.name.trim();
-            if (!name || name.length > GP_NAME_CHARS) continue;
-            const v: GpValues = {};
-            for (const [key, field] of GP_FOOD_FIELDS) v[key] = gpNum(o[field]);
-            if (v.calories == null) continue;
-            foods.push({
-                name,
-                amount: gpNum(o.amount),
-                unit:
-                    typeof o.unit === "string" && o.unit.length <= 16
-                        ? o.unit
-                        : null,
-                v,
-            });
-        }
-    }
-    return { now: gpClock(r.now), meals, water, foods };
+    return {
+        now: gpClock(r.now),
+        meals: Array.isArray(r.meals) ? r.meals.map((m) => gpMealEntry(m)) : [],
+        water: Array.isArray(r.water)
+            ? gpEntries(r.water, GP_WATER_CAP, gpWaterEntry)
+            : [],
+        foods: Array.isArray(r.foods)
+            ? gpEntries(r.foods, GP_FOODS_CAP, gpFoodEntry)
+            : null,
+    };
 }

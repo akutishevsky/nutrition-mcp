@@ -220,6 +220,19 @@ export function coveredDailyAverage(
     };
 }
 
+/** `label: not recorded in this period (limit …)` when the ceiling is an active
+ * one, else null: the line that stands in for a nutrient with no recorded value
+ * (see limitNotRecorded). `label` carries any indentation. */
+function limitGapLine(
+    label: string,
+    limit: number | null,
+    unit: "g" | " mg" = "g",
+): string | null {
+    return targetApplies(limit, "ceiling")
+        ? `${label}: ${limitNotRecorded("period", limit!, unit)}`
+        : null;
+}
+
 const WINDOWS = [7, 14, 30] as const;
 
 /** The trailing windows a series of `length` days can fill. A series shorter
@@ -410,6 +423,59 @@ function targetOver(
     return { target: averageTarget(dates, on, column), daily: dates.map(on) };
 }
 
+/** What a trailing average has to say about its denominator; "" for no gaps.
+ * At most one note: the narrower denominator is the informative one, and a
+ * partial nutrient's "days with data" already implies the gap. */
+function denominatorNote(t: Trailing, partial: boolean): string {
+    if (partial)
+        return t.days < t.window
+            ? ` (${t.days} of ${t.window} days with data)`
+            : "";
+    return t.loggedDays < t.window
+        ? ` (calendar-day average; ${t.loggedDays} of ${t.window} days logged)`
+        : "";
+}
+
+/** The goal of a stat block and how many days met or broke it; empty when no
+ * goal applies. `show` renders a figure at the nutrient's own precision, `of`
+ * is the day-count's denominator. */
+function targetLines(
+    values: readonly number[],
+    { target, daily }: StatTarget,
+    direction: StatDirection,
+    show: (n: number) => string,
+    of: string,
+): string[] {
+    if (!targetApplies(target, direction)) return [];
+    const limit = target!;
+    // Displayed at the nutrient's own precision; the comparisons below stay
+    // on the raw stored figure, so rounding the label can never move a day
+    // across the line it is being judged against.
+    const shownLimit = show(limit);
+    if (direction === "ceiling") {
+        // A limit is not something to land within ±10% of — hitting a sugar
+        // cap dead-on is not the goal. Count the misses rather than the
+        // wins: "Days under limit" would score every never-logged day as a
+        // success, and a high hit-rate on a cap reads as praise for it.
+        const daysOver = values.filter(
+            (v, index) => v > (daily?.[index] ?? limit),
+        ).length;
+        return [
+            `  ${daily ? "Average limit" : "Limit"}: ${shownLimit}`,
+            `  Days over limit: ${daysOver}${of}`,
+        ];
+    }
+    // targetApplies(…, "floor") above already requires limit > 0, so
+    // withinBand's own `target > 0` guard changes nothing here.
+    const daysOnTarget = values.filter((value, index) =>
+        withinBand(value, daily?.[index] ?? limit),
+    ).length;
+    return [
+        `  ${daily ? "Average target" : "Target"}: ${shownLimit}`,
+        `  Days within ±10% of target: ${daysOnTarget}${of}`,
+    ];
+}
+
 /** Renders one nutrient's block. Returns null when a partial nutrient has no
  * data anywhere in the window — the caller drops the section rather than
  * printing an average of nothing as "0g" next to a target.
@@ -427,7 +493,7 @@ function formatStatLine(
     label: string,
     unit: string,
     series: StatSeries,
-    { target, daily }: StatTarget,
+    target: StatTarget,
     direction: StatDirection = "floor",
     // Decimal places for every figure that carries `unit`. Caffeine passes 0:
     // mcp.ts renders it as whole milligrams everywhere (see formatMg there), and
@@ -443,59 +509,24 @@ function formatStatLine(
     const of = partial
         ? `/${values.length} days with data`
         : `/${values.length}`;
+    const show = (n: number) => `${round(n, decimals)}${unit}`;
     const parts = [`${label}:`];
     for (const t of trailing) {
         if (t.avg == null) {
             parts.push(`  ${t.n}d avg: no data`);
             continue;
         }
-        // At most one note: the narrower denominator is the informative one, and
-        // a partial nutrient's "days with data" already implies the gap.
-        const note = partial
-            ? t.days < t.window
-                ? ` (${t.days} of ${t.window} days with data)`
-                : ""
-            : t.loggedDays < t.window
-              ? ` (calendar-day average; ${t.loggedDays} of ${t.window} days logged)`
-              : "";
-        parts.push(`  ${t.n}d avg: ${round(t.avg, decimals)}${unit}${note}`);
+        parts.push(
+            `  ${t.n}d avg: ${show(t.avg)}${denominatorNote(t, partial)}`,
+        );
     }
-    if (targetApplies(target, direction)) {
-        const limit = target!;
-        // Displayed at the nutrient's own precision; the comparisons below stay
-        // on the raw stored figure, so rounding the label can never move a day
-        // across the line it is being judged against.
-        const shownLimit = round(limit, decimals);
-        if (direction === "ceiling") {
-            // A limit is not something to land within ±10% of — hitting a sugar
-            // cap dead-on is not the goal. Count the misses rather than the
-            // wins: "Days under limit" would score every never-logged day as a
-            // success, and a high hit-rate on a cap reads as praise for it.
-            const daysOver = values.filter(
-                (v, index) => v > (daily?.[index] ?? limit),
-            ).length;
-            parts.push(
-                `  ${daily ? "Average limit" : "Limit"}: ${shownLimit}${unit}`,
-            );
-            parts.push(`  Days over limit: ${daysOver}${of}`);
-        } else {
-            // targetApplies(…, "floor") above already requires limit > 0, so
-            // withinBand's own `target > 0` guard changes nothing here.
-            const daysOnTarget = values.filter((value, index) =>
-                withinBand(value, daily?.[index] ?? limit),
-            ).length;
-            parts.push(
-                `  ${daily ? "Average target" : "Target"}: ${shownLimit}${unit}`,
-            );
-            parts.push(`  Days within ±10% of target: ${daysOnTarget}${of}`);
-        }
-    }
+    parts.push(...targetLines(values, target, direction, show, of));
     const sd = stdDev(values);
     const m = mean(values);
     const cv = m > 0 ? (sd / m) * 100 : 0;
     // The CV keeps a decimal whatever the nutrient: it is a ratio in percent,
     // not a quantity in `unit`, so the precision argument above does not apply.
-    parts.push(`  Std dev: ${round(sd, decimals)}${unit} (CV ${round(cv)}%)`);
+    parts.push(`  Std dev: ${show(sd)} (CV ${round(cv)}%)`);
     return parts.join("\n");
 }
 
@@ -516,12 +547,85 @@ function calorieComparison(
     return { target, distance };
 }
 
+/** The logged days nearest to and furthest from their calorie target, the
+ * earlier day on a tie. */
+function extremesByTarget(
+    logged: readonly DailyBucket[],
+    distance: (day: DailyBucket) => number,
+): { best: DailyBucket | null; worst: DailyBucket | null } {
+    let best: DailyBucket | null = null;
+    let worst: DailyBucket | null = null;
+    let bestDist = Infinity;
+    let worstDist = -Infinity;
+    for (const b of logged) {
+        const dist = distance(b);
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = b;
+        }
+        if (dist > worstDist) {
+            worstDist = dist;
+            worst = b;
+        }
+    }
+    return { best, worst };
+}
+
+/** The logged days with the fewest and the most calories, the later day on a
+ * tie. `logged` must not be empty. */
+function extremesByCalories(logged: readonly DailyBucket[]): {
+    best: DailyBucket;
+    worst: DailyBucket;
+} {
+    return {
+        best: logged.reduce((a, b) => (a.calories < b.calories ? a : b)),
+        worst: logged.reduce((a, b) => (a.calories > b.calories ? a : b)),
+    };
+}
+
+/** Best / worst day (by calorie target proximity if goals set, else raw
+ * extremes on logged days). Null when nothing was logged. */
+function extremesSection(
+    logged: readonly DailyBucket[],
+    { target, distance }: ReturnType<typeof calorieComparison>,
+): string | null {
+    if (logged.length === 0) return null;
+    const { best, worst } =
+        target != null && target > 0
+            ? extremesByTarget(logged, distance)
+            : extremesByCalories(logged);
+    if (!best || !worst) return null;
+    return [
+        "Extremes (by calories):",
+        `  Closest to ${target != null ? "target" : "lowest"}: ${best.date} — ${best.calories} kcal, ${round(best.protein_g)}g P`,
+        `  Furthest / highest: ${worst.date} — ${worst.calories} kcal, ${round(worst.protein_g)}g P`,
+    ].join("\n");
+}
+
+/** Day-of-week averages (calories), over the logged days. */
+function dayOfWeekSection(buckets: readonly DailyBucket[]): string {
+    const dowTotals: number[] = [0, 0, 0, 0, 0, 0, 0];
+    const dowCounts: number[] = [0, 0, 0, 0, 0, 0, 0];
+    for (const b of buckets) {
+        if (!nonEmpty(b)) continue;
+        const d = new Date(`${b.date}T00:00:00Z`).getUTCDay();
+        dowTotals[d]! += b.calories;
+        dowCounts[d]! += 1;
+    }
+    const dowLines = DOW.map((name, i) => {
+        const count = dowCounts[i]!;
+        if (count === 0) return `  ${name}: —`;
+        return `  ${name}: ${Math.round(dowTotals[i]! / count)} kcal avg`;
+    });
+    return ["Day-of-week calorie averages:", ...dowLines].join("\n");
+}
+
 export function computeTrends(
     buckets: DailyBucket[],
     goals: NutritionGoals | null,
     schedule?: GoalSchedule,
 ): string {
-    const { target, distance } = calorieComparison(buckets, goals, schedule);
+    const comparison = calorieComparison(buckets, goals, schedule);
     if (buckets.length === 0) return "No data in range.";
 
     const logged = buckets.filter(nonEmpty);
@@ -600,12 +704,7 @@ export function computeTrends(
         ),
         "ceiling",
     );
-    push(
-        saturatedStat ??
-            (targetApplies(saturatedLimit, "ceiling")
-                ? `Saturated fat: ${limitNotRecorded("period", saturatedLimit!)}`
-                : null),
-    );
+    push(saturatedStat ?? limitGapLine("Saturated fat", saturatedLimit));
     push(
         formatStatLine(
             "Trans fat",
@@ -654,12 +753,7 @@ export function computeTrends(
         ),
         "ceiling",
     );
-    push(
-        addedSugarStat ??
-            (targetApplies(addedSugarLimit, "ceiling")
-                ? `Added sugar: ${limitNotRecorded("period", addedSugarLimit!)}`
-                : null),
-    );
+    push(addedSugarStat ?? limitGapLine("Added sugar", addedSugarLimit));
     // Alcohol only appears once there is alcohol to talk about — a recorded but
     // flat-zero series is suppressed too (that is also how mcp.ts's opt-in
     // reaches this module: it zeroes the series).
@@ -707,12 +801,7 @@ export function computeTrends(
         "ceiling",
         0,
     );
-    push(
-        sodiumStat ??
-            (targetApplies(sodiumLimit, "ceiling")
-                ? `Sodium: ${limitNotRecorded("period", sodiumLimit!, " mg")}`
-                : null),
-    );
+    push(sodiumStat ?? limitGapLine("Sodium", sodiumLimit, " mg"));
     push(
         formatStatLine(
             "Water",
@@ -722,54 +811,8 @@ export function computeTrends(
         ),
     );
 
-    // Best / worst day (by calorie target proximity if goals set, else raw extremes on logged days)
-    if (logged.length > 0) {
-        let best: DailyBucket | null = null;
-        let worst: DailyBucket | null = null;
-        if (target != null && target > 0) {
-            let bestDist = Infinity;
-            let worstDist = -Infinity;
-            for (const b of logged) {
-                const dist = distance(b);
-                if (dist < bestDist) {
-                    bestDist = dist;
-                    best = b;
-                }
-                if (dist > worstDist) {
-                    worstDist = dist;
-                    worst = b;
-                }
-            }
-        } else {
-            best = logged.reduce((a, b) => (a.calories < b.calories ? a : b));
-            worst = logged.reduce((a, b) => (a.calories > b.calories ? a : b));
-        }
-        if (best && worst) {
-            sections.push(
-                [
-                    "Extremes (by calories):",
-                    `  Closest to ${target != null ? "target" : "lowest"}: ${best.date} — ${best.calories} kcal, ${round(best.protein_g)}g P`,
-                    `  Furthest / highest: ${worst.date} — ${worst.calories} kcal, ${round(worst.protein_g)}g P`,
-                ].join("\n"),
-            );
-        }
-    }
-
-    // Day-of-week averages (calories)
-    const dowTotals: number[] = [0, 0, 0, 0, 0, 0, 0];
-    const dowCounts: number[] = [0, 0, 0, 0, 0, 0, 0];
-    for (const b of buckets) {
-        if (!nonEmpty(b)) continue;
-        const d = new Date(`${b.date}T00:00:00Z`).getUTCDay();
-        dowTotals[d]! += b.calories;
-        dowCounts[d]! += 1;
-    }
-    const dowLines = DOW.map((name, i) => {
-        const count = dowCounts[i]!;
-        if (count === 0) return `  ${name}: —`;
-        return `  ${name}: ${Math.round(dowTotals[i]! / count)} kcal avg`;
-    });
-    sections.push(["Day-of-week calorie averages:", ...dowLines].join("\n"));
+    push(extremesSection(logged, comparison));
+    sections.push(dayOfWeekSection(buckets));
 
     return sections.join("\n\n");
 }
@@ -1006,12 +1049,91 @@ export function computeMealPatterns(
     return sections.join("\n\n");
 }
 
+interface CoveredWeek {
+    /** Rounded mean over the days that carry the nutrient; null for none. */
+    avg: number | null;
+    days: number;
+    dates: string[];
+}
+
+function coveredWeek(
+    buckets: readonly DailyBucket[],
+    nutrient: PartialNutrient,
+): CoveredWeek {
+    const days = buckets.filter((b) => dayCarries(b.meals, nutrient));
+    return {
+        avg: days.length > 0 ? round(mean(days.map((b) => b[nutrient]))) : null,
+        days: days.length,
+        dates: days.map((b) => b.date),
+    };
+}
+
+function wholeMg(v: number | null): number | null {
+    return v == null ? null : Math.round(v);
+}
+
+/** The digest's row renderer for a range of `rangeDays` days.
+ *
+ * `noun` is "target" for a floor and "limit" for a ceiling (sugar, added
+ * sugar, alcohol, caffeine);
+ * calling a sugar cap a "target" invites reading the shortfall as a shortfall. */
+function digestLine(rangeDays: number) {
+    return (
+        label: string,
+        val: number,
+        unit: string,
+        target: number | null,
+        noun: "target" | "limit" = "target",
+        // Days the figure was drawn from, when that can be fewer than the week.
+        days?: number,
+    ): string => {
+        const note =
+            days != null && days < rangeDays
+                ? ` — over ${days} of ${rangeDays} days with data`
+                : "";
+        const direction = noun === "limit" ? "ceiling" : "floor";
+        if (!targetApplies(target, direction))
+            return `  ${label}: ${val}${unit}${note}`;
+        // A limit of zero is real (see targetApplies) but has no percentage to
+        // take — and "left" wording would be a permission slip either way.
+        if (target === 0) {
+            const verdict = val > 0 ? `${val}${unit} over` : "clear";
+            return `  ${label}: ${val}${unit} / 0${unit} limit (${verdict})${note}`;
+        }
+        const pct = round((val / target!) * 100, 0);
+        return `  ${label}: ${val}${unit} / ${target}${unit} ${noun} (${pct}%)${note}`;
+    };
+}
+
+/** Best and worst day this week (by calorie target if set). `logged` must not
+ * be empty. */
+function bestAndRoughestLines(
+    logged: readonly DailyBucket[],
+    { target, distance }: ReturnType<typeof calorieComparison>,
+): string[] {
+    const { best, worst } =
+        target != null && target > 0
+            ? {
+                  best: logged.reduce((a, b) =>
+                      distance(a) <= distance(b) ? a : b,
+                  ),
+                  worst: logged.reduce((a, b) =>
+                      distance(a) >= distance(b) ? a : b,
+                  ),
+              }
+            : extremesByCalories(logged);
+    return [
+        `Best day: ${best.date} (${best.calories} kcal, ${round(best.protein_g)}g P)`,
+        `Roughest day: ${worst.date} (${worst.calories} kcal, ${round(worst.protein_g)}g P)`,
+    ];
+}
+
 export function computeWeeklyDigest(
     buckets: DailyBucket[],
     goals: NutritionGoals | null,
     schedule?: GoalSchedule,
 ): string {
-    const { target, distance } = calorieComparison(buckets, goals, schedule);
+    const comparison = calorieComparison(buckets, goals, schedule);
     if (buckets.length === 0) return "No data in the past week.";
 
     const logged = buckets.filter(nonEmpty);
@@ -1021,18 +1143,8 @@ export function computeWeeklyDigest(
     const avgFat = round(mean(buckets.map((b) => b.fat_g)));
     // Same rule as computeTrends, so the two narratives cannot disagree: these
     // average over the days that carry them, not over the whole week.
-    const covered = (nutrient: PartialNutrient) => {
-        const days = buckets.filter((b) => dayCarries(b.meals, nutrient));
-        return {
-            avg:
-                days.length > 0
-                    ? round(mean(days.map((b) => b[nutrient])))
-                    : null,
-            days: days.length,
-            dates: days.map((b) => b.date),
-        };
-    };
-    const wholeMg = (v: number | null) => (v == null ? null : Math.round(v));
+    const covered = (nutrient: PartialNutrient) =>
+        coveredWeek(buckets, nutrient);
     const everyDate = buckets.map((b) => b.date);
     // The goal over the days a figure averages, at the figure's own precision
     // when it is a mean of weekday targets.
@@ -1056,12 +1168,15 @@ export function computeWeeklyDigest(
     // formatMg in mcp.ts and the trends line's `decimals` argument). Rounded
     // here rather than at the call site so the suppression below is keyed on
     // the figure that would actually be printed.
-    const caffeineAvg = caffeine.avg != null ? Math.round(caffeine.avg) : null;
-    const sodiumAvg = sodium.avg != null ? Math.round(sodium.avg) : null;
+    const caffeineAvg = wholeMg(caffeine.avg);
+    const sodiumAvg = wholeMg(sodium.avg);
     const avgWater = round(mean(buckets.map((b) => b.waterMl)));
     const totalMeals = buckets.reduce((s, b) => s + b.meals.length, 0);
 
     const lines: string[] = [];
+    const push = (text: string | null) => {
+        if (text != null) lines.push(text);
+    };
     lines.push(
         `Weekly digest — ${buckets[0]!.date} to ${buckets[buckets.length - 1]!.date}`,
     );
@@ -1081,56 +1196,36 @@ export function computeWeeklyDigest(
             ? `Daily averages (per calendar day; ${logged.length} of ${buckets.length} days logged):`
             : "Daily averages:",
     );
-    // `noun` is "target" for a floor and "limit" for a ceiling (sugar, added
-    // sugar, alcohol, caffeine);
-    // calling a sugar cap a "target" invites reading the shortfall as a shortfall.
-    const line = (
+    const line = digestLine(buckets.length);
+    // A partial nutrient's row in grams, against the goal over the days that
+    // carry it. Null when none does.
+    const coveredLine = (
         label: string,
-        val: number,
-        unit: string,
-        target: number | null,
-        noun: "target" | "limit" = "target",
-        // Days the figure was drawn from, when that can be fewer than the week.
-        days?: number,
-    ) => {
-        const note =
-            days != null && days < buckets.length
-                ? ` — over ${days} of ${buckets.length} days with data`
-                : "";
-        const direction = noun === "limit" ? "ceiling" : "floor";
-        if (!targetApplies(target, direction))
-            return `  ${label}: ${val}${unit}${note}`;
-        // A limit of zero is real (see targetApplies) but has no percentage to
-        // take — and "left" wording would be a permission slip either way.
-        if (target === 0) {
-            const verdict = val > 0 ? `${val}${unit} over` : "clear";
-            return `  ${label}: ${val}${unit} / 0${unit} limit (${verdict})${note}`;
-        }
-        const pct = round((val / target!) * 100, 0);
-        return `  ${label}: ${val}${unit} / ${target}${unit} ${noun} (${pct}%)${note}`;
-    };
+        { avg, days, dates }: CoveredWeek,
+        column: DailyGoalColumn,
+        noun: "target" | "limit",
+    ) =>
+        avg == null
+            ? null
+            : line(label, avg, "g", goalOver(column, dates), noun, days);
     lines.push(line("Calories", avgCals, " kcal", goalOver("daily_calories")));
     lines.push(line("Protein", avgProtein, "g", goalOver("daily_protein_g")));
     lines.push(line("Carbs", avgCarbs, "g", goalOver("daily_carbs_g")));
     lines.push(line("Fat", avgFat, "g", goalOver("daily_fat_g")));
     // Saturated fat carries a ceiling, so a week with none recorded says so
     // rather than vanishing; trans fat has no limit and no row when unrecorded.
-    if (saturated.avg != null) {
-        lines.push(
-            line(
-                "Saturated fat",
-                saturated.avg,
-                "g",
-                goalOver("daily_saturated_fat_g", saturated.dates),
-                "limit",
-                saturated.days,
+    push(
+        coveredLine(
+            "Saturated fat",
+            saturated,
+            "daily_saturated_fat_g",
+            "limit",
+        ) ??
+            limitGapLine(
+                "  Saturated fat",
+                goals?.daily_saturated_fat_g ?? null,
             ),
-        );
-    } else if (targetApplies(goals?.daily_saturated_fat_g ?? null, "ceiling")) {
-        lines.push(
-            `  Saturated fat: ${limitNotRecorded("period", goals!.daily_saturated_fat_g!)}`,
-        );
-    }
+    );
     if (trans.avg != null) {
         lines.push(
             line("Trans fat", trans.avg, "g", null, "target", trans.days),
@@ -1138,65 +1233,26 @@ export function computeWeeklyDigest(
     }
     // No fiber/sugar data anywhere in the week -> no row, rather than a "0g"
     // that a pre-feature history would make up out of nothing.
-    if (fiber.avg != null) {
-        lines.push(
-            line(
-                "Fiber",
-                fiber.avg,
-                "g",
-                goalOver("daily_fiber_g", fiber.dates),
-                "target",
-                fiber.days,
-            ),
-        );
-    }
-    if (sugar.avg != null) {
-        lines.push(
-            line(
-                "Sugar",
-                sugar.avg,
-                "g",
-                goalOver("daily_sugar_g", sugar.dates),
-                "limit",
-                sugar.days,
-            ),
-        );
-    }
+    push(coveredLine("Fiber", fiber, "daily_fiber_g", "target"));
+    push(coveredLine("Sugar", sugar, "daily_sugar_g", "limit"));
     // Same gate as sugar: no added-sugar data in the week, no figure. Its days
     // can be fewer than sugar's (meals logged before it shipped carry sugar
     // only), and the "over N of 7 days with data" note says so. With a limit
     // set, a week with none recorded says so rather than vanishing (see
     // limitNotRecorded).
-    if (addedSugar.avg != null) {
-        lines.push(
-            line(
-                "Added sugar",
-                addedSugar.avg,
-                "g",
-                goalOver("daily_added_sugar_g", addedSugar.dates),
-                "limit",
-                addedSugar.days,
-            ),
-        );
-    } else if (targetApplies(goals?.daily_added_sugar_g ?? null, "ceiling")) {
-        lines.push(
-            `  Added sugar: ${limitNotRecorded("period", goals!.daily_added_sugar_g!)}`,
-        );
-    }
+    push(
+        coveredLine(
+            "Added sugar",
+            addedSugar,
+            "daily_added_sugar_g",
+            "limit",
+        ) ?? limitGapLine("  Added sugar", goals?.daily_added_sugar_g ?? null),
+    );
     // Suppressed for the same reason as the trends line (see hasAnyPositive), but
     // keyed on the rendered average rather than the raw series: a row reading
     // "Alcohol: 0g" is exactly the noise the suppression exists to avoid.
     if (alcohol.avg != null && alcohol.avg > 0) {
-        lines.push(
-            line(
-                "Alcohol",
-                alcohol.avg,
-                "g",
-                goalOver("daily_alcohol_g", alcohol.dates),
-                "limit",
-                alcohol.days,
-            ),
-        );
+        push(coveredLine("Alcohol", alcohol, "daily_alcohol_g", "limit"));
     }
     // Same suppression, and for caffeine it is the only one there is (no profile
     // flag by design — see hasAnyPositive). A row reading "Caffeine: 0 mg" for
@@ -1231,35 +1287,13 @@ export function computeWeeklyDigest(
                 sodium.days,
             ),
         );
-    } else if (targetApplies(goals?.daily_sodium_mg ?? null, "ceiling")) {
-        lines.push(
-            `  Sodium: ${limitNotRecorded("period", goals!.daily_sodium_mg!, " mg")}`,
-        );
+    } else {
+        push(limitGapLine("  Sodium", goals?.daily_sodium_mg ?? null, " mg"));
     }
     lines.push(line("Water", avgWater, " ml", goalOver("daily_water_ml")));
 
-    // Best and worst day this week (by calorie target if set)
     if (logged.length > 0) {
-        let best: DailyBucket;
-        let worst: DailyBucket;
-        if (target != null && target > 0) {
-            best = logged.reduce((a, b) =>
-                distance(a) <= distance(b) ? a : b,
-            );
-            worst = logged.reduce((a, b) =>
-                distance(a) >= distance(b) ? a : b,
-            );
-        } else {
-            best = logged.reduce((a, b) => (a.calories < b.calories ? a : b));
-            worst = logged.reduce((a, b) => (a.calories > b.calories ? a : b));
-        }
-        lines.push("");
-        lines.push(
-            `Best day: ${best.date} (${best.calories} kcal, ${round(best.protein_g)}g P)`,
-        );
-        lines.push(
-            `Roughest day: ${worst.date} (${worst.calories} kcal, ${round(worst.protein_g)}g P)`,
-        );
+        lines.push("", ...bestAndRoughestLines(logged, comparison));
     }
 
     if (!goals) {

@@ -682,6 +682,21 @@ const NUTRIENTS = [
 ] as const;
 const OPTIONAL = new Set(["caffeine_mg", "alcohol_g", "trans_fat_g"]);
 
+/**
+ * A meal's total of one nutrient. An optional nutrient sums the items that
+ * record it; any other is unknown as soon as one item lacks it.
+ */
+function itemsTotal(
+    list: MealItemValues[],
+    key: (typeof NUTRIENTS)[number],
+): number | null {
+    const vals = list.map((x) => x[key] ?? null);
+    const known = OPTIONAL.has(key)
+        ? vals.some((x) => x != null)
+        : !vals.some((x) => x == null);
+    return known ? vals.reduce<number>((s, x) => s + (x ?? 0), 0) : null;
+}
+
 function build(defs: DemoMeal[], date: string, seq: number) {
     const meals: Meal[] = [];
     const items = new Map<string, MealItemValues[]>();
@@ -689,18 +704,8 @@ function build(defs: DemoMeal[], date: string, seq: number) {
         const id = uuid(seq + k);
         const list = d.items?.map((it, i) => itemOf(it, i + 1));
         const v: Record<string, number | null> = {};
-        for (const key of NUTRIENTS) {
-            if (list) {
-                const vals = list.map((x) => x[key] ?? null);
-                v[key] = OPTIONAL.has(key)
-                    ? vals.some((x) => x != null)
-                        ? vals.reduce<number>((s, x) => s + (x ?? 0), 0)
-                        : null
-                    : vals.some((x) => x == null)
-                      ? null
-                      : vals.reduce<number>((s, x) => s + (x ?? 0), 0);
-            } else v[key] = d.tot?.[key] ?? null;
-        }
+        for (const key of NUTRIENTS)
+            v[key] = list ? itemsTotal(list, key) : (d.tot?.[key] ?? null);
         meals.push({
             id,
             user_id: "u1",
@@ -885,6 +890,33 @@ const SPECS: Record<GoalProgressScenario, Spec> = {
     },
 };
 
+/** The foods the widget may name; undefined for a past day. */
+function goalDayFoods(
+    spec: Spec,
+    meals: Meal[],
+    items: Map<string, MealItemValues[]>,
+): GoalDayFood[] | undefined {
+    if (!spec.now) return undefined;
+    // A user with no history to draw on: nothing is ever named.
+    if (!spec.history) return [];
+    // The user's history: every demo meal, logged a few days earlier.
+    const pool = [
+        OATS,
+        FLAT,
+        BOWL,
+        YOG,
+        DIN,
+        WINE,
+        PIZZA,
+        COLA,
+        ...LONG,
+        ...SMALL,
+    ];
+    const hist = build(pool, "2026-10-20", 100);
+    const all = [...hist.meals, ...meals];
+    return historyFoods(all, new Map([...hist.items, ...items]));
+}
+
 /** The tool result and `_meta` get_goal_progress would send for a scenario. */
 export function goalProgressFixture(
     scenario: string,
@@ -913,30 +945,7 @@ export function goalProgressFixture(
     const waterMl = water.reduce((s, w) => s + w.amount_ml, 0);
     const goals = spec.goals ? GOALS : null;
 
-    // The user's history: every demo meal, logged a few days earlier.
-    let foods: GoalDayFood[] | undefined;
-    if (spec.now) {
-        if (spec.history) {
-            const pool = [
-                OATS,
-                FLAT,
-                BOWL,
-                YOG,
-                DIN,
-                WINE,
-                PIZZA,
-                COLA,
-                ...LONG,
-                ...SMALL,
-            ];
-            const hist = build(pool, "2026-10-20", 100);
-            const all = [...hist.meals, ...meals];
-            foods = historyFoods(all, new Map([...hist.items, ...items]));
-        } else {
-            // A user with no history to draw on: nothing is ever named.
-            foods = [];
-        }
-    }
+    const foods = goalDayFoods(spec, meals, items);
 
     const result = {
         date: spec.date,

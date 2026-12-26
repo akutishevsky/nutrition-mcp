@@ -180,6 +180,13 @@ function countOutsideQuotes(line: string, delimiter: string): number {
     return count;
 }
 
+/** Length of the line break at `i` (CRLF is one break of 2), 0 for none. */
+function lineBreakLength(text: string, i: number): number {
+    if (text[i] === "\n") return 1;
+    if (text[i] !== "\r") return 0;
+    return text[i + 1] === "\n" ? 2 : 1;
+}
+
 /** First N logical lines, respecting quoted newlines. */
 function firstLogicalLines(text: string, n: number): string[] {
     const out: string[] = [];
@@ -187,18 +194,15 @@ function firstLogicalLines(text: string, n: number): string[] {
     let inQuotes = false;
     for (let i = 0; i < text.length && out.length < n; i++) {
         const ch = text[i]!;
-        if (ch === '"') {
-            if (inQuotes && text[i + 1] === '"') {
-                current += '""';
-                i++;
-                continue;
-            }
-            inQuotes = !inQuotes;
-            current += ch;
+        if (inQuotes && ch === '"' && text[i + 1] === '"') {
+            current += '""';
+            i++;
             continue;
         }
-        if (!inQuotes && (ch === "\n" || ch === "\r")) {
-            if (ch === "\r" && text[i + 1] === "\n") i++;
+        if (ch === '"') inQuotes = !inQuotes;
+        const breakLength = inQuotes ? 0 : lineBreakLength(text, i);
+        if (breakLength > 0) {
+            i += breakLength - 1;
             out.push(current);
             current = "";
             continue;
@@ -218,6 +222,31 @@ interface RawRow {
 }
 
 /**
+ * Read the quoted run whose opening quote is at `start`, unescaping "" to ".
+ * `end` is the index of the closing quote, or the text length when the quote
+ * is never closed. `newlines` counts the physical newlines inside.
+ */
+function readQuoted(
+    text: string,
+    start: number,
+): { value: string; end: number; newlines: number } {
+    let value = "";
+    let newlines = 0;
+    let i = start + 1;
+    for (; i < text.length; i++) {
+        const ch = text[i]!;
+        if (ch === '"') {
+            if (text[i + 1] !== '"') break;
+            i++;
+        } else if (ch === "\n") {
+            newlines++;
+        }
+        value += ch;
+    }
+    return { value, end: i, newlines };
+}
+
+/**
  * Tokenize the whole text into rows of fields.
  *
  * Line numbers count physical newlines, so a row containing a quoted newline
@@ -228,7 +257,6 @@ function tokenize(text: string, delimiter: string): RawRow[] {
     const rows: RawRow[] = [];
     let fields: string[] = [];
     let field = "";
-    let inQuotes = false;
     let line = 1;
     let rowStartLine = 1;
     let sawAnyChar = false;
@@ -248,23 +276,11 @@ function tokenize(text: string, delimiter: string): RawRow[] {
     for (let i = 0; i < text.length; i++) {
         const ch = text[i]!;
 
-        if (inQuotes) {
-            if (ch === '"') {
-                if (text[i + 1] === '"') {
-                    field += '"';
-                    i++;
-                } else {
-                    inQuotes = false;
-                }
-            } else {
-                if (ch === "\n") line++;
-                field += ch;
-            }
-            continue;
-        }
-
         if (ch === '"' && field === "") {
-            inQuotes = true;
+            const quoted = readQuoted(text, i);
+            field = quoted.value;
+            line += quoted.newlines;
+            i = quoted.end;
             sawAnyChar = true;
             continue;
         }
@@ -273,17 +289,11 @@ function tokenize(text: string, delimiter: string): RawRow[] {
             sawAnyChar = true;
             continue;
         }
-        if (ch === "\r") {
-            if (text[i + 1] === "\n") i++;
+        const breakLength = lineBreakLength(text, i);
+        if (breakLength > 0) {
+            i += breakLength - 1;
             line++;
             endRow();
-            rowStartLine = line;
-            continue;
-        }
-        if (ch === "\n") {
-            line++;
-            endRow();
-            rowStartLine = line;
             continue;
         }
         field += ch;
@@ -309,20 +319,56 @@ export interface ParseCsvOptions {
     scoreSection?: (headers: string[]) => number;
 }
 
+/** The input as text without a BOM, and the encoding it was read as. */
+function decodeInput(input: string | Uint8Array): {
+    text: string;
+    encoding: string;
+} {
+    if (typeof input === "string") {
+        return { text: stripBom(input), encoding: "utf-8" };
+    }
+    const decoded = decodeBytes(input);
+    return { text: stripBom(decoded.text), encoding: decoded.encoding };
+}
+
+/** Index of the best-scoring table, ties to the earlier one; the first table
+ *  without a scorer. */
+function pickSection(
+    raw: RawRow[],
+    sections: Section[],
+    score: ParseCsvOptions["scoreSection"],
+): number {
+    let pick = 0;
+    if (!score) return pick;
+    let best = -Infinity;
+    sections.forEach((sec, i) => {
+        const v = score(raw[sec.headerIdx]!.fields.map((h) => h.trim()));
+        if (v > best) {
+            best = v;
+            pick = i;
+        }
+    });
+    return pick;
+}
+
+/** Normalized names that more than one column carries, blank ones aside. */
+function duplicatedHeaders(headers: string[]): string[] {
+    const seenHeaders = new Map<string, number>();
+    for (const h of headers) {
+        const k = normalizeHeader(h);
+        seenHeaders.set(k, (seenHeaders.get(k) ?? 0) + 1);
+    }
+    return [...seenHeaders.entries()]
+        .filter(([k, n]) => n > 1 && k !== "")
+        .map(([k]) => k);
+}
+
 export function parseCsv(
     input: string | Uint8Array,
     options: ParseCsvOptions = {},
 ): ParsedTable {
     const warnings: string[] = [];
-    let encoding = "utf-8";
-    let text: string;
-    if (typeof input === "string") {
-        text = stripBom(input);
-    } else {
-        const decoded = decodeBytes(input);
-        text = stripBom(decoded.text);
-        encoding = decoded.encoding;
-    }
+    const { text, encoding } = decodeInput(input);
 
     const delimiter = options.delimiter ?? sniffDelimiter(text);
     const raw = tokenize(text, delimiter);
@@ -345,20 +391,7 @@ export function parseCsv(
     }
     const sections = findSections(raw, headerIdx);
     if (sections.length > 0) {
-        const score = options.scoreSection;
-        let pick = 0;
-        if (score) {
-            let best = -Infinity;
-            sections.forEach((sec, i) => {
-                const v = score(
-                    raw[sec.headerIdx]!.fields.map((h) => h.trim()),
-                );
-                if (v > best) {
-                    best = v;
-                    pick = i;
-                }
-            });
-        }
+        const pick = pickSection(raw, sections, options.scoreSection);
         headerIdx = sections[pick]!.headerIdx;
         endIdx = sections[pick + 1]?.titleIdx ?? raw.length;
         if (sections.length > 1) {
@@ -369,14 +402,7 @@ export function parseCsv(
     }
     const headers = raw[headerIdx]!.fields.map((h) => h.trim());
 
-    const seenHeaders = new Map<string, number>();
-    for (const h of headers) {
-        const k = normalizeHeader(h);
-        seenHeaders.set(k, (seenHeaders.get(k) ?? 0) + 1);
-    }
-    const duplicated = [...seenHeaders.entries()]
-        .filter(([k, n]) => n > 1 && k !== "")
-        .map(([k]) => k);
+    const duplicated = duplicatedHeaders(headers);
     if (duplicated.length > 0) {
         warnings.push(
             `Duplicate column name(s): ${duplicated.join(", ")}. Columns are matched by position, so pick the one you want by index.`,
@@ -721,6 +747,52 @@ function splitDateCell(raw: string | undefined): DateCell | null {
     };
 }
 
+interface DateOrderTally {
+    iso: number;
+    dmy: number;
+    mdy: number;
+    /** Parseable but readable both ways, e.g. 05/06/2026. */
+    either: number;
+    /** Discriminating cells whose year was written in full. */
+    fourDigitEvidence: number;
+}
+
+/** Count which component order each cell of a column shows. */
+function tallyDateOrders(values: string[]): DateOrderTally {
+    const tally: DateOrderTally = {
+        iso: 0,
+        dmy: 0,
+        mdy: 0,
+        either: 0,
+        fourDigitEvidence: 0,
+    };
+    for (const v of values) {
+        const p = splitDateCell(v);
+        if (p === null) continue;
+        if (p.yearFirst) {
+            tally.iso++;
+            continue;
+        }
+        const dayFirst = p.first > 12;
+        const monthFirst = p.second > 12;
+        if (dayFirst && monthFirst) continue; // not a real date in either reading
+        if (!dayFirst && !monthFirst) {
+            tally.either++;
+            continue;
+        }
+        tally[dayFirst ? "dmy" : "mdy"]++;
+        if (!p.yearWasTwoDigit) tally.fourDigitEvidence++;
+    }
+    return tally;
+}
+
+/** The day/month order most discriminating cells show. */
+function majorityDayMonthOrder(dmy: number, mdy: number): DateFormat {
+    if (dmy > mdy) return "dmy";
+    if (mdy > dmy) return "mdy";
+    return AMBIGUOUS_DEFAULT;
+}
+
 /**
  * Decide which date format a column of raw cells uses.
  *
@@ -737,31 +809,8 @@ export function sniffDateFormat(values: string[]): {
     format: DateFormat;
     ambiguous: boolean;
 } {
-    let iso = 0;
-    let dmy = 0;
-    let mdy = 0;
-    /** Parseable but readable both ways, e.g. 05/06/2026. */
-    let either = 0;
-    /** Discriminating cells whose year was written in full. */
-    let fourDigitEvidence = 0;
-
-    for (const v of values) {
-        const p = splitDateCell(v);
-        if (p === null) continue;
-        if (p.yearFirst) {
-            iso++;
-        } else if (p.first > 12 && p.second > 12) {
-            continue; // not a real date in either reading
-        } else if (p.first > 12) {
-            dmy++;
-            if (!p.yearWasTwoDigit) fourDigitEvidence++;
-        } else if (p.second > 12) {
-            mdy++;
-            if (!p.yearWasTwoDigit) fourDigitEvidence++;
-        } else {
-            either++;
-        }
-    }
+    const { iso, dmy, mdy, either, fourDigitEvidence } =
+        tallyDateOrders(values);
 
     // Day-vs-month can be read off a two-digit-year cell, but the year's
     // position had to be assumed to get there. When that is the ONLY evidence,
@@ -773,8 +822,7 @@ export function sniffDateFormat(values: string[]): {
     if (iso === 0 && nonIso === 0) return { format: "iso", ambiguous: true };
     if (nonIso === 0) return { format: "iso", ambiguous: false };
 
-    const dayVsMonth: DateFormat =
-        dmy > mdy ? "dmy" : mdy > dmy ? "mdy" : AMBIGUOUS_DEFAULT;
+    const dayVsMonth = majorityDayMonthOrder(dmy, mdy);
 
     // A column mixing ISO and slash forms is either a hand-edited file or an
     // export that changed format mid-history. Report the majority, but flag it.
@@ -858,6 +906,18 @@ export function toIsoDate(
 
 const TIME_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap])?\.?m?\.?$/i;
 
+/** The hour on a 24-hour clock, or null when it is out of range for the clock
+ *  it was written on. `meridiem` is "a", "p" or null for a 24-hour value. */
+function to24Hour(hour: number, meridiem: string | null): number | null {
+    if (!meridiem) return hour > 23 ? null : hour;
+    // A 12-hour clock never carries an hour outside 1-12 (no "00" or
+    // "13 PM"); reject rather than guess what was meant.
+    if (hour < 1 || hour > 12) return null;
+    // 12 AM is midnight and 12 PM is noon.
+    const hourOfHalf = hour % 12;
+    return meridiem === "a" ? hourOfHalf : hourOfHalf + 12;
+}
+
 /**
  * Convert a raw time cell to zero-padded 24-hour `HH:MM` or `HH:MM:SS`, or
  * null when it cannot be trusted. Accepts an optional trailing am/pm marker
@@ -876,7 +936,6 @@ export function normalizeTime(raw: string | undefined): string | null {
     const m = TIME_RE.exec(text);
     if (!m) return null;
 
-    let hour = Number(m[1]);
     const minute = Number(m[2]);
     const second = m[3] !== undefined ? Number(m[3]) : undefined;
     const meridiem = m[4] ? m[4].toLowerCase() : null;
@@ -884,21 +943,8 @@ export function normalizeTime(raw: string | undefined): string | null {
     if (minute > 59) return null;
     if (second !== undefined && second > 59) return null;
 
-    if (meridiem) {
-        // A 12-hour clock never carries an hour outside 1-12 (no "00" or
-        // "13 PM"); reject rather than guess what was meant.
-        if (hour < 1 || hour > 12) return null;
-        hour =
-            meridiem === "a"
-                ? hour === 12
-                    ? 0
-                    : hour
-                : hour === 12
-                  ? 12
-                  : hour + 12;
-    } else if (hour > 23) {
-        return null;
-    }
+    const hour = to24Hour(Number(m[1]), meridiem);
+    if (hour === null) return null;
 
     const hh = String(hour).padStart(2, "0");
     const mm = String(minute).padStart(2, "0");

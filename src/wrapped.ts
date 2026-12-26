@@ -286,6 +286,249 @@ interface Day {
     kcal: number;
 }
 
+/** A meal of the year with its local stamp. */
+interface StampedMeal {
+    m: Meal;
+    at: LocalStamp;
+}
+
+function hasAlcohol(row: { alcohol_g?: unknown }): boolean {
+    return (Number(row.alcohol_g) || 0) > 0;
+}
+
+/** Every date of the range, then each row into its day: buildDailyBuckets'
+ * layout and sums, in the same order. */
+function buildDays(
+    start: string,
+    end: string,
+    stamped: readonly StampedMeal[],
+    water: readonly WaterEntry[],
+    stamp: (instant: string) => LocalStamp,
+): Day[] {
+    const byDate = new Map<string, Day>();
+    for (let d = start; d <= end; d = shiftLocalDate(d, 1)) {
+        byDate.set(d, {
+            date: d,
+            meals: 0,
+            calories: 0,
+            protein_g: 0,
+            carbs_g: 0,
+            fat_g: 0,
+            waterMl: 0,
+            kcal: 0,
+        });
+    }
+    for (const { m, at } of stamped) {
+        const b = byDate.get(at.date)!;
+        b.meals++;
+        b.calories += m.calories ?? 0;
+        b.protein_g += m.protein_g ?? 0;
+        b.carbs_g += m.carbs_g ?? 0;
+        b.fat_g += m.fat_g ?? 0;
+        b.kcal += Number(m.calories) || 0;
+    }
+    for (const w of water) {
+        const b = byDate.get(stamp(w.logged_at).date);
+        if (b) b.waterMl += w.amount_ml;
+    }
+    return [...byDate.values()];
+}
+
+/** Longest run of consecutive logged days. */
+function longestLoggedRun(days: readonly Day[]): number {
+    let streak = 0;
+    let longest = 0;
+    for (const b of days) {
+        streak = b.meals > 0 ? streak + 1 : 0;
+        if (streak > longest) longest = streak;
+    }
+    return longest;
+}
+
+/** Partial nutrients: null when no meal of the year recorded them. */
+function sumPartial(
+    meals: readonly Meal[],
+    key: "caffeine_mg" | "fiber_g",
+): number | null {
+    let any = false;
+    let total = 0;
+    for (const m of meals) {
+        const v = m[key];
+        if (v == null) continue;
+        any = true;
+        total += Number(v) || 0;
+    }
+    return any ? r0(total) : null;
+}
+
+/** Goal days: logged days the dashboard calendar marks "on", judged
+ * exactly as buildCalendarDays judges them: the day's calories summed with
+ * Number(x) || 0 and rounded, the day's meal count, and the positive
+ * calorie goal in effect (from history before today; the current goal,
+ * when given, for today). Null when no calorie goal was ever set. */
+function goalDates(
+    logged: readonly Day[],
+    { goals, history, today, tz }: WrappedInput,
+): Set<string> | null {
+    const everGoal =
+        history.some((row) => positive(row.daily_calories) !== null) ||
+        positive(goals?.daily_calories) !== null;
+    if (!everGoal) return null;
+    const metDates = new Set<string>();
+    const target = calorieTargetResolver(goals, history, today, tz);
+    for (const b of logged) {
+        const g = positive(target(b.date));
+        if (calendarStatus(Math.round(b.kcal), b.meals, g) === "on")
+            metDates.add(b.date);
+    }
+    return metDates;
+}
+
+/** Months, January through end's month. */
+function buildMonths(
+    year: number,
+    end: string,
+    logged: readonly Day[],
+    metDates: ReadonlySet<string> | null,
+): WrappedMonth[] {
+    const months: WrappedMonth[] = [];
+    const lastMonth = Number(end.slice(5, 7));
+    for (let m = 1; m <= lastMonth; m++) {
+        const key = `${year}-${String(m).padStart(2, "0")}`;
+        const days = logged.filter((b) => b.date.startsWith(key));
+        months.push({
+            month: key,
+            logged_days: days.length,
+            goal_days: metDates
+                ? days.filter((b) => metDates.has(b.date)).length
+                : null,
+        });
+    }
+    return months;
+}
+
+/** The month with the most logged days, then the most goal days, then the
+ * earliest. Null when nothing was logged. */
+function bestMonth(months: readonly WrappedMonth[]): WrappedMonth | null {
+    let best: WrappedMonth | null = null;
+    for (const m of months) {
+        if (m.logged_days === 0) continue;
+        if (
+            best === null ||
+            m.logged_days > best.logged_days ||
+            (m.logged_days === best.logged_days &&
+                (m.goal_days ?? 0) > (best.goal_days ?? 0))
+        )
+            best = m;
+    }
+    return best;
+}
+
+/** The food names one meal counts towards: its items' names, or its own
+ * description when it has none. Anything with alcohol is left out unless the
+ * user tracks it. */
+function foodNames(
+    m: Meal,
+    mealItems: readonly MealItemValues[] | undefined,
+    alcoholOn: boolean,
+): string[] {
+    const items = lineItems(m, mealItems) ?? [];
+    if (items.length > 0)
+        return items
+            .filter((i) => alcoholOn || !hasAlcohol(i))
+            .map((i) => i.name);
+    return alcoholOn || !hasAlcohol(m) ? [lineDescription(m)] : [];
+}
+
+/** Most frequent spelling; a tie keeps the one seen first. */
+function commonSpelling(spellings: ReadonlyMap<string, number>): string {
+    let name = "";
+    let n = 0;
+    for (const [s, c] of spellings) {
+        if (c > n) {
+            name = s;
+            n = c;
+        }
+    }
+    return name;
+}
+
+/** Top foods, counted once per meal per name. */
+function topFoods(
+    meals: readonly Meal[],
+    items: WrappedInput["items"],
+    alcoholOn: boolean,
+): WrappedStats["top_foods"] {
+    const foods = new Map<
+        string,
+        { count: number; first: number; spellings: Map<string, number> }
+    >();
+    let order = 0;
+    for (const m of meals) {
+        const seen = new Set<string>();
+        for (const name of foodNames(m, items.get(m.id), alcoholOn)) {
+            const key = normalizeFoodName(name ?? "");
+            if (key === "" || seen.has(key)) continue;
+            seen.add(key);
+            const f = foods.get(key) ?? {
+                count: 0,
+                first: order++,
+                spellings: new Map<string, number>(),
+            };
+            f.count++;
+            const spelled = displayName(name);
+            f.spellings.set(spelled, (f.spellings.get(spelled) ?? 0) + 1);
+            foods.set(key, f);
+        }
+    }
+    return [...foods.values()]
+        .sort((a, b) => b.count - a.count || a.first - b.first)
+        .slice(0, WRAPPED_TOP_FOODS)
+        .map((f) => ({
+            name: clip(commonSpelling(f.spellings), WRAPPED_FOOD_NAME_MAX),
+            count: f.count,
+        }));
+}
+
+/** Common hour (bare-date imports sit at exactly 12:00 local: skipped) and
+ * busiest weekday. */
+function mealTiming(
+    stamped: readonly StampedMeal[],
+): Pick<WrappedStats, "common_hour" | "busiest_weekday"> {
+    const hours = new Array<number>(24).fill(0);
+    const weekdays = new Array<number>(7).fill(0);
+    for (const { at } of stamped) {
+        weekdays[at.dow]!++;
+        if (at.clock === "12:00:00") continue;
+        hours[Number(at.clock.slice(0, 2))]!++;
+    }
+    return { common_hour: argMax(hours), busiest_weekday: argMax(weekdays) };
+}
+
+/** Weight: the smoothed trend at the year's first and last weigh-in day.
+ * The trend runs over every row given (the route reads TREND_WARMUP_DAYS
+ * before January 1 too), so both ends are equally smoothed rather than a
+ * raw first reading against a smoothed last one. */
+function weightChange(
+    weights: readonly WeightRow[],
+    start: string,
+    end: string,
+    tz: string,
+    stamp: (instant: string) => LocalStamp,
+): WrappedStats["weight"] {
+    const series = trendSeries(
+        dailyAverages(
+            weights.filter((w) => stamp(w.logged_at).date <= end),
+            tz,
+        ),
+    );
+    const yearPoints = series.filter((p) => p.date >= start && p.date <= end);
+    if (yearPoints.length < 2) return null;
+    const startG = r0(yearPoints[0]!.trend_g);
+    const endG = r0(yearPoints[yearPoints.length - 1]!.trend_g);
+    return { start_g: startG, end_g: endG, change_g: endG - startG };
+}
+
 export function computeWrapped(input: WrappedInput): WrappedStats {
     const { year, today, tz } = input;
     const { start, end } = wrappedRange(year, today);
@@ -305,47 +548,9 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
         );
     const meals = stamped.map((x) => x.m);
 
-    // Every date of the range, then each row into its day: buildDailyBuckets'
-    // layout and sums, in the same order.
-    const byDate = new Map<string, Day>();
-    const buckets: Day[] = [];
-    for (let d = start; d <= end; d = shiftLocalDate(d, 1)) {
-        const day: Day = {
-            date: d,
-            meals: 0,
-            calories: 0,
-            protein_g: 0,
-            carbs_g: 0,
-            fat_g: 0,
-            waterMl: 0,
-            kcal: 0,
-        };
-        byDate.set(d, day);
-        buckets.push(day);
-    }
-    for (const { m, at } of stamped) {
-        const b = byDate.get(at.date)!;
-        b.meals++;
-        b.calories += m.calories ?? 0;
-        b.protein_g += m.protein_g ?? 0;
-        b.carbs_g += m.carbs_g ?? 0;
-        b.fat_g += m.fat_g ?? 0;
-        b.kcal += Number(m.calories) || 0;
-    }
-    for (const w of input.water) {
-        const b = byDate.get(stamp(w.logged_at).date);
-        if (b) b.waterMl += w.amount_ml;
-    }
+    const buckets = buildDays(start, end, stamped, input.water, stamp);
     const logged = buckets.filter((b) => b.meals > 0);
     const loggedDays = logged.length;
-
-    // Longest run of consecutive logged days.
-    let streak = 0;
-    let longest = 0;
-    for (const b of buckets) {
-        streak = b.meals > 0 ? streak + 1 : 0;
-        if (streak > longest) longest = streak;
-    }
 
     let calories = 0;
     let protein = 0;
@@ -359,149 +564,15 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
         fat += b.fat_g;
         waterMl += b.waterMl;
     }
-    // Partial nutrients: null when no meal of the year recorded them.
-    const sumPartial = (key: "caffeine_mg" | "fiber_g"): number | null => {
-        let any = false;
-        let total = 0;
-        for (const m of meals) {
-            const v = m[key];
-            if (v == null) continue;
-            any = true;
-            total += Number(v) || 0;
-        }
-        return any ? r0(total) : null;
-    };
 
-    // Goal days: logged days the dashboard calendar marks "on", judged
-    // exactly as buildCalendarDays judges them: the day's calories summed with
-    // Number(x) || 0 and rounded, the day's meal count, and the positive
-    // calorie goal in effect (from history before today; the current goal,
-    // when given, for today).
-    const everGoal =
-        input.history.some((row) => positive(row.daily_calories) !== null) ||
-        positive(input.goals?.daily_calories) !== null;
-    const metDates = new Set<string>();
-    if (everGoal) {
-        const target = calorieTargetResolver(
-            input.goals,
-            input.history,
-            today,
-            tz,
-        );
-        for (const b of logged) {
-            const g = positive(target(b.date));
-            if (calendarStatus(Math.round(b.kcal), b.meals, g) === "on")
-                metDates.add(b.date);
-        }
-    }
-
-    // Months, January through end's month.
-    const months: WrappedMonth[] = [];
-    const lastMonth = Number(end.slice(5, 7));
-    for (let m = 1; m <= lastMonth; m++) {
-        const key = `${year}-${String(m).padStart(2, "0")}`;
-        const days = logged.filter((b) => b.date.startsWith(key));
-        months.push({
-            month: key,
-            logged_days: days.length,
-            goal_days: everGoal
-                ? days.filter((b) => metDates.has(b.date)).length
-                : null,
-        });
-    }
-    let best: WrappedMonth | null = null;
-    for (const m of months) {
-        if (m.logged_days === 0) continue;
-        if (
-            best === null ||
-            m.logged_days > best.logged_days ||
-            (m.logged_days === best.logged_days &&
-                (m.goal_days ?? 0) > (best.goal_days ?? 0))
-        )
-            best = m;
-    }
-
-    // Top foods, counted once per meal per name.
-    const foods = new Map<
-        string,
-        { count: number; first: number; spellings: Map<string, number> }
-    >();
-    let order = 0;
-    for (const m of meals) {
-        const items = lineItems(m, input.items.get(m.id)) ?? [];
-        const names: string[] = [];
-        if (items.length > 0) {
-            for (const i of items) {
-                if (!alcoholOn && (Number(i.alcohol_g) || 0) > 0) continue;
-                names.push(i.name);
-            }
-        } else if (alcoholOn || !((Number(m.alcohol_g) || 0) > 0)) {
-            names.push(lineDescription(m));
-        }
-        const seen = new Set<string>();
-        for (const name of names) {
-            const key = normalizeFoodName(name ?? "");
-            if (key === "" || seen.has(key)) continue;
-            seen.add(key);
-            const f = foods.get(key) ?? {
-                count: 0,
-                first: order++,
-                spellings: new Map<string, number>(),
-            };
-            f.count++;
-            const spelled = displayName(name);
-            f.spellings.set(spelled, (f.spellings.get(spelled) ?? 0) + 1);
-            foods.set(key, f);
-        }
-    }
-    const topFoods = [...foods.values()]
-        .sort((a, b) => b.count - a.count || a.first - b.first)
-        .slice(0, WRAPPED_TOP_FOODS)
-        .map((f) => {
-            // Most frequent spelling; a tie keeps the one seen first.
-            let name = "";
-            let n = 0;
-            for (const [s, c] of f.spellings) {
-                if (c > n) {
-                    name = s;
-                    n = c;
-                }
-            }
-            return { name: clip(name, WRAPPED_FOOD_NAME_MAX), count: f.count };
-        });
-
-    // Common hour (bare-date imports sit at exactly 12:00 local: skipped) and
-    // busiest weekday.
-    const hours = new Array<number>(24).fill(0);
-    const weekdays = new Array<number>(7).fill(0);
-    for (const { at } of stamped) {
-        weekdays[at.dow]!++;
-        if (at.clock === "12:00:00") continue;
-        hours[Number(at.clock.slice(0, 2))]!++;
-    }
-
-    // Weight: the smoothed trend at the year's first and last weigh-in day.
-    // The trend runs over every row given (the route reads TREND_WARMUP_DAYS
-    // before January 1 too), so both ends are equally smoothed rather than a
-    // raw first reading against a smoothed last one.
-    const series = trendSeries(
-        dailyAverages(
-            input.weights.filter((w) => stamp(w.logged_at).date <= end),
-            tz,
-        ),
-    );
-    const yearPoints = series.filter((p) => p.date >= start && p.date <= end);
-    let weight: WrappedStats["weight"] = null;
-    if (yearPoints.length >= 2) {
-        const startG = r0(yearPoints[0]!.trend_g);
-        const endG = r0(yearPoints[yearPoints.length - 1]!.trend_g);
-        weight = { start_g: startG, end_g: endG, change_g: endG - startG };
-    }
+    const metDates = goalDates(logged, input);
+    const months = buildMonths(year, end, logged, metDates);
+    const foods = topFoods(meals, input.items, alcoholOn);
+    const timing = mealTiming(stamped);
+    const weight = weightChange(input.weights, start, end, tz, stamp);
 
     // First meal of the year, with the same alcohol exclusion as top_foods.
-    const first = stamped.find(
-        ({ m }) => alcoholOn || !((Number(m.alcohol_g) || 0) > 0),
-    );
+    const first = stamped.find(({ m }) => alcoholOn || !hasAlcohol(m));
 
     return {
         v: WRAPPED_VERSION,
@@ -513,26 +584,25 @@ export function computeWrapped(input: WrappedInput): WrappedStats {
         min_days: WRAPPED_MIN_LOGGED_DAYS,
         logged_days: loggedDays,
         meals: meals.length,
-        longest_streak: longest,
+        longest_streak: longestLoggedRun(buckets),
         totals: {
             calories: r0(calories),
             protein_g: r0(protein),
             carbs_g: r0(carbs),
             fat_g: r0(fat),
             water_ml: r0(waterMl),
-            caffeine_mg: sumPartial("caffeine_mg"),
-            fiber_g: sumPartial("fiber_g"),
+            caffeine_mg: sumPartial(meals, "caffeine_mg"),
+            fiber_g: sumPartial(meals, "fiber_g"),
         },
         per_day: {
             calories: loggedDays > 0 ? r0(calories / loggedDays) : null,
             protein_g: loggedDays > 0 ? r0(protein / loggedDays) : null,
         },
-        top_foods: topFoods,
-        common_hour: argMax(hours),
-        busiest_weekday: argMax(weekdays),
+        top_foods: foods,
+        ...timing,
         months,
-        best_month: best?.month ?? null,
-        goal_days: everGoal ? metDates.size : null,
+        best_month: bestMonth(months)?.month ?? null,
+        goal_days: metDates ? metDates.size : null,
         weight,
         weight_unit: preferredWeightUnitFromProfile(input.profile) ?? "kg",
         first_meal: first

@@ -234,6 +234,8 @@ export type RowValidation =
           error: RowError;
       };
 
+type ValidRow = Extract<RowValidation, { ok: true }>;
+
 export type RowStatus =
     | "created"
     | "deduplicated"
@@ -687,91 +689,100 @@ function unstorableText(decoded: string): boolean {
     return decoded.includes("\u0000") || /[\uD800-\uDFFF]/u.test(decoded);
 }
 
-export function validateRow(
+/** The zone a row's offset-less `logged_at` is read in: its own `timezone`
+ *  when it carries one, otherwise the account's. */
+function resolveRowTimezone(
     row: ImportRow,
-    index: number,
-    deps: Pick<ImportDeps, "tz" | "nowMs">,
-    sourceApp: string | undefined,
-): RowValidation {
-    const clientRowId = row.client_row_id ?? null;
-    const fail = (error: RowError): RowValidation => ({
-        ok: false,
-        index,
-        source_line: row.source_line,
-        client_row_id: clientRowId,
-        error,
-    });
-
-    if (!Number.isInteger(row.source_line) || (row.source_line as number) < 1) {
-        return fail({
-            code: "invalid_source_line",
-            field: "source_line",
-            message: `source_line must be an integer >= 1; got ${row.source_line}`,
-            suggested_fix:
-                "Send the 1-based line number of this row in the original file.",
-            retryable: true,
-        });
-    }
-
+    accountTz: string,
+): { ok: true; tz: string; fromRow: boolean } | { ok: false; error: RowError } {
     const rowTz = row.timezone?.trim();
-    let effectiveTz = deps.tz;
-    let usedRowTimezone = false;
-    if (rowTz) {
-        if (!validateTz(rowTz)) {
-            return fail({
+    if (!rowTz) return { ok: true, tz: accountTz, fromRow: false };
+    if (!validateTz(rowTz)) {
+        return {
+            ok: false,
+            error: {
                 code: "invalid_timezone",
                 field: "timezone",
                 message: `timezone ${JSON.stringify(rowTz)} is not a recognized IANA identifier`,
                 suggested_fix:
                     'Use a value like "Europe/Kyiv", or remove the column so this row falls back to the account\'s timezone.',
                 retryable: true,
-            });
-        }
-        effectiveTz = rowTz;
-        usedRowTimezone = true;
+            },
+        };
     }
+    return { ok: true, tz: rowTz, fromRow: true };
+}
 
-    const ts = resolveLoggedAt(row.logged_at, effectiveTz, deps.nowMs);
-    if (!ts.ok) return fail(ts.error);
+interface ResolvedMealType {
+    mealType: MealType;
+    /** What the content digest hashes; see `legacyMealType`. */
+    legacyType: BaseMealType;
+    inferred: boolean;
+}
 
-    let mealTypeInferred = false;
-    let mealType = normalizeMealType(row.meal_type);
+/** The meal type from the source cell, or one inferred from the local time. */
+function resolveMealType(
+    raw: string | undefined,
+    iso: string,
+    tz: string,
+): ResolvedMealType {
+    const mealType = normalizeMealType(raw);
     // Null exactly when mealType is (same blank tokens), so an inferred row
     // hashes the inferred base type, as it always did.
-    let legacyType = legacyMealType(row.meal_type);
+    const legacyType = legacyMealType(raw);
     if (mealType === null || legacyType === null) {
-        mealType = inferMealType(ts.value.iso, effectiveTz);
-        legacyType = mealType;
-        mealTypeInferred = true;
+        const inferredType = inferMealType(iso, tz);
+        return {
+            mealType: inferredType,
+            legacyType: inferredType,
+            inferred: true,
+        };
     }
-    let digestDescription: string | undefined;
+    return { mealType, legacyType, inferred: false };
+}
 
-    let descriptionSynthesized = false;
-    let description = row.description?.trim();
-    if (description === undefined || description === "") {
-        const synthetic = synthesizeDescription(
-            mealType,
-            mealTypeInferred,
-            sourceApp,
-        );
-        if (synthetic === null) {
-            return fail({
-                code: "missing_description",
-                field: "description",
-                message:
-                    "description is required and could not be synthesized: this row has neither a food name nor a meal type from the source file",
-                suggested_fix:
-                    "Map a food-name column, or supply meal_type so the row can be labelled by meal.",
-                retryable: true,
-            });
-        }
-        description = synthetic;
-        descriptionSynthesized = true;
+interface ResolvedDescription {
+    description: string;
+    /** The description the content digest hashes; see `digest_basis`. */
+    digestDescription: string;
+    synthesized: boolean;
+}
+
+/** The row's own description, or a synthesized one. Null when it has neither. */
+function resolveDescription(
+    raw: string | undefined,
+    type: ResolvedMealType,
+    sourceApp: string | undefined,
+): ResolvedDescription | null {
+    const description = raw?.trim();
+    if (description !== undefined && description !== "") {
+        return {
+            description,
+            digestDescription: description,
+            synthesized: false,
+        };
+    }
+    const synthetic = synthesizeDescription(
+        type.mealType,
+        type.inferred,
+        sourceApp,
+    );
+    if (synthetic === null) return null;
+    return {
+        description: synthetic,
         // Not inferred here, so this cannot be null.
-        digestDescription =
-            synthesizeDescription(legacyType, false, sourceApp) ?? synthetic;
-    }
+        digestDescription:
+            synthesizeDescription(type.legacyType, false, sourceApp) ??
+            synthetic,
+        synthesized: true,
+    };
+}
 
+/** Why the row's text cannot be stored, or null when it can. */
+function checkText(
+    description: string,
+    notes: string | undefined,
+): RowError | null {
     // Validate against what will actually be stored: insertMeal applies
     // decodeEscapeSequences on write, so a literal "\u0000" becomes a real NUL
     // there. We deliberately do NOT pass the decoded value on — decoding here
@@ -779,31 +790,31 @@ export function validateRow(
     // value log_meal hashes for the same meal.
     const decodedDescription = decodeEscapeSequences(description);
     const decodedNotes =
-        row.notes === undefined ? undefined : decodeEscapeSequences(row.notes);
+        notes === undefined ? undefined : decodeEscapeSequences(notes);
 
     if (decodedDescription.length > MAX_DESCRIPTION_CHARS) {
-        return fail({
+        return {
             code: "text_too_long",
             field: "description",
             message: `description must be at most ${MAX_DESCRIPTION_CHARS} characters; got ${decodedDescription.length}`,
             suggested_fix: "Move detail into notes.",
             retryable: true,
-        });
+        };
     }
     if (decodedNotes !== undefined && decodedNotes.length > MAX_NOTES_CHARS) {
-        return fail({
+        return {
             code: "text_too_long",
             field: "notes",
             message: `notes must be at most ${MAX_NOTES_CHARS} characters; got ${decodedNotes.length}`,
             suggested_fix: "Trim the source text.",
             retryable: true,
-        });
+        };
     }
     if (
         unstorableText(decodedDescription) ||
         (decodedNotes !== undefined && unstorableText(decodedNotes))
     ) {
-        return fail({
+        return {
             code: "unstorable_text",
             field: unstorableText(decodedDescription) ? "description" : "notes",
             message:
@@ -811,9 +822,13 @@ export function validateRow(
             suggested_fix:
                 "Strip control characters from the source before importing.",
             retryable: true,
-        });
+        };
     }
+    return null;
+}
 
+/** The first nutrient that is out of bounds, or null when all are fine. */
+function checkNutrients(row: ImportRow): RowError | null {
     for (const [field, value, max, unit] of [
         ["calories", row.calories, MAX_CALORIES, "kcal"],
         ["protein_g", row.protein_g, MAX_MACRO_G, "g"],
@@ -831,27 +846,36 @@ export function validateRow(
         ["sodium_mg", row.sodium_mg, MAX_SODIUM_MG, "mg"],
     ] as const) {
         const err = checkMacro(field, value, max, unit);
-        if (err) return fail(err);
+        if (err) return err;
     }
     // Added sugars are part of total sugars. Only binds when the row carries
     // both — an import has no stored meal to compare a lone value against.
     // Never clamped: either figure could be the wrong one.
     const addedSugarMessage = addedSugarError(row.added_sugar_g, row.sugar_g);
     if (addedSugarMessage) {
-        return fail({
+        return {
             code: "added_sugar_exceeds_sugar",
             field: "added_sugar_g",
             message: addedSugarMessage,
             suggested_fix:
                 "The added-sugar and total-sugar columns may be mapped the wrong way round; a row without added_sugar_g imports with added sugar not recorded.",
             retryable: true,
-        });
+        };
     }
+    return null;
+}
 
+/** The meal to insert. A nutrient the row does not carry stays absent. */
+function buildMealInput(
+    row: ImportRow,
+    description: string,
+    mealType: MealType,
+    loggedAt: string,
+): MealInput {
     const input: MealInput = {
         description,
         meal_type: mealType,
-        logged_at: ts.value.iso,
+        logged_at: loggedAt,
     };
     // Rounded here rather than left to insertMeal so the dry-run echo and the
     // per-row report show the number that will actually be stored — a fitness
@@ -881,6 +905,58 @@ export function validateRow(
     if (row.caffeine_mg !== undefined) input.caffeine_mg = row.caffeine_mg;
     if (row.sodium_mg !== undefined) input.sodium_mg = row.sodium_mg;
     if (row.notes !== undefined) input.notes = row.notes;
+    return input;
+}
+
+export function validateRow(
+    row: ImportRow,
+    index: number,
+    deps: Pick<ImportDeps, "tz" | "nowMs">,
+    sourceApp: string | undefined,
+): RowValidation {
+    const clientRowId = row.client_row_id ?? null;
+    const fail = (error: RowError): RowValidation => ({
+        ok: false,
+        index,
+        source_line: row.source_line,
+        client_row_id: clientRowId,
+        error,
+    });
+
+    if (!Number.isInteger(row.source_line) || (row.source_line as number) < 1) {
+        return fail({
+            code: "invalid_source_line",
+            field: "source_line",
+            message: `source_line must be an integer >= 1; got ${row.source_line}`,
+            suggested_fix:
+                "Send the 1-based line number of this row in the original file.",
+            retryable: true,
+        });
+    }
+
+    const zone = resolveRowTimezone(row, deps.tz);
+    if (!zone.ok) return fail(zone.error);
+
+    const ts = resolveLoggedAt(row.logged_at, zone.tz, deps.nowMs);
+    if (!ts.ok) return fail(ts.error);
+
+    const type = resolveMealType(row.meal_type, ts.value.iso, zone.tz);
+    const text = resolveDescription(row.description, type, sourceApp);
+    if (text === null) {
+        return fail({
+            code: "missing_description",
+            field: "description",
+            message:
+                "description is required and could not be synthesized: this row has neither a food name nor a meal type from the source file",
+            suggested_fix:
+                "Map a food-name column, or supply meal_type so the row can be labelled by meal.",
+            retryable: true,
+        });
+    }
+
+    const valueError =
+        checkText(text.description, row.notes) ?? checkNutrients(row);
+    if (valueError) return fail(valueError);
 
     return {
         ok: true,
@@ -888,18 +964,23 @@ export function validateRow(
         source_line: row.source_line,
         client_row_id: clientRowId,
         resolved: {
-            input,
+            input: buildMealInput(
+                row,
+                text.description,
+                type.mealType,
+                ts.value.iso,
+            ),
             source_id: normalizeSourceId(row.source_id),
-            meal_type_inferred: mealTypeInferred,
-            description_synthesized: descriptionSynthesized,
+            meal_type_inferred: type.inferred,
+            description_synthesized: text.synthesized,
             logged_at_from_bare_date: ts.value.fromBareDate,
             logged_at_used_profile_tz: ts.value.usedProfileTimezone,
             logged_at_used_row_timezone:
-                usedRowTimezone && ts.value.usedProfileTimezone,
+                zone.fromRow && ts.value.usedProfileTimezone,
             provenance: importedProvenance(row),
             digest_basis: {
-                meal_type: legacyType,
-                description: digestDescription ?? description,
+                meal_type: type.legacyType,
+                description: text.digestDescription,
             },
         },
     };
@@ -907,6 +988,21 @@ export function validateRow(
 
 /** Record reads in flight at once while an import prefetches its records. */
 const RECORD_PREFETCH_CONCURRENCY = 8;
+
+/** The records reverifyImported will look up for a row: those behind a
+ *  record-backed tag with a value, and an amount in source_detail to check it
+ *  against. */
+function recordsToLookUp(row: ResolvedRow): [RecordSource, string][] {
+    const detail = row.provenance?.detail ?? null;
+    const records: [RecordSource, string][] = [];
+    for (const [key, tag] of Object.entries(row.provenance?.sources ?? {})) {
+        if (!tag || row.input[key as MealNutrientKey] == null) continue;
+        if (tag.s !== "usda" && tag.s !== "openfoodfacts") continue;
+        if (tag.ref === undefined) continue;
+        if (detail?.[detailKey(tag.s, tag.ref)]) records.push([tag.s, tag.ref]);
+    }
+    return records;
+}
 
 /**
  * Re-verifies the imported provenance of each row against the stored food
@@ -924,17 +1020,8 @@ async function reverifyRows(
     const lookupRecord = memoizeRecordLookup(lookup ?? (async () => null));
     const distinct = new Map<string, [RecordSource, string]>();
     for (const row of rows) {
-        const detail = row.provenance?.detail ?? null;
-        for (const [key, tag] of Object.entries(
-            row.provenance?.sources ?? {},
-        )) {
-            // Only the tags reverifyImported will look up: a record-backed tag
-            // with a value, and an amount in source_detail to check it against.
-            if (!tag || row.input[key as MealNutrientKey] == null) continue;
-            if (tag.s !== "usda" && tag.s !== "openfoodfacts") continue;
-            if (tag.ref === undefined) continue;
-            const k = detailKey(tag.s, tag.ref);
-            if (detail?.[k]) distinct.set(k, [tag.s, tag.ref]);
+        for (const record of recordsToLookUp(row)) {
+            distinct.set(detailKey(...record), record);
         }
     }
     const pairs = [...distinct.values()];
@@ -1065,37 +1152,19 @@ export interface BatchCheckResult {
     warnings: string[];
 }
 
-/**
- * Batch-level integrity gate. Detects a caller that dropped, duplicated, or
- * scrambled rows relative to its own source file.
- *
- * This carries NO security weight: the control totals arrive in the same
- * payload as the rows they describe, so an adversary simply makes them agree.
- * It catches mistakes, not attackers.
- */
-export function checkBatch(
-    rows: ImportRow[],
-    opts: {
-        expected_row_count: number;
-        expected_total_kcal?: number;
-        rows_skipped?: number;
-        unmapped_columns?: string[];
-    },
-): BatchCheckResult {
+/** Rows whose calories are absent, as opposed to a real 0. */
+function countWithoutCalories(rows: ImportRow[]): number {
+    return rows.filter((r) => r.calories === undefined || r.calories === null)
+        .length;
+}
+
+/** Checks that the rows come in file order with no line repeated, and counts
+ *  the source lines missing between them. */
+function checkSourceLines(rows: ImportRow[]): {
+    errors: RowError[];
+    interiorGaps: number;
+} {
     const errors: RowError[] = [];
-    const warnings: string[] = [];
-
-    if (rows.length !== opts.expected_row_count) {
-        errors.push({
-            code: "row_count_mismatch",
-            field: "expected_row_count",
-            message: `expected_row_count is ${opts.expected_row_count} but ${rows.length} rows were sent`,
-            suggested_fix:
-                "expected_row_count must count the rows in THIS call, not the whole file.",
-            retryable: true,
-        });
-    }
-
     // Unique and strictly increasing, not contiguous: blank lines, header rows,
     // and deliberately-skipped rows all create legitimate gaps.
     let previous = 0;
@@ -1127,6 +1196,43 @@ export function checkBatch(
         }
         previous = line;
     }
+    return { errors, interiorGaps };
+}
+
+/**
+ * Batch-level integrity gate. Detects a caller that dropped, duplicated, or
+ * scrambled rows relative to its own source file.
+ *
+ * This carries NO security weight: the control totals arrive in the same
+ * payload as the rows they describe, so an adversary simply makes them agree.
+ * It catches mistakes, not attackers.
+ */
+export function checkBatch(
+    rows: ImportRow[],
+    opts: {
+        expected_row_count: number;
+        expected_total_kcal?: number;
+        rows_skipped?: number;
+        unmapped_columns?: string[];
+    },
+): BatchCheckResult {
+    const errors: RowError[] = [];
+    const warnings: string[] = [];
+
+    if (rows.length !== opts.expected_row_count) {
+        errors.push({
+            code: "row_count_mismatch",
+            field: "expected_row_count",
+            message: `expected_row_count is ${opts.expected_row_count} but ${rows.length} rows were sent`,
+            suggested_fix:
+                "expected_row_count must count the rows in THIS call, not the whole file.",
+            retryable: true,
+        });
+    }
+
+    const sourceLines = checkSourceLines(rows);
+    errors.push(...sourceLines.errors);
+    const { interiorGaps } = sourceLines;
 
     // A LEADING offset is not a gap — every CSV has a header, and a chunked
     // import starts partway through the file.
@@ -1137,9 +1243,7 @@ export function checkBatch(
         );
     }
 
-    const withoutCalories = rows.filter(
-        (r) => r.calories === undefined || r.calories === null,
-    ).length;
+    const withoutCalories = countWithoutCalories(rows);
     if (opts.expected_total_kcal === undefined) {
         warnings.push(
             "No expected_total_kcal was supplied, so the calorie control total was not verified.",
@@ -1177,6 +1281,30 @@ export function checkBatch(
 
 // ---------- Summary text ----------
 
+/** One clause of the counts sentence, or "" when there is nothing to count. */
+function countClause(count: number, label: string): string {
+    return count > 0 ? `, ${count} ${label}` : "";
+}
+
+/** The first few failed rows with their fixes, and how to retry them. */
+function failureLines(results: ImportResultRow[]): string[] {
+    const failures = results.filter((r) => r.error !== null);
+    if (failures.length === 0) return [];
+    const shown = failures.slice(0, 5);
+    const lines = shown.map(
+        (f) =>
+            `  line ${f.source_line}: ${f.error!.message}` +
+            (f.error!.suggested_fix ? ` ${f.error!.suggested_fix}` : ""),
+    );
+    if (failures.length > shown.length) {
+        lines.push(`  ...and ${failures.length - shown.length} more.`);
+    }
+    lines.push(
+        "Re-call with only the corrected rows; rows already imported will be skipped automatically.",
+    );
+    return lines;
+}
+
 export function buildSummaryText(result: ImportResult): string {
     const s = result.summary;
     const lines: string[] = [];
@@ -1193,44 +1321,21 @@ export function buildSummaryText(result: ImportResult): string {
     if (result.dry_run) {
         lines.push(
             `${prefix}${s.would_create} of ${s.total} row(s) would be imported` +
-                (s.deduplicated > 0
-                    ? `, ${s.deduplicated} already logged`
-                    : "") +
-                (s.failed > 0 ? `, ${s.failed} would fail` : "") +
+                countClause(s.deduplicated, "already logged") +
+                countClause(s.failed, "would fail") +
                 ". Nothing was written.",
         );
     } else {
         lines.push(
             `Imported ${s.created} of ${s.total} row(s)` +
-                (s.deduplicated > 0
-                    ? `, ${s.deduplicated} already logged (skipped)`
-                    : "") +
-                (s.failed > 0 ? `, ${s.failed} failed` : "") +
-                (s.not_attempted > 0
-                    ? `, ${s.not_attempted} not attempted`
-                    : "") +
+                countClause(s.deduplicated, "already logged (skipped)") +
+                countClause(s.failed, "failed") +
+                countClause(s.not_attempted, "not attempted") +
                 ".",
         );
     }
 
-    const failures = result.results.filter((r) => r.error !== null);
-    if (failures.length > 0) {
-        const shown = failures.slice(0, 5);
-        for (const f of shown) {
-            lines.push(
-                `  line ${f.source_line}: ${f.error!.message}` +
-                    (f.error!.suggested_fix
-                        ? ` ${f.error!.suggested_fix}`
-                        : ""),
-            );
-        }
-        if (failures.length > shown.length) {
-            lines.push(`  ...and ${failures.length - shown.length} more.`);
-        }
-        lines.push(
-            "Re-call with only the corrected rows; rows already imported will be skipped automatically.",
-        );
-    }
+    lines.push(...failureLines(result.results));
 
     for (const w of result.warnings) lines.push(`Note: ${w}`);
     return lines.join("\n");
@@ -1288,6 +1393,173 @@ function resultRow(
     };
 }
 
+/** Notes on values the importer filled in because the source had none. */
+function inferenceWarnings(okRows: ValidRow[]): string[] {
+    const warnings: string[] = [];
+    const inferred = okRows.filter((v) => v.resolved.meal_type_inferred).length;
+    if (inferred > 0) {
+        warnings.push(
+            `${inferred} row(s) had no meal type in the source; it was inferred from the time of day.`,
+        );
+    }
+    const synthesized = okRows.filter(
+        (v) => v.resolved.description_synthesized,
+    ).length;
+    if (synthesized > 0) {
+        warnings.push(
+            `${synthesized} row(s) had no food name in the source; a placeholder description was used.`,
+        );
+    }
+    const bareDates = okRows.filter(
+        (v) => v.resolved.logged_at_from_bare_date,
+    ).length;
+    if (bareDates > 0) {
+        warnings.push(
+            `${bareDates} row(s) had a date but no time; they were logged at local noon.`,
+        );
+    }
+    return warnings;
+}
+
+/** The warning for rows placed using the UTC default of an account whose
+ *  timezone was never set; empty when no row depended on it. */
+function unsetTimezoneWarnings(okRows: ValidRow[], dryRun: boolean): string[] {
+    // An unconfigured timezone silently means UTC. Rows that carried their own
+    // offset are unaffected, but a bare date or a local time had to be placed
+    // using that default — and once the user sets their real timezone, those
+    // instants re-read in it. Times shift by the whole offset, and rows near
+    // either edge of the day change date: a 01:00 row imported as UTC reads as
+    // the previous day in Los Angeles, a 23:30 row as the next day in Tokyo.
+    const tzDependent = okRows.filter(
+        (v) =>
+            v.resolved.logged_at_used_profile_tz &&
+            !v.resolved.logged_at_used_row_timezone,
+    ).length;
+    if (tzDependent === 0) return [];
+    // The remedy differs by path. After a real import, re-importing is the
+    // wrong fix: the idempotency key hashes the resolved instant, so the
+    // same rows resolved in a new timezone get new keys and land twice.
+    return [
+        dryRun
+            ? `Your timezone is not set, so ${tzDependent} row(s) without an explicit UTC offset would be placed using UTC. ` +
+              `Set your timezone (set_timezone) and repeat this dry run before importing.`
+            : `Your timezone is not set, so ${tzDependent} row(s) without an explicit UTC offset were placed using UTC. ` +
+              `Changing the timezone later moves them — by the offset for times of day, and to an adjacent day for anything logged near midnight. ` +
+              `Re-importing them after a timezone change can add them a second time, so delete these rows first if they need to move.`,
+    ];
+}
+
+/** The id of the meal this row already IS, when it names one the user still
+ *  has. Such a row is never written: its meal predates the export, so
+ *  inserting would duplicate it under a fresh id. Checked identically on
+ *  both paths so a dry run predicts exactly what the real run does. */
+function storedMealId(v: ValidRow, existingIds: Set<string>): string | null {
+    const id = v.resolved.source_id;
+    return id !== null && existingIds.has(id) ? id : null;
+}
+
+interface RowOutcomes {
+    results: ImportResultRow[];
+    /** Rows left untouched because their source_id names a stored meal. */
+    matchedBySourceId: number;
+}
+
+/** The dry-run path: what writeRows would do. Counts into `summary`. */
+function predictRows(
+    okRows: ValidRow[],
+    existingKeys: Set<string>,
+    existingIds: Set<string>,
+    summary: ImportSummary,
+): RowOutcomes {
+    const results: ImportResultRow[] = [];
+    let matchedBySourceId = 0;
+    for (const v of okRows) {
+        const key = v.resolved.input.idempotency_key!;
+        const storedId = storedMealId(v, existingIds);
+        if (storedId !== null) matchedBySourceId++;
+        if (storedId !== null || existingKeys.has(key)) {
+            summary.deduplicated++;
+            results.push(resultRow(v, "would_deduplicate", storedId));
+        } else {
+            summary.would_create++;
+            results.push(resultRow(v, "would_create", null));
+        }
+    }
+    return { results, matchedBySourceId };
+}
+
+/** Insert one row, reporting a failed write rather than throwing. Counts into
+ *  `summary`. */
+async function insertRow(
+    v: ValidRow,
+    deps: ImportDeps,
+    summary: ImportSummary,
+): Promise<ImportResultRow> {
+    try {
+        const { meal, deduplicated } = await deps.insert(v.resolved.input);
+        if (deduplicated) summary.deduplicated++;
+        else summary.created++;
+        return resultRow(v, deduplicated ? "deduplicated" : "created", meal.id);
+    } catch (e) {
+        // The driver's text is logged, not returned: it can carry
+        // Postgres internals the caller can't act on. JSON-escaped so
+        // it can't forge log lines; no user id.
+        console.warn(
+            `[import] insert_failed line ${v.source_line}: ${JSON.stringify(e instanceof Error ? e.message : String(e))}`,
+        );
+        summary.failed++;
+        return {
+            ...resultRow(v, "failed", null),
+            error: {
+                code: "insert_failed",
+                message: "Database write failed for this row.",
+                suggested_fix:
+                    "Re-call with this row; rows already imported will be skipped.",
+                retryable: true,
+            },
+        };
+    }
+}
+
+/** Write the rows one at a time, in order. Under `on_error: "abort"` the rows
+ *  after a failed write are reported as not attempted. Counts into `summary`. */
+async function writeRows(
+    okRows: ValidRow[],
+    existingIds: Set<string>,
+    deps: ImportDeps,
+    onError: "continue" | "abort",
+    summary: ImportSummary,
+): Promise<RowOutcomes> {
+    const results: ImportResultRow[] = [];
+    let matchedBySourceId = 0;
+    let aborted = false;
+    for (const v of okRows) {
+        if (aborted) {
+            summary.not_attempted++;
+            results.push(resultRow(v, "not_attempted", null));
+            continue;
+        }
+        const storedId = storedMealId(v, existingIds);
+        if (storedId !== null) {
+            matchedBySourceId++;
+            summary.deduplicated++;
+            results.push(resultRow(v, "deduplicated", storedId));
+            continue;
+        }
+        const result = await insertRow(v, deps, summary);
+        results.push(result);
+        if (result.status === "failed" && onError === "abort") aborted = true;
+    }
+    return { results, matchedBySourceId };
+}
+
+function importStatus(summary: ImportSummary): ImportResult["status"] {
+    const landed =
+        summary.created + summary.deduplicated + summary.would_create;
+    if (landed === 0) return "failed";
+    return summary.failed > 0 ? "partial_success" : "success";
+}
+
 /**
  * Validate and (unless dry_run) write a batch of meal rows.
  *
@@ -1309,9 +1581,7 @@ export async function runImport(
     const onError = args.on_error ?? "continue";
     const skippedByCaller = args.rows_skipped ?? 0;
     const summary = emptySummary(rows.length, skippedByCaller);
-    summary.rows_without_calories = rows.filter(
-        (r) => r.calories === undefined || r.calories === null,
-    ).length;
+    summary.rows_without_calories = countWithoutCalories(rows);
 
     // Enforced here rather than in the Zod schema so the caller still gets the
     // structured report; a schema rejection never reaches this handler.
@@ -1351,58 +1621,12 @@ export async function runImport(
     const validations = rows.map((row, i) =>
         validateRow(row, i, deps, args.source_app),
     );
-    const okRows = validations.filter(
-        (v): v is Extract<RowValidation, { ok: true }> => v.ok,
-    );
+    const okRows = validations.filter((v): v is ValidRow => v.ok);
     summary.failed = validations.length - okRows.length;
 
-    const warnings = [...batch.warnings];
-    const inferred = okRows.filter((v) => v.resolved.meal_type_inferred).length;
-    if (inferred > 0) {
-        warnings.push(
-            `${inferred} row(s) had no meal type in the source; it was inferred from the time of day.`,
-        );
-    }
-    const synthesized = okRows.filter(
-        (v) => v.resolved.description_synthesized,
-    ).length;
-    if (synthesized > 0) {
-        warnings.push(
-            `${synthesized} row(s) had no food name in the source; a placeholder description was used.`,
-        );
-    }
-    const bareDates = okRows.filter(
-        (v) => v.resolved.logged_at_from_bare_date,
-    ).length;
-    if (bareDates > 0) {
-        warnings.push(
-            `${bareDates} row(s) had a date but no time; they were logged at local noon.`,
-        );
-    }
-
-    // An unconfigured timezone silently means UTC. Rows that carried their own
-    // offset are unaffected, but a bare date or a local time had to be placed
-    // using that default — and once the user sets their real timezone, those
-    // instants re-read in it. Times shift by the whole offset, and rows near
-    // either edge of the day change date: a 01:00 row imported as UTC reads as
-    // the previous day in Los Angeles, a 23:30 row as the next day in Tokyo.
-    const tzDependent = okRows.filter(
-        (v) =>
-            v.resolved.logged_at_used_profile_tz &&
-            !v.resolved.logged_at_used_row_timezone,
-    ).length;
-    if (!deps.tzConfigured && tzDependent > 0) {
-        // The remedy differs by path. After a real import, re-importing is the
-        // wrong fix: the idempotency key hashes the resolved instant, so the
-        // same rows resolved in a new timezone get new keys and land twice.
-        warnings.push(
-            dryRun
-                ? `Your timezone is not set, so ${tzDependent} row(s) without an explicit UTC offset would be placed using UTC. ` +
-                      `Set your timezone (set_timezone) and repeat this dry run before importing.`
-                : `Your timezone is not set, so ${tzDependent} row(s) without an explicit UTC offset were placed using UTC. ` +
-                      `Changing the timezone later moves them — by the offset for times of day, and to an adjacent day for anything logged near midnight. ` +
-                      `Re-importing them after a timezone change can add them a second time, so delete these rows first if they need to move.`,
-        );
+    const warnings = [...batch.warnings, ...inferenceWarnings(okRows)];
+    if (!deps.tzConfigured) {
+        warnings.push(...unsetTimezoneWarnings(okRows, dryRun));
     }
 
     if (onError === "abort" && summary.failed > 0) {
@@ -1442,23 +1666,13 @@ export async function runImport(
         deps.existingMealIds(sourceIds),
     ]);
 
-    /** The id of the meal this row already IS, when it names one the user still
-     *  has. Such a row is never written: its meal predates the export, so
-     *  inserting would duplicate it under a fresh id. Checked identically on
-     *  both paths so a dry run predicts exactly what the real run does. */
-    const storedIdFor = (v: (typeof okRows)[number]): string | null =>
-        v.resolved.source_id !== null && existingIds.has(v.resolved.source_id)
-            ? v.resolved.source_id
-            : null;
-    let matchedBySourceId = 0;
-
     // Re-verify only the rows this run will write. A row that deduplicates is
     // never inserted, so its record lookups are skipped and its labels are not
     // counted. Provenance does not touch the idempotency keys, so the dedupe
     // decisions above do not depend on it.
     const toWrite = okRows.filter(
         (v) =>
-            storedIdFor(v) === null &&
+            storedMealId(v, existingIds) === null &&
             !existing.has(v.resolved.input.idempotency_key!),
     );
     const downgraded = await reverifyRows(
@@ -1476,93 +1690,21 @@ export async function runImport(
         if (!v.ok) byIndex.set(v.index, resultRow(v, "failed", null));
     }
 
-    if (dryRun) {
-        for (const v of okRows) {
-            const key = v.resolved.input.idempotency_key!;
-            const storedId = storedIdFor(v);
-            if (storedId !== null) matchedBySourceId++;
-            if (storedId !== null || existing.has(key)) {
-                summary.deduplicated++;
-                byIndex.set(
-                    v.index,
-                    resultRow(v, "would_deduplicate", storedId),
-                );
-            } else {
-                summary.would_create++;
-                byIndex.set(v.index, resultRow(v, "would_create", null));
-            }
-        }
-    } else {
-        let aborted = false;
-        for (const v of okRows) {
-            if (aborted) {
-                summary.not_attempted++;
-                byIndex.set(v.index, resultRow(v, "not_attempted", null));
-                continue;
-            }
-            const storedId = storedIdFor(v);
-            if (storedId !== null) {
-                matchedBySourceId++;
-                summary.deduplicated++;
-                byIndex.set(v.index, resultRow(v, "deduplicated", storedId));
-                continue;
-            }
-            try {
-                const { meal, deduplicated } = await deps.insert(
-                    v.resolved.input,
-                );
-                if (deduplicated) summary.deduplicated++;
-                else summary.created++;
-                byIndex.set(
-                    v.index,
-                    resultRow(
-                        v,
-                        deduplicated ? "deduplicated" : "created",
-                        meal.id,
-                    ),
-                );
-            } catch (e) {
-                // The driver's text is logged, not returned: it can carry
-                // Postgres internals the caller can't act on. JSON-escaped so
-                // it can't forge log lines; no user id.
-                console.warn(
-                    `[import] insert_failed line ${v.source_line}: ${JSON.stringify(e instanceof Error ? e.message : String(e))}`,
-                );
-                summary.failed++;
-                byIndex.set(v.index, {
-                    ...resultRow(v, "failed", null),
-                    error: {
-                        code: "insert_failed",
-                        message: "Database write failed for this row.",
-                        suggested_fix:
-                            "Re-call with this row; rows already imported will be skipped.",
-                        retryable: true,
-                    },
-                });
-                if (onError === "abort") aborted = true;
-            }
-        }
-    }
+    const outcome = dryRun
+        ? predictRows(okRows, existing, existingIds, summary)
+        : await writeRows(okRows, existingIds, deps, onError, summary);
+    for (const r of outcome.results) byIndex.set(r.index, r);
 
     // Worth stating plainly: a user restoring a backup sees created: 0 and
     // needs to know that means "already there", not "nothing happened".
-    if (matchedBySourceId > 0) {
+    if (outcome.matchedBySourceId > 0) {
         warnings.push(
-            `${matchedBySourceId} row(s) are meals you already have — they were matched by the id in the file and left untouched, not written again.`,
+            `${outcome.matchedBySourceId} row(s) are meals you already have — they were matched by the id in the file and left untouched, not written again.`,
         );
     }
 
-    const landed =
-        summary.created + summary.deduplicated + summary.would_create;
-    const status: ImportResult["status"] =
-        landed === 0
-            ? "failed"
-            : summary.failed > 0
-              ? "partial_success"
-              : "success";
-
     return {
-        status,
+        status: importStatus(summary),
         dry_run: dryRun,
         summary,
         warnings,

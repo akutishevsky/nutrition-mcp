@@ -648,6 +648,17 @@ export function restatedKeys(
     return (userStated ?? []).filter((k) => sent.includes(k));
 }
 
+/** Returns when a guarded write may be tried again: it lost to a concurrent
+ *  edit and attempts remain. Any other error, or the last attempt, throws. */
+function refuseUnlessRetryable(
+    err: unknown,
+    attempt: number,
+    noun: "meal" | "saved meal",
+): void {
+    if (!(err instanceof SnapshotConflictError)) throw err;
+    if (attempt >= SNAPSHOT_WRITE_ATTEMPTS) throw snapshotConflictError(noun);
+}
+
 /** The plain-meal write of update_meal. The sugar checks, the label merge and
  *  the write all come from ONE read of the row, and the write is conditional on
  *  the row still holding that read (updateMeal's snapshot guard). A concurrent
@@ -692,11 +703,43 @@ export async function writePlainMealUpdate(
             );
             return { meal, note };
         } catch (err) {
-            if (!(err instanceof SnapshotConflictError)) throw err;
-            if (attempt >= SNAPSHOT_WRITE_ATTEMPTS)
-                throw snapshotConflictError("meal");
+            refuseUnlessRetryable(err, attempt, "meal");
         }
     }
+}
+
+/** Refuses totals that this saved meal cannot take: an itemized one's come from
+ *  its items, and the two sugar fields have to agree. */
+function checkSavedMealTotals(
+    id: string,
+    current: SavedMealWithItems,
+    totals: Partial<NutrientValues>,
+): void {
+    if (current.items.length > 0)
+        throw new ToolError(
+            `This saved meal's totals are the sum of its ${current.items.length} item${current.items.length === 1 ? "" : "s"}, so they change through items (the full new list) rather than directly.`,
+            { category: "meal_items_invalid" },
+        );
+    // Checked against the stored partner of whichever sugar field is not
+    // sent, as update_meal does.
+    const addedNow =
+        totals.added_sugar_g !== undefined
+            ? totals.added_sugar_g
+            : current.added_sugar_g;
+    const sugarNow =
+        totals.sugar_g !== undefined ? totals.sugar_g : current.sugar_g;
+    const sugarError = addedSugarError(
+        addedNow ?? undefined,
+        sugarNow ?? undefined,
+    );
+    if (sugarError) throw new ToolError(sugarError);
+    if (
+        addedSugarRequiredNow() &&
+        totals.sugar_g !== undefined &&
+        totals.added_sugar_g === undefined &&
+        current.added_sugar_g === null
+    )
+        throw savedMealAddedSugarMissingError(id);
 }
 
 /** The totals path of update_saved_meal (no items: an itemized saved meal's
@@ -715,31 +758,7 @@ export async function writeSavedMealTotals(
     for (let attempt = 1; ; attempt++) {
         const current = await getSavedMeal(userId, id);
         if (!current) return null;
-        if (current.items.length > 0)
-            throw new ToolError(
-                `This saved meal's totals are the sum of its ${current.items.length} item${current.items.length === 1 ? "" : "s"}, so they change through items (the full new list) rather than directly.`,
-                { category: "meal_items_invalid" },
-            );
-        // Checked against the stored partner of whichever sugar field is not
-        // sent, as update_meal does.
-        const addedNow =
-            totals.added_sugar_g !== undefined
-                ? totals.added_sugar_g
-                : current.added_sugar_g;
-        const sugarNow =
-            totals.sugar_g !== undefined ? totals.sugar_g : current.sugar_g;
-        const sugarError = addedSugarError(
-            addedNow ?? undefined,
-            sugarNow ?? undefined,
-        );
-        if (sugarError) throw new ToolError(sugarError);
-        if (
-            addedSugarRequiredNow() &&
-            totals.sugar_g !== undefined &&
-            totals.added_sugar_g === undefined &&
-            current.added_sugar_g === null
-        )
-            throw savedMealAddedSugarMissingError(id);
+        checkSavedMealTotals(id, current, totals);
         // The changed totals take the fresh labels; the rest keep theirs.
         const oldValues = loggedValuesOf(current);
         const newValues = loggedValuesOf({ ...current, ...totals });
@@ -764,9 +783,7 @@ export async function writeSavedMealTotals(
                 snapshotGuardOf(current),
             );
         } catch (err) {
-            if (!(err instanceof SnapshotConflictError)) throw err;
-            if (attempt >= SNAPSHOT_WRITE_ATTEMPTS)
-                throw snapshotConflictError("saved meal");
+            refuseUnlessRetryable(err, attempt, "saved meal");
         }
     }
 }

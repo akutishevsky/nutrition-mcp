@@ -10,8 +10,6 @@ ignorePatterns = [
     # formatting it inflates the payload ~58% and gets undone by the next
     # regeneration anyway.
     "public/map-data.json",
-    # Written by `bun lint --prune-suppressions`, with its own indentation.
-    "eslint-suppressions.json",
     # Local Claude Code, screenshot and graphify state: untracked, not ours
     # to format (a global gitignore is not read, hence listed here).
     ".claude/",
@@ -27,9 +25,6 @@ plugins = ["sonarjs"]
 ignorePatterns = [".claude/", ".design-ref/", ".screenshots/", "graphify-out/"]
 
 [lint.rules]
-# Functions that were already over the limit are counted per file in
-# eslint-suppressions.json. After simplifying one, lower the counts with
-# `bun run lint --prune-suppressions`.
 "sonarjs/cognitive-complexity" = ["error", 15]
 # `catch (e) {}` is how browser code here skips an optional feature.
 "no-empty" = ["error", { allowEmptyCatch = true }]

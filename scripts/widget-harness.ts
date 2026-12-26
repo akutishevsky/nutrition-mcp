@@ -270,6 +270,48 @@ function keyframeRows(
     return rows;
 }
 
+/** The default sample's underlying weight in kg, `p` (0 to 1) of the way
+ *  through its three years. */
+function fullHistoryTrend(p: number): number {
+    if (p < 0.35) return 92 - (p / 0.35) * 7;
+    if (p < 0.6) return 85 + Math.sin(p * 40) * 0.4;
+    return 85 - ((p - 0.6) / 0.4) * 5;
+}
+
+/** ~3 years: loses fast, plateaus, then a slower second leg, with
+ *  a three-week break, skipped mornings and double weigh-ins. */
+function fullWeightHistory(end: string): WeightEntryRow[] {
+    const rand = harnessRand(20261004);
+    const total = 3 * 365;
+    const rows: WeightEntryRow[] = [];
+    const notes: Record<number, string> = {
+        0: "Morning, after run",
+        9: "Late dinner the night before",
+        23: "New scale battery",
+        40: LONG_NOTE,
+    };
+    for (let i = total; i >= 0; i--) {
+        const date = shiftLocalDate(end, -i);
+        const base = fullHistoryTrend((total - i) / total);
+        if (i > 200 && i < 222) continue;
+        if (rand() < 0.3 && !notes[i] && i !== 0) continue;
+        const kg = base + (rand() - 0.5) * 1.6;
+        rows.push({
+            logged_at: at(date),
+            weight_g: Math.round(kg * 1000),
+            notes: notes[i] ?? null,
+        });
+        if (rand() < 0.05 || i === 2) {
+            rows.push({
+                logged_at: at(date, "21:10"),
+                weight_g: Math.round((kg + 0.6) * 1000),
+                notes: i === 2 ? "Evening, after a salty dinner" : null,
+            });
+        }
+    }
+    return rows;
+}
+
 function weightRows(sample: WeightSample, end: string): WeightEntryRow[] {
     const ago = (n: number, hh = "07:30") => at(shiftLocalDate(end, -n), hh);
     switch (sample) {
@@ -349,84 +391,58 @@ function weightRows(sample: WeightSample, end: string): WeightEntryRow[] {
                 ],
                 11,
             ).filter((r) => r.logged_at < ago(20));
-        default: {
-            // ~3 years: loses fast, plateaus, then a slower second leg, with
-            // a three-week break, skipped mornings and double weigh-ins.
-            const rand = harnessRand(20261004);
-            const total = 3 * 365;
-            const rows: WeightEntryRow[] = [];
-            const notes: Record<number, string> = {
-                0: "Morning, after run",
-                9: "Late dinner the night before",
-                23: "New scale battery",
-                40: LONG_NOTE,
-            };
-            for (let i = total; i >= 0; i--) {
-                const date = shiftLocalDate(end, -i);
-                const p = (total - i) / total;
-                const base =
-                    p < 0.35
-                        ? 92 - (p / 0.35) * 7
-                        : p < 0.6
-                          ? 85 + Math.sin(p * 40) * 0.4
-                          : 85 - ((p - 0.6) / 0.4) * 5;
-                if (i > 200 && i < 222) continue;
-                if (rand() < 0.3 && !notes[i] && i !== 0) continue;
-                const kg = base + (rand() - 0.5) * 1.6;
-                rows.push({
-                    logged_at: at(date),
-                    weight_g: Math.round(kg * 1000),
-                    notes: notes[i] ?? null,
-                });
-                if (rand() < 0.05 || i === 2) {
-                    rows.push({
-                        logged_at: at(date, "21:10"),
-                        weight_g: Math.round((kg + 0.6) * 1000),
-                        notes: i === 2 ? "Evening, after a salty dinner" : null,
-                    });
-                }
-            }
-            return rows;
-        }
+        default:
+            return fullWeightHistory(end);
     }
 }
 
-/** Measurement rows: site → [from, to, everyNDays, startAgo, lastAgo]. */
+/** Measurement plan: site → [from, to, everyNDays, startAgo, lastAgo]. */
+type MeasurementPlan = Record<string, [number, number, number, number, number]>;
+
+const FULL_MEASUREMENTS: MeasurementPlan = {
+    waist: [96, 89.5, 7, 196, 1],
+    hips: [104, 100.8, 14, 196, 1],
+    chest: [104, 101.5, 14, 196, 1],
+    neck: [39.5, 38.6, 28, 190, 5],
+    upper_arm: [34.5, 33.9, 14, 190, 5],
+    thigh: [60, 58.2, 14, 190, 45],
+};
+
+const MEASUREMENT_PLANS: Record<WeightSample, MeasurementPlan> = {
+    full: FULL_MEASUREMENTS,
+    // Three fixed rows instead, in measurementRows.
+    sparse: {},
+    single: {},
+    offtrack: {
+        waist: [91, 88.4, 14, 140, 30],
+        hips: [101, 99.6, 28, 140, 30],
+    },
+    reached: {
+        waist: [82, 74.5, 14, 230, 0],
+        hips: [100, 95.2, 14, 230, 0],
+        upper_arm: [29.5, 27.8, 28, 230, 0],
+    },
+    gain: {
+        chest: [38, 40.6, 14, 300, 2],
+        shoulders: [45, 47.1, 28, 300, 2],
+        upper_arm: [12.6, 13.8, 14, 300, 2],
+        waist: [31, 31.6, 14, 300, 2],
+        thigh: [21.5, 22.6, 28, 300, 9],
+        calf: [14.2, 14.6, 56, 300, 120],
+    },
+    stale: FULL_MEASUREMENTS,
+};
+
+/** Days ago each measurement was taken, oldest first, always ending `last`. */
+function measurementDays(every: number, from: number, last: number): number[] {
+    const agos: number[] = [];
+    for (let x = from; x >= last; x -= every) agos.push(x);
+    if (agos[agos.length - 1] !== last) agos.push(last);
+    return agos;
+}
+
 function measurementRows(sample: WeightSample, end: string): MeasurementRow[] {
     const rand = harnessRand(7);
-    const plan: Record<string, [number, number, number, number, number]> =
-        sample === "gain"
-            ? {
-                  chest: [38, 40.6, 14, 300, 2],
-                  shoulders: [45, 47.1, 28, 300, 2],
-                  upper_arm: [12.6, 13.8, 14, 300, 2],
-                  waist: [31, 31.6, 14, 300, 2],
-                  thigh: [21.5, 22.6, 28, 300, 9],
-                  calf: [14.2, 14.6, 56, 300, 120],
-              }
-            : sample === "offtrack"
-              ? {
-                    waist: [91, 88.4, 14, 140, 30],
-                    hips: [101, 99.6, 28, 140, 30],
-                }
-              : sample === "reached"
-                ? {
-                      waist: [82, 74.5, 14, 230, 0],
-                      hips: [100, 95.2, 14, 230, 0],
-                      upper_arm: [29.5, 27.8, 28, 230, 0],
-                  }
-                : sample === "single"
-                  ? {}
-                  : sample === "sparse"
-                    ? {}
-                    : {
-                          waist: [96, 89.5, 7, 196, 1],
-                          hips: [104, 100.8, 14, 196, 1],
-                          chest: [104, 101.5, 14, 196, 1],
-                          neck: [39.5, 38.6, 28, 190, 5],
-                          upper_arm: [34.5, 33.9, 14, 190, 5],
-                          thigh: [60, 58.2, 14, 190, 45],
-                      };
     const unit: "cm" | "in" = sample === "gain" ? "in" : "cm";
     const mmPer = unit === "in" ? 25.4 : 10;
     const rows: MeasurementRow[] = [];
@@ -444,10 +460,10 @@ function measurementRows(sample: WeightSample, end: string): MeasurementRow[] {
         push("neck", 19, 41.0);
         return rows;
     }
-    for (const [kind, [a, b, every, from, last]] of Object.entries(plan)) {
-        const agos: number[] = [];
-        for (let x = from; x >= last; x -= every) agos.push(x);
-        if (agos[agos.length - 1] !== last) agos.push(last);
+    for (const [kind, [a, b, every, from, last]] of Object.entries(
+        MEASUREMENT_PLANS[sample],
+    )) {
+        const agos = measurementDays(every, from, last);
         agos.forEach((x, i) => {
             const v =
                 i === agos.length - 1
@@ -575,6 +591,23 @@ const TRENDS_HISTORY: NutritionGoalsHistoryRow[] = [
     goalsRow("2024-10-02T09:12:00Z", [2400, 150, 280, 80]),
     goalsRow("2026-02-18T18:40:00Z", [2200, 160, 220, 70]),
 ];
+/** Set from the meal type (sweetened coffee at breakfast, a sweet snack), and
+ *  null before the cut-off above, like meals logged before the column
+ *  existed. */
+function trendsAddedSugar(
+    date: string,
+    type: string,
+    kcal: number,
+): number | null {
+    if (date < ADDED_SUGAR_FROM) return null;
+    if (type === "breakfast") return 8;
+    if (type === "snack") return Math.round(kcal * 0.015 * 10) / 10;
+    return 0;
+}
+
+/** Eats more under the first (higher) goal, tightens after the change. */
+const trendsBaseKcal = (date: string) => (date < "2026-02-18" ? 2350 : 2150);
+
 function trendsSample(): { meals: Meal[]; water: WaterEntry[] } {
     let seed = 20261005;
     const rand = () => {
@@ -604,18 +637,8 @@ function trendsSample(): { meals: Meal[]; water: WaterEntry[] } {
         fat_g: Math.round(kcal * (0.028 + rand() * 0.01)),
         fiber_g: Math.round(kcal * 0.012 * 10) / 10,
         sugar_g: Math.round(kcal * 0.025 * 10) / 10,
-        // No rand() here: a new draw would shift every figure after it. Set
-        // from the meal type instead (sweetened coffee at breakfast, a sweet
-        // snack), and null before the cut-off below, like meals logged before
-        // the column existed.
-        added_sugar_g:
-            date < ADDED_SUGAR_FROM
-                ? null
-                : type === "breakfast"
-                  ? 8
-                  : type === "snack"
-                    ? Math.round(kcal * 0.015 * 10) / 10
-                    : 0,
+        // No rand() here: a new draw would shift every figure after it.
+        added_sugar_g: trendsAddedSugar(date, type, kcal),
         alcohol_g: null,
         caffeine_mg: type === "breakfast" ? 95 : null,
         notes: null,
@@ -653,9 +676,7 @@ function trendsSample(): { meals: Meal[]; water: WaterEntry[] } {
             meals.push(meal(date, "16:00", "snack", 250 + rand() * 300));
             continue; // snack-only: logged, possibly incomplete
         }
-        // Eats more under the first (higher) goal, tightens after the change.
-        const base = date < "2026-02-18" ? 2350 : 2150;
-        const day = base + (rand() - 0.5) * 700;
+        const day = trendsBaseKcal(date) + (rand() - 0.5) * 700;
         meals.push(meal(date, "08:15", "breakfast", day * 0.27));
         meals.push(meal(date, "13:30", "lunch", day * 0.37));
         meals.push(meal(date, "19:45", "dinner", day * 0.32));
@@ -783,7 +804,8 @@ function indexPage(): string {
 </body></html>`;
 }
 
-function hostPage(widget: string, params: URLSearchParams): string {
+/** The host behaviour and account state a query asks for. */
+function hostOptions(params: URLSearchParams) {
     const serverTools = params.get("serverTools") !== "0";
     const answerTools = params.get("tools") !== "0";
     const delay = Number(params.get("delay") ?? 0);
@@ -816,230 +838,256 @@ function hostPage(widget: string, params: URLSearchParams): string {
             ? drinkUnitParam
             : null;
     const macroDrinkUnit = drinkUnit ?? "us";
-
-    // Per-widget canned tool results. One shared fixture does NOT work: each
-    // widget's coerce() checks for its own shape, so a payload shaped for
-    // goal-progress leaves trends stuck on "Loading…" — which looks exactly like
-    // a broken handshake. Keep these in step with each template's SAMPLE.
-    const day = (d: string, kcal: number) => ({
-        date: d,
-        calories: kcal,
-        protein_g: Math.round(kcal * 0.07),
-        carbs_g: Math.round(kcal * 0.11),
-        fat_g: Math.round(kcal * 0.03),
-        fiber_g: Math.round(kcal * 0.013 * 10) / 10,
-        sugar_g: Math.round(kcal * 0.028 * 10) / 10,
-        // Alcohol tracking ON in these fixtures except where noted; 0 is a
-        // tracked alcohol-free day, null (see "meal-logged") is tracking off.
-        alcohol_g: kcal > 2100 ? 13.9 : 0,
-        // Caffeine on most days but not all. null is "nothing recorded that
-        // day" — the trends widget must average over the days that carry it,
-        // and a 0 here would be a claim the user never made.
-        caffeine_mg: kcal > 1900 ? 165 : null,
-        water_ml: 1800,
-    });
-    const days = [
-        day("2026-07-09", 1980),
-        day("2026-07-10", 2210),
-        day("2026-07-11", 1875),
-        day("2026-07-12", 2340),
-        day("2026-07-13", 2050),
-        day("2026-07-14", 1920),
-        day("2026-07-15", 2160),
-    ];
-    const goals = {
-        calories: 2200,
-        protein_g: 160,
-        carbs_g: 220,
-        fat_g: 70,
-        fiber_g: 30,
-        sugar_g: 45,
-        alcohol_g: 20,
-        caffeine_mg: 400,
-        water_ml: 2500,
+    return {
+        serverTools,
+        answerTools,
+        delay,
+        maxHeight,
+        failCalls,
+        noMeta,
+        staticGoalProgress,
+        theme,
+        locale,
+        drinkUnit,
+        macroDrinkUnit,
     };
-    const totals = {
-        calories: 1850,
-        protein_g: 120,
-        carbs_g: 190,
-        fat_g: 62,
-        fiber_g: 24.6,
-        // Over its ceiling, so the sub-row inside the carbs disclosure flags it.
-        sugar_g: 61.3,
-        alcohol_g: 27.7,
-        // Over its ceiling too, so the stat line flags it.
-        caffeine_mg: 470,
-        water_ml: 1500,
-    };
-    // Per-meal breakdown rows: what makes the panel's tiles tappable.
-    const meals = [
-        {
-            description: "Overnight oats with berries",
-            meal_type: "breakfast",
-            date: null,
-            calories: 420,
-            protein_g: 18,
-            carbs_g: 62,
-            fat_g: 12,
-            fiber_g: 9.4,
-            sugar_g: 24.6,
-            alcohol_g: 0,
-            caffeine_mg: null,
-        },
-        {
-            description: "Grilled chicken & rice bowl",
-            meal_type: "lunch",
-            date: null,
-            calories: 650,
-            protein_g: 52,
-            carbs_g: 78,
-            fat_g: 16,
-            fiber_g: 6.2,
-            sugar_g: 9.4,
-            alcohol_g: 0,
-            caffeine_mg: null,
-        },
-        {
-            description: "Salmon with quinoa & veg",
-            meal_type: "dinner",
-            date: null,
-            calories: 780,
-            protein_g: 56,
-            carbs_g: 77,
-            fat_g: 32,
-            fiber_g: 7.9,
-            sugar_g: 14.7,
-            alcohol_g: 27.7,
-            caffeine_mg: null,
-        },
-        {
-            description: "Double espresso",
-            meal_type: "snack",
-            date: null,
-            calories: 10,
-            protein_g: 0,
-            carbs_g: 1,
-            fat_g: 0,
-            fiber_g: 0,
-            sugar_g: 0,
-            alcohol_g: 0,
-            caffeine_mg: 470,
-        },
-    ];
-    // Same rows with alcohol tracking OFF: null, not 0, everywhere.
-    const mealsNoAlcohol = meals.map((m) => ({ ...m, alcohol_g: null }));
+}
 
-    // The summary spans a week, so it gets more rows than the widget's CAP (8)
-    // — enough that its lists overflow and the "N more" line is on screen.
-    const extraSummaryMeals = [
-        ["Greek yogurt & honey", "breakfast", 240, 17, 30, 6, 0, 26],
-        ["Turkey wrap", "lunch", 480, 34, 44, 17, 5.1, 4.2],
-        ["Lentil soup", "dinner", 390, 22, 55, 8, 14.2, 6.8],
-        ["Apple", "snack", 95, 0.5, 25, 0.3, 4.4, 19],
-        ["Protein bar", "snack", 210, 20, 23, 7, 3, 6.5],
-        ["Beef stir-fry", "dinner", 610, 44, 48, 24, 5.6, 11.3],
-        ["Banana", "snack", 105, 1.3, 27, 0.4, 3.1, 14.4],
-    ] as const;
-    const summaryMeals = [
-        ...meals,
-        ...extraSummaryMeals.map(
-            ([
-                description,
-                meal_type,
-                calories,
-                protein_g,
-                carbs_g,
-                fat_g,
-                fiber_g,
-                sugar_g,
-            ]) => ({
-                description,
-                meal_type,
-                date: null,
-                calories,
-                protein_g,
-                carbs_g,
-                fat_g,
-                fiber_g,
-                sugar_g,
-                alcohol_g: 0,
-                caffeine_mg: null,
-            }),
-        ),
-    ].map((m, i) => ({ ...m, date: days[i % days.length]!.date }));
-    // A meal the server trimmed from `meals` that still leads added sugar:
-    // a lemonade small enough to be in no other metric's top 8 (its 6.6 g of
-    // sugar is ninth), yet second by added sugar. It reaches the widget only
-    // through the added-sugar `_meta`'s `extra`, so the added-sugar list shows
-    // it second while the sugar and calorie lists never do.
-    const trimmedLemonade = {
-        description: "Lemonade",
-        meal_type: "snack",
-        date: days[2]!.date,
-        calories: 28,
-        protein_g: 0,
-        carbs_g: 7,
-        fat_g: 0,
-        fiber_g: 0,
-        sugar_g: 6.6,
+// Per-widget canned tool results. One shared fixture does NOT work: each
+// widget's coerce() checks for its own shape, so a payload shaped for
+// goal-progress leaves trends stuck on "Loading…" — which looks exactly like
+// a broken handshake. Keep these in step with each template's SAMPLE.
+const sampleDay = (d: string, kcal: number) => ({
+    date: d,
+    calories: kcal,
+    protein_g: Math.round(kcal * 0.07),
+    carbs_g: Math.round(kcal * 0.11),
+    fat_g: Math.round(kcal * 0.03),
+    fiber_g: Math.round(kcal * 0.013 * 10) / 10,
+    sugar_g: Math.round(kcal * 0.028 * 10) / 10,
+    // Alcohol tracking ON in these fixtures except where noted; 0 is a
+    // tracked alcohol-free day, null (see "meal-logged") is tracking off.
+    alcohol_g: kcal > 2100 ? 13.9 : 0,
+    // Caffeine on most days but not all. null is "nothing recorded that
+    // day" — the trends widget must average over the days that carry it,
+    // and a 0 here would be a claim the user never made.
+    caffeine_mg: kcal > 1900 ? 165 : null,
+    water_ml: 1800,
+});
+const SAMPLE_DAYS = [
+    sampleDay("2026-07-09", 1980),
+    sampleDay("2026-07-10", 2210),
+    sampleDay("2026-07-11", 1875),
+    sampleDay("2026-07-12", 2340),
+    sampleDay("2026-07-13", 2050),
+    sampleDay("2026-07-14", 1920),
+    sampleDay("2026-07-15", 2160),
+];
+const SAMPLE_GOALS = {
+    calories: 2200,
+    protein_g: 160,
+    carbs_g: 220,
+    fat_g: 70,
+    fiber_g: 30,
+    sugar_g: 45,
+    alcohol_g: 20,
+    caffeine_mg: 400,
+    water_ml: 2500,
+};
+const SAMPLE_TOTALS = {
+    calories: 1850,
+    protein_g: 120,
+    carbs_g: 190,
+    fat_g: 62,
+    fiber_g: 24.6,
+    // Over its ceiling, so the sub-row inside the carbs disclosure flags it.
+    sugar_g: 61.3,
+    alcohol_g: 27.7,
+    // Over its ceiling too, so the stat line flags it.
+    caffeine_mg: 470,
+    water_ml: 1500,
+};
+// Per-meal breakdown rows: what makes the panel's tiles tappable.
+const SAMPLE_MEALS = [
+    {
+        description: "Overnight oats with berries",
+        meal_type: "breakfast",
+        date: null,
+        calories: 420,
+        protein_g: 18,
+        carbs_g: 62,
+        fat_g: 12,
+        fiber_g: 9.4,
+        sugar_g: 24.6,
         alcohol_g: 0,
         caffeine_mg: null,
+    },
+    {
+        description: "Grilled chicken & rice bowl",
+        meal_type: "lunch",
+        date: null,
+        calories: 650,
+        protein_g: 52,
+        carbs_g: 78,
+        fat_g: 16,
+        fiber_g: 6.2,
+        sugar_g: 9.4,
+        alcohol_g: 0,
+        caffeine_mg: null,
+    },
+    {
+        description: "Salmon with quinoa & veg",
+        meal_type: "dinner",
+        date: null,
+        calories: 780,
+        protein_g: 56,
+        carbs_g: 77,
+        fat_g: 32,
+        fiber_g: 7.9,
+        sugar_g: 14.7,
+        alcohol_g: 27.7,
+        caffeine_mg: null,
+    },
+    {
+        description: "Double espresso",
+        meal_type: "snack",
+        date: null,
+        calories: 10,
+        protein_g: 0,
+        carbs_g: 1,
+        fat_g: 0,
+        fiber_g: 0,
+        sugar_g: 0,
+        alcohol_g: 0,
+        caffeine_mg: 470,
+    },
+];
+// Same rows with alcohol tracking OFF: null, not 0, everywhere.
+const MEALS_NO_ALCOHOL = SAMPLE_MEALS.map((m) => ({ ...m, alcohol_g: null }));
+
+// The summary spans a week, so it gets more rows than the widget's CAP (8)
+// — enough that its lists overflow and the "N more" line is on screen.
+const EXTRA_SUMMARY_MEALS = [
+    ["Greek yogurt & honey", "breakfast", 240, 17, 30, 6, 0, 26],
+    ["Turkey wrap", "lunch", 480, 34, 44, 17, 5.1, 4.2],
+    ["Lentil soup", "dinner", 390, 22, 55, 8, 14.2, 6.8],
+    ["Apple", "snack", 95, 0.5, 25, 0.3, 4.4, 19],
+    ["Protein bar", "snack", 210, 20, 23, 7, 3, 6.5],
+    ["Beef stir-fry", "dinner", 610, 44, 48, 24, 5.6, 11.3],
+    ["Banana", "snack", 105, 1.3, 27, 0.4, 3.1, 14.4],
+] as const;
+const SUMMARY_MEALS = [
+    ...SAMPLE_MEALS,
+    ...EXTRA_SUMMARY_MEALS.map(
+        ([
+            description,
+            meal_type,
+            calories,
+            protein_g,
+            carbs_g,
+            fat_g,
+            fiber_g,
+            sugar_g,
+        ]) => ({
+            description,
+            meal_type,
+            date: null,
+            calories,
+            protein_g,
+            carbs_g,
+            fat_g,
+            fiber_g,
+            sugar_g,
+            alcohol_g: 0,
+            caffeine_mg: null,
+        }),
+    ),
+].map((m, i) => ({ ...m, date: SAMPLE_DAYS[i % SAMPLE_DAYS.length]!.date }));
+// A meal the server trimmed from `meals` that still leads added sugar:
+// a lemonade small enough to be in no other metric's top 8 (its 6.6 g of
+// sugar is ninth), yet second by added sugar. It reaches the widget only
+// through the added-sugar `_meta`'s `extra`, so the added-sugar list shows
+// it second while the sugar and calorie lists never do.
+const TRIMMED_LEMONADE = {
+    description: "Lemonade",
+    meal_type: "snack",
+    date: SAMPLE_DAYS[2]!.date,
+    calories: 28,
+    protein_g: 0,
+    carbs_g: 7,
+    fat_g: 0,
+    fiber_g: 0,
+    sugar_g: 6.6,
+    alcohol_g: 0,
+    caffeine_mg: null,
+};
+// What get_nutrition_summary sends in the result's _meta under
+// MEAL_CONTRIBUTORS_META_KEY: per metric, how many meals had a value above
+// zero. Two more meals than are listed contributed calories and the three
+// macros — the server trimmed them, being outside every metric's top 8 —
+// and so did the lemonade above, so the counts run past the rows exactly
+// as a real trimmed payload does.
+const TRIMMED_METRICS = new Set(["calories", "protein_g", "carbs_g", "fat_g"]);
+const CONTRIBUTORS_META = {
+    [MEAL_CONTRIBUTORS_META_KEY]: Object.fromEntries(
+        (
+            [
+                "calories",
+                "protein_g",
+                "carbs_g",
+                "fat_g",
+                "fiber_g",
+                "sugar_g",
+                "alcohol_g",
+                "caffeine_mg",
+            ] as const
+        ).map((k) => [
+            k,
+            SUMMARY_MEALS.filter((m) => (m[k] ?? 0) > 0).length +
+                (TRIMMED_METRICS.has(k) ? 2 : 0) +
+                ((TRIMMED_LEMONADE[k] ?? 0) > 0 ? 1 : 0),
+        ]),
+    ),
+};
+// Added sugar per fixture meal, by description: the sweetened ones only.
+// Feeds buildAddedSugarMeta (src/added-sugar.ts) — the server's own
+// builder — through Meal rows made from the breakdown rows below, in the
+// same order, since the widget joins `_meta.meals` to them by position.
+const ADDED_SUGAR: Record<string, number> = {
+    "Overnight oats with berries": 6.5,
+    "Salmon with quinoa & veg": 2.1,
+    "Greek yogurt & honey": 14,
+    "Turkey wrap": 1.5,
+    "Protein bar": 5,
+    "Beef stir-fry": 6,
+    Lemonade: 6.6,
+};
+
+/** Which fats the fixture meals carry a figure for. */
+interface FatFigures {
+    saturated: boolean;
+    trans: boolean;
+}
+
+// ?saturatedFat=1: a mix of recorded, zero and not-recorded fats by row
+// index, so the strip's fats cells show a list, a count and a gap.
+// ?saturatedFat=notrans: the same saturated fat with no trans fat at all,
+// so the fats row holds one cell.
+function fatFigures(params: URLSearchParams): FatFigures {
+    const param = params.get("saturatedFat");
+    return {
+        saturated: param === "1" || param === "notrans",
+        trans: param === "1",
     };
-    // What get_nutrition_summary sends in the result's _meta under
-    // MEAL_CONTRIBUTORS_META_KEY: per metric, how many meals had a value above
-    // zero. Two more meals than are listed contributed calories and the three
-    // macros — the server trimmed them, being outside every metric's top 8 —
-    // and so did the lemonade above, so the counts run past the rows exactly
-    // as a real trimmed payload does.
-    const TRIMMED = new Set(["calories", "protein_g", "carbs_g", "fat_g"]);
-    const summaryMeta = {
-        [MEAL_CONTRIBUTORS_META_KEY]: Object.fromEntries(
-            (
-                [
-                    "calories",
-                    "protein_g",
-                    "carbs_g",
-                    "fat_g",
-                    "fiber_g",
-                    "sugar_g",
-                    "alcohol_g",
-                    "caffeine_mg",
-                ] as const
-            ).map((k) => [
-                k,
-                summaryMeals.filter((m) => (m[k] ?? 0) > 0).length +
-                    (TRIMMED.has(k) ? 2 : 0) +
-                    ((trimmedLemonade[k] ?? 0) > 0 ? 1 : 0),
-            ]),
-        ),
-    };
-    // Added sugar per fixture meal, by description: the sweetened ones only.
-    // Feeds buildAddedSugarMeta (src/added-sugar.ts) — the server's own
-    // builder — through Meal rows made from the breakdown rows below, in the
-    // same order, since the widget joins `_meta.meals` to them by position.
-    const ADDED: Record<string, number> = {
-        "Overnight oats with berries": 6.5,
-        "Salmon with quinoa & veg": 2.1,
-        "Greek yogurt & honey": 14,
-        "Turkey wrap": 1.5,
-        "Protein bar": 5,
-        "Beef stir-fry": 6,
-        Lemonade: 6.6,
-    };
-    // ?saturatedFat=1: a mix of recorded, zero and not-recorded fats by row
-    // index, so the strip's fats cells show a list, a count and a gap.
-    // ?saturatedFat=notrans: the same saturated fat with no trans fat at all,
-    // so the fats row holds one cell.
-    const satParam = params.get("saturatedFat");
-    const satMode = satParam === "1" || satParam === "notrans";
-    const transMode = satParam === "1";
-    const asMeal = (
-        row: { description: string; date: string | null } & Record<
-            string,
-            unknown
-        >,
-        i: number,
-    ): Meal => ({
+}
+
+/** A breakdown row as the Meal the server's `_meta` builders read. */
+function asMeal(
+    row: { description: string; date: string | null } & Record<string, unknown>,
+    i: number,
+    fats: FatFigures,
+): Meal {
+    return {
         id: `harness-meal-${i}`,
         user_id: "harness",
         saved_meal_id: null,
@@ -1057,354 +1105,331 @@ function hostPage(widget: string, params: URLSearchParams): string {
         added_sugar_g:
             row.description === "Double espresso"
                 ? null
-                : (ADDED[row.description] ?? 0),
+                : (ADDED_SUGAR[row.description] ?? 0),
         alcohol_g: (row.alcohol_g as number | null) ?? null,
         caffeine_mg: (row.caffeine_mg as number | null) ?? null,
-        saturated_fat_g: satMode
+        saturated_fat_g: fats.saturated
             ? ([4.2, 0, 11.5, null] as const)[i % 4]!
             : null,
-        trans_fat_g: transMode ? ([0.3, 0, null, 0.9] as const)[i % 4]! : null,
+        trans_fat_g: fats.trans ? ([0.3, 0, null, 0.9] as const)[i % 4]! : null,
         notes: null,
         idempotency_key: null,
-    });
-    // One day for the single-day widgets: the four breakdown meals.
-    const dayMeals = meals.map((m, i) => asMeal(m, i));
-    const dayAddedSugar = buildAddedSugarMeta({
-        goal: 25,
-        days: { "2026-07-15": dayMeals },
-        meals: dayMeals,
-    });
-    const summaryMealRows = summaryMeals.map((m, i) => asMeal(m, i));
-    // Every meal of the window: the listed rows (indices 0…n-1, the "kept"
-    // ones) then the lemonade the server trimmed.
-    const windowRows = [...summaryMeals, trimmedLemonade];
-    const windowMeals = windowRows.map((m, i) => asMeal(m, i));
-    const summaryAddedSugar = buildAddedSugarMeta({
-        goal: 25,
-        days: Object.fromEntries(
-            days.map((d) => [
-                d.date,
-                windowMeals.filter((m) => m.logged_at.startsWith(d.date)),
-            ]),
-        ),
-        meals: summaryMealRows,
-        // The two meals the server trimmed (see TRIMMED below) had no added
-        // sugar; the lemonade did, so it counts here and arrives as `extra`.
-        contributorsOf: windowMeals,
-        // The server's own ranking (src/added-sugar.ts) and cap.
-        extra: addedSugarExtra(
-            windowMeals,
-            windowRows,
-            summaryMeals.map((_, i) => i),
-            MEAL_BREAKDOWN_TOP_N,
-        ),
-    });
-
-    // The saturated-fat `_meta`, built with the server's own builders from the
-    // same rows as the added-sugar payloads. The summary's extra rows are the
-    // meals the kept rows miss, as on the server.
-    const dayFats = buildSaturatedFatMeta({
-        goal: 20,
-        days: { "2026-07-15": dayMeals },
-        meals: dayMeals,
-    });
-    const summaryFats = buildSaturatedFatMeta({
-        goal: 20,
-        days: Object.fromEntries(
-            days.map((d) => [
-                d.date,
-                windowMeals.filter((m) => m.logged_at.startsWith(d.date)),
-            ]),
-        ),
-        meals: summaryMealRows,
-        contributorsOf: windowMeals,
-        extra: saturatedFatExtra(
-            windowMeals,
-            windowRows,
-            summaryMeals.map((_, i) => i),
-            MEAL_BREAKDOWN_TOP_N,
-        ),
-        transExtra: transFatExtra(
-            windowMeals,
-            windowRows,
-            summaryMeals.map((_, i) => i),
-            MEAL_BREAKDOWN_TOP_N,
-        ),
-    });
-
-    // Ingredients behind a few fixture meals, by description, for the
-    // breakdown's expandable rows: Cyrillic names, an item with no fiber
-    // figure (shows "–") beside one with a recorded 0 (shows "0"), and a wine
-    // whose alcohol the server nulls when tracking is off. The oats and the
-    // espresso have none, so their rows keep the plain markup. Fed through
-    // buildMealItemsMeta (src/meal-items.ts) — the server's own builder —
-    // keyed by the same Meal rows the added-sugar meta uses, in row order.
-    const ingredient = (
-        position: number,
-        name: string,
-        amount: number | null,
-        unit: string | null,
-        v: Partial<MealItemValues>,
-    ): MealItemValues => ({
-        position,
-        name,
-        amount,
-        unit,
-        calories: 0,
-        protein_g: 0,
-        carbs_g: 0,
-        fat_g: 0,
-        fiber_g: null,
-        sugar_g: null,
-        added_sugar_g: null,
-        alcohol_g: null,
-        caffeine_mg: null,
-        ...v,
-    });
-    const ITEMS: Record<string, MealItemValues[]> = {
-        "Grilled chicken & rice bowl": [
-            ingredient(1, "Рис басмати", 180, "g", {
-                calories: 234,
-                protein_g: 4.9,
-                carbs_g: 51,
-                fat_g: 0.5,
-                fiber_g: 1.1,
-                sugar_g: 0.2,
-                added_sugar_g: 0,
-            }),
-            ingredient(2, "Куряче філе гриль", 200, "g", {
-                calories: 330,
-                protein_g: 46,
-                carbs_g: 0,
-                fat_g: 7.2,
-                fiber_g: 0,
-                sugar_g: 0,
-                added_sugar_g: 0,
-            }),
-            ingredient(3, "Соус теріякі", 30, "g", {
-                calories: 38,
-                protein_g: 0.5,
-                carbs_g: 23.4,
-                fat_g: 0,
-                sugar_g: 8.4,
-                added_sugar_g: 6.5,
-            }),
-            ingredient(4, "Едамаме", 40, "g", {
-                calories: 48,
-                protein_g: 0.6,
-                carbs_g: 3.6,
-                fat_g: 8.3,
-                fiber_g: 5.1,
-                sugar_g: 0.8,
-                added_sugar_g: 0,
-            }),
-        ],
-        "Salmon with quinoa & veg": [
-            ingredient(1, "Salmon fillet", 150, "g", {
-                calories: 312,
-                protein_g: 30,
-                carbs_g: 0,
-                fat_g: 20,
-                fiber_g: 0,
-                sugar_g: 0,
-                added_sugar_g: 0,
-            }),
-            ingredient(2, "Quinoa, cooked", 150, "g", {
-                calories: 180,
-                protein_g: 6.6,
-                carbs_g: 32,
-                fat_g: 2.9,
-                fiber_g: 4.2,
-                sugar_g: 1.3,
-                added_sugar_g: 0,
-            }),
-            ingredient(
-                3,
-                "Roasted vegetables with a long olive-oil glaze",
-                150,
-                "g",
-                {
-                    calories: 138,
-                    protein_g: 19.4,
-                    carbs_g: 40.6,
-                    fat_g: 9.1,
-                    fiber_g: 3.7,
-                    sugar_g: 12.4,
-                    added_sugar_g: 2.1,
-                },
-            ),
-            ingredient(4, "Red wine", 250, "ml", {
-                calories: 150,
-                protein_g: 0,
-                carbs_g: 4.4,
-                fat_g: 0,
-                fiber_g: 0,
-                sugar_g: 1,
-                added_sugar_g: 0,
-                alcohol_g: 27.7,
-            }),
-        ],
-        "Beef stir-fry": [
-            ingredient(1, "Яловичина", 150, "g", {
-                calories: 330,
-                protein_g: 36,
-                carbs_g: 0,
-                fat_g: 20,
-                fiber_g: 0,
-                sugar_g: 0,
-                added_sugar_g: 0,
-            }),
-            ingredient(2, "Локшина удон", 200, "g", {
-                calories: 210,
-                protein_g: 5.2,
-                carbs_g: 43,
-                fat_g: 0.8,
-                fiber_g: 2.4,
-                sugar_g: 0.6,
-                added_sugar_g: 0,
-            }),
-            ingredient(3, "Устричний соус", 20, "g", {
-                calories: 70,
-                protein_g: 2.8,
-                carbs_g: 5,
-                fat_g: 3.2,
-                sugar_g: 10.7,
-                added_sugar_g: 6,
-            }),
-        ],
     };
-    const itemsByRow = (rows: Meal[]) =>
-        new Map(
-            rows
-                .filter((m) => ITEMS[m.description])
-                .map((m) => [m.id, ITEMS[m.description]!]),
-        );
-    // Alcohol: meal-logged has tracking off (so the wine's figure is nulled,
-    // as the server does), the other two have it on.
-    const dayItems = (alcoholOn: boolean) =>
-        buildMealItemsMeta(dayMeals, itemsByRow(dayMeals), alcoholOn);
-    const summaryItems = buildMealItemsMeta(
-        summaryMealRows,
-        itemsByRow(summaryMealRows),
-        true,
+}
+
+// Ingredients behind a few fixture meals, by description, for the
+// breakdown's expandable rows: Cyrillic names, an item with no fiber
+// figure (shows "–") beside one with a recorded 0 (shows "0"), and a wine
+// whose alcohol the server nulls when tracking is off. The oats and the
+// espresso have none, so their rows keep the plain markup. Fed through
+// buildMealItemsMeta (src/meal-items.ts) — the server's own builder —
+// keyed by the same Meal rows the added-sugar meta uses, in row order.
+const ingredient = (
+    position: number,
+    name: string,
+    amount: number | null,
+    unit: string | null,
+    v: Partial<MealItemValues>,
+): MealItemValues => ({
+    position,
+    name,
+    amount,
+    unit,
+    calories: 0,
+    protein_g: 0,
+    carbs_g: 0,
+    fat_g: 0,
+    fiber_g: null,
+    sugar_g: null,
+    added_sugar_g: null,
+    alcohol_g: null,
+    caffeine_mg: null,
+    ...v,
+});
+const INGREDIENTS: Record<string, MealItemValues[]> = {
+    "Grilled chicken & rice bowl": [
+        ingredient(1, "Рис басмати", 180, "g", {
+            calories: 234,
+            protein_g: 4.9,
+            carbs_g: 51,
+            fat_g: 0.5,
+            fiber_g: 1.1,
+            sugar_g: 0.2,
+            added_sugar_g: 0,
+        }),
+        ingredient(2, "Куряче філе гриль", 200, "g", {
+            calories: 330,
+            protein_g: 46,
+            carbs_g: 0,
+            fat_g: 7.2,
+            fiber_g: 0,
+            sugar_g: 0,
+            added_sugar_g: 0,
+        }),
+        ingredient(3, "Соус теріякі", 30, "g", {
+            calories: 38,
+            protein_g: 0.5,
+            carbs_g: 23.4,
+            fat_g: 0,
+            sugar_g: 8.4,
+            added_sugar_g: 6.5,
+        }),
+        ingredient(4, "Едамаме", 40, "g", {
+            calories: 48,
+            protein_g: 0.6,
+            carbs_g: 3.6,
+            fat_g: 8.3,
+            fiber_g: 5.1,
+            sugar_g: 0.8,
+            added_sugar_g: 0,
+        }),
+    ],
+    "Salmon with quinoa & veg": [
+        ingredient(1, "Salmon fillet", 150, "g", {
+            calories: 312,
+            protein_g: 30,
+            carbs_g: 0,
+            fat_g: 20,
+            fiber_g: 0,
+            sugar_g: 0,
+            added_sugar_g: 0,
+        }),
+        ingredient(2, "Quinoa, cooked", 150, "g", {
+            calories: 180,
+            protein_g: 6.6,
+            carbs_g: 32,
+            fat_g: 2.9,
+            fiber_g: 4.2,
+            sugar_g: 1.3,
+            added_sugar_g: 0,
+        }),
+        ingredient(
+            3,
+            "Roasted vegetables with a long olive-oil glaze",
+            150,
+            "g",
+            {
+                calories: 138,
+                protein_g: 19.4,
+                carbs_g: 40.6,
+                fat_g: 9.1,
+                fiber_g: 3.7,
+                sugar_g: 12.4,
+                added_sugar_g: 2.1,
+            },
+        ),
+        ingredient(4, "Red wine", 250, "ml", {
+            calories: 150,
+            protein_g: 0,
+            carbs_g: 4.4,
+            fat_g: 0,
+            fiber_g: 0,
+            sugar_g: 1,
+            added_sugar_g: 0,
+            alcohol_g: 27.7,
+        }),
+    ],
+    "Beef stir-fry": [
+        ingredient(1, "Яловичина", 150, "g", {
+            calories: 330,
+            protein_g: 36,
+            carbs_g: 0,
+            fat_g: 20,
+            fiber_g: 0,
+            sugar_g: 0,
+            added_sugar_g: 0,
+        }),
+        ingredient(2, "Локшина удон", 200, "g", {
+            calories: 210,
+            protein_g: 5.2,
+            carbs_g: 43,
+            fat_g: 0.8,
+            fiber_g: 2.4,
+            sugar_g: 0.6,
+            added_sugar_g: 0,
+        }),
+        ingredient(3, "Устричний соус", 20, "g", {
+            calories: 70,
+            protein_g: 2.8,
+            carbs_g: 5,
+            fat_g: 3.2,
+            sugar_g: 10.7,
+            added_sugar_g: 6,
+        }),
+    ],
+};
+const itemsByRow = (rows: Meal[]) =>
+    new Map(
+        rows
+            .filter((m) => INGREDIENTS[m.description])
+            .map((m) => [m.id, INGREDIENTS[m.description]!]),
     );
-    // The key is present only when some row has items, as on the server.
-    const itemsEntry = (payload: unknown) =>
-        payload ? { [MEAL_ITEMS_META_KEY]: payload } : {};
 
-    // Per-widget CallToolResult `_meta`, delivered beside structuredContent.
-    const weight = weightTrendsFixture(params);
-    // trends: the period fixture when ?groupBy= is given, else one of the
-    // redesign's scenarios (?trends=typical|over|long|past|sparse|tiny|empty|
-    // nogoals, default typical). ?drinkUnit=off turns alcohol tracking off.
-    const trendsName = params.get("trends") as TrendsScenario | null;
-    const trends = params.has("groupBy")
-        ? trendsFixture(params, macroDrinkUnit)
-        : (() => {
-              const t = trendsScenario(
-                  trendsName && TRENDS_SCENARIOS.includes(trendsName)
-                      ? trendsName
-                      : "typical",
-                  params.get("drinkUnit") === "off" ? null : macroDrinkUnit,
-              );
-              const loc = params.get("locale");
-              if (loc) t.result.locale = loc;
-              return t;
-          })();
-    const METAS: Record<string, unknown> = {
-        "nutrition-summary": {
-            ...summaryMeta,
-            [ADDED_SUGAR_META_KEY]: summaryAddedSugar,
-            ...(satMode ? { [SATURATED_FAT_META_KEY]: summaryFats } : {}),
-            ...itemsEntry(summaryItems),
+// The key is present only when some row has items, as on the server.
+const itemsEntry = (payload: unknown) =>
+    payload ? { [MEAL_ITEMS_META_KEY]: payload } : {};
+
+// trends: the period fixture when ?groupBy= is given, else one of the
+// redesign's scenarios (?trends=typical|over|long|past|sparse|tiny|empty|
+// nogoals, default typical). ?drinkUnit=off turns alcohol tracking off.
+function trendsPreview(params: URLSearchParams, macroDrinkUnit: "us" | "uk") {
+    if (params.has("groupBy")) return trendsFixture(params, macroDrinkUnit);
+    const name = params.get("trends") as TrendsScenario | null;
+    const t = trendsScenario(
+        name && TRENDS_SCENARIOS.includes(name) ? name : "typical",
+        params.get("drinkUnit") === "off" ? null : macroDrinkUnit,
+    );
+    const loc = params.get("locale");
+    if (loc) t.result.locale = loc;
+    return t;
+}
+
+// ?addedSugar=unrecorded|zero: the added-sugar edge cases, against a
+// 29 g limit. Built with the server's own buildAddedSugarMeta, from Meal
+// rows shaped like the breakdown rows they are joined to.
+type AddedSugarEdge = "unrecorded" | "zero";
+const ADDED_SUGAR_EDGE_ROWS = {
+    zero: [
+        {
+            description: "Apple",
+            meal_type: "snack",
+            date: null,
+            calories: 95,
+            protein_g: 0.5,
+            carbs_g: 25,
+            fat_g: 0.3,
+            fiber_g: 4.4,
+            sugar_g: 19,
+            alcohol_g: null,
+            caffeine_mg: null,
         },
-        "weight-trends": weight.meta,
-        trends: trends.meta,
-        // goal-progress has alcohol on and caffeine recorded, so with added
-        // sugar it shows the sugars row (sugar, added sugar) above a
-        // three-cell limits row (alcohol, caffeine, fiber). meal-logged has
-        // alcohol off: the sugars row above caffeine and fiber. ?noMeta=1
-        // drops the key and sugar goes back into the limits row.
-        // With ?meals=0 its payload lists no meals, so neither does its
-        // `_meta`.
-        "goal-progress": staticGoalProgress
-            ? {
-                  [ADDED_SUGAR_META_KEY]: buildAddedSugarMeta({
-                      goal: 25,
-                      days: { "2026-07-15": dayMeals },
-                      meals: [],
-                  }),
-              }
-            : {
-                  [ADDED_SUGAR_META_KEY]: dayAddedSugar,
-                  ...(satMode ? { [SATURATED_FAT_META_KEY]: dayFats } : {}),
-                  ...itemsEntry(dayItems(true)),
-              },
+        {
+            description: "Diet cola 330 ml",
+            meal_type: "snack",
+            date: null,
+            calories: 2,
+            protein_g: 0,
+            carbs_g: 0,
+            fat_g: 0,
+            fiber_g: 0,
+            sugar_g: 0,
+            alcohol_g: null,
+            caffeine_mg: 42,
+        },
+    ],
+    unrecorded: [
+        {
+            description: "Cola 330 ml",
+            meal_type: "snack",
+            date: null,
+            calories: 139,
+            protein_g: 0,
+            carbs_g: 35,
+            fat_g: 0,
+            fiber_g: 0,
+            sugar_g: 35,
+            alcohol_g: null,
+            caffeine_mg: 32,
+        },
+    ],
+};
+// A total-sugar limit is not set: the case seen in production, where the
+// 29 g limit was on added sugar only.
+const ADDED_SUGAR_EDGE_GOALS = {
+    ...SAMPLE_GOALS,
+    sugar_g: null,
+    alcohol_g: null,
+};
+
+function addedSugarEdge(params: URLSearchParams): AddedSugarEdge | null {
+    const mode = params.get("addedSugar");
+    return mode === "unrecorded" || mode === "zero" ? mode : null;
+}
+
+/** The added-sugar figure every meal and day of an edge case carries. */
+const edgeFigure = (edge: AddedSugarEdge) => (edge === "zero" ? 0 : null);
+
+// Every day of a window carries the edge value, the limit is 29 g.
+function edgeWindowMeta(edge: AddedSugarEdge, meta: unknown) {
+    const m = meta as { days?: Record<string, number | null> };
+    return {
+        v: 1,
+        goal: 29,
+        days: Object.fromEntries(
+            Object.keys(m.days ?? {}).map((d) => [d, edgeFigure(edge)]),
+        ),
+        contributors: 0,
+    };
+}
+
+/** The `_meta` an added-sugar edge case replaces, given the shared fixture's
+ *  added-sugar payloads and the summary's ingredients. */
+function addedSugarEdgeMetas(
+    edge: AddedSugarEdge,
+    shared: {
+        fats: FatFigures;
+        staticGoalProgress: boolean;
+        summaryAddedSugar: ReturnType<typeof buildAddedSugarMeta>;
+        summaryItems: ReturnType<typeof buildMealItemsMeta>;
+        trendsMeta: Record<string, unknown>;
+    },
+): Record<string, unknown> {
+    const edgeMeals = ADDED_SUGAR_EDGE_ROWS[edge].map((r, i) => ({
+        ...asMeal(r, i, shared.fats),
+        // asMeal fills added sugar from ADDED_SUGAR; here it is the case
+        // itself.
+        added_sugar_g: edgeFigure(edge),
+    }));
+    const edgeDayMeta = (rows: Meal[]) =>
+        buildAddedSugarMeta({
+            goal: 29,
+            days: { "2026-07-15": edgeMeals },
+            meals: rows,
+        });
+    return {
+        // meal-logged and goal-progress switch to the edge rows, which carry
+        // no ingredients, so their items key goes (it is positional and would
+        // no longer line up). The summary keeps its rows, so it keeps its key.
         "meal-logged": {
-            [ADDED_SUGAR_META_KEY]: dayAddedSugar,
-            ...(satMode ? { [SATURATED_FAT_META_KEY]: dayFats } : {}),
-            ...itemsEntry(dayItems(false)),
+            [ADDED_SUGAR_META_KEY]: edgeDayMeta(edgeMeals),
+        },
+        "goal-progress": {
+            [ADDED_SUGAR_META_KEY]: edgeDayMeta(
+                shared.staticGoalProgress ? [] : edgeMeals,
+            ),
+        },
+        "nutrition-summary": {
+            ...CONTRIBUTORS_META,
+            ...itemsEntry(shared.summaryItems),
+            [ADDED_SUGAR_META_KEY]: {
+                ...edgeWindowMeta(edge, shared.summaryAddedSugar),
+                meals: Object.fromEntries(
+                    Object.keys(shared.summaryAddedSugar.meals ?? {}).map(
+                        (id) => [id, edgeFigure(edge)],
+                    ),
+                ),
+            },
+        },
+        trends: {
+            ...shared.trendsMeta,
+            [ADDED_SUGAR_META_KEY]: edgeWindowMeta(
+                edge,
+                shared.trendsMeta[ADDED_SUGAR_META_KEY],
+            ),
         },
     };
+}
 
-    // ?addedSugar=unrecorded|zero: the added-sugar edge cases, against a
-    // 29 g limit. Built with the server's own buildAddedSugarMeta, from Meal
-    // rows shaped like the breakdown rows they are joined to.
-    const asMode = params.get("addedSugar");
-    const asEdge = asMode === "unrecorded" || asMode === "zero";
-    const edgeRows =
-        asMode === "zero"
-            ? [
-                  {
-                      description: "Apple",
-                      meal_type: "snack",
-                      date: null,
-                      calories: 95,
-                      protein_g: 0.5,
-                      carbs_g: 25,
-                      fat_g: 0.3,
-                      fiber_g: 4.4,
-                      sugar_g: 19,
-                      alcohol_g: null,
-                      caffeine_mg: null,
-                  },
-                  {
-                      description: "Diet cola 330 ml",
-                      meal_type: "snack",
-                      date: null,
-                      calories: 2,
-                      protein_g: 0,
-                      carbs_g: 0,
-                      fat_g: 0,
-                      fiber_g: 0,
-                      sugar_g: 0,
-                      alcohol_g: null,
-                      caffeine_mg: 42,
-                  },
-              ]
-            : [
-                  {
-                      description: "Cola 330 ml",
-                      meal_type: "snack",
-                      date: null,
-                      calories: 139,
-                      protein_g: 0,
-                      carbs_g: 35,
-                      fat_g: 0,
-                      fiber_g: 0,
-                      sugar_g: 35,
-                      alcohol_g: null,
-                      caffeine_mg: 32,
-                  },
-              ];
-    const edgeMeals = edgeRows.map((r, i) => ({
-        ...asMeal(r, i),
-        // asMeal fills added sugar from ADDED; here it is the case itself.
-        added_sugar_g: asMode === "zero" ? 0 : null,
-    }));
-    const sumOf = (k: keyof (typeof edgeRows)[number]) =>
-        edgeRows.reduce((a, r) => a + ((r[k] as number | null) ?? 0), 0);
-    const edgeTotals = {
+/** The payloads an added-sugar edge case replaces. */
+function addedSugarEdgeResults(
+    edge: AddedSugarEdge,
+    goalProgress: Record<string, unknown>,
+    staticGoalProgress: boolean,
+): Record<string, unknown> {
+    const rows = ADDED_SUGAR_EDGE_ROWS[edge];
+    const sumOf = (k: keyof (typeof rows)[number]) =>
+        rows.reduce((a, r) => a + ((r[k] as number | null) ?? 0), 0);
+    const totals = {
         calories: sumOf("calories"),
         protein_g: sumOf("protein_g"),
         carbs_g: sumOf("carbs_g"),
@@ -1415,382 +1440,227 @@ function hostPage(widget: string, params: URLSearchParams): string {
         caffeine_mg: sumOf("caffeine_mg"),
         water_ml: 0,
     };
-    // A total-sugar limit is not set: the case seen in production, where the
-    // 29 g limit was on added sugar only.
-    const edgeGoals = { ...goals, sugar_g: null, alcohol_g: null };
-    const edgeDayMeta = (rows: Meal[]) =>
-        buildAddedSugarMeta({
-            goal: 29,
-            days: { "2026-07-15": edgeMeals },
-            meals: rows,
-        });
-    // Every day of a window carries the edge value, the limit is 29 g.
-    const edgeWindowMeta = (meta: unknown) => {
-        const m = meta as { days?: Record<string, number | null> };
-        return {
-            v: 1,
-            goal: 29,
-            days: Object.fromEntries(
-                Object.keys(m.days ?? {}).map((d) => [
-                    d,
-                    asMode === "zero" ? 0 : null,
-                ]),
-            ),
-            contributors: 0,
-        };
-    };
-    if (asEdge) {
-        // meal-logged and goal-progress switch to the edge rows, which carry
-        // no ingredients, so their items key goes (it is positional and would
-        // no longer line up). The summary keeps its rows, so it keeps its key.
-        METAS["meal-logged"] = {
-            [ADDED_SUGAR_META_KEY]: edgeDayMeta(edgeMeals),
-        };
-        METAS["goal-progress"] = {
-            [ADDED_SUGAR_META_KEY]: edgeDayMeta(
-                staticGoalProgress ? [] : edgeMeals,
-            ),
-        };
-        METAS["nutrition-summary"] = {
-            ...summaryMeta,
-            ...itemsEntry(summaryItems),
-            [ADDED_SUGAR_META_KEY]: {
-                ...edgeWindowMeta(summaryAddedSugar),
-                meals: Object.fromEntries(
-                    Object.keys(summaryAddedSugar.meals ?? {}).map((id) => [
-                        id,
-                        asMode === "zero" ? 0 : null,
-                    ]),
-                ),
-            },
-        };
-        METAS.trends = {
-            ...(trends.meta as Record<string, unknown>),
-            [ADDED_SUGAR_META_KEY]: edgeWindowMeta(
-                (trends.meta as Record<string, unknown>)[ADDED_SUGAR_META_KEY],
-            ),
-        };
-    }
-
-    const RESULTS: Record<string, unknown> = {
-        "nutrition-summary": {
-            start_date: "2026-07-09",
-            end_date: "2026-07-15",
-            logged_days: days.length,
-            // 2026-07-09 → 2026-07-15 is 7 calendar days and all 7 are logged,
-            // so this previews the no-gap caption. The gappy branch (where the
-            // header reads "15 of 30 days logged") is pinned by
-            // public/widgets/summary-caption.test.ts; edit both dates together
-            // if you want to eyeball it here.
-            days_in_range: days.length,
-            drink_unit: macroDrinkUnit,
-            goals,
-            averages: {
-                calories: 2076,
-                protein_g: 145,
-                carbs_g: 228,
-                fat_g: 62,
-                fiber_g: 27.4,
-                sugar_g: 58.1,
-                alcohol_g: 7.9,
-                caffeine_mg: 165,
-                water_ml: 1800,
-            },
-            days,
-            meals: summaryMeals,
-        },
-        "goal-progress": {
-            date: "2026-07-15",
-            meal_count: 4,
-            water_entries: 6,
-            drink_unit: macroDrinkUnit,
-            goals,
-            totals,
-            has_goals: true,
-            // The four day rows (alcohol on), two of them with ingredients.
-            // ?meals=0 empties it to preview the strip's static path: with no
-            // per-meal rows behind them, no tile is a button, the "tap a
-            // metric" hint is absent and every cell reads as the plain figure
-            // it always was.
-            meals: staticGoalProgress ? [] : meals,
-        },
+    return {
         "meal-logged": {
             action: "logged",
             date: "2026-07-15",
-            logged_meal: {
-                description: "Grilled chicken salad",
-                meal_type: "lunch",
-                calories: 520,
-                protein_g: 42,
-                carbs_g: 28,
-                fat_g: 22,
-                fiber_g: 7.4,
-                sugar_g: 6.1,
-                alcohol_g: null,
-                caffeine_mg: null,
-            },
-            has_goals: true,
-            // Alcohol tracking OFF for this one, so the panel must show no
-            // alcohol stat line at all (null, not 0) — while the caffeine line
-            // stays, which is the point: caffeine has no opt-in flag, only the
-            // data-driven null.
-            drink_unit: null,
-            goals: { ...goals, alcohol_g: null },
-            totals: { ...totals, alcohol_g: null },
-            meals: mealsNoAlcohol,
-        },
-        trends: trends.result,
-        // start_meal_import's payload. Without it the importer would fall back
-        // to its built-in defaults and the alcohol gate would never be
-        // exercised here — which is exactly how the leak shipped.
-        "import-meals": {
-            tz: "Europe/Kyiv",
-            tz_configured: params.get("tz") !== "0",
-            today: "2026-07-15",
-            max_rows_per_call: 50,
-            import_tool_name: "bulk_import_meals",
-            known_source_apps: [
-                "myfitnesspal",
-                "cronometer",
-                "loseit",
-                "macrofactor",
-            ],
-            widgets_enabled: true,
-            drink_unit: drinkUnit,
-            locale: locale ?? "en",
-        },
-        "weight-trends": weight.result,
-    };
-    if (asEdge) {
-        RESULTS["meal-logged"] = {
-            action: "logged",
-            date: "2026-07-15",
-            logged_meal: edgeRows[edgeRows.length - 1],
+            logged_meal: rows[rows.length - 1],
             has_goals: true,
             drink_unit: null,
-            goals: edgeGoals,
-            totals: edgeTotals,
-            meals: edgeRows,
-        };
-        RESULTS["goal-progress"] = {
-            ...(RESULTS["goal-progress"] as Record<string, unknown>),
-            meal_count: edgeRows.length,
+            goals: ADDED_SUGAR_EDGE_GOALS,
+            totals,
+            meals: rows,
+        },
+        "goal-progress": {
+            ...goalProgress,
+            meal_count: rows.length,
             drink_unit: null,
-            goals: edgeGoals,
-            // edgeTotals has no water, so neither does the header's count.
+            goals: ADDED_SUGAR_EDGE_GOALS,
+            // The edge totals have no water, so neither does the header's
+            // count.
             water_entries: 0,
-            totals: edgeTotals,
-            meals: staticGoalProgress ? [] : edgeRows,
-        };
-    }
-    // ?sources=1: where each value came from. The fixture is keyed by the
-    // fixture meal's description; the detail covers every record the tags name.
-    // The record names are long enough to show the 60-character cap.
-    if (params.get("sources") === "1" && !asEdge) {
-        const SOURCE_DETAIL: SourceDetail = {
-            "usda:171477": {
-                name: "Chicken, broilers or fryers, breast, meat only, cooked, fried",
-                data_type: "Survey (FNDDS)",
-            },
-            "usda:169704": {
-                name: "Rice, white, long-grain, cooked",
-                data_type: "SR Legacy",
-            },
-            "usda:171077": { name: "Chicken, broiler, breast, roasted" },
-            "usda:174848": {
-                name: "Beer, regular, all",
-                data_type: "SR Legacy",
-            },
-            "openfoodfacts:4901777123456": { name: "Teriyaki sauce" },
-        };
-        const SOURCE_FIXTURE: Record<
-            string,
-            { meal: NutrientSources; items: (NutrientSources | null)[] }
-        > = {
-            "Grilled chicken & rice bowl": {
-                meal: {
-                    calories: { s: "usda", ref: "171477" },
-                    protein_g: { s: "estimate" },
-                    fat_g: {
-                        s: "mixed",
-                        parts: [
-                            { s: "usda", share: 67 },
-                            { s: "estimate", share: 33 },
-                        ],
-                    },
-                    carbs_g: { s: "user" },
-                    fiber_g: { s: "openfoodfacts", ref: "4901777123456" },
-                    added_sugar_g: { s: "user" },
-                },
-                // Рис басмати, Куряче філе, Соус теріякі, Едамаме. The sauce's
-                // fibre is null, so its estimate tag is never shown.
-                items: [
-                    {
-                        calories: { s: "usda", ref: "169704" },
-                        carbs_g: { s: "usda", ref: "169704" },
-                    },
-                    {
-                        calories: { s: "usda", ref: "171077" },
-                        protein_g: { s: "usda", ref: "171077" },
-                    },
-                    {
-                        added_sugar_g: {
-                            s: "openfoodfacts",
-                            ref: "4901777123456",
-                        },
-                        fiber_g: { s: "estimate" },
-                    },
-                    null,
+            totals,
+            meals: staticGoalProgress ? [] : rows,
+        },
+    };
+}
+
+// ?sources=1: where each value came from. The fixture is keyed by the
+// fixture meal's description; the detail covers every record the tags name.
+// The record names are long enough to show the 60-character cap.
+const SOURCE_DETAIL: SourceDetail = {
+    "usda:171477": {
+        name: "Chicken, broilers or fryers, breast, meat only, cooked, fried",
+        data_type: "Survey (FNDDS)",
+    },
+    "usda:169704": {
+        name: "Rice, white, long-grain, cooked",
+        data_type: "SR Legacy",
+    },
+    "usda:171077": { name: "Chicken, broiler, breast, roasted" },
+    "usda:174848": {
+        name: "Beer, regular, all",
+        data_type: "SR Legacy",
+    },
+    "openfoodfacts:4901777123456": { name: "Teriyaki sauce" },
+};
+const SOURCE_FIXTURE: Record<
+    string,
+    { meal: NutrientSources; items: (NutrientSources | null)[] }
+> = {
+    "Grilled chicken & rice bowl": {
+        meal: {
+            calories: { s: "usda", ref: "171477" },
+            protein_g: { s: "estimate" },
+            fat_g: {
+                s: "mixed",
+                parts: [
+                    { s: "usda", share: 67 },
+                    { s: "estimate", share: 33 },
                 ],
             },
-            "Salmon with quinoa & veg": {
-                meal: {
-                    calories: { s: "estimate" },
-                    protein_g: { s: "usda", ref: "171077" },
-                    alcohol_g: { s: "usda", ref: "174848" },
+            carbs_g: { s: "user" },
+            fiber_g: { s: "openfoodfacts", ref: "4901777123456" },
+            added_sugar_g: { s: "user" },
+        },
+        // Рис басмати, Куряче філе, Соус теріякі, Едамаме. The sauce's
+        // fibre is null, so its estimate tag is never shown.
+        items: [
+            {
+                calories: { s: "usda", ref: "169704" },
+                carbs_g: { s: "usda", ref: "169704" },
+            },
+            {
+                calories: { s: "usda", ref: "171077" },
+                protein_g: { s: "usda", ref: "171077" },
+            },
+            {
+                added_sugar_g: {
+                    s: "openfoodfacts",
+                    ref: "4901777123456",
                 },
-                // The red wine's alcohol is the item tag a user with tracking
-                // off never sees, because the server drops alcohol then.
-                items: [
-                    null,
-                    null,
-                    { fiber_g: { s: "estimate" } },
-                    {
-                        alcohol_g: { s: "usda", ref: "174848" },
-                        calories: { s: "usda", ref: "174848" },
-                    },
-                ],
+                fiber_g: { s: "estimate" },
             },
-            "Double espresso": {
-                meal: { caffeine_mg: { s: "user" } },
-                items: [],
+            null,
+        ],
+    },
+    "Salmon with quinoa & veg": {
+        meal: {
+            calories: { s: "estimate" },
+            protein_g: { s: "usda", ref: "171077" },
+            alcohol_g: { s: "usda", ref: "174848" },
+        },
+        // The red wine's alcohol is the item tag a user with tracking
+        // off never sees, because the server drops alcohol then.
+        items: [
+            null,
+            null,
+            { fiber_g: { s: "estimate" } },
+            {
+                alcohol_g: { s: "usda", ref: "174848" },
+                calories: { s: "usda", ref: "174848" },
             },
-        };
-        const sourcesOf = (rows: Meal[], alcoholOn: boolean) => {
-            const mealSources = new Map<
-                string,
-                { sources: NutrientSources | null; detail: SourceDetail | null }
-            >();
-            const items = new Map<
-                string,
-                {
-                    nutrient_sources: NutrientSources | null;
-                    source_detail: SourceDetail | null;
-                }[]
-            >();
-            for (const m of rows) {
-                const fx = SOURCE_FIXTURE[m.description];
-                if (!fx) continue;
-                mealSources.set(m.id, {
-                    sources: fx.meal,
-                    detail: SOURCE_DETAIL,
-                });
-                if (fx.items.length && ITEMS[m.description]) {
-                    items.set(
-                        m.id,
-                        fx.items.map((sources) => ({
-                            nutrient_sources: sources,
-                            source_detail: SOURCE_DETAIL,
-                        })),
-                    );
-                }
-            }
-            return buildNutrientSourcesMeta(
-                rows,
-                mealSources,
-                items,
-                alcoholOn,
+        ],
+    },
+    "Double espresso": {
+        meal: { caffeine_mg: { s: "user" } },
+        items: [],
+    },
+};
+
+function sourcesOf(rows: Meal[], alcoholOn: boolean) {
+    const mealSources = new Map<
+        string,
+        { sources: NutrientSources | null; detail: SourceDetail | null }
+    >();
+    const items = new Map<
+        string,
+        {
+            nutrient_sources: NutrientSources | null;
+            source_detail: SourceDetail | null;
+        }[]
+    >();
+    for (const m of rows) {
+        const fx = SOURCE_FIXTURE[m.description];
+        if (!fx) continue;
+        mealSources.set(m.id, {
+            sources: fx.meal,
+            detail: SOURCE_DETAIL,
+        });
+        if (fx.items.length && INGREDIENTS[m.description]) {
+            items.set(
+                m.id,
+                fx.items.map((sources) => ({
+                    nutrient_sources: sources,
+                    source_detail: SOURCE_DETAIL,
+                })),
             );
-        };
-        const withSources = (widget: string, payload: unknown) => {
-            if (!payload) return;
-            METAS[widget] = {
-                ...(METAS[widget] as Record<string, unknown>),
-                [NUTRIENT_SOURCES_META_KEY]: payload,
+        }
+    }
+    return buildNutrientSourcesMeta(rows, mealSources, items, alcoholOn);
+}
+
+/** The fixture a widget has in a module of its own, which replaces the shared
+ *  ones; null when it has none, or `?scenario=` names none. */
+function ownFixture(
+    widget: string,
+    params: URLSearchParams,
+    { locale, drinkUnit }: ReturnType<typeof hostOptions>,
+): { result: unknown; meta: unknown } | null {
+    switch (widget) {
+        // ?scenario= swaps meal-logged / nutrition-summary onto the redesign
+        // artboards' scenarios (scripts/harness-day-view.ts), built with the
+        // server's own `_meta` builders, sodium and meal times included.
+        case "meal-logged":
+            return mealLoggedScenario(params.get("scenario") ?? "");
+        case "nutrition-summary":
+            return summaryScenario(params.get("scenario") ?? "");
+        // goal-progress: the redesign's scenarios (?gp=typical|long|over|past|
+        // sparse|small|weight|empty|nogoals|nohistory), built with the server's
+        // own `_meta` builders in scripts/goal-progress-fixtures.ts. They
+        // replace the strip-era fixture; ?noMeta=1 and ?drinkUnit=uk still
+        // apply.
+        case "goal-progress":
+            return goalProgressFixture(
+                params.get("gp") ?? "typical",
+                drinkUnit ?? "us",
+            );
+        // get_meal_plan's payload (scripts/harness-meal-plan.ts; ?mp=typical|
+        // long|nogoal|empty|month|partner|partner-empty|added|nometa, ?locale=).
+        case "meal-plan": {
+            const mp = params.get("mp") ?? "typical";
+            return {
+                result: mealPlanFixture(mp, locale ?? "en"),
+                meta: mealPlanMeta(mp),
             };
-        };
-        // The summary tracks alcohol; meal-logged does not (its tracking is
-        // off, so the alcohol tag is dropped, as the server drops it).
-        withSources("nutrition-summary", sourcesOf(summaryMealRows, true));
-        if (!staticGoalProgress) {
-            withSources("goal-progress", sourcesOf(dayMeals, true));
         }
-        withSources("meal-logged", sourcesOf(dayMeals, false));
+        // The digest's own fixture: a 61-day log run through computeDigest
+        // (scripts/digest-fixture.ts; ?period=, ?scenario=, ?unit=lb,
+        // ?drinkUnit=us).
+        case "digest":
+            return digestFixture(params);
+        default:
+            return null;
     }
+}
 
-    // ?scenario= swaps meal-logged / nutrition-summary onto the redesign
-    // artboards' scenarios (scripts/harness-day-view.ts), built with the
-    // server's own `_meta` builders, sodium and meal times included.
-    const scenario = params.get("scenario");
-    if (scenario) {
-        const sc =
-            widget === "meal-logged"
-                ? mealLoggedScenario(scenario)
-                : widget === "nutrition-summary"
-                  ? summaryScenario(scenario)
-                  : null;
-        if (sc) {
-            RESULTS[widget] = sc.result;
-            METAS[widget] = sc.meta;
-        }
-    }
-
-    // goal-progress: the redesign's scenarios (?gp=typical|long|over|past|
-    // sparse|small|weight|empty|nogoals|nohistory), built with the server's own
-    // `_meta` builders in scripts/goal-progress-fixtures.ts. They replace the
-    // strip-era fixture above; ?noMeta=1 and ?drinkUnit=uk still apply.
-    if (widget === "goal-progress") {
-        const gp = goalProgressFixture(
-            params.get("gp") ?? "typical",
-            drinkUnit ?? "us",
-        );
-        RESULTS["goal-progress"] = gp.result;
-        METAS["goal-progress"] = gp.meta;
-    }
-
-    // get_meal_plan's payload (scripts/harness-meal-plan.ts; ?mp=typical|
-    // long|nogoal|empty|month|partner|partner-empty|added|nometa, ?locale=).
-    if (widget === "meal-plan") {
-        RESULTS["meal-plan"] = mealPlanFixture(
-            params.get("mp") ?? "typical",
-            locale ?? "en",
-        );
-        METAS["meal-plan"] = mealPlanMeta(params.get("mp") ?? "typical");
-    }
-
-    // The digest's own fixture: a 61-day log run through computeDigest
-    // (scripts/digest-fixture.ts; ?period=, ?scenario=, ?unit=lb,
-    // ?drinkUnit=us).
-    if (widget === "digest") {
-        const fx = digestFixture(params);
-        RESULTS.digest = fx.result;
-        METAS.digest = fx.meta;
-    }
-
-    // Probe and gallery paint their own UI; anything non-null will do.
-    const baseResult = RESULTS[widget] ?? { probe: true };
-    // ?locale= reaches every widget through the field they all read first.
-    const toolResult =
-        locale && typeof baseResult === "object"
-            ? { ...baseResult, locale }
-            : baseResult;
-    const baseMeta = noMeta ? null : (METAS[widget] ?? null);
+/** `meta` with the widget-prefs entry ?expanded=1 and ?pinned= ask for. */
+function withWidgetPrefs(meta: unknown, params: URLSearchParams): unknown {
     const expanded = params.get("expanded") === "1";
     const pinned = parsePinnedMetrics(params.get("pinned")?.split(","));
-    const toolMeta =
-        !noMeta && (expanded || pinned.length > 0)
-            ? {
-                  ...baseMeta,
-                  [WIDGET_PREFS_META_KEY]: {
-                      v: 1,
-                      ...(expanded ? { expanded } : {}),
-                      ...(pinned.length > 0
-                          ? { pinned: pinned.map((m) => PINNED_METRIC_KEYS[m]) }
-                          : {}),
-                  },
-              }
-            : baseMeta;
+    if (!expanded && pinned.length === 0) return meta;
+    return {
+        ...(meta as Record<string, unknown> | null),
+        [WIDGET_PREFS_META_KEY]: {
+            v: 1,
+            ...(expanded ? { expanded } : {}),
+            ...(pinned.length > 0
+                ? { pinned: pinned.map((m) => PINNED_METRIC_KEYS[m]) }
+                : {}),
+        },
+    };
+}
 
+/** The host page itself: the widget's iframe and the strict host script. */
+function hostDocument(
+    widget: string,
+    params: URLSearchParams,
+    options: ReturnType<typeof hostOptions>,
+    toolResult: unknown,
+    toolMeta: unknown,
+): string {
+    const {
+        serverTools,
+        answerTools,
+        delay,
+        maxHeight,
+        failCalls,
+        noMeta,
+        staticGoalProgress,
+        theme,
+        locale,
+        drinkUnit,
+    } = options;
     return `<!doctype html>
 <html><head><meta charset="utf-8"><title>host: ${widget}</title>
 <style>
@@ -1962,6 +1832,273 @@ window.addEventListener("message", (e) => {
 });
 </script>
 </body></html>`;
+}
+
+function hostPage(widget: string, params: URLSearchParams): string {
+    const options = hostOptions(params);
+    const { noMeta, staticGoalProgress, locale, drinkUnit, macroDrinkUnit } =
+        options;
+    const fats = fatFigures(params);
+    // One day for the single-day widgets: the four breakdown meals.
+    const dayMeals = SAMPLE_MEALS.map((m, i) => asMeal(m, i, fats));
+    const dayAddedSugar = buildAddedSugarMeta({
+        goal: 25,
+        days: { "2026-07-15": dayMeals },
+        meals: dayMeals,
+    });
+    const summaryMealRows = SUMMARY_MEALS.map((m, i) => asMeal(m, i, fats));
+    // Every meal of the window: the listed rows (indices 0…n-1, the "kept"
+    // ones) then the lemonade the server trimmed.
+    const windowRows = [...SUMMARY_MEALS, TRIMMED_LEMONADE];
+    const windowMeals = windowRows.map((m, i) => asMeal(m, i, fats));
+    const summaryAddedSugar = buildAddedSugarMeta({
+        goal: 25,
+        days: Object.fromEntries(
+            SAMPLE_DAYS.map((d) => [
+                d.date,
+                windowMeals.filter((m) => m.logged_at.startsWith(d.date)),
+            ]),
+        ),
+        meals: summaryMealRows,
+        // The two meals the server trimmed (see TRIMMED_METRICS) had no added
+        // sugar; the lemonade did, so it counts here and arrives as `extra`.
+        contributorsOf: windowMeals,
+        // The server's own ranking (src/added-sugar.ts) and cap.
+        extra: addedSugarExtra(
+            windowMeals,
+            windowRows,
+            SUMMARY_MEALS.map((_, i) => i),
+            MEAL_BREAKDOWN_TOP_N,
+        ),
+    });
+
+    // The saturated-fat `_meta`, built with the server's own builders from the
+    // same rows as the added-sugar payloads. The summary's extra rows are the
+    // meals the kept rows miss, as on the server.
+    const dayFats = buildSaturatedFatMeta({
+        goal: 20,
+        days: { "2026-07-15": dayMeals },
+        meals: dayMeals,
+    });
+    const summaryFats = buildSaturatedFatMeta({
+        goal: 20,
+        days: Object.fromEntries(
+            SAMPLE_DAYS.map((d) => [
+                d.date,
+                windowMeals.filter((m) => m.logged_at.startsWith(d.date)),
+            ]),
+        ),
+        meals: summaryMealRows,
+        contributorsOf: windowMeals,
+        extra: saturatedFatExtra(
+            windowMeals,
+            windowRows,
+            SUMMARY_MEALS.map((_, i) => i),
+            MEAL_BREAKDOWN_TOP_N,
+        ),
+        transExtra: transFatExtra(
+            windowMeals,
+            windowRows,
+            SUMMARY_MEALS.map((_, i) => i),
+            MEAL_BREAKDOWN_TOP_N,
+        ),
+    });
+
+    // Alcohol: meal-logged has tracking off (so the wine's figure is nulled,
+    // as the server does), the other two have it on.
+    const dayItems = (alcoholOn: boolean) =>
+        buildMealItemsMeta(dayMeals, itemsByRow(dayMeals), alcoholOn);
+    const summaryItems = buildMealItemsMeta(
+        summaryMealRows,
+        itemsByRow(summaryMealRows),
+        true,
+    );
+    // Per-widget CallToolResult `_meta`, delivered beside structuredContent.
+    const weight = weightTrendsFixture(params);
+    const trends = trendsPreview(params, macroDrinkUnit);
+    const METAS: Record<string, unknown> = {
+        "nutrition-summary": {
+            ...CONTRIBUTORS_META,
+            [ADDED_SUGAR_META_KEY]: summaryAddedSugar,
+            ...(fats.saturated
+                ? { [SATURATED_FAT_META_KEY]: summaryFats }
+                : {}),
+            ...itemsEntry(summaryItems),
+        },
+        "weight-trends": weight.meta,
+        trends: trends.meta,
+        // goal-progress has alcohol on and caffeine recorded, so with added
+        // sugar it shows the sugars row (sugar, added sugar) above a
+        // three-cell limits row (alcohol, caffeine, fiber). meal-logged has
+        // alcohol off: the sugars row above caffeine and fiber. ?noMeta=1
+        // drops the key and sugar goes back into the limits row.
+        // With ?meals=0 its payload lists no meals, so neither does its
+        // `_meta`.
+        "goal-progress": staticGoalProgress
+            ? {
+                  [ADDED_SUGAR_META_KEY]: buildAddedSugarMeta({
+                      goal: 25,
+                      days: { "2026-07-15": dayMeals },
+                      meals: [],
+                  }),
+              }
+            : {
+                  [ADDED_SUGAR_META_KEY]: dayAddedSugar,
+                  ...(fats.saturated
+                      ? { [SATURATED_FAT_META_KEY]: dayFats }
+                      : {}),
+                  ...itemsEntry(dayItems(true)),
+              },
+        "meal-logged": {
+            [ADDED_SUGAR_META_KEY]: dayAddedSugar,
+            ...(fats.saturated ? { [SATURATED_FAT_META_KEY]: dayFats } : {}),
+            ...itemsEntry(dayItems(false)),
+        },
+    };
+
+    const RESULTS: Record<string, unknown> = {
+        "nutrition-summary": {
+            start_date: "2026-07-09",
+            end_date: "2026-07-15",
+            logged_days: SAMPLE_DAYS.length,
+            // 2026-07-09 → 2026-07-15 is 7 calendar days and all 7 are logged,
+            // so this previews the no-gap caption. The gappy branch (where the
+            // header reads "15 of 30 days logged") is pinned by
+            // public/widgets/summary-caption.test.ts; edit both dates together
+            // if you want to eyeball it here.
+            days_in_range: SAMPLE_DAYS.length,
+            drink_unit: macroDrinkUnit,
+            goals: SAMPLE_GOALS,
+            averages: {
+                calories: 2076,
+                protein_g: 145,
+                carbs_g: 228,
+                fat_g: 62,
+                fiber_g: 27.4,
+                sugar_g: 58.1,
+                alcohol_g: 7.9,
+                caffeine_mg: 165,
+                water_ml: 1800,
+            },
+            days: SAMPLE_DAYS,
+            meals: SUMMARY_MEALS,
+        },
+        "goal-progress": {
+            date: "2026-07-15",
+            meal_count: 4,
+            water_entries: 6,
+            drink_unit: macroDrinkUnit,
+            goals: SAMPLE_GOALS,
+            totals: SAMPLE_TOTALS,
+            has_goals: true,
+            // The four day rows (alcohol on), two of them with ingredients.
+            // ?meals=0 empties it to preview the strip's static path: with no
+            // per-meal rows behind them, no tile is a button, the "tap a
+            // metric" hint is absent and every cell reads as the plain figure
+            // it always was.
+            meals: staticGoalProgress ? [] : SAMPLE_MEALS,
+        },
+        "meal-logged": {
+            action: "logged",
+            date: "2026-07-15",
+            logged_meal: {
+                description: "Grilled chicken salad",
+                meal_type: "lunch",
+                calories: 520,
+                protein_g: 42,
+                carbs_g: 28,
+                fat_g: 22,
+                fiber_g: 7.4,
+                sugar_g: 6.1,
+                alcohol_g: null,
+                caffeine_mg: null,
+            },
+            has_goals: true,
+            // Alcohol tracking OFF for this one, so the panel must show no
+            // alcohol stat line at all (null, not 0) — while the caffeine line
+            // stays, which is the point: caffeine has no opt-in flag, only the
+            // data-driven null.
+            drink_unit: null,
+            goals: { ...SAMPLE_GOALS, alcohol_g: null },
+            totals: { ...SAMPLE_TOTALS, alcohol_g: null },
+            meals: MEALS_NO_ALCOHOL,
+        },
+        trends: trends.result,
+        // start_meal_import's payload. Without it the importer would fall back
+        // to its built-in defaults and the alcohol gate would never be
+        // exercised here — which is exactly how the leak shipped.
+        "import-meals": {
+            tz: "Europe/Kyiv",
+            tz_configured: params.get("tz") !== "0",
+            today: "2026-07-15",
+            max_rows_per_call: 50,
+            import_tool_name: "bulk_import_meals",
+            known_source_apps: [
+                "myfitnesspal",
+                "cronometer",
+                "loseit",
+                "macrofactor",
+            ],
+            widgets_enabled: true,
+            drink_unit: drinkUnit,
+            locale: locale ?? "en",
+        },
+        "weight-trends": weight.result,
+    };
+    const edge = addedSugarEdge(params);
+    if (edge) {
+        Object.assign(
+            METAS,
+            addedSugarEdgeMetas(edge, {
+                fats,
+                staticGoalProgress,
+                summaryAddedSugar,
+                summaryItems,
+                trendsMeta: trends.meta,
+            }),
+        );
+        Object.assign(
+            RESULTS,
+            addedSugarEdgeResults(
+                edge,
+                RESULTS["goal-progress"] as Record<string, unknown>,
+                staticGoalProgress,
+            ),
+        );
+    } else if (params.get("sources") === "1") {
+        const withSources = (widget: string, payload: unknown) => {
+            if (!payload) return;
+            METAS[widget] = {
+                ...(METAS[widget] as Record<string, unknown>),
+                [NUTRIENT_SOURCES_META_KEY]: payload,
+            };
+        };
+        // The summary tracks alcohol; meal-logged does not (its tracking is
+        // off, so the alcohol tag is dropped, as the server drops it).
+        withSources("nutrition-summary", sourcesOf(summaryMealRows, true));
+        if (!staticGoalProgress) {
+            withSources("goal-progress", sourcesOf(dayMeals, true));
+        }
+        withSources("meal-logged", sourcesOf(dayMeals, false));
+    }
+
+    const own = ownFixture(widget, params, options);
+    if (own) {
+        RESULTS[widget] = own.result;
+        METAS[widget] = own.meta;
+    }
+
+    // Probe and gallery paint their own UI; anything non-null will do.
+    const baseResult = RESULTS[widget] ?? { probe: true };
+    // ?locale= reaches every widget through the field they all read first.
+    const toolResult =
+        locale && typeof baseResult === "object"
+            ? { ...baseResult, locale }
+            : baseResult;
+    const toolMeta = noMeta
+        ? null
+        : withWidgetPrefs(METAS[widget] ?? null, params);
+    return hostDocument(widget, params, options, toolResult, toolMeta);
 }
 
 Bun.serve({

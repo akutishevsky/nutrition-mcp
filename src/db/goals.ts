@@ -117,6 +117,48 @@ export async function upsertNutritionGoals(
     return saved;
 }
 
+async function insertGoalsHistory(
+    userId: string,
+    effectiveAt: string,
+    goals: ReturnType<typeof pickGoals>,
+): Promise<void> {
+    const { error } = await getSupabase()
+        .from("nutrition_goals_history")
+        .insert({
+            user_id: userId,
+            effective_at: effectiveAt,
+            ...goals,
+        });
+    if (error) throw new Error(error.message);
+}
+
+/**
+ * Step 1 of `recordGoalsHistory`: records `prior` when history missed it.
+ * Returns the goals history now ends with, or null when it has none.
+ */
+async function recordMissedChange(
+    userId: string,
+    prior: NutritionGoals | null,
+    latest: Record<string, unknown> | null,
+): Promise<ReturnType<typeof pickGoals> | null> {
+    const tail = latest ? pickGoals(latest) : null;
+    if (!prior) return tail;
+
+    const priorGoals = pickGoals(prior as unknown as Record<string, unknown>);
+    const priorAt = Date.parse(prior.updated_at);
+    const latestAt = latest
+        ? Date.parse(String(latest.effective_at))
+        : Number.NEGATIVE_INFINITY;
+    const missed =
+        !(tail && sameGoals(tail, priorGoals)) &&
+        Number.isFinite(priorAt) &&
+        priorAt > latestAt;
+    if (!missed) return tail;
+
+    await insertGoalsHistory(userId, prior.updated_at, priorGoals);
+    return priorGoals;
+}
+
 /**
  * Brings `nutrition_goals_history` up to date with this save. The comparison
  * is against the user's latest history row, not against the `nutrition_goals`
@@ -162,43 +204,11 @@ async function recordGoalsHistory(
             .maybeSingle();
         if (readErr) throw new Error(readErr.message);
         const latest = latestData as unknown as Record<string, unknown> | null;
-        let tail = latest ? pickGoals(latest) : null;
-
-        if (prior) {
-            const priorGoals = pickGoals(
-                prior as unknown as Record<string, unknown>,
-            );
-            const priorAt = Date.parse(prior.updated_at);
-            const latestAt = latest
-                ? Date.parse(String(latest.effective_at))
-                : Number.NEGATIVE_INFINITY;
-            if (
-                !(tail && sameGoals(tail, priorGoals)) &&
-                Number.isFinite(priorAt) &&
-                priorAt > latestAt
-            ) {
-                const { error: missedErr } = await getSupabase()
-                    .from("nutrition_goals_history")
-                    .insert({
-                        user_id: userId,
-                        effective_at: prior.updated_at,
-                        ...priorGoals,
-                    });
-                if (missedErr) throw new Error(missedErr.message);
-                tail = priorGoals;
-            }
-        }
+        const tail = await recordMissedChange(userId, prior, latest);
 
         if (tail && sameGoals(tail, goals)) return;
 
-        const { error: insertErr } = await getSupabase()
-            .from("nutrition_goals_history")
-            .insert({
-                user_id: userId,
-                effective_at: saved.updated_at,
-                ...goals,
-            });
-        if (insertErr) throw new Error(insertErr.message);
+        await insertGoalsHistory(userId, saved.updated_at, goals);
     } catch (err) {
         const ref = newErrorRef();
         console.warn(

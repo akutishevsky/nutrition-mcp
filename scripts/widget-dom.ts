@@ -97,61 +97,66 @@ function parseSelector(sel: string): SelectorPart[][] {
     return groups;
 }
 
+/** The index of the first non-space character at or after `i`. */
+function skipSpace(s: string, i: number): number {
+    while (i < s.length && /\s/.test(s[i]!)) i++;
+    return i;
+}
+
+/** One compound selector (`tag.class#id[attr]`) starting at `start`, and the
+ * index just past it. */
+function parseCompound(s: string, start: number): { c: Compound; end: number } {
+    const c: Compound = { tag: null, id: null, classes: [], attrs: [] };
+    let i = start;
+    const tag = /\*|[a-zA-Z][\w-]*/y;
+    tag.lastIndex = i;
+    const t = tag.exec(s);
+    if (t) {
+        c.tag = t[0] === "*" ? null : t[0].toLowerCase();
+        i = tag.lastIndex;
+    }
+    for (;;) {
+        const cls = /\.([\w-]+)/y;
+        const id = /#([\w-]+)/y;
+        const attr =
+            /\[\s*([\w:-]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\s*\]/y;
+        cls.lastIndex = i;
+        id.lastIndex = i;
+        attr.lastIndex = i;
+        let m: RegExpExecArray | null;
+        if ((m = cls.exec(s))) {
+            c.classes.push(m[1]!);
+            i = cls.lastIndex;
+        } else if ((m = id.exec(s))) {
+            c.id = m[1]!;
+            i = id.lastIndex;
+        } else if ((m = attr.exec(s))) {
+            const value = m[2] ?? m[3] ?? m[4] ?? null;
+            c.attrs.push({ name: m[1]!, value });
+            i = attr.lastIndex;
+        } else break;
+    }
+    if (i === start) throw new Error(`unsupported selector: ${s}`);
+    return { c, end: i };
+}
+
 function parseGroup(s: string): SelectorPart[] {
     const parts: SelectorPart[] = [];
     let i = 0;
-    let comb: " " | ">" | null = null;
-    const ws = /\s*/y;
     while (i < s.length) {
         const before = i;
-        ws.lastIndex = i;
-        ws.exec(s);
-        i = ws.lastIndex;
+        let comb: " " | ">" | null = null;
+        i = skipSpace(s, i);
         if (s[i] === ">") {
             comb = ">";
-            i++;
-            ws.lastIndex = i;
-            ws.exec(s);
-            i = ws.lastIndex;
+            i = skipSpace(s, i + 1);
         } else if (i > before && parts.length) {
             comb = " ";
         }
         if (i >= s.length) break;
-        const c: Compound = { tag: null, id: null, classes: [], attrs: [] };
-        let any = false;
-        const tag = /\*|[a-zA-Z][\w-]*/y;
-        tag.lastIndex = i;
-        const t = tag.exec(s);
-        if (t) {
-            c.tag = t[0] === "*" ? null : t[0].toLowerCase();
-            i = tag.lastIndex;
-            any = true;
-        }
-        for (;;) {
-            const cls = /\.([\w-]+)/y;
-            const id = /#([\w-]+)/y;
-            const attr =
-                /\[\s*([\w:-]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\s*\]/y;
-            cls.lastIndex = i;
-            id.lastIndex = i;
-            attr.lastIndex = i;
-            let m: RegExpExecArray | null;
-            if ((m = cls.exec(s))) {
-                c.classes.push(m[1]!);
-                i = cls.lastIndex;
-            } else if ((m = id.exec(s))) {
-                c.id = m[1]!;
-                i = id.lastIndex;
-            } else if ((m = attr.exec(s))) {
-                const value = m[2] ?? m[3] ?? m[4] ?? null;
-                c.attrs.push({ name: m[1]!, value });
-                i = attr.lastIndex;
-            } else break;
-            any = true;
-        }
-        if (!any) throw new Error(`unsupported selector: ${s}`);
+        const { c, end } = parseCompound(s, i);
+        i = end;
         parts.push({ comb: parts.length ? comb : null, c });
-        comb = null;
     }
     return parts;
 }
@@ -385,6 +390,101 @@ export class DomElement {
 const TAG_OPEN = /<(\/?)([a-zA-Z][\w:-]*)/y;
 const ATTR_NAME = /[^\s"'>/=]+/y;
 
+/** The index just past the next `mark` at or after `from`, or the end of
+ * `html` when there is none. */
+function indexAfter(html: string, mark: string, from: number): number {
+    const at = html.indexOf(mark, from);
+    return at < 0 ? html.length : at + mark.length;
+}
+
+/** The attribute value starting at `q` (quoted or bare), as written in the
+ * source, and the index just past it. */
+function parseAttrValue(
+    html: string,
+    q: number,
+): { value: string; end: number } {
+    const quote = html[q];
+    if (quote === '"' || quote === "'") {
+        const close = html.indexOf(quote, q + 1);
+        const stop = close < 0 ? html.length : close;
+        return {
+            value: html.slice(q + 1, stop),
+            end: close < 0 ? html.length : close + 1,
+        };
+    }
+    const v = /[^\s>]*/y;
+    v.lastIndex = q;
+    const vm = v.exec(html)!;
+    return { value: vm[0], end: v.lastIndex };
+}
+
+/** Set the attribute at `p` on `el` and return the index just past it. A
+ * character no attribute name can start with is skipped. */
+function parseAttribute(html: string, p: number, el: DomElement): number {
+    ATTR_NAME.lastIndex = p;
+    const a = ATTR_NAME.exec(html);
+    if (!a) return p + 1;
+    const nameEnd = ATTR_NAME.lastIndex;
+    const q = skipSpace(html, nameEnd);
+    if (html[q] !== "=") {
+        el.setRawAttribute(a[0], "");
+        return nameEnd;
+    }
+    const { value, end } = parseAttrValue(html, skipSpace(html, q + 1));
+    el.setRawAttribute(a[0], value);
+    return end;
+}
+
+/** Read `el`'s attributes from `p` through the end of its opening tag. */
+function parseAttributes(
+    html: string,
+    p: number,
+    el: DomElement,
+): { end: number; selfClosing: boolean } {
+    for (;;) {
+        p = skipSpace(html, p);
+        if (p >= html.length) return { end: p, selfClosing: false };
+        if (html[p] === ">") return { end: p + 1, selfClosing: false };
+        if (html[p] === "/" && html[p + 1] === ">")
+            return { end: p + 2, selfClosing: true };
+        p = parseAttribute(html, p, el);
+    }
+}
+
+/** Put the raw text of a <script> or <style> from `p` into `el` and return
+ * the index just past its closing tag. */
+function parseRawText(html: string, p: number, el: DomElement): number {
+    const close = html.indexOf(`</${el.tag}`, p);
+    const stop = close < 0 ? html.length : close;
+    if (stop > p) {
+        const t = new DomText(html.slice(p, stop));
+        t.parent = el;
+        el.children.push(t);
+    }
+    return indexAfter(html, ">", stop);
+}
+
+/** The element whose tag name ends at `p`, the index just past what was read,
+ * and whether the markup that follows is its content. */
+function parseElement(
+    html: string,
+    name: string,
+    p: number,
+): { el: DomElement; end: number; open: boolean } {
+    const el = new DomElement(name);
+    const { end, selfClosing } = parseAttributes(html, p, el);
+    if (RAW_TEXT.has(name) && !selfClosing)
+        return { el, end: parseRawText(html, end, el), open: false };
+    return { el, end, open: !VOID.has(name) && !selfClosing };
+}
+
+/** Close the innermost open `name`, and everything still open inside it. A
+ * closing tag that matches nothing is ignored. */
+function closeElement(stack: DomElement[], name: string): void {
+    const k = stack.findLastIndex((el) => el.tag === name);
+    if (k >= 0) stack.length = k;
+}
+
 /** Parse `html` into `container`'s children (appended in order). */
 function parseInto(html: string, container: DomElement): void {
     const stack: DomElement[] = [];
@@ -395,8 +495,7 @@ function parseInto(html: string, container: DomElement): void {
         parent.children.push(node);
     };
     let i = 0;
-    const n = html.length;
-    while (i < n) {
+    while (i < html.length) {
         const lt = html.indexOf("<", i);
         if (lt < 0) {
             add(new DomText(html.slice(i)));
@@ -404,10 +503,8 @@ function parseInto(html: string, container: DomElement): void {
         }
         if (lt > i) add(new DomText(html.slice(i, lt)));
         if (html.startsWith("<!--", lt)) {
-            const end = html.indexOf("-->", lt + 4);
-            const stop = end < 0 ? n : end + 3;
-            add(new DomText(html.slice(lt, stop)));
-            i = stop;
+            i = indexAfter(html, "-->", lt + 4);
+            add(new DomText(html.slice(lt, i)));
             continue;
         }
         TAG_OPEN.lastIndex = lt;
@@ -418,75 +515,16 @@ function parseInto(html: string, container: DomElement): void {
             continue;
         }
         const name = m[2]!.toLowerCase();
-        let p = TAG_OPEN.lastIndex;
+        const nameEnd = TAG_OPEN.lastIndex;
         if (m[1] === "/") {
-            const gt = html.indexOf(">", p);
-            for (let k = stack.length - 1; k >= 0; k--)
-                if (stack[k]!.tag === name) {
-                    stack.length = k;
-                    break;
-                }
-            i = gt < 0 ? n : gt + 1;
+            closeElement(stack, name);
+            i = indexAfter(html, ">", nameEnd);
             continue;
         }
-        const el = new DomElement(name);
-        let selfClosing = false;
-        for (;;) {
-            while (p < n && /\s/.test(html[p]!)) p++;
-            if (p >= n) break;
-            if (html[p] === ">") {
-                p++;
-                break;
-            }
-            if (html[p] === "/" && html[p + 1] === ">") {
-                selfClosing = true;
-                p += 2;
-                break;
-            }
-            ATTR_NAME.lastIndex = p;
-            const a = ATTR_NAME.exec(html);
-            if (!a) {
-                p++;
-                continue;
-            }
-            p = ATTR_NAME.lastIndex;
-            let q = p;
-            while (q < n && /\s/.test(html[q]!)) q++;
-            if (html[q] !== "=") {
-                el.setRawAttribute(a[0], "");
-                continue;
-            }
-            q++;
-            while (q < n && /\s/.test(html[q]!)) q++;
-            const quote = html[q];
-            if (quote === '"' || quote === "'") {
-                const close = html.indexOf(quote, q + 1);
-                const stop = close < 0 ? n : close;
-                el.setRawAttribute(a[0], html.slice(q + 1, stop));
-                p = close < 0 ? n : close + 1;
-            } else {
-                const v = /[^\s>]*/y;
-                v.lastIndex = q;
-                const vm = v.exec(html)!;
-                el.setRawAttribute(a[0], vm[0]);
-                p = v.lastIndex;
-            }
-        }
+        const { el, end, open } = parseElement(html, name, nameEnd);
         add(el);
-        if (RAW_TEXT.has(name) && !selfClosing) {
-            const close = html.indexOf(`</${name}`, p);
-            const stop = close < 0 ? n : close;
-            if (stop > p) {
-                const t = new DomText(html.slice(p, stop));
-                t.parent = el;
-                el.children.push(t);
-            }
-            const gt = close < 0 ? n : html.indexOf(">", close);
-            i = gt < 0 ? n : gt + 1;
-            continue;
-        }
-        i = p;
-        if (!VOID.has(name) && !selfClosing) stack.push(el);
+        if (open) stack.push(el);
+        i = end;
     }
 }
 

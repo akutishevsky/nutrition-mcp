@@ -964,6 +964,44 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
         return c.redirect(returnPath(flow.locale, flow.target), 303);
     });
 
+    // Logout's answer to a browser form post whose csrf does not match its
+    // cookie. The caller has checked same-origin, so handing this browser the
+    // csrf for its own cookie is what GET /api/dashboard/session does too.
+    // Only for a session that is still live: a dead cookie has nothing left
+    // to end.
+    async function answerStaleCsrf(
+        c: Context,
+        locale: SiteLocale,
+        token: string,
+    ): Promise<Response> {
+        const current = await resolveSession(c, store, cache, now());
+        if (current.status === "valid") {
+            return signOutFailedPage(
+                c,
+                locale,
+                dashboardCsrf(token),
+                403,
+                "csrf_mismatch",
+            );
+        }
+        if (current.status === "unavailable") {
+            return signOutFailedPage(c, locale, dashboardCsrf(token));
+        }
+        if (current.status === "throttled") {
+            return signOutFailedPage(
+                c,
+                locale,
+                dashboardCsrf(token),
+                429,
+                "rate_limited",
+                current.retryAfterSeconds,
+            );
+        }
+        clearSessionCookie(c);
+        c.get("dashboardAuthNote").result = "no_session";
+        return c.redirect(pathFor(locale, ""), 303);
+    }
+
     // ---- POST /dashboard/logout ----
     // A same-origin form post (the header's Sign out button). Requires the
     // request to be same-origin and the body's `csrf` to be the value derived
@@ -1024,36 +1062,7 @@ export function createDashboardAuthRouter(deps: DashboardAuthDeps = {}): Hono {
         }
         if (!dashboardCsrfMatches(c, csrf)) {
             if (!isFormPost) return forbidden("csrf_mismatch");
-            // Same-origin was checked above, so handing this browser the
-            // csrf for its own cookie is what GET /api/dashboard/session
-            // does too. Only for a session that is still live: a dead
-            // cookie has nothing left to end.
-            const current = await resolveSession(c, store, cache, now());
-            if (current.status === "valid") {
-                return signOutFailedPage(
-                    c,
-                    locale,
-                    dashboardCsrf(token),
-                    403,
-                    "csrf_mismatch",
-                );
-            }
-            if (current.status === "unavailable") {
-                return signOutFailedPage(c, locale, dashboardCsrf(token));
-            }
-            if (current.status === "throttled") {
-                return signOutFailedPage(
-                    c,
-                    locale,
-                    dashboardCsrf(token),
-                    429,
-                    "rate_limited",
-                    current.retryAfterSeconds,
-                );
-            }
-            clearSessionCookie(c);
-            c.get("dashboardAuthNote").result = "no_session";
-            return c.redirect(landing, 303);
+            return answerStaleCsrf(c, locale, token);
         }
         try {
             await store.delete(token);

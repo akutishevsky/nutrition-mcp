@@ -53,6 +53,15 @@
 // with it).
 const DASHBOARD_HOST_NAME = "nutrition-mcp-dashboard";
 
+// Whether a message is a JSON-RPC response (a result or an error, no method).
+function bridgeIsResponse(d) {
+    return (
+        d.id != null &&
+        d.method === undefined &&
+        ("result" in d || "error" in d)
+    );
+}
+
 function initWidget(config) {
     const rootId = config.rootId || "root";
     const root = () => document.getElementById(rootId);
@@ -87,6 +96,10 @@ function initWidget(config) {
             obj.globals?.theme ||
             null
         );
+    }
+    function applyThemeFrom(obj) {
+        const t = themeFrom(obj);
+        if (t) applyTheme(t);
     }
     // Render, then append a small persistent note at the bottom explaining that
     // widget display is a user setting. render() replaces #root wholesale, so
@@ -314,30 +327,69 @@ function initWidget(config) {
         hostInfo,
     };
 
+    // Say once per origin that a message from another window was dropped.
+    function warnForeignMessage(event) {
+        // Per-origin and capped, not one-shot: extensions and devtools
+        // bridges post into the page routinely, and a single shared flag
+        // would let the first of those silence every genuine rejection —
+        // leaving a widget stuck on "Loading…" with an empty console.
+        const origin = event.origin || "(opaque)";
+        if (warnedOrigins.size < 5 && !warnedOrigins.has(origin)) {
+            warnedOrigins.add(origin);
+            try {
+                console.warn(
+                    "[widget] ignoring postMessage from a non-host window",
+                    {
+                        origin,
+                        method: event.data && event.data.method,
+                        id: event.data && event.data.id,
+                    },
+                );
+            } catch (_) {}
+        }
+    }
+    // Resolve or reject the outbound request this response answers.
+    function settleRequest(d) {
+        const entry = pending.get(d.id);
+        // A duplicate, or a late answer after our timeout already fired, has
+        // no pending entry. Swallow it rather than letting it fall through to
+        // the payload branch and repaint the widget.
+        if (!entry) return;
+        pending.delete(d.id);
+        clearTimeout(entry.timer);
+        if (d.error) {
+            entry.reject(
+                new Error(
+                    (d.error && d.error.message) || "host returned an error",
+                ),
+            );
+        } else {
+            entry.resolve(d.result);
+        }
+    }
+    // A host notification or request: take its theme, paint a tool result, and
+    // answer a request.
+    function handleHostMethod(d) {
+        const p = d.params || {};
+        applyThemeFrom(p);
+        if (d.method.endsWith("tool-result")) {
+            show(p.structuredContent || p, metaOf(p));
+        }
+        // A host REQUEST (it has an id) needs an answer: for
+        // ui/resource-teardown the host SHOULD wait for one before tearing
+        // the resource down, so silence risks losing the view.
+        if (d.id != null) {
+            post({ jsonrpc: "2.0", id: d.id, result: {} });
+        }
+    }
+
     window.addEventListener("message", (event) => {
         // Only the host may drive this widget. window.parent.frames is reachable
         // cross-origin, so any sibling iframe on the host page could otherwise
         // forge a tool-result and repaint us with data of its choosing — which
         // matters when the render IS a confirmation step.
         if (host && event.source !== host) {
-            // Per-origin and capped, not one-shot: extensions and devtools
-            // bridges post into the page routinely, and a single shared flag
-            // would let the first of those silence every genuine rejection —
-            // leaving a widget stuck on "Loading…" with an empty console.
-            const origin = event.origin || "(opaque)";
-            if (warnedOrigins.size < 5 && !warnedOrigins.has(origin)) {
-                warnedOrigins.add(origin);
-                try {
-                    console.warn(
-                        "[widget] ignoring postMessage from a non-host window",
-                        {
-                            origin,
-                            method: event.data && event.data.method,
-                            id: event.data && event.data.id,
-                        },
-                    );
-                } catch (_) {}
-            }
+            warnForeignMessage(event);
             return;
         }
         const d = event.data;
@@ -349,45 +401,14 @@ function initWidget(config) {
         //    host→app REQUEST that reuses one of our ids and resolve the pending
         //    promise with undefined — and the spec's own ui/resource-teardown
         //    example uses id 1, the id ui/initialize would otherwise hold.
-        if (
-            d.id != null &&
-            d.method === undefined &&
-            ("result" in d || "error" in d)
-        ) {
-            const entry = pending.get(d.id);
-            // A duplicate, or a late answer after our timeout already fired, has
-            // no pending entry. Swallow it rather than letting it fall through to
-            // the payload branch and repaint the widget.
-            if (!entry) return;
-            pending.delete(d.id);
-            clearTimeout(entry.timer);
-            if (d.error) {
-                entry.reject(
-                    new Error(
-                        (d.error && d.error.message) ||
-                            "host returned an error",
-                    ),
-                );
-            } else {
-                entry.resolve(d.result);
-            }
+        if (bridgeIsResponse(d)) {
+            settleRequest(d);
             return;
         }
 
         // 2. Host notifications AND host→app requests — both carry `method`.
         if (typeof d.method === "string") {
-            const p = d.params || {};
-            const t = themeFrom(p);
-            if (t) applyTheme(t);
-            if (d.method.endsWith("tool-result")) {
-                show(p.structuredContent || p, metaOf(p));
-            }
-            // A host REQUEST (it has an id) needs an answer: for
-            // ui/resource-teardown the host SHOULD wait for one before tearing
-            // the resource down, so silence risks losing the view.
-            if (d.id != null) {
-                post({ jsonrpc: "2.0", id: d.id, result: {} });
-            }
+            handleHostMethod(d);
             return;
         }
 
@@ -401,10 +422,74 @@ function initWidget(config) {
         if ("jsonrpc" in d || ("id" in d && ("result" in d || "error" in d))) {
             return;
         }
-        const t = themeFrom(d);
-        if (t) applyTheme(t);
+        applyThemeFrom(d);
         show(d.structuredContent || d, metaOf(d));
     });
+
+    function notifyReady() {
+        if (typeof config.onReady === "function") {
+            try {
+                config.onReady(api);
+            } catch (_) {}
+        }
+    }
+    // Keep what the host said about itself in its ui/initialize result.
+    function adoptHost(r) {
+        hostContext = r.hostContext || {};
+        hostCapabilities = r.hostCapabilities || r.capabilities || {};
+        hostInfo = r.hostInfo || r.serverInfo || {};
+        api.hostContext = hostContext;
+        api.hostCapabilities = hostCapabilities;
+        api.hostInfo = hostInfo;
+        api.canCallTools = !!hostCapabilities.serverTools;
+        if (isDashboardHost())
+            document.documentElement.classList.add("host-framed");
+    }
+    function showConnectFailure(e) {
+        // A host that never answers ui/initialize will also never send a
+        // tool result, so the widget would sit on "Loading…" forever with
+        // nothing in the console. Say so, in the console and on screen —
+        // this exact silence has cost debugging time before.
+        try {
+            console.warn("[widget] ui/initialize failed:", e.message);
+        } catch (_) {}
+        const el = root();
+        if (el && !painted) {
+            el.innerHTML =
+                '<div class="empty"><div class="big">⚠</div><div>' +
+                esc(preloadStrings().bridge.connectFailed) +
+                "</div></div>";
+        }
+    }
+    // ChatGPT Apps SDK compatibility: data/theme may be exposed on a
+    // global and refreshed via a custom event instead of postMessage.
+    function followOpenAiGlobals() {
+        try {
+            if (window.openai) {
+                if (window.openai.theme) applyTheme(window.openai.theme);
+                // toolResponseMetadata is the Apps SDK's name for `_meta`.
+                if (window.openai.toolOutput)
+                    show(
+                        window.openai.toolOutput,
+                        metaOf({ _meta: window.openai.toolResponseMetadata }),
+                    );
+            }
+            window.addEventListener("openai:set_globals", (e) => {
+                const g = e.detail?.globals || e.detail || {};
+                applyThemeFrom(g);
+                if (g.toolOutput)
+                    show(
+                        g.toolOutput,
+                        metaOf({
+                            _meta:
+                                g.toolResponseMetadata ||
+                                (window.openai &&
+                                    window.openai.toolResponseMetadata),
+                        }),
+                    );
+            });
+        } catch (_) {}
+    }
 
     if (host) {
         // Brief loading state until the host delivers the tool result.
@@ -436,72 +521,16 @@ function initWidget(config) {
                 notify("ui/notifications/initialized");
 
                 const r = result || {};
-                hostContext = r.hostContext || {};
-                hostCapabilities = r.hostCapabilities || r.capabilities || {};
-                hostInfo = r.hostInfo || r.serverInfo || {};
-                api.hostContext = hostContext;
-                api.hostCapabilities = hostCapabilities;
-                api.hostInfo = hostInfo;
-                api.canCallTools = !!hostCapabilities.serverTools;
-                if (isDashboardHost())
-                    document.documentElement.classList.add("host-framed");
-
+                adoptHost(r);
                 // themeFrom already probes obj.hostContext?.theme.
-                const t = themeFrom(r);
-                if (t) applyTheme(t);
+                applyThemeFrom(r);
                 repaintForHostLocale();
 
-                if (typeof config.onReady === "function") {
-                    try {
-                        config.onReady(api);
-                    } catch (_) {}
-                }
+                notifyReady();
             })
-            .catch((e) => {
-                // A host that never answers ui/initialize will also never send a
-                // tool result, so the widget would sit on "Loading…" forever with
-                // nothing in the console. Say so, in the console and on screen —
-                // this exact silence has cost debugging time before.
-                try {
-                    console.warn("[widget] ui/initialize failed:", e.message);
-                } catch (_) {}
-                const el = root();
-                if (el && !painted) {
-                    el.innerHTML =
-                        '<div class="empty"><div class="big">⚠</div><div>' +
-                        esc(preloadStrings().bridge.connectFailed) +
-                        "</div></div>";
-                }
-            });
+            .catch(showConnectFailure);
 
-        // ChatGPT Apps SDK compatibility: data/theme may be exposed on a
-        // global and refreshed via a custom event instead of postMessage.
-        try {
-            if (window.openai) {
-                if (window.openai.theme) applyTheme(window.openai.theme);
-                // toolResponseMetadata is the Apps SDK's name for `_meta`.
-                if (window.openai.toolOutput)
-                    show(
-                        window.openai.toolOutput,
-                        metaOf({ _meta: window.openai.toolResponseMetadata }),
-                    );
-            }
-            window.addEventListener("openai:set_globals", (e) => {
-                const g = e.detail?.globals || e.detail || {};
-                const t = themeFrom(g);
-                if (t) applyTheme(t);
-                if (g.toolOutput)
-                    show(
-                        g.toolOutput,
-                        metaOf({
-                            _meta:
-                                g.toolResponseMetadata ||
-                                (window.openai &&
-                                    window.openai.toolResponseMetadata),
-                        }),
-                    );
-            });
-        } catch (_) {}
+        followOpenAiGlobals();
     } else {
         // Opened directly in a browser (no host) — render the sample so the
         // file is previewable on its own.
@@ -511,11 +540,7 @@ function initWidget(config) {
                 ? metaOf({ _meta: window.__WIDGET_META__ })
                 : metaOf({ _meta: config.sampleMeta }),
         );
-        if (typeof config.onReady === "function") {
-            try {
-                config.onReady(api);
-            } catch (_) {}
-        }
+        notifyReady();
     }
 }
 

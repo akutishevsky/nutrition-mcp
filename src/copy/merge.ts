@@ -35,6 +35,17 @@ function isPluralMap(v: Record<string, unknown>): boolean {
     );
 }
 
+/** Whether two plural maps carry the same forms with the same text. */
+function samePluralForms(
+    a: Record<string, unknown>,
+    b: Record<string, unknown>,
+): boolean {
+    return (
+        Object.keys(a).length === Object.keys(b).length &&
+        Object.keys(b).every((k) => a[k] === b[k])
+    );
+}
+
 /**
  * Recursively merge `overlay` onto `base`, returning a new value without
  * mutating either input. Any key omitted (or `undefined`) in `overlay` falls
@@ -84,22 +95,18 @@ export function mergeLocaleCopy<L extends string, T>(
 export function diffCopy<T>(base: T, target: T): DeepPartial<T> | undefined {
     if (Object.is(base, target)) return undefined;
     if (Array.isArray(base) && Array.isArray(target)) {
-        if (
+        const same =
             base.length === target.length &&
-            base.every((v, i) => diffCopy(v, target[i]) === undefined)
-        ) {
-            return undefined;
-        }
-        return target as DeepPartial<T>;
+            base.every((v, i) => diffCopy(v, target[i]) === undefined);
+        return same ? undefined : (target as DeepPartial<T>);
     }
     if (!isPlainObject(base) || !isPlainObject(target)) {
         return target as DeepPartial<T>;
     }
     if (isPluralMap(base) && isPluralMap(target)) {
-        const same =
-            Object.keys(base).length === Object.keys(target).length &&
-            Object.keys(target).every((k) => base[k] === target[k]);
-        return same ? undefined : (target as DeepPartial<T>);
+        return samePluralForms(base, target)
+            ? undefined
+            : (target as DeepPartial<T>);
     }
     const out: Record<string, unknown> = {};
     let hasDiff = false;

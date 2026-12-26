@@ -695,6 +695,25 @@ test("every landing page carries the /wrapped sticker and its season script", as
     );
 });
 
+/** The params of one tool that a locale leaves without prose. */
+function missingParamProse(
+    locale: string,
+    tool: (typeof TOOLS)[number],
+    params: Record<string, string>,
+): string[] {
+    const missing: string[] = [];
+    for (const param of tool.params) {
+        const text = params[param.name];
+        const english = TOOLS_COPY.en!.tools[tool.name]!.params[param.name];
+        if (typeof text !== "string") {
+            missing.push(`${locale}: ${tool.name}.${param.name}`);
+        } else if (english && text.trim() === "") {
+            missing.push(`${locale}: ${tool.name}.${param.name} (empty)`);
+        }
+    }
+    return missing;
+}
+
 // scripts/gen-tools.ts renders `prose.params[p.name] ?? ""`, so a param added
 // to TOOLS but forgotten in one locale file renders as a bare name with no
 // description — silently, since ToolProse.params is a plain Record and no
@@ -715,18 +734,7 @@ test("every /tools param has prose in every locale", () => {
                 missing.push(`${locale}: ${tool.name}`);
                 continue;
             }
-            for (const param of tool.params) {
-                const text = prose.params[param.name];
-                const english =
-                    TOOLS_COPY.en!.tools[tool.name]!.params[param.name];
-                if (typeof text !== "string") {
-                    missing.push(`${locale}: ${tool.name}.${param.name}`);
-                } else if (english && text.trim() === "") {
-                    missing.push(
-                        `${locale}: ${tool.name}.${param.name} (empty)`,
-                    );
-                }
-            }
+            missing.push(...missingParamProse(locale, tool, prose.params));
         }
     }
     expect(missing).toEqual([]);

@@ -537,6 +537,68 @@ export async function deleteMeal(userId: string, id: string): Promise<boolean> {
     return (data?.length ?? 0) > 0;
 }
 
+/** The stored row an update starts from; an unknown id, or another user's, is
+ *  refused before anything is written. */
+async function readMealToUpdate(userId: string, id: string): Promise<Meal> {
+    const { data: existing, error: selErr } = await getSupabase()
+        .from("meals")
+        .select("*")
+        .eq("id", id)
+        .eq("user_id", userId)
+        .maybeSingle();
+    if (selErr) throw new Error(`Failed to update meal: ${selErr.message}`);
+    if (!existing) throw new ToolError(`No meal found with id ${id}.`);
+    return existing as Meal;
+}
+
+/** The columns an update writes: one per field the caller gave, null included.
+ *  `calories` is passed on its own because the column is an integer (see
+ *  toStoredInteger) and each caller rounds it first. */
+function mealColumnUpdate(
+    fields: MealFieldUpdate,
+    calories: number | null | undefined,
+): Record<string, unknown> {
+    const update: Record<string, unknown> = {};
+    if (fields.description !== undefined)
+        update.description = decodeEscapeSequences(fields.description);
+    if (fields.meal_type !== undefined) update.meal_type = fields.meal_type;
+    if (calories !== undefined) update.calories = calories;
+    for (const key of NUTRIENT_KEYS) {
+        if (key === "calories" || fields[key] === undefined) continue;
+        update[key] = fields[key];
+    }
+    if (fields.nutrient_sources !== undefined)
+        update.nutrient_sources = fields.nutrient_sources;
+    if (fields.source_detail !== undefined)
+        update.source_detail = fields.source_detail;
+    if (fields.logged_at !== undefined) update.logged_at = fields.logged_at;
+    if (fields.notes !== undefined)
+        update.notes =
+            fields.notes != null ? decodeEscapeSequences(fields.notes) : null;
+    return update;
+}
+
+/** Reports why updateMeal's write matched no row. */
+async function throwUnwrittenUpdate(
+    userId: string,
+    id: string,
+    guarded: boolean,
+): Promise<never> {
+    // Nothing written. The row existed at the pre-check above, so either it
+    // was deleted since or the guarded snapshot moved; tell them apart.
+    const { data: now, error: nowErr } = await getSupabase()
+        .from("meals")
+        .select("id")
+        .eq("id", id)
+        .eq("user_id", userId)
+        .maybeSingle();
+    if (nowErr) throw new Error(`Failed to update meal: ${nowErr.message}`);
+    if (!now) throw new ToolError(`No meal found with id ${id}.`);
+    if (!guarded)
+        throw new Error("Failed to update meal: no row matched the write");
+    throw new SnapshotConflictError(id);
+}
+
 /** The stored values a write was computed from: every nutrient column of a
  *  meal or saved meal, and its two label columns. A write conditional on this
 
@@ -551,49 +613,16 @@ export async function updateMeal(
 ): Promise<Meal> {
     const sb = getSupabase();
 
-    const { data: existing, error: selErr } = await sb
-        .from("meals")
-        .select("*")
-        .eq("id", id)
-        .eq("user_id", userId)
-        .maybeSingle();
-    if (selErr) throw new Error(`Failed to update meal: ${selErr.message}`);
-    if (!existing) throw new ToolError(`No meal found with id ${id}.`);
+    const existing = await readMealToUpdate(userId, id);
 
-    const update: Record<string, unknown> = {};
-    if (fields.description !== undefined)
-        update.description = decodeEscapeSequences(fields.description);
-    if (fields.meal_type !== undefined) update.meal_type = fields.meal_type;
-    // Integer column — see toStoredInteger.
-    if (fields.calories !== undefined)
-        update.calories = toStoredInteger(fields.calories);
-    if (fields.protein_g !== undefined) update.protein_g = fields.protein_g;
-    if (fields.carbs_g !== undefined) update.carbs_g = fields.carbs_g;
-    if (fields.fat_g !== undefined) update.fat_g = fields.fat_g;
-    if (fields.saturated_fat_g !== undefined)
-        update.saturated_fat_g = fields.saturated_fat_g;
-    if (fields.trans_fat_g !== undefined)
-        update.trans_fat_g = fields.trans_fat_g;
-    if (fields.fiber_g !== undefined) update.fiber_g = fields.fiber_g;
-    if (fields.sugar_g !== undefined) update.sugar_g = fields.sugar_g;
-    if (fields.added_sugar_g !== undefined)
-        update.added_sugar_g = fields.added_sugar_g;
-    if (fields.alcohol_g !== undefined) update.alcohol_g = fields.alcohol_g;
-    if (fields.caffeine_mg !== undefined)
-        update.caffeine_mg = fields.caffeine_mg;
-    if (fields.sodium_mg !== undefined) update.sodium_mg = fields.sodium_mg;
-    if (fields.nutrient_sources !== undefined)
-        update.nutrient_sources = fields.nutrient_sources;
-    if (fields.source_detail !== undefined)
-        update.source_detail = fields.source_detail;
-    if (fields.logged_at !== undefined) update.logged_at = fields.logged_at;
-    if (fields.notes !== undefined)
-        update.notes =
-            fields.notes != null
-                ? decodeEscapeSequences(fields.notes)
-                : fields.notes;
+    const update = mealColumnUpdate(
+        fields,
+        fields.calories === undefined
+            ? undefined
+            : toStoredInteger(fields.calories),
+    );
 
-    const newKey = updatedMealIdempotencyKey(userId, existing as Meal, fields);
+    const newKey = updatedMealIdempotencyKey(userId, existing, fields);
     if (newKey !== null) update.idempotency_key = newKey;
 
     let query = sb
@@ -610,19 +639,7 @@ export async function updateMeal(
     const row = (data as Meal[] | null)?.[0];
     if (row) return row;
 
-    // Nothing written. The row existed at the pre-check above, so either it
-    // was deleted since or the guarded snapshot moved; tell them apart.
-    const { data: now, error: nowErr } = await sb
-        .from("meals")
-        .select("id")
-        .eq("id", id)
-        .eq("user_id", userId)
-        .maybeSingle();
-    if (nowErr) throw new Error(`Failed to update meal: ${nowErr.message}`);
-    if (!now) throw new ToolError(`No meal found with id ${id}.`);
-    if (!guard)
-        throw new Error("Failed to update meal: no row matched the write");
-    throw new SnapshotConflictError(id);
+    return throwUnwrittenUpdate(userId, id, Boolean(guard));
 }
 
 export function getMealItems(
@@ -664,38 +681,18 @@ export async function replaceMealItems(
 ): Promise<Meal> {
     const sb = getSupabase();
 
-    const { data: existing, error: selErr } = await sb
-        .from("meals")
-        .select("*")
-        .eq("id", id)
-        .eq("user_id", userId)
-        .maybeSingle();
-    if (selErr) throw new Error(`Failed to update meal: ${selErr.message}`);
-    if (!existing) throw new ToolError(`No meal found with id ${id}.`);
+    const existing = await readMealToUpdate(userId, id);
 
-    const update: Record<string, unknown> = {};
-    if (fields.description !== undefined)
-        update.description = decodeEscapeSequences(fields.description);
-    if (fields.meal_type !== undefined) update.meal_type = fields.meal_type;
-    if (fields.calories !== undefined)
-        update.calories =
-            fields.calories == null ? null : toStoredInteger(fields.calories);
-    for (const key of NUTRIENT_KEYS) {
-        if (key === "calories" || fields[key] === undefined) continue;
-        update[key] = fields[key];
-    }
-    if (fields.nutrient_sources !== undefined)
-        update.nutrient_sources = fields.nutrient_sources;
-    if (fields.source_detail !== undefined)
-        update.source_detail = fields.source_detail;
-    if (fields.logged_at !== undefined) update.logged_at = fields.logged_at;
-    if (fields.notes !== undefined)
-        update.notes =
-            fields.notes != null ? decodeEscapeSequences(fields.notes) : null;
+    const update = mealColumnUpdate(
+        fields,
+        fields.calories == null
+            ? fields.calories
+            : toStoredInteger(fields.calories),
+    );
 
     const newKey = updatedMealIdempotencyKey(
         userId,
-        existing as Meal,
+        existing,
         fields as Partial<MealInput>,
     );
     if (newKey !== null) update.idempotency_key = newKey;

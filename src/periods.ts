@@ -303,6 +303,110 @@ function weekTargets(goals: GoalValues): PeriodTargets[] {
     );
 }
 
+/** A running mean: the values added so far and how many there were. */
+interface Mean {
+    sum: number;
+    days: number;
+}
+
+function emptyMean(): Mean {
+    return { sum: 0, days: 0 };
+}
+
+function addTo(acc: Mean, v: number | null): void {
+    if (v == null) return;
+    acc.sum += v;
+    acc.days++;
+}
+
+function meanOf(acc: Mean): number | null {
+    return acc.days === 0 ? null : acc.sum / acc.days;
+}
+
+/** What the goals did over a period's days, logged or not. */
+interface GoalTally {
+    scheduled: Set<PeriodMacro>;
+    anyTarget: boolean;
+    anyCalorieTarget: boolean;
+    assumed: boolean;
+    changed: boolean;
+    firstWeek: DayGoals["week"] | null;
+    /** The goals of the last day tallied. */
+    last: DayGoals | null;
+}
+
+function tallyGoals(tally: GoalTally, goals: DayGoals | null): void {
+    tally.last = goals;
+    if (!goals) return;
+    for (const k of goals.scheduled) tally.scheduled.add(k);
+    // An assumption about targets matters only where there are any.
+    if (goals.assumed && hasAnyTarget(goals.targets)) tally.assumed = true;
+    if (tally.firstWeek === null) tally.firstWeek = goals.week;
+    else if (!sameWeek(tally.firstWeek, goals.week)) tally.changed = true;
+    if (hasAnyTarget(goals.targets)) tally.anyTarget = true;
+    if (goals.targets.calories != null) tally.anyCalorieTarget = true;
+}
+
+function sameWeek(a: DayGoals["week"], b: DayGoals["week"]): boolean {
+    return a === b || a.every((t, i) => sameTargets(t, b[i]!));
+}
+
+/** A period's logged days. Summed in ascending date order over day totals,
+ * then divided once — the same order and arithmetic as get_nutrition_summary's
+ * rangeAverages. Calories divide by every logged day; each macro only by the
+ * logged days that carry it. */
+interface LoggedTally {
+    days: number;
+    calories: number;
+    protein: Mean;
+    carbs: Mean;
+    fat: Mean;
+    /** Per macro, the targets of the logged days its average counts. */
+    dayTargets: Record<PeriodMacro, Mean>;
+    onTarget: number;
+    incomplete: number;
+}
+
+function tallyLoggedDay(
+    tally: LoggedTally,
+    day: DayTotals,
+    goals: DayGoals | null,
+): void {
+    tally.days++;
+    tally.calories += day.calories;
+    addTo(tally.protein, day.protein_g);
+    addTo(tally.carbs, day.carbs_g);
+    addTo(tally.fat, day.fat_g);
+    if (!goals) return;
+    const { targets } = goals;
+    for (const k of PERIOD_MACROS)
+        if (day[MACRO_FIELD[k]] != null) addTo(tally.dayTargets[k], targets[k]);
+    if (hasAnyTarget(targets) && dayOnTarget(day, targets)) tally.onTarget++;
+    if (
+        targets.calories != null &&
+        day.calories < targets.calories * INCOMPLETE_SHARE
+    )
+        tally.incomplete++;
+}
+
+/** The targets a period's averages are set against: the last day's, with each
+ * weekday-scheduled macro averaged. Null, not an all-null object, when none of
+ * the four macros has a target (history holding only water, fiber or a target
+ * weight), so "no targets" is one test for every reader. */
+function rowTargets(
+    goals: GoalTally,
+    dayTargets: LoggedTally["dayTargets"],
+): PeriodTargets | null {
+    if (!goals.last) return null;
+    const targets = { ...goals.last.targets };
+    // The mean over the logged days that had the target. With none (a goal set
+    // after the period's last logged day) the latest target stays, as it does
+    // for a goal no weekday overrides.
+    for (const k of goals.scheduled)
+        targets[k] = meanOf(dayTargets[k]) ?? targets[k];
+    return hasAnyTarget(targets) ? targets : null;
+}
+
 function buildRow(
     key: string,
     g: Granularity,
@@ -315,109 +419,60 @@ function buildRow(
     const partial = end > endDate;
 
     let days = 0;
-    let loggedDays = 0;
-    // Summed in ascending date order over day totals, then divided once — the
-    // same order and arithmetic as get_nutrition_summary's rangeAverages.
-    // Calories divide by every logged day; each macro only by the logged days
-    // that carry it.
-    const scheduled = new Set<PeriodMacro>();
-    // Per macro, the targets of the logged days its average counts.
-    const dayTargets = {
-        calories: { sum: 0, days: 0 },
-        protein: { sum: 0, days: 0 },
-        carbs: { sum: 0, days: 0 },
-        fat: { sum: 0, days: 0 },
+    const goalTally: GoalTally = {
+        scheduled: new Set(),
+        anyTarget: false,
+        anyCalorieTarget: false,
+        assumed: false,
+        changed: false,
+        firstWeek: null,
+        last: null,
     };
-    let cal = 0;
-    const pro = { sum: 0, days: 0 };
-    const carb = { sum: 0, days: 0 };
-    const fat = { sum: 0, days: 0 };
-    const add = (acc: { sum: number; days: number }, v: number | null) => {
-        if (v == null) return;
-        acc.sum += v;
-        acc.days++;
+    const logged: LoggedTally = {
+        days: 0,
+        calories: 0,
+        protein: emptyMean(),
+        carbs: emptyMean(),
+        fat: emptyMean(),
+        dayTargets: {
+            calories: emptyMean(),
+            protein: emptyMean(),
+            carbs: emptyMean(),
+            fat: emptyMean(),
+        },
+        onTarget: 0,
+        incomplete: 0,
     };
-    const mean = (acc: { sum: number; days: number }) =>
-        acc.days === 0 ? null : acc.sum / acc.days;
-    let onTarget = 0;
-    let incomplete = 0;
-    let anyTarget = false;
-    let anyCalorieTarget = false;
-    let assumed = false;
-    let changed = false;
-    let firstWeek: DayGoals["week"] | null = null;
-    let lastGoals: DayGoals | null = null;
 
     for (let d = start; d <= lastDay; d = shiftLocalDate(d, 1)) {
         days++;
         const goals = goalsFor(d);
-        lastGoals = goals;
-        for (const k of goals?.scheduled ?? []) scheduled.add(k);
-        if (goals) {
-            // An assumption about targets matters only where there are any.
-            if (goals.assumed && hasAnyTarget(goals.targets)) assumed = true;
-            if (firstWeek === null) firstWeek = goals.week;
-            else if (
-                firstWeek !== goals.week &&
-                !firstWeek.every((t, i) => sameTargets(t, goals.week[i]!))
-            )
-                changed = true;
-            if (hasAnyTarget(goals.targets)) anyTarget = true;
-            if (goals.targets.calories != null) anyCalorieTarget = true;
-        }
+        tallyGoals(goalTally, goals);
         const day = byDate.get(d);
-        if (!isLogged(day)) continue;
-        loggedDays++;
-        cal += day.calories;
-        add(pro, day.protein_g);
-        add(carb, day.carbs_g);
-        add(fat, day.fat_g);
-        for (const k of PERIOD_MACROS)
-            if (day[MACRO_FIELD[k]] != null)
-                add(dayTargets[k], goals?.targets[k] ?? null);
-        if (goals) {
-            if (hasAnyTarget(goals.targets) && dayOnTarget(day, goals.targets))
-                onTarget++;
-            const calTarget = goals.targets.calories;
-            if (
-                calTarget != null &&
-                day.calories < calTarget * INCOMPLETE_SHARE
-            )
-                incomplete++;
-        }
+        if (isLogged(day)) tallyLoggedDay(logged, day, goals);
     }
 
-    const targets = lastGoals && { ...lastGoals.targets };
-    // The mean over the logged days that had the target. With none (a goal set
-    // after the period's last logged day) the latest target stays, as it does
-    // for a goal no weekday overrides.
-    if (targets)
-        for (const k of scheduled)
-            targets[k] = mean(dayTargets[k]) ?? targets[k];
     return {
         key,
         start,
         end,
         days,
         partial,
-        logged_days: loggedDays,
+        logged_days: logged.days,
         avg:
-            loggedDays === 0
+            logged.days === 0
                 ? null
                 : {
-                      calories: cal / loggedDays,
-                      protein: mean(pro),
-                      carbs: mean(carb),
-                      fat: mean(fat),
+                      calories: logged.calories / logged.days,
+                      protein: meanOf(logged.protein),
+                      carbs: meanOf(logged.carbs),
+                      fat: meanOf(logged.fat),
                   },
-        // Null, not an all-null object, when none of the four macros has a
-        // target (history holding only water, fiber or a target weight), so
-        // "no targets" is one test for every reader.
-        targets: targets && hasAnyTarget(targets) ? targets : null,
-        targets_changed: changed,
-        targets_assumed: assumed,
-        on_target_days: anyTarget ? onTarget : null,
-        incomplete_days: anyCalorieTarget ? incomplete : null,
+        targets: rowTargets(goalTally, logged.dayTargets),
+        targets_changed: goalTally.changed,
+        targets_assumed: goalTally.assumed,
+        on_target_days: goalTally.anyTarget ? logged.onTarget : null,
+        incomplete_days: goalTally.anyCalorieTarget ? logged.incomplete : null,
     };
 }
 
@@ -606,6 +661,33 @@ export const PERIOD_HEADER =
 export const PERIOD_HEADER_NO_TARGETS =
     "Averages per logged day (days with no meals are excluded). No nutrition targets are set.";
 
+/** A macro no logged day carries is "not logged", never "0 g". */
+function formatMacro(
+    label: string,
+    v: number | null,
+    target: number | null,
+): string {
+    return v == null
+        ? `${label} not logged`
+        : `${label} ${whole(v)}${target != null ? `/${whole(target)}` : ""} g`;
+}
+
+/** The averages of a row with logged days, and how its days did. */
+function averageParts(row: PeriodRow, avg: PeriodMacros): string[] {
+    const t = row.targets;
+    const parts = [
+        `${whole(avg.calories)} kcal${t?.calories != null ? ` (target ${whole(t.calories)})` : ""}`,
+        formatMacro("P", avg.protein, t?.protein ?? null),
+        formatMacro("C", avg.carbs, t?.carbs ?? null),
+        formatMacro("F", avg.fat, t?.fat ?? null),
+    ];
+    if (row.on_target_days != null)
+        parts.push(`on target ${row.on_target_days}/${row.logged_days}`);
+    if (row.incomplete_days != null && row.incomplete_days > 0)
+        parts.push(`${row.incomplete_days} possibly incomplete`);
+    return parts;
+}
+
 function formatRow(
     row: PeriodRow,
     g: Granularity,
@@ -615,29 +697,7 @@ function formatRow(
         `${periodLabel(row, g)}${row.partial ? " (partial)" : ""}`,
         `${row.logged_days}/${row.days} days logged`,
     ];
-    const avg = row.avg;
-    if (avg) {
-        const t = row.targets;
-        parts.push(
-            `${whole(avg.calories)} kcal${t?.calories != null ? ` (target ${whole(t.calories)})` : ""}`,
-        );
-        // A macro no logged day carries is "not logged", never "0 g".
-        const macro = (
-            label: string,
-            v: number | null,
-            target: number | null,
-        ) =>
-            v == null
-                ? `${label} not logged`
-                : `${label} ${whole(v)}${target != null ? `/${whole(target)}` : ""} g`;
-        parts.push(macro("P", avg.protein, t?.protein ?? null));
-        parts.push(macro("C", avg.carbs, t?.carbs ?? null));
-        parts.push(macro("F", avg.fat, t?.fat ?? null));
-        if (row.on_target_days != null)
-            parts.push(`on target ${row.on_target_days}/${row.logged_days}`);
-        if (row.incomplete_days != null && row.incomplete_days > 0)
-            parts.push(`${row.incomplete_days} possibly incomplete`);
-    }
+    if (row.avg) parts.push(...averageParts(row, row.avg));
     if (row.targets != null || row.targets_changed) {
         if (row.targets_changed) parts.push("targets changed mid-period");
         if (row.targets_assumed)

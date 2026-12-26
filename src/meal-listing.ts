@@ -152,18 +152,9 @@ function sourcesListingLine(m: Meal): string {
     return line ? `\n${line}` : "";
 }
 
-/** One line per meal: local HH:MM, type, description (clipped at 200), the
- *  non-null figures, a "notes" flag in place of the note text, an item count
- *  when the meal was logged with ingredients, and the id update_meal /
- *  delete_meal take. `!= null` throughout — 0 is data. */
-export function formatMealCompact(
-    meal: Meal,
-    alcohol: AlcoholDisplay,
-    tz: string,
-    itemCount?: number,
-    idLabel = "id",
-): string {
-    const time = formatLocalDateTime(meal.logged_at, tz).slice(11, 16);
+/** The gram figures of a compact line, sharing one " g" at the end; null when
+ *  the meal has none. */
+function compactGrams(meal: Meal): string | null {
     const grams = [
         meal.protein_g != null ? `P ${meal.protein_g}` : null,
         meal.carbs_g != null ? `C ${meal.carbs_g}` : null,
@@ -177,9 +168,24 @@ export function formatMealCompact(
             ? `sugar ${meal.sugar_g}`
             : null,
     ].filter(Boolean);
+    return grams.length ? `${grams.join(" · ")} g` : null;
+}
+
+/** One line per meal: local HH:MM, type, description (clipped at 200), the
+ *  non-null figures, a "notes" flag in place of the note text, an item count
+ *  when the meal was logged with ingredients, and the id update_meal /
+ *  delete_meal take. `!= null` throughout — 0 is data. */
+export function formatMealCompact(
+    meal: Meal,
+    alcohol: AlcoholDisplay,
+    tz: string,
+    itemCount?: number,
+    idLabel = "id",
+): string {
+    const time = formatLocalDateTime(meal.logged_at, tz).slice(11, 16);
     const parts = [
         meal.calories != null ? `${meal.calories} kcal` : null,
-        grams.length ? `${grams.join(" · ")} g` : null,
+        compactGrams(meal),
         compactAddedSugar(meal),
         // Same gate as formatMealFull.
         alcohol && meal.alcohol_g != null
@@ -202,6 +208,21 @@ export function formatMealCompact(
 interface Day {
     date: string;
     meals: Meal[];
+}
+
+/** The units a listing is cut at, from meals in chronological order. Grouped
+ *  listings budget by calendar day; an ungrouped one is one unit. */
+function listingDays(meals: Meal[], tz: string, grouped: boolean): Day[] {
+    if (!meals.length) return [];
+    if (!grouped) return [{ date: dateInTz(meals[0]!.logged_at, tz), meals }];
+    const days: Day[] = [];
+    for (const meal of meals) {
+        const date = dateInTz(meal.logged_at, tz);
+        const last = days[days.length - 1];
+        if (last && last.date === date) last.meals.push(meal);
+        else days.push({ date, meals: [meal] });
+    }
+    return days;
 }
 
 /**
@@ -248,18 +269,7 @@ export function renderMealListing(opts: {
             ' P/C/F = protein/carbs/fat in grams. Pass detail: "full" for notes and full timestamps.';
     }
 
-    // Grouped listings budget by calendar day; an ungrouped one is one unit.
-    const days: Day[] = [];
-    if (grouped) {
-        for (const meal of meals) {
-            const date = dateInTz(meal.logged_at, tz);
-            const last = days[days.length - 1];
-            if (last && last.date === date) last.meals.push(meal);
-            else days.push({ date, meals: [meal] });
-        }
-    } else if (meals.length) {
-        days.push({ date: dateInTz(meals[0]!.logged_at, tz), meals });
-    }
+    const days = listingDays(meals, tz, grouped);
 
     const renderDay = (day: Day, shown: Meal[] = day.meals): string => {
         const body = shown.map((m) => format(m, alcohol, tz)).join(mealSep);

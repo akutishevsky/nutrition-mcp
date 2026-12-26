@@ -155,6 +155,41 @@ function fmtAmount(amount: number): string {
     return String(Math.round(amount * 100) / 100);
 }
 
+/** An FNDDS portion's label, "" when it has none. */
+function surveyPortionLabel(p: Record<string, unknown>): string {
+    // portionDescription is already "1 banana"; the numeric modifier is a
+    // code and is ignored.
+    return typeof p.portionDescription === "string"
+        ? p.portionDescription.trim()
+        : "";
+}
+
+/** A Foundation or SR Legacy portion's label, built from its amount, unit and
+ * modifier; "" when it names neither a unit nor a modifier. */
+function measuredPortionLabel(
+    dataType: UsdaDataType,
+    p: Record<string, unknown>,
+): string {
+    const unit =
+        p.measureUnit && typeof p.measureUnit === "object"
+            ? (p.measureUnit as Record<string, unknown>).name
+            : undefined;
+    const parts: string[] = [];
+    // SR Legacy has no real unit ("undetermined"); the modifier is the
+    // whole description. Foundation names its unit, then the modifier.
+    if (
+        dataType === "Foundation" &&
+        typeof unit === "string" &&
+        unit.trim() !== "" &&
+        unit.toLowerCase() !== "undetermined"
+    )
+        parts.push(unit.trim());
+    if (typeof p.modifier === "string" && p.modifier.trim() !== "")
+        parts.push(p.modifier.trim());
+    const amount = typeof p.amount === "number" && p.amount > 0 ? p.amount : 1;
+    return parts.length > 0 ? `${fmtAmount(amount)} ${parts.join(", ")}` : "";
+}
+
 /** One portion's label and weight, or null when the row cannot name a serving
  * for this data type. */
 function portionOf(dataType: UsdaDataType, raw: unknown): UsdaPortion | null {
@@ -162,36 +197,10 @@ function portionOf(dataType: UsdaDataType, raw: unknown): UsdaPortion | null {
     const p = raw as Record<string, unknown>;
     const grams = p.gramWeight;
     if (typeof grams !== "number" || !(grams > 0)) return null;
-    let label: string;
-    if (dataType === "Survey (FNDDS)") {
-        // portionDescription is already "1 banana"; the numeric modifier is a
-        // code and is ignored.
-        label =
-            typeof p.portionDescription === "string"
-                ? p.portionDescription.trim()
-                : "";
-    } else {
-        const unit =
-            p.measureUnit && typeof p.measureUnit === "object"
-                ? (p.measureUnit as Record<string, unknown>).name
-                : undefined;
-        const parts: string[] = [];
-        // SR Legacy has no real unit ("undetermined"); the modifier is the
-        // whole description. Foundation names its unit, then the modifier.
-        if (
-            dataType === "Foundation" &&
-            typeof unit === "string" &&
-            unit.trim() !== "" &&
-            unit.toLowerCase() !== "undetermined"
-        )
-            parts.push(unit.trim());
-        if (typeof p.modifier === "string" && p.modifier.trim() !== "")
-            parts.push(p.modifier.trim());
-        const amount =
-            typeof p.amount === "number" && p.amount > 0 ? p.amount : 1;
-        label =
-            parts.length > 0 ? `${fmtAmount(amount)} ${parts.join(", ")}` : "";
-    }
+    const label =
+        dataType === "Survey (FNDDS)"
+            ? surveyPortionLabel(p)
+            : measuredPortionLabel(dataType, p);
     if (label === "" || /quantity not specified/i.test(label)) return null;
     return { label, grams };
 }
@@ -525,6 +534,68 @@ type UpstreamReply =
     | { kind: "auth_failed" }
     | { kind: "rate_limited" };
 
+/** Keeps the quota reading a response carries, if it carries one. */
+function noteRemaining(d: UsdaDeps, res: Response): void {
+    const remaining = readRemaining(res.headers);
+    if (remaining === null) return;
+    d.state.remaining = remaining;
+    d.state.remainingAt = d.now();
+}
+
+/** What a JSON response means, or null for a 5xx, which is worth a retry. */
+function replyOf(status: number, json: unknown): UpstreamReply | null {
+    if (status >= 200 && status < 300) return { kind: "ok", body: json };
+    if (status === 400) return { kind: "bad_request" };
+    if (status === 403) return { kind: "auth_failed" };
+    if (status === 404) return { kind: "not_found" };
+    if (status < 500)
+        throw new UpstreamError(
+            "usda_unavailable",
+            "USDA returned an unexpected status",
+        );
+    return null;
+}
+
+/** One attempt of `send`: the reply, or null when the failure is one that is
+ * retried. */
+async function attemptSend(
+    d: UsdaDeps,
+    key: string,
+    method: "GET" | "POST",
+    path: string,
+    body: unknown,
+): Promise<UpstreamReply | null> {
+    let res: Response;
+    try {
+        res = await d.fetch(`${USDA_API_BASE}${path}`, {
+            method,
+            headers: {
+                "X-Api-Key": key,
+                Accept: "application/json",
+                ...(body !== undefined
+                    ? { "Content-Type": "application/json" }
+                    : {}),
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+            signal: AbortSignal.timeout(USDA_REQUEST_TIMEOUT_MS),
+        });
+    } catch {
+        return null;
+    }
+    noteRemaining(d, res);
+    if (res.status === 429) {
+        d.state.pausedUntil = d.now() + USDA_PAUSE_MS;
+        return { kind: "rate_limited" };
+    }
+    let json: unknown;
+    try {
+        json = JSON.parse(await res.text());
+    } catch {
+        return null;
+    }
+    return replyOf(res.status, json);
+}
+
 /** One upstream call. A 429 pauses every call for USDA_PAUSE_MS. A body that is
  * not JSON (an HTML page from the edge happens, whatever the status) and a 5xx
  * are retried once, as are network errors and timeouts; the retry's failure is
@@ -541,48 +612,8 @@ async function send(
     d.state.inFlight++;
     try {
         for (let attempt = 1; attempt <= 2; attempt++) {
-            let res: Response;
-            try {
-                res = await d.fetch(`${USDA_API_BASE}${path}`, {
-                    method,
-                    headers: {
-                        "X-Api-Key": key,
-                        Accept: "application/json",
-                        ...(body !== undefined
-                            ? { "Content-Type": "application/json" }
-                            : {}),
-                    },
-                    body: body === undefined ? undefined : JSON.stringify(body),
-                    signal: AbortSignal.timeout(USDA_REQUEST_TIMEOUT_MS),
-                });
-            } catch {
-                continue;
-            }
-            const remaining = readRemaining(res.headers);
-            if (remaining !== null) {
-                d.state.remaining = remaining;
-                d.state.remainingAt = d.now();
-            }
-            if (res.status === 429) {
-                d.state.pausedUntil = d.now() + USDA_PAUSE_MS;
-                return { kind: "rate_limited" };
-            }
-            let json: unknown;
-            try {
-                json = JSON.parse(await res.text());
-            } catch {
-                continue;
-            }
-            if (res.status >= 200 && res.status < 300)
-                return { kind: "ok", body: json };
-            if (res.status === 400) return { kind: "bad_request" };
-            if (res.status === 403) return { kind: "auth_failed" };
-            if (res.status === 404) return { kind: "not_found" };
-            if (res.status < 500)
-                throw new UpstreamError(
-                    "usda_unavailable",
-                    "USDA returned an unexpected status",
-                );
+            const reply = await attemptSend(d, key, method, path, body);
+            if (reply) return reply;
         }
         throw new UpstreamError(
             "usda_unavailable",

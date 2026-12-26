@@ -95,6 +95,23 @@ function meal(overrides: Partial<Meal> = {}): Meal {
 const HEADER =
     "id,logged_at,timezone,meal_type,description,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,notes,saved_meal_id,provenance_version,nutrient_sources,source_detail";
 
+/** The text of a quoted CSV field whose opening quote is just before `start`,
+ *  and the index of its closing quote (the end of the CSV if it has none). */
+function readQuoted(csv: string, start: number): { text: string; end: number } {
+    let text = "";
+    let i = start;
+    for (; i < csv.length; i++) {
+        if (csv[i] !== '"') {
+            text += csv[i];
+            continue;
+        }
+        if (csv[i + 1] !== '"') break;
+        text += '"';
+        i++;
+    }
+    return { text, end: i };
+}
+
 /**
  * Minimal RFC-4180 reader: splits a CSV document into rows of fields, honouring
  * quoted fields that contain commas, newlines, and doubled quotes. Needed so the
@@ -104,22 +121,12 @@ function parseCsv(csv: string): string[][] {
     const rows: string[][] = [];
     let row: string[] = [];
     let field = "";
-    let inQuotes = false;
     for (let i = 0; i < csv.length; i++) {
         const ch = csv[i];
-        if (inQuotes) {
-            if (ch === '"') {
-                if (csv[i + 1] === '"') {
-                    field += '"';
-                    i++;
-                } else {
-                    inQuotes = false;
-                }
-            } else {
-                field += ch;
-            }
-        } else if (ch === '"') {
-            inQuotes = true;
+        if (ch === '"') {
+            const quoted = readQuoted(csv, i + 1);
+            field += quoted.text;
+            i = quoted.end;
         } else if (ch === ",") {
             row.push(field);
             field = "";

@@ -172,6 +172,54 @@ export type WeekdayGoalsInput = Record<
     Partial<Record<DailyGoalColumn, number | null>> | null
 >;
 
+/** Sets one goal on one day in place: null clears it, undefined leaves it. */
+function setWeekdayGoal(
+    schedule: WeekdayGoals,
+    day: string,
+    column: DailyGoalColumn,
+    value: number | null | undefined,
+): void {
+    if (value === undefined) return;
+    const goals = (schedule[day] ??= {});
+    if (value === null) delete goals[column];
+    else goals[column] = value;
+}
+
+/** Applies `weekdayGoals` to the schedule in place. */
+function applyWeekdayGoals(
+    schedule: WeekdayGoals,
+    weekdayGoals: WeekdayGoalsInput,
+): void {
+    for (const [day, goals] of Object.entries(weekdayGoals)) {
+        if (goals === null) delete schedule[day];
+        else
+            for (const c of DAILY_GOAL_COLUMNS)
+                setWeekdayGoal(schedule, day, c, goals[c]);
+    }
+}
+
+/** Applies the calories-only input to the schedule in place, null clearing
+ * every day's calories. Returns the days on which `weekdayGoals` gives
+ * different ones. */
+function applyWeekdayCalories(
+    schedule: WeekdayGoals,
+    weekdayCalories: Record<string, number | null> | null,
+    weekdayGoals: WeekdayGoalsInput | null | undefined,
+): string[] {
+    const conflicts: string[] = [];
+    const days =
+        weekdayCalories ??
+        Object.fromEntries(
+            [1, 2, 3, 4, 5, 6, 7].map((day) => [String(day), null]),
+        );
+    for (const [day, kcal] of Object.entries(days)) {
+        const given = weekdayGoals?.[day]?.daily_calories;
+        if (given !== undefined && given !== kcal) conflicts.push(day);
+        setWeekdayGoal(schedule, day, "daily_calories", kcal);
+    }
+    return conflicts;
+}
+
 /**
  * The stored schedule with one call's changes applied; null when no override is
  * left. `weekdayCalories` is the older calories-only input, kept for clients
@@ -188,35 +236,12 @@ export function mergeWeekdayGoals(
     if (weekdayGoals !== null)
         for (const [day, goals] of Object.entries(stored ?? {}))
             schedule[day] = { ...goals };
-    const set = (
-        day: string,
-        column: DailyGoalColumn,
-        value: number | null | undefined,
-    ) => {
-        if (value === undefined) return;
-        const goals = (schedule[day] ??= {});
-        if (value === null) delete goals[column];
-        else goals[column] = value;
-    };
 
-    for (const [day, goals] of Object.entries(weekdayGoals ?? {})) {
-        if (goals === null) delete schedule[day];
-        else for (const c of DAILY_GOAL_COLUMNS) set(day, c, goals[c]);
-    }
-
-    const conflicts: string[] = [];
-    if (weekdayCalories !== undefined) {
-        const days =
-            weekdayCalories ??
-            Object.fromEntries(
-                [1, 2, 3, 4, 5, 6, 7].map((day) => [String(day), null]),
-            );
-        for (const [day, kcal] of Object.entries(days)) {
-            const given = weekdayGoals?.[day]?.daily_calories;
-            if (given !== undefined && given !== kcal) conflicts.push(day);
-            set(day, "daily_calories", kcal);
-        }
-    }
+    applyWeekdayGoals(schedule, weekdayGoals ?? {});
+    const conflicts =
+        weekdayCalories === undefined
+            ? []
+            : applyWeekdayCalories(schedule, weekdayCalories, weekdayGoals);
 
     for (const [day, goals] of Object.entries(schedule))
         if (!Object.keys(goals).length) delete schedule[day];

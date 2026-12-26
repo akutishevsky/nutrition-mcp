@@ -285,6 +285,26 @@ function mealTypeLabelText(type) {
 // user-visible text.
 const DRINK_GRAMS = { us: 14, uk: 7.893 };
 
+// How far `val` is toward its target, in unclamped percent (null: no goal), and
+// whether it is past it.
+function macroProgress(val, target, ceiling) {
+    let pct = null;
+    let over = false;
+    if (target != null && target > 0) {
+        pct = (val / target) * 100;
+        over = pct > 100;
+    } else if (ceiling && target === 0) {
+        // A ceiling of 0 is a real limit — "none today" is the most likely
+        // alcohol limit there is — so it is honoured, while a floor of 0 stays
+        // "no goal set" (a 0 g protein target is meaningless). Percent of zero
+        // has no value to report, so it is pinned rather than left to divide
+        // into Infinity/NaN.
+        over = val > 0;
+        pct = over ? 100 : 0;
+    }
+    return { pct, over };
+}
+
 // value vs goal → filled fraction, the target caption, the remaining-amount
 // caption, and the ring's centre. Bars and rings keep their metric colour even
 // past 100% so the series stay distinct; only the figure turns red to flag
@@ -304,20 +324,7 @@ function macroBits(m, vals, goal, wording) {
     const val = vals?.[m.key] ?? 0;
     const target = goal?.[m.key] ?? null;
 
-    let pct = null;
-    let over = false;
-    if (target != null && target > 0) {
-        pct = (val / target) * 100;
-        over = pct > 100;
-    } else if (ceiling && target === 0) {
-        // A ceiling of 0 is a real limit — "none today" is the most likely
-        // alcohol limit there is — so it is honoured, while a floor of 0 stays
-        // "no goal set" (a 0 g protein target is meaningless). Percent of zero
-        // has no value to report, so it is pinned rather than left to divide
-        // into Infinity/NaN.
-        over = val > 0;
-        pct = over ? 100 : 0;
-    }
+    const { pct, over } = macroProgress(val, target, ceiling);
     const frac = pct == null ? 0 : Math.max(0, Math.min(pct, 100)) / 100;
     const pctColor = over ? "var(--over)" : m.color;
 
@@ -1125,6 +1132,22 @@ const MEAL_ITEM_NUTRIENTS = [
     "caffeine_mg",
 ];
 
+// One raw item rebuilt from the whitelisted fields, or null when it is not an
+// object with a non-empty string name.
+function macroMealItemFrom(it) {
+    if (!it || typeof it !== "object") return null;
+    if (typeof it.name !== "string" || it.name === "") return null;
+    const item = {
+        name: it.name,
+        amount: Number.isFinite(it.amount) ? it.amount : null,
+        unit: typeof it.unit === "string" ? it.unit : null,
+    };
+    for (const k of MEAL_ITEM_NUTRIENTS) {
+        item[k] = Number.isFinite(it[k]) ? it[k] : null;
+    }
+    return item;
+}
+
 // One slot's items, validated: it arrives from the host, so it is untrusted.
 // Keeps only objects with a non-empty string name and rebuilds each from the
 // whitelisted fields alone, every number finite or null. Anything else is
@@ -1136,17 +1159,8 @@ function mealItemEntries(slot) {
     const out = [];
     for (let index = 0; index < slot.length; index++) {
         if (out.length >= MEAL_ITEMS_CAP) break;
-        const it = slot[index];
-        if (!it || typeof it !== "object") continue;
-        if (typeof it.name !== "string" || it.name === "") continue;
-        const item = {
-            name: it.name,
-            amount: Number.isFinite(it.amount) ? it.amount : null,
-            unit: typeof it.unit === "string" ? it.unit : null,
-        };
-        for (const k of MEAL_ITEM_NUTRIENTS) {
-            item[k] = Number.isFinite(it[k]) ? it[k] : null;
-        }
+        const item = macroMealItemFrom(slot[index]);
+        if (!item) continue;
         out.push({ index, item });
     }
     return out;
@@ -1230,34 +1244,38 @@ function nutrientSourcesPayload(raw) {
         : null;
 }
 
+// A tag whose value came from several sources: each kind once, with its share.
+// Null when any part is malformed.
+function macroMixedSourceTag(raw) {
+    if (
+        !Array.isArray(raw.parts) ||
+        raw.parts.length === 0 ||
+        raw.parts.length > SOURCE_PARTS_CAP
+    )
+        return null;
+    const parts = [];
+    const kinds = new Set();
+    let total = 0;
+    for (const p of raw.parts) {
+        if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+        if (!SOURCE_KINDS.includes(p.s)) return null;
+        if (kinds.has(p.s)) return null;
+        kinds.add(p.s);
+        if (!Number.isFinite(p.share) || p.share < 0 || p.share > 100)
+            return null;
+        total += p.share;
+        parts.push({ s: p.s, share: p.share });
+    }
+    // The server sends whole-percent shares that sum to exactly 100
+    // (parseNutrientSources in src/provenance.ts); anything else is not one.
+    if (Math.abs(total - 100) > 0.01) return null;
+    return { s: "mixed", parts };
+}
+
 // One value's tag, rebuilt from whitelisted fields, or null.
 function sourceTagOf(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-    if (raw.s === "mixed") {
-        if (
-            !Array.isArray(raw.parts) ||
-            raw.parts.length === 0 ||
-            raw.parts.length > SOURCE_PARTS_CAP
-        )
-            return null;
-        const parts = [];
-        const kinds = new Set();
-        let total = 0;
-        for (const p of raw.parts) {
-            if (!p || typeof p !== "object" || Array.isArray(p)) return null;
-            if (!SOURCE_KINDS.includes(p.s)) return null;
-            if (kinds.has(p.s)) return null;
-            kinds.add(p.s);
-            if (!Number.isFinite(p.share) || p.share < 0 || p.share > 100)
-                return null;
-            total += p.share;
-            parts.push({ s: p.s, share: p.share });
-        }
-        // The server sends whole-percent shares that sum to exactly 100
-        // (parseNutrientSources in src/provenance.ts); anything else is not one.
-        if (Math.abs(total - 100) > 0.01) return null;
-        return { s: "mixed", parts };
-    }
+    if (raw.s === "mixed") return macroMixedSourceTag(raw);
     if (!SOURCE_KINDS.includes(raw.s)) return null;
     const tag = { s: raw.s };
     if (raw.ref !== undefined) {
@@ -1375,6 +1393,42 @@ function sourceTagHtml(tags, key, id) {
 // handlers below.
 let __macroCtx = null;
 
+// One row of a metric's breakdown: the meal's figure, its source tag, its name
+// and its date or type. A meal with ingredients gets a row that opens.
+function macroMealRow(m, meal, v, decimals, i, ctx) {
+    // Prefer a date tag for multi-day ranges, otherwise the meal type.
+    const sub = meal.date
+        ? esc(String(meal.date).slice(5))
+        : meal.meal_type
+          ? esc(mealTypeLabelText(meal.meal_type))
+          : "";
+    const prefix = (ctx && ctx.idPrefix) || "md-items";
+    const src = sourceTagHtml(
+        meal.sourceTags,
+        m.key,
+        `${prefix}-src-${m.key}-${i}`,
+    );
+    if (Array.isArray(meal.items) && meal.items.length) {
+        return mealRowWithItems(m, meal, v, sub, decimals, i, ctx, src);
+    }
+    return `
+        <li class="md-row${src.tag ? " has-src" : ""}">
+          <span class="md-val" style="color:${m.color}">${fmt(v, decimals)}<span class="md-unit">${esc(unitLabel(m))}</span></span>${src.tag}
+          <span class="md-name">${esc(meal.description || T.macros.untitledMeal)}</span>
+          ${sub ? `<span class="md-sub">${sub}</span>` : ""}${src.detail}
+        </li>`;
+}
+
+// The "N more" line under the list; mealList works out which case it is in.
+function macroMoreMealsHtml(extra, lowerBound, maybeMore) {
+    if (maybeMore) {
+        return `<li class="md-more">${esc(T.macros.moreMealsMaybe)}</li>`;
+    }
+    if (!(extra > 0)) return "";
+    const forms = lowerBound ? T.macros.moreMealsAtLeast : T.macros.moreMeals;
+    return `<li class="md-more">${esc(plural(forms, extra))}</li>`;
+}
+
 // The list of meals that contributed a positive amount of one metric,
 // largest-first, capped so a long range stays readable.
 function mealList(m, meals, ctx) {
@@ -1426,40 +1480,9 @@ function mealList(m, meals, ctx) {
     const maybeMore = !exact && trimmed && rows.length === CAP;
     const extra = (exact ? count : rows.length) - shown.length;
     const items = shown
-        .map(({ meal, v }, i) => {
-            // Prefer a date tag for multi-day ranges, otherwise the meal type.
-            const sub = meal.date
-                ? esc(String(meal.date).slice(5))
-                : meal.meal_type
-                  ? esc(mealTypeLabelText(meal.meal_type))
-                  : "";
-            const prefix = (ctx && ctx.idPrefix) || "md-items";
-            const src = sourceTagHtml(
-                meal.sourceTags,
-                m.key,
-                `${prefix}-src-${m.key}-${i}`,
-            );
-            if (Array.isArray(meal.items) && meal.items.length) {
-                return mealRowWithItems(m, meal, v, sub, decimals, i, ctx, src);
-            }
-            return `
-        <li class="md-row${src.tag ? " has-src" : ""}">
-          <span class="md-val" style="color:${m.color}">${fmt(v, decimals)}<span class="md-unit">${esc(unitLabel(m))}</span></span>${src.tag}
-          <span class="md-name">${esc(meal.description || T.macros.untitledMeal)}</span>
-          ${sub ? `<span class="md-sub">${sub}</span>` : ""}${src.detail}
-        </li>`;
-        })
+        .map(({ meal, v }, i) => macroMealRow(m, meal, v, decimals, i, ctx))
         .join("");
-    const more = maybeMore
-        ? `<li class="md-more">${esc(T.macros.moreMealsMaybe)}</li>`
-        : extra > 0
-          ? `<li class="md-more">${esc(
-                plural(
-                    lowerBound ? T.macros.moreMealsAtLeast : T.macros.moreMeals,
-                    extra,
-                ),
-            )}</li>`
-          : "";
+    const more = macroMoreMealsHtml(extra, lowerBound, maybeMore);
     return `<ul class="md-list">${items}${more}</ul>`;
 }
 

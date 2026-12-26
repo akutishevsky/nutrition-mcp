@@ -91,6 +91,20 @@ function matches(row: Row, column: string, raw: string): boolean {
     throw new Error(`partners stub refused a filter: ${column}=${raw}`);
 }
 
+/** The rows a read found: one object when the client asked for one (406 unless
+ *  exactly one matched), otherwise the list with its range. */
+function readReply(hit: Row[], accept: string): Response {
+    if (accept.includes("object+json"))
+        return hit.length === 1
+            ? json(hit[0])
+            : json({ code: "PGRST116", message: "no rows" }, 406);
+    return json(hit, 200, {
+        "content-range": hit.length
+            ? `0-${hit.length - 1}/${hit.length}`
+            : "*/0",
+    });
+}
+
 async function fakeSupabase(
     input: string | URL | Request,
     init?: RequestInit,
@@ -137,15 +151,7 @@ async function fakeSupabase(
     }
     (selects[table] ??= []).push(url.searchParams.get("select") ?? "");
     if (table === "planned_meals") onPlannedRead?.();
-    if ((req.headers.get("accept") ?? "").includes("object+json"))
-        return hit.length === 1
-            ? json(hit[0])
-            : json({ code: "PGRST116", message: "no rows" }, 406);
-    return json(hit, 200, {
-        "content-range": hit.length
-            ? `0-${hit.length - 1}/${hit.length}`
-            : "*/0",
-    });
+    return readReply(hit, req.headers.get("accept") ?? "");
 }
 
 const envBefore = {

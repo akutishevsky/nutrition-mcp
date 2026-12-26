@@ -259,6 +259,33 @@ ${face("bold", "551 1000")}`;
 
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, "-");
 
+/** Removes the woff2 files an earlier run left behind. */
+function removeStaleFonts(fontsDir: string, written: Set<string>) {
+    for (const file of readdirSync(fontsDir)) {
+        if (file.endsWith(".woff2") && !written.has(file))
+            unlinkSync(join(fontsDir, file));
+    }
+}
+
+/** Writes `blocks` between the @fonts markers of public/styles.css. */
+async function writeFontRules(blocks: string[]) {
+    const stylesPath = join(PUBLIC_DIR, "styles.css");
+    const styles = await Bun.file(stylesPath).text();
+    const begin = "/* @fonts:begin";
+    const end = "/* @fonts:end */";
+    const a = styles.indexOf(begin);
+    const b = styles.indexOf(end);
+    if (a < 0 || b < a) throw new Error("styles.css has no @fonts markers");
+    const headerEnd = styles.indexOf("*/", a) + 2;
+    const next =
+        styles.slice(0, headerEnd) +
+        "\n" +
+        blocks.join("\n") +
+        "\n" +
+        styles.slice(b);
+    await Bun.write(stylesPath, next);
+}
+
 async function main() {
     const fontsDir = join(PUBLIC_DIR, "fonts");
     mkdirSync(fontsDir, { recursive: true });
@@ -298,31 +325,14 @@ async function main() {
 }`);
         }
     }
-    for (const file of readdirSync(fontsDir)) {
-        if (file.endsWith(".woff2") && !written.has(file))
-            unlinkSync(join(fontsDir, file));
-    }
+    removeStaleFonts(fontsDir, written);
     for (const [family, m] of metrics) {
         blocks.push(
             `/* ${family} metrics (hhea): unitsPerEm ${m.unitsPerEm}, ascender ${m.ascender}, descender ${m.descender}, lineGap ${m.lineGap} */
 ${fallbackFaces(family, m, ranges.get(family)!.join(", "))}`,
         );
     }
-    const stylesPath = join(PUBLIC_DIR, "styles.css");
-    const styles = await Bun.file(stylesPath).text();
-    const begin = "/* @fonts:begin";
-    const end = "/* @fonts:end */";
-    const a = styles.indexOf(begin);
-    const b = styles.indexOf(end);
-    if (a < 0 || b < a) throw new Error("styles.css has no @fonts markers");
-    const headerEnd = styles.indexOf("*/", a) + 2;
-    const next =
-        styles.slice(0, headerEnd) +
-        "\n" +
-        blocks.join("\n") +
-        "\n" +
-        styles.slice(b);
-    await Bun.write(stylesPath, next);
+    await writeFontRules(blocks);
     console.log(`fonts: ${written.size} files, ${blocks.length} rules`);
 }
 
