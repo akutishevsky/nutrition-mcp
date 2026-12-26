@@ -44,7 +44,12 @@ describe("local weekly adjustments", () => {
             },
         };
         expect(goalsWithAdjustment(g, date, tz).daily_calories).toBe(1983);
-        expect(goalsWithAdjustment(g, date, "UTC").daily_calories).toBe(2100);
+        const inUtc = (today: string) =>
+            goalsWithAdjustment(g, date, "UTC", today).daily_calories;
+        expect(inUtc("2026-12-24")).toBe(2100);
+        expect(inUtc(date)).toBe(2100);
+        // A later move must not rewrite a day that has passed.
+        expect(inUtc("2026-12-26")).toBe(1983);
         expect(goalsWithAdjustment(g, "2027-01-01", tz).daily_calories).toBe(
             2100,
         );

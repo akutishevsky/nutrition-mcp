@@ -902,7 +902,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
         {
             title: "Set Nutrition Goals",
             description:
-                "Set the user's daily calorie and macro targets, optionally with different targets on some weekdays, and optionally a target body weight. Pass only the fields you want to update — omitted fields keep their previous value. Pass null explicitly to clear a target. Calories, protein, carbs, fat, fiber and water are targets to REACH; total sugar, added sugar, alcohol and caffeine are limits to STAY UNDER, and progress against them is worded accordingly. Every gram target is in grams and the caffeine limit is in MILLIGRAMS. For a limit, 0 is a real value meaning 'none at all' rather than 'unset'. Targets are the user's own choice; this server does not provide medical or dietary advice.",
+                "Set the user's daily calorie and macro targets, optionally with different targets on some weekdays, and optionally a target body weight. The separate `rebalance` field manages optional weekly previews and temporary calorie reductions on specific dates, leaving the recurring targets unchanged. Pass only the fields you want to update — omitted fields keep their previous value. Pass null explicitly to clear a target. Calories, protein, carbs, fat, fiber and water are targets to REACH; total sugar, added sugar, alcohol and caffeine are limits to STAY UNDER, and progress against them is worded accordingly. Every gram target is in grams and the caffeine limit is in MILLIGRAMS. For a limit, 0 is a real value meaning 'none at all' rather than 'unset'. Targets are the user's own choice; this server does not provide medical or dietary advice.",
             annotations: {
                 title: "Set Nutrition Goals",
                 readOnlyHint: false,
@@ -1170,7 +1170,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
         {
             title: "Get Nutrition Goals",
             description:
-                "Get the user's current daily calorie and macro targets.",
+                "Get the user's current daily calorie and macro targets, plus any temporary calorie reductions active from today on.",
             annotations: {
                 title: "Get Nutrition Goals",
                 readOnlyHint: true,

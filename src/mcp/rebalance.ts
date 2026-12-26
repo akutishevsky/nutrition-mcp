@@ -63,7 +63,7 @@ export const REBALANCE_ACTION = z
         }),
     ])
     .describe(
-        "One standalone operation, only on explicit user confirmation. Enable requires the user's own minimum daily goal and maximum reduction in kcal, with an optional ISO weekday to start the week. Apply replaces future adjustments with the exact reductions confirmed for each date after checking the included days. Apply requires the exact preview fingerprint and a total reduction of at least 100 kcal across all dates. Dismiss hides today's offer and leaves any confirmed plan intact. Apply, dismiss, undo and disable use today's local date and current revision. Undo and disable clear future adjustments only.",
+        "One standalone operation that the user has explicitly confirmed. Enable requires the user's own minimum daily goal and maximum reduction in kcal, with an optional ISO weekday to start the week. Apply replaces future adjustments with the exact reductions confirmed for each date after checking the included days. Apply requires the exact preview fingerprint and a total reduction of at least 100 kcal across all dates. Dismiss hides today's offer and leaves any confirmed plan intact. Apply, dismiss, undo and disable use today's local date and current revision. Undo and disable clear future adjustments only.",
     );
 
 type Action = z.infer<typeof REBALANCE_ACTION>;

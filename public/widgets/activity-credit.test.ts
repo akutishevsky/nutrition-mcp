@@ -988,6 +988,93 @@ describe("daily rebalance metadata", () => {
     });
 });
 
+test("a saved plan is never titled as unchanged goals", async () => {
+    const head = await script("nutrition-summary");
+    const { mountRebalance, T } = new Function(
+        `${head}\nsetLocale("en");\nreturn {mountRebalance,T};`,
+    )();
+    const S = T.rebalance;
+    const revision = "00000000-0000-4000-8000-000000000001";
+    const base = {
+        v: 1,
+        validFrom: Date.now() - 60000,
+        expiresAt: Date.now() + 60000,
+        offer: false,
+        date: DAY,
+        start: "2026-07-25",
+        end: "2026-07-31",
+        revision,
+        fingerprint: "a".repeat(64),
+        intake: 1500,
+        credit: 0,
+        goal: 1900,
+        difference: -400,
+        skipped: [],
+        saved: 100,
+        stale: false,
+        reason: "covered",
+        limits: { cap_kcal: 125, floor_kcal: 1750 },
+        total: 0,
+        available: 0,
+        rows: [{ date: "2026-07-27", base: 1900, cap: 125, saved: 100 }],
+    };
+    const mount = (p: typeof base | Record<string, unknown>, api = {}) => {
+        const block = {
+            innerHTML: "",
+            classList: { toggle() {} },
+            remove() {},
+            querySelector: () => ({ focus() {} }),
+            querySelectorAll: () => [],
+            onclick: async (_: unknown) => {},
+        };
+        const { createElement } = g.document;
+        const realTimeout = globalThis.setTimeout;
+        g.document.createElement = () => block;
+        // The midnight expiry timer would outlive the test.
+        globalThis.setTimeout = (() => 0) as unknown as typeof setTimeout;
+        try {
+            const root = { appendChild() {}, querySelector: () => ({}) };
+            const q = { ...base, ...p };
+            mountRebalance(root, api, q, DAY, q.intake, q.goal, q.credit);
+        } finally {
+            g.document.createElement = createElement;
+            globalThis.setTimeout = realTimeout;
+        }
+        return block;
+    };
+    const title = (b: { innerHTML: string }) =>
+        /<h2[^>]*>([^<]*)</.exec(b.innerHTML)?.[1];
+    expect(title(mount({}))).toBe(S.confirmed);
+    expect(title(mount({ stale: true }))).toBe(S.review);
+
+    const over = {
+        intake: 2000,
+        difference: 100,
+        offer: true,
+        stale: true,
+        reason: null,
+        total: 100,
+        available: 100,
+    };
+    const card = mount(over, {
+        callTool: async () => ({
+            _meta: {
+                "nutrition-mcp.com/calorie-rebalance": {
+                    v: 1,
+                    action: "dismiss",
+                    revision: revision.replace(/1$/, "2"),
+                },
+            },
+        }),
+    });
+    expect(title(card)).toBe(S.review);
+    await card.onclick({
+        target: { closest: () => ({ dataset: { rb: "keep" } }) },
+    });
+    expect(title(card)).toBe(S.confirmed);
+    expect(card.innerHTML).not.toContain('data-rb="keep"');
+});
+
 test("rebalance uses the account day and treats model context as best effort", async () => {
     const head = await script("nutrition-summary");
     const { currentPlanDay, reportPlanToModel } = new Function(

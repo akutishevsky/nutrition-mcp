@@ -124,6 +124,11 @@ function validPlanRows(p, date, integer) {
     );
 }
 
+// Saved dates stay reduced whether or not a new offer is available.
+function savedPlanTitle(p, S) {
+    return p.stale ? S.review : S.confirmed;
+}
+
 // A successful write is independent of whether the host accepts model context.
 async function reportPlanToModel(api, result) {
     try {
@@ -181,10 +186,8 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
      .join("")}</tbody></table>`;
 
     function approved(focus, note) {
-        const title =
-            p.reason === "covered" ? S.kept : p.stale ? S.review : S.confirmed;
         reflow(
-            heading(title) +
+            heading(savedPlanTitle(p, S)) +
                 (p.stale ? `<p>${esc(S.stale)}</p>` : "") +
                 (p.offer
                     ? `<p>${txt(S.newExcess, { n: fmt(p.difference), total: fmt(p.available) })}</p>`
@@ -371,6 +374,7 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
                 ...p,
                 revision: receipt.revision,
                 offer: false,
+                stale: false,
                 total: 0,
                 available: 0,
                 reason: "covered",

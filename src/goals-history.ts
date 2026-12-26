@@ -1,5 +1,5 @@
 import type { RebalanceState } from "./rebalance.js";
-import { dateInTz } from "./tz.js";
+import { dateInTz, todayInTz } from "./tz.js";
 
 /**
  * Goals history: one row per change to a user's nutrition goals, so a past
@@ -74,17 +74,21 @@ export function applyWeekday<G extends DailyGoals>(goals: G, date: string): G {
     return { ...goals, ...goals.weekday_goals[weekday] };
 }
 
-/** Apply only the approved local date and base. A new recurring target or
- * time zone never silently inherits a cut approved against a different one. */
+/** Apply only the approved local date and base. A new recurring target never
+ * silently inherits a cut approved against a different one. A new time zone
+ * pauses today's and future cuts. Past dates keep theirs, so moving does not
+ * rewrite history. The zone in force on a past date is not stored, so a cut
+ * that was paused on its own day also counts once that day has passed. */
 export function goalsWithAdjustment<G extends DailyGoals>(
     goals: G,
     date: string,
     tz: string,
+    today?: string,
 ): G {
     const base = applyWeekday(goals, date);
     const entry = goals.rebalance?.days[date];
-    if (!entry || entry.tz !== tz || entry.base !== base.daily_calories)
-        return base;
+    if (!entry || entry.base !== base.daily_calories) return base;
+    if (entry.tz !== tz && date >= (today ?? todayInTz(tz))) return base;
     return { ...base, daily_calories: entry.base - entry.reduction };
 }
 
@@ -112,7 +116,7 @@ export function dailyGoalsResolver(
             const row = lookup(date);
             if (row) return row.goals;
         }
-        return current ? goalsWithAdjustment(current, date, tz) : null;
+        return current ? goalsWithAdjustment(current, date, tz, today) : null;
     };
 }
 
