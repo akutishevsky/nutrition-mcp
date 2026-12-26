@@ -231,10 +231,10 @@ export function registerToolGroupSuites(): void {
         });
     });
 
-    test("README's group table matches the groups", async () => {
-        const readme = await Bun.file("./README.md").text();
+    test("the group table in docs/tool-groups.md matches the groups", async () => {
+        const doc = await Bun.file("./docs/tool-groups.md").text();
         for (const g of TOOL_GROUP_NAMES) {
-            const row = readme
+            const row = doc
                 .split("\n")
                 .find((l) => new RegExp(`^\\| \`${g}\`\\s+\\|`).test(l));
             expect(row, g).toBeDefined();

@@ -1,8 +1,8 @@
 # Cloudflare hosting notes
 
 Nutrition MCP's upstream application runs on Bun and uses Supabase for its
-database and account authentication. See the existing [self-hosting instructions](../README.md#self-hosting)
-and [deployment overview](../README.md#deploy) before choosing a hosting approach.
+database and account authentication. See the existing [self-hosting instructions](self-hosting.md)
+and [deployment overview](self-hosting.md#deploy) before choosing a hosting approach.
 This note describes two different approaches; it does not add a Cloudflare
 deployment target or change upstream authentication.
 
@@ -138,7 +138,7 @@ accidental interception. Public reachability does not remove OAuth validation.
 | `/health`                                   | Public health response, without identity or food data.                                                             |
 
 These paths are specific to the reference. Upstream uses `/token` and `/register`
-and has its own login/approval routes; see [upstream API endpoints](../README.md#api-endpoints).
+and has its own login/approval routes; see [upstream API endpoints](http-api.md).
 The reference returns 404 for unscoped root resource metadata. Discover the
 canonical metadata from its bearer challenge instead of assuming aliases.
 
@@ -168,7 +168,7 @@ Keep tokens, consent URLs, private identity claims and food records out of logs.
 
 Record the source/configuration revision and active deployment version alongside
 results. The reference's tests and smoke script are useful starting points, not
-evidence for another deployment. Keep [upstream checks](../README.md#testing-and-quality)
+evidence for another deployment. Keep [upstream checks](../README.md#development)
 separate from the independent Worker's checks.
 
 | Layer               | Useful checks                                                                                      | What those checks do not establish                               |

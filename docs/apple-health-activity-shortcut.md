@@ -287,5 +287,5 @@ Do this before publishing any change to A4. **Settings → General → Language 
 2. **Share** → **Copy iCloud Link**.
 3. Open the link in Safari on another device. iCloud's page must show **Nutrition MCP Activity** with **Get Shortcut**. If it says it can't connect, a Health action was added or saved on a Mac: delete and re-add **Find Health Samples** on the iPhone and share again.
 4. Don't import the link on the iPhone that built it. iOS would add **Nutrition MCP Activity 2**, and the sign-in page reopens the shortcut by its exact name.
-5. Send me the link. It goes into the site's build settings and the `/apple-health` page once the server side ships.
+5. Send me the link. It goes into the site's build settings as `HEALTH_ACTIVITY_SHORTCUT_URL` (build time, like `HEALTH_SYNC_SHORTCUT_URL`; the Dockerfile passes it through as a build arg) and shows as the install button on the `/apple-health` page after a redeploy.
 6. Share **Nutrition MCP Activity Auto** the same way, or let the setup page tell people to make it themselves, since it's two actions.
