@@ -118,6 +118,7 @@ const dashboardLookupFailureGlobalBuckets = new Map<string, number[]>();
 const personalFailures = new Map<string, number[]>();
 const globalPersonalFailures = new Map<string, number[]>();
 const personalReads = new Map<string, number[]>();
+const knownPersonalLookups = new Map<string, number[]>();
 
 // Periodically drop buckets whose newest entry is older than the window, so
 // a caller who stops making requests doesn't keep a slot in the Map forever.
@@ -134,6 +135,7 @@ setInterval(() => {
         wrappedBuckets,
         partnerWriteBuckets,
         personalReads,
+        knownPersonalLookups,
         personalFailures,
         globalPersonalFailures,
         dashboardLookupFailureBuckets,
@@ -305,8 +307,15 @@ export function refundPersonalLookup(ip: string, at: number) {
     dropStamp(personalFailures, ip, at);
     dropStamp(globalPersonalFailures, GLOBAL_KEY, at);
 }
+const PERSONAL_LIMIT_PER_WINDOW = 30;
 export function checkPersonalRateLimit(userId: string) {
-    return slidingWindow(personalReads, userId, 30);
+    return slidingWindow(personalReads, userId, PERSONAL_LIMIT_PER_WINDOW);
+}
+// Lookups a known key may make without a reservation, by key hash. It bounds
+// the reads of a parallel burst with one key, which the per-user limit cannot:
+// that one is checked after the lookup names the user.
+export function checkKnownPersonalLookup(hash: string) {
+    return slidingWindow(knownPersonalLookups, hash, PERSONAL_LIMIT_PER_WINDOW);
 }
 function reserveLookup(
     ip: string,
@@ -478,6 +487,7 @@ export function _resetBuckets(): void {
     dashboardLookupFailureBuckets.clear();
     dashboardLookupFailureGlobalBuckets.clear();
     personalReads.clear();
+    knownPersonalLookups.clear();
     personalFailures.clear();
     globalPersonalFailures.clear();
 }
