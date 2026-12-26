@@ -512,35 +512,16 @@ export function findItem(items: MealItemValues[], ref: string): MealItemValues {
     );
 }
 
-/**
- * Apply a log_saved_meal item change to a saved meal's items:
- *
- * - `leave_out` removes items; it cannot name every item.
- * - `item_amounts` sets a new amount on an item that has one, scaling that
- *   item's nutrients by new/old. An item with no amount can only be left out.
- *
- * References resolve against the saved list, so positions stay stable within
- * one call. Positions are renumbered 1..n afterwards.
- */
-export function applyItemChanges(
+/** The new amount per item position that `item_amounts` asks for. Refuses an
+ * item listed twice, one that is also left out, one with no amount to change,
+ * and an amount outside its range. */
+function resolveItemAmounts(
     items: MealItemValues[],
-    changes: {
-        item_amounts?: { item: string; amount: number }[];
-        leave_out?: string[];
-    },
-): MealItemValues[] {
-    const leaveOut = new Set<number>();
-    for (const ref of changes.leave_out ?? []) {
-        leaveOut.add(findItem(items, ref).position);
-    }
-    if (leaveOut.size >= items.length) {
-        throw invalid(
-            "leave_out names every item, which would leave the meal with nothing in it. Leave at least one item in.",
-        );
-    }
-
+    amounts: { item: string; amount: number }[],
+    leaveOut: ReadonlySet<number>,
+): Map<number, number> {
     const changed = new Map<number, number>();
-    for (const change of changes.item_amounts ?? []) {
+    for (const change of amounts) {
         const target = findItem(items, change.item);
         if (changed.has(target.position)) {
             throw invalidNaming(
@@ -569,6 +550,41 @@ export function applyItemChanges(
         }
         changed.set(target.position, a);
     }
+    return changed;
+}
+
+/**
+ * Apply a log_saved_meal item change to a saved meal's items:
+ *
+ * - `leave_out` removes items; it cannot name every item.
+ * - `item_amounts` sets a new amount on an item that has one, scaling that
+ *   item's nutrients by new/old. An item with no amount can only be left out.
+ *
+ * References resolve against the saved list, so positions stay stable within
+ * one call. Positions are renumbered 1..n afterwards.
+ */
+export function applyItemChanges(
+    items: MealItemValues[],
+    changes: {
+        item_amounts?: { item: string; amount: number }[];
+        leave_out?: string[];
+    },
+): MealItemValues[] {
+    const leaveOut = new Set<number>();
+    for (const ref of changes.leave_out ?? []) {
+        leaveOut.add(findItem(items, ref).position);
+    }
+    if (leaveOut.size >= items.length) {
+        throw invalid(
+            "leave_out names every item, which would leave the meal with nothing in it. Leave at least one item in.",
+        );
+    }
+
+    const changed = resolveItemAmounts(
+        items,
+        changes.item_amounts ?? [],
+        leaveOut,
+    );
 
     const kept: MealItemValues[] = [];
     for (const item of items) {

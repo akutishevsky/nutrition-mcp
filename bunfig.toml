@@ -20,9 +20,12 @@ ignorePatterns = [
 # `bun lint` (bun run lint) runs its default rules with the changes below. The
 # script passes --max-warnings 0, so CI fails on warnings as well as errors.
 [lint]
+# Loaded for its cognitive-complexity rule only.
+plugins = ["sonarjs"]
 ignorePatterns = [".claude/", ".design-ref/", ".screenshots/", "graphify-out/"]
 
 [lint.rules]
+"sonarjs/cognitive-complexity" = ["error", 15]
 # `catch (e) {}` is how browser code here skips an optional feature.
 "no-empty" = ["error", { allowEmptyCatch = true }]
 "no-unused-vars" = ["error", { caughtErrors = "none" }]

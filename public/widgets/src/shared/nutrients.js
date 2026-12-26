@@ -130,6 +130,46 @@ function nvScale(v, k) {
     return v == null || !Number.isFinite(v) ? v : v * k;
 }
 
+// A ceiling: near from 90% of it, over once past it.
+function nvCeilStatus(t, g, amt) {
+    const S = T.nutritionSummary;
+    if (t > g)
+        return {
+            text: tpl(S.over, { amount: amt(t - g) }),
+            st: "over",
+            over: true,
+            near: false,
+        };
+    const near = g > 0 && t / g >= 0.9;
+    return {
+        text: tpl(S.left, { amount: amt(g - t) }),
+        st: near ? "near" : "ok",
+        over: false,
+        near,
+    };
+}
+
+// A target: met within 5% either side, else to go or above.
+function nvTargetStatus(t, g, amt) {
+    const S = T.nutritionSummary;
+    const r = t / g;
+    if (r >= 0.95 && r <= 1.05)
+        return { text: S.onTarget, st: "ok", over: false, near: false };
+    if (t < g)
+        return {
+            text: tpl(S.toGo, { amount: amt(g - t) }),
+            st: "low",
+            over: false,
+            near: false,
+        };
+    return {
+        text: tpl(S.above, { amount: amt(t - g) }),
+        st: "near",
+        over: false,
+        near: false,
+    };
+}
+
 // Status words, as one rule for both widgets.
 function nvStatus(kind, t, g, hasGoal, unit, V, key) {
     const S = T.nutritionSummary;
@@ -148,40 +188,8 @@ function nvStatus(kind, t, g, hasGoal, unit, V, key) {
             over: false,
             near: false,
         };
-    if (kind === "ceil") {
-        if (t > g)
-            return {
-                text: tpl(S.over, { amount: amt(t - g) }),
-                st: "over",
-                over: true,
-                near: false,
-            };
-        const near = g > 0 && t / g >= 0.9;
-        return {
-            text: tpl(S.left, { amount: amt(g - t) }),
-            st: near ? "near" : "ok",
-            over: false,
-            near,
-        };
-    }
-    if (kind === "target") {
-        const r = t / g;
-        if (r >= 0.95 && r <= 1.05)
-            return { text: S.onTarget, st: "ok", over: false, near: false };
-        if (t < g)
-            return {
-                text: tpl(S.toGo, { amount: amt(g - t) }),
-                st: "low",
-                over: false,
-                near: false,
-            };
-        return {
-            text: tpl(S.above, { amount: amt(t - g) }),
-            st: "near",
-            over: false,
-            near: false,
-        };
-    }
+    if (kind === "ceil") return nvCeilStatus(t, g, amt);
+    if (kind === "target") return nvTargetStatus(t, g, amt);
     if (t >= g) return { text: S.goalMet, st: "ok", over: false, near: false };
     return {
         text: tpl(S.toGo, { amount: amt(g - t) }),
@@ -191,95 +199,109 @@ function nvStatus(kind, t, g, hasGoal, unit, V, key) {
     };
 }
 
+// A meal row carries fiber and sugar as 0 when nothing recorded them, so a 0
+// with no goal set is not shown as a figure.
+function nvZeroUnknown(V, key, t, hasGoal) {
+    if (key === "alcohol_g" || NV_CORE.includes(key)) return false;
+    if (t !== 0 || hasGoal || !V.zeroMeansUnknown) return false;
+    return V.zeroMeansUnknown.includes(key);
+}
+
+// Whether a nutrient gets a row, from its day total `t` in display units.
+function nvRowShown(V, key, t, hasGoal, pin) {
+    if (key === "alcohol_g") return !!V.alcoholOn;
+    if (NV_CORE.includes(key) || hasGoal || pin) return true;
+    return t != null && !nvZeroUnknown(V, key, t, hasGoal);
+}
+
+// The logged meal's own figure for a nutrient (meal-logged), in display units.
+function nvDelta(V, key, k) {
+    const d = V.delta ? V.delta[key] : null;
+    return Number.isFinite(d) ? d * k : null;
+}
+
+// One nutrient's row with its figures in display units, or null when the card
+// does not show it.
+function nvRow(def, V, pin) {
+    const key = def.key;
+    const { unit, k } = nvDisplay(def, V);
+    const raw = V.vals[key];
+    let t = nvScale(Number.isFinite(raw) ? raw : null, k);
+    const g = nvScale(V.goal ? V.goal[key] : null, k);
+    const hasGoal = nvGoalActive(def.kind, g);
+    if (!nvRowShown(V, key, t, hasGoal, pin)) return null;
+    // This meal's part (meal-logged) and the eaten-before part.
+    const a = nvDelta(V, key, k);
+    // A pinned row's unknown 0 reads "not recorded", unless the meal just
+    // logged recorded that 0 itself: its own values keep "not recorded"
+    // (null) apart from 0.
+    if (a == null && nvZeroUnknown(V, key, t, hasGoal)) t = null;
+    const status = nvStatus(def.kind, t, g, hasGoal, unit, V, key);
+    const peak = V.peak ? nvScale(V.peak[key], k) : null;
+    return {
+        def,
+        key,
+        unit,
+        k,
+        label: nvLabel(key),
+        t,
+        g,
+        hasGoal,
+        nr: t == null,
+        a,
+        peak: Number.isFinite(peak) ? peak : null,
+        rec: V.rec ? V.rec[key] : null,
+        status,
+    };
+}
+
 // The rows the card shows, each with its figures in display units. A pinned
 // nutrient is always one of them, "not recorded" when the day has no figure:
 // the user asked to see it. Alcohol with tracking off is the exception.
 function nvRows(V) {
-    const out = [];
     const pinned = V.pinned || [];
-    for (const def of NV_DEFS) {
-        const key = def.key;
-        const pin = pinned.includes(key);
-        const { unit, k } = nvDisplay(def, V);
-        const raw = V.vals[key];
-        let t = nvScale(Number.isFinite(raw) ? raw : null, k);
-        const g = nvScale(V.goal ? V.goal[key] : null, k);
-        const hasGoal = nvGoalActive(def.kind, g);
-        if (key === "alcohol_g") {
-            if (!V.alcoholOn) continue;
-        } else if (!NV_CORE.includes(key)) {
-            if (t == null && !hasGoal && !pin) continue;
-            // A meal row carries fiber and sugar as 0 when nothing recorded
-            // them, so a 0 with no goal set is not shown as a figure.
-            if (V.zeroMeansUnknown && V.zeroMeansUnknown.includes(key)) {
-                if (t === 0 && !hasGoal) {
-                    if (!pin) continue;
-                    // Unless the meal just logged recorded that 0 itself: its
-                    // own values keep "not recorded" (null) apart from 0.
-                    if (!V.delta || !Number.isFinite(V.delta[key])) t = null;
-                }
-            }
-        }
-        const nr = t == null;
-        const status = nvStatus(def.kind, t, g, hasGoal, unit, V, key);
-        // This meal's part (meal-logged) and the eaten-before part.
-        let a = null;
-        if (V.delta) {
-            const d = V.delta[key];
-            a = Number.isFinite(d) ? d * k : null;
-        }
-        const peak = V.peak ? nvScale(V.peak[key], k) : null;
-        out.push({
-            def,
-            key,
-            unit,
-            k,
-            label: nvLabel(key),
-            t,
-            g,
-            hasGoal,
-            nr,
-            a,
-            peak: Number.isFinite(peak) ? peak : null,
-            rec: V.rec ? V.rec[key] : null,
-            status,
-        });
-    }
-    return out;
+    return NV_DEFS.map((def) => nvRow(def, V, pinned.includes(def.key))).filter(
+        Boolean,
+    );
 }
 
 // ---- Markup ----------------------------------------------------------------
 const NV_MINI_ARC = "M 6 30 A 24 24 0 0 1 54 30";
 
-function nvMiniGauge(row, V) {
+// A mini gauge's two arcs, as percentages of its track: `pre` is the part
+// eaten before this meal (meal-logged) or a range's highest day, `add` this
+// meal's part or the total. `addOff` starts `add` where `pre` ends.
+function nvMiniArcs(row, V) {
     const { t, g, hasGoal, nr, a, peak } = row;
-    let pre = 0,
-        add = 0,
-        addOff = null;
-    if (!nr && hasGoal) {
-        const top = V.mode === "range" && peak != null ? Math.max(peak, t) : t;
-        const D = Math.max(top, g, 0.0001);
-        if (V.mode === "meal" && a != null) {
-            const e = Math.max(t - a, 0);
-            pre = (e / D) * 100;
-            add = a > 0 ? Math.max((a / D) * 100, 1.5) : 0;
-            addOff = -pre;
-        } else {
-            if (V.mode === "range" && peak != null && peak > 0)
-                pre = (peak / D) * 100;
-            add = t > 0 ? Math.max((t / D) * 100, 1.5) : 0;
-        }
+    if (nr || !hasGoal) return { pre: 0, add: 0, addOff: null };
+    const hasPeak = V.mode === "range" && peak != null;
+    const D = Math.max(hasPeak ? Math.max(peak, t) : t, g, 0.0001);
+    if (V.mode === "meal" && a != null) {
+        const pre = (Math.max(t - a, 0) / D) * 100;
+        return { pre, add: nvArcShare(a, D), addOff: -pre };
     }
+    return {
+        pre: hasPeak && peak > 0 ? (peak / D) * 100 : 0,
+        add: nvArcShare(t, D),
+        addOff: null,
+    };
+}
+
+// A figure's share of the track, never too thin to see.
+function nvArcShare(v, D) {
+    return v > 0 ? Math.max((v / D) * 100, 1.5) : 0;
+}
+
+function nvArcPath(cls, len, off) {
+    if (!(len > 0)) return "";
+    return `<path class="${cls}" pathLength="100" d="${NV_MINI_ARC}" style="stroke-dasharray:${len.toFixed(1)} 100${off != null ? `;stroke-dashoffset:${off.toFixed(1)}` : ""}"></path>`;
+}
+
+function nvMiniGauge(row, V) {
+    const { t, g, hasGoal, nr } = row;
+    const { pre, add, addOff } = nvMiniArcs(row, V);
     const pct = !nr && hasGoal && g > 0 ? Math.round((t / g) * 100) : null;
-    const preP =
-        pre > 0
-            ? `<path class="mpre" pathLength="100" d="${NV_MINI_ARC}" style="stroke-dasharray:${pre.toFixed(1)} 100"></path>`
-            : "";
-    const addP =
-        add > 0
-            ? `<path class="madd" pathLength="100" d="${NV_MINI_ARC}" style="stroke-dasharray:${add.toFixed(1)} 100${addOff != null ? `;stroke-dashoffset:${addOff.toFixed(1)}` : ""}"></path>`
-            : "";
-    return `<span class="mg" aria-hidden="true"><svg viewBox="0 0 60 34"><path class="mtrk" pathLength="100" d="${NV_MINI_ARC}"></path>${preP}${addP}</svg><b class="num${row.status.over ? " over" : ""}">${pct == null ? "—" : `${nvNum(pct, 0)}%`}</b></span>`;
+    return `<span class="mg" aria-hidden="true"><svg viewBox="0 0 60 34"><path class="mtrk" pathLength="100" d="${NV_MINI_ARC}"></path>${nvArcPath("mpre", pre, null)}${nvArcPath("madd", add, addOff)}</svg><b class="num${row.status.over ? " over" : ""}">${pct == null ? "—" : `${nvNum(pct, 0)}%`}</b></span>`;
 }
 
 // The inline word after a row's label: this meal's part on meal-logged, the
@@ -516,121 +538,133 @@ function nvStripHtml(V, key, k, goal, kind) {
     return `<div class="dstrip" aria-hidden="true"><div class="dbars">${gl}${bars}</div>${labels}</div>`;
 }
 
+// The ending of a copy key that differs by the period shown
+// (notRecordedToday, waterThatDay, noneInRange).
+const NV_DAY_KEYS = { thatDay: "ThatDay", range: "Range" };
+function nvDayKey(V) {
+    return NV_DAY_KEYS[V.dayWord] || "Today";
+}
+
+function nvMsgHtml(msg) {
+    return msg ? `<div class="msg">${esc(msg)}</div>` : "";
+}
+
+// A range's head line and by-day strip.
+function nvRangeHeadHtml(V, row) {
+    const S = T.nutritionSummary;
+    const rec = Number.isFinite(row.rec) ? row.rec : V.nLogged;
+    const head = `<div class="bh num">${esc(
+        rec < V.nLogged
+            ? tpl(S.byDayPartial, { rec, logged: V.nLogged })
+            : S.byDay,
+    )}</div>`;
+    // Calories with credited activity: the by-day goal line is the goal
+    // as set, since the credit belongs to each day, not to the line.
+    const strip = nvStripHtml(
+        V,
+        row.key,
+        row.k || 1,
+        row.credit > 0 ? row.base : row.g,
+        row.def ? row.def.kind : "ceil",
+    );
+    return head + strip;
+}
+
+function nvBodyHeadHtml(V, row) {
+    if (row.nr) return "";
+    if (V.mode === "range") return nvRangeHeadHtml(V, row);
+    if (V.mode === "meal" && row.key !== "calories" && row.status.text)
+        return `<div class="bh num">${esc(row.status.text)}</div>`;
+    return "";
+}
+
+// The message a body shows instead of a list of meals, "" when it has a list.
+function nvBodyMsg(V, row) {
+    const S = T.nutritionSummary;
+    if (row.nr)
+        return tpl(S["notRecorded" + nvDayKey(V)], { label: row.label });
+    if (row.key !== "water_ml") return "";
+    if (V.mode === "range") return S.waterRange;
+    return tpl(S["water" + nvDayKey(V)], {
+        amount: nvWithUnit("L", row.t, V.drinkUnit),
+    });
+}
+
+function nvNoneInHtml(V, row) {
+    const S = T.nutritionSummary;
+    return nvMsgHtml(tpl(S["noneIn" + nvDayKey(V)], { label: row.label }));
+}
+
+// A range's meals with some of this nutrient, the largest first.
+function nvRankedMeals(V, key, k) {
+    const extra = V.extraRows
+        ? nvExtraMeals(V.extraRows, V.extraSub || (() => ""))[key] || []
+        : [];
+    return V.meals
+        .concat(extra)
+        .map((m) => ({ m, v: nvMealValue(m, key, k) }))
+        .filter((x) => x.v != null && x.v > 0)
+        .sort((a, b) => b.v - a.v);
+}
+
+function nvTopMealsHtml(V, row, st, enter) {
+    const { key, unit } = row;
+    const k = row.k || 1;
+    const all = nvRankedMeals(V, key, k);
+    const list = all.slice(0, 8);
+    if (!list.length) return nvNoneInHtml(V, row);
+    const days = Number.isFinite(row.rec) ? row.rec : V.nLogged || 1;
+    const total = (row.t || 0) * days;
+    return (
+        `<div class="bh bh2">${esc(T.nutritionSummary.topMeals)}</div>` +
+        nvMealsHtml(list, key, unit, k, V, st, total, enter, true) +
+        nvMoreHtml(V, key, all.length, list.length)
+    );
+}
+
+// The meals listed (or, when the server trimmed the day, the day's whole
+// count), and how many listed carry no figure.
+function nvDayCountHtml(V, key, list) {
+    const S = T.nutritionSummary;
+    const nrMeals = list.filter((x) => x.v == null).length;
+    const hidden = nvDayHidden(V, key, list);
+    const count = list.length + (hidden > 0 ? hidden : 0);
+    return `<div class="bh num">${esc(
+        plural(S.byMealCount, count) +
+            (nrMeals ? " · " + plural(S.notRecordedCount, nrMeals) : ""),
+    )}</div>`;
+}
+
+// One day's meals for a nutrient, in the day's order (mode "day" or "meal").
+function nvDayMealsHtml(V, row, st, enter) {
+    const { key, unit } = row;
+    const k = row.k || 1;
+    const all = V.meals.map((m) => ({ m, v: nvMealValue(m, key, k) }));
+    const list = NV_SPARSE.includes(key)
+        ? all.filter((x) => (x.v != null && x.v > 0) || x.m.cur)
+        : all;
+    const isDay = V.mode === "day";
+    if (!list.length) {
+        // A trimmed day can hide every meal behind a sparse nutrient.
+        return isDay && nvDayHidden(V, key, list) !== 0
+            ? nvDayMoreHtml(V, key, list)
+            : nvNoneInHtml(V, row);
+    }
+    const total = row.t || 0;
+    const meals = nvMealsHtml(list, key, unit, k, V, st, total, enter, false);
+    if (!isDay) return meals;
+    return nvDayCountHtml(V, key, list) + meals + nvDayMoreHtml(V, key, list);
+}
+
 // The open body for one nutrient, or the calories panel (`row.key ===
 // "calories"`).
 function nvBodyHtml(V, row, st, enter) {
-    const S = T.nutritionSummary;
-    const key = row.key;
-    const unit = row.unit;
-    const k = row.k || 1;
-    const dayKey =
-        V.dayWord === "thatDay"
-            ? "ThatDay"
-            : V.dayWord === "range"
-              ? "Range"
-              : "Today";
-    let html = "";
-    // Head line.
-    if (V.mode === "range") {
-        if (!row.nr) {
-            const rec = Number.isFinite(row.rec) ? row.rec : V.nLogged;
-            html += `<div class="bh num">${esc(
-                rec < V.nLogged
-                    ? tpl(S.byDayPartial, { rec, logged: V.nLogged })
-                    : S.byDay,
-            )}</div>`;
-        }
-    } else if (
-        V.mode === "meal" &&
-        key !== "calories" &&
-        row.status.text &&
-        !row.nr
-    ) {
-        html += `<div class="bh num">${esc(row.status.text)}</div>`;
-    }
-    if (V.mode === "range" && !row.nr)
-        // Calories with credited activity: the by-day goal line is the goal
-        // as set, since the credit belongs to each day, not to the line.
-        html += nvStripHtml(
-            V,
-            key,
-            k,
-            row.credit > 0 ? row.base : row.g,
-            row.def ? row.def.kind : "ceil",
-        );
+    const head = nvBodyHeadHtml(V, row);
     // Message instead of a list.
-    let msg = "";
-    if (row.nr) msg = tpl(S["notRecorded" + dayKey], { label: row.label });
-    else if (key === "water_ml")
-        msg =
-            V.mode === "range"
-                ? S.waterRange
-                : tpl(S["water" + dayKey], {
-                      amount: nvWithUnit("L", row.t, V.drinkUnit),
-                  });
-    let list;
-    if (!msg) {
-        const total =
-            V.mode === "range"
-                ? (row.t || 0) *
-                  (Number.isFinite(row.rec) ? row.rec : V.nLogged || 1)
-                : row.t || 0;
-        let all = V.meals.map((m) => ({ m, v: nvMealValue(m, key, k) }));
-        if (V.mode === "range") {
-            const extra = V.extraRows
-                ? nvExtraMeals(V.extraRows, V.extraSub || (() => ""))[key] || []
-                : [];
-            all = all
-                .concat(extra.map((m) => ({ m, v: nvMealValue(m, key, k) })))
-                .filter((x) => x.v != null && x.v > 0)
-                .sort((a, b) => b.v - a.v);
-            list = all.slice(0, 8);
-        } else {
-            list = NV_SPARSE.includes(key)
-                ? all.filter((x) => (x.v != null && x.v > 0) || x.m.cur)
-                : all;
-        }
-        if (!list.length) {
-            // A trimmed day can hide every meal behind a sparse nutrient.
-            if (V.mode === "day" && nvDayHidden(V, key, list) !== 0)
-                html += nvDayMoreHtml(V, key, list);
-            else msg = tpl(S["noneIn" + dayKey], { label: row.label });
-        } else {
-            if (V.mode === "range")
-                html += `<div class="bh bh2">${esc(S.topMeals)}</div>`;
-            else if (V.mode === "day") {
-                // The meals listed (or, when the server trimmed the day, the
-                // day's whole count), and how many listed carry no figure.
-                const nrMeals = list.filter((x) => x.v == null).length;
-                const dayHidden = nvDayHidden(V, key, list);
-                html += `<div class="bh num">${esc(
-                    plural(
-                        S.byMealCount,
-                        list.length + (dayHidden > 0 ? dayHidden : 0),
-                    ) +
-                        (nrMeals
-                            ? " · " + plural(S.notRecordedCount, nrMeals)
-                            : ""),
-                )}</div>`;
-            }
-            html += nvMealsHtml(
-                list,
-                key,
-                unit,
-                k,
-                V,
-                st,
-                total,
-                enter,
-                V.mode === "range",
-            );
-            if (V.mode === "range")
-                html += nvMoreHtml(V, key, all.length, list.length);
-            else if (V.mode === "day") html += nvDayMoreHtml(V, key, list);
-        }
-    }
-    if (msg) html += `<div class="msg">${esc(msg)}</div>`;
-    return html;
+    const msg = nvBodyMsg(V, row);
+    if (msg) return head + nvMsgHtml(msg);
+    const mealsHtml = V.mode === "range" ? nvTopMealsHtml : nvDayMealsHtml;
+    return head + mealsHtml(V, row, st, enter);
 }
 
 function nvCalRow(V) {
@@ -809,60 +843,84 @@ function nvMount(root, V, open) {
     if (st.open) nvUpdate(root, ctl, {});
 }
 
-function nvAct(root, c, el) {
-    const { st } = c;
-    if (st.closing) return;
-    const act = el.getAttribute("data-act");
-    const live = (txt) => {
-        const v = root.querySelector(".gcard > .vh");
-        if (v) v.textContent = txt || "";
-    };
-    if (act === "tog") {
-        if (!c.V.hasData) return;
-        if (st.open) return nvCollapse(root, c);
-        st.open = true;
-        return nvUpdate(root, c, { enterRows: true, enterBody: true });
-    }
-    if (act === "collapse") return nvCollapse(root, c);
-    if (act === "cal") {
-        if (!c.V.hasData) return;
-        const wasOpen = st.open;
-        if (st.open && st.sel === "calories") {
-            st.sel = null;
-            st.mo = null;
-        } else {
-            st.open = true;
-            st.sel = "calories";
-            st.mo = null;
-        }
-        live("");
-        return nvUpdate(root, c, { enterRows: !wasOpen, enterBody: true });
-    }
-    if (act === "seg") {
-        if (!c.V.hasData) return;
-        const seg = (c.V.hero.gauge.segs || [])[
-            Number(el.getAttribute("data-i"))
-        ];
-        if (!seg) return;
-        const wasOpen = st.open;
-        const rep = c.V.meals[seg.rep];
-        const same = st.sel === "calories" && rep && st.mo === rep.id;
+// Say `txt` in the card's live region.
+function nvAnnounce(root, txt) {
+    const v = root.querySelector(".gcard > .vh");
+    if (v) v.textContent = txt || "";
+}
+
+function nvActToggle(root, c) {
+    const { V, st } = c;
+    if (!V.hasData) return;
+    if (st.open) return nvCollapse(root, c);
+    st.open = true;
+    nvUpdate(root, c, { enterRows: true, enterBody: true });
+}
+
+function nvActCalories(root, c) {
+    const { V, st } = c;
+    if (!V.hasData) return;
+    const wasOpen = st.open;
+    if (st.open && st.sel === "calories") {
+        st.sel = null;
+        st.mo = null;
+    } else {
         st.open = true;
         st.sel = "calories";
-        st.mo = same || !rep ? null : rep.id;
-        live(same ? "" : tpl(T.nutritionSummary.selected, { tip: seg.tip }));
-        return nvUpdate(root, c, { enterRows: !wasOpen, enterBody: true });
-    }
-    if (act === "row") {
-        const k = el.getAttribute("data-k");
-        st.sel = st.sel === k ? null : k;
         st.mo = null;
-        return nvUpdate(root, c, { enterRows: false, enterBody: true });
     }
-    if (act === "meal") {
-        const m = el.getAttribute("data-m");
-        st.mo = st.mo === m ? null : m;
-        return nvUpdate(root, c, { enterRows: false, enterBody: false });
+    nvAnnounce(root, "");
+    nvUpdate(root, c, { enterRows: !wasOpen, enterBody: true });
+}
+
+function nvActSegment(root, c, el) {
+    const { V, st } = c;
+    if (!V.hasData) return;
+    const seg = (V.hero.gauge.segs || [])[Number(el.getAttribute("data-i"))];
+    if (!seg) return;
+    const wasOpen = st.open;
+    const rep = V.meals[seg.rep];
+    const same = st.sel === "calories" && rep && st.mo === rep.id;
+    st.open = true;
+    st.sel = "calories";
+    st.mo = same || !rep ? null : rep.id;
+    nvAnnounce(
+        root,
+        same ? "" : tpl(T.nutritionSummary.selected, { tip: seg.tip }),
+    );
+    nvUpdate(root, c, { enterRows: !wasOpen, enterBody: true });
+}
+
+function nvActRow(root, c, el) {
+    const { st } = c;
+    const k = el.getAttribute("data-k");
+    st.sel = st.sel === k ? null : k;
+    st.mo = null;
+    nvUpdate(root, c, { enterRows: false, enterBody: true });
+}
+
+function nvActMeal(root, c, el) {
+    const { st } = c;
+    const m = el.getAttribute("data-m");
+    st.mo = st.mo === m ? null : m;
+    nvUpdate(root, c, { enterRows: false, enterBody: false });
+}
+
+function nvAct(root, c, el) {
+    if (c.st.closing) return;
+    switch (el.getAttribute("data-act")) {
+        case "tog":
+            return nvActToggle(root, c);
+        case "collapse":
+            return nvCollapse(root, c);
+        case "cal":
+            return nvActCalories(root, c);
+        case "seg":
+            return nvActSegment(root, c, el);
+        case "row":
+            return nvActRow(root, c, el);
+        case "meal":
+            return nvActMeal(root, c, el);
     }
 }
 
@@ -882,6 +940,36 @@ function nvCollapse(root, c) {
     c.st.closing = true;
     card.classList.add("closing");
     setTimeout(done, 380);
+}
+
+// The hero's open / picked state, on the elements a re-render leaves in place.
+function nvSyncHero(root, V, st) {
+    for (const b of root.querySelectorAll('[data-act="tog"]'))
+        b.setAttribute("aria-expanded", st.open ? "true" : "false");
+    const txt = root.querySelector(".bigchev .bctxt");
+    if (txt)
+        txt.textContent = st.open
+            ? T.nutritionSummary.showLess
+            : T.nutritionSummary.showMore;
+    const btn = root.querySelector(".gbtn");
+    if (btn)
+        btn.setAttribute(
+            "aria-expanded",
+            st.open && st.sel === "calories" ? "true" : "false",
+        );
+    const gw = root.querySelector(".gw");
+    const picked = nvPickedSeg(V, st);
+    if (gw) gw.classList.toggle("picked", picked >= 0);
+    root.querySelectorAll(".gseg").forEach((p, i) =>
+        p.classList.toggle("on", i === picked),
+    );
+}
+
+// Focus the control with this data-fk again, after its markup was replaced.
+function nvRefocus(root, fk) {
+    const again = root.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+    if (again && again !== document.activeElement && again.focus)
+        again.focus({ preventScroll: true });
 }
 
 // Re-render the body and sync the hero's state, keeping focus on the control
@@ -907,30 +995,8 @@ function nvUpdate(root, c, how) {
             st,
             !!how.enterBody && !how.enterRows,
         );
-    for (const b of root.querySelectorAll('[data-act="tog"]'))
-        b.setAttribute("aria-expanded", st.open ? "true" : "false");
-    const txt = root.querySelector(".bigchev .bctxt");
-    if (txt)
-        txt.textContent = st.open
-            ? T.nutritionSummary.showLess
-            : T.nutritionSummary.showMore;
-    const btn = root.querySelector(".gbtn");
-    if (btn)
-        btn.setAttribute(
-            "aria-expanded",
-            st.open && st.sel === "calories" ? "true" : "false",
-        );
-    const gw = root.querySelector(".gw");
-    const picked = nvPickedSeg(V, st);
-    if (gw) gw.classList.toggle("picked", picked >= 0);
-    root.querySelectorAll(".gseg").forEach((p, i) =>
-        p.classList.toggle("on", i === picked),
-    );
-    if (fk) {
-        const again = root.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
-        if (again && again !== document.activeElement && again.focus)
-            again.focus({ preventScroll: true });
-    }
+    nvSyncHero(root, V, st);
+    if (fk) nvRefocus(root, fk);
 }
 
 // ---- Payload helpers shared by the two templates ---------------------------

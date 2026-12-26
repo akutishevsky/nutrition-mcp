@@ -486,7 +486,7 @@
 
     /* ---------- scroll reveals ---------- */
     var reveals = doc.querySelectorAll("[data-reveal]");
-    if (reveals.length) {
+    function initReveals() {
         if (reduceMotion.matches || !("IntersectionObserver" in window)) {
             reveals.forEach(function (el) {
                 el.classList.add("in");
@@ -507,6 +507,7 @@
             });
         }
     }
+    if (reveals.length) initReveals();
 
     /* ---------- copy buttons ---------- */
     // data-copy is the literal text; data-copy-anchor copies this page's own
@@ -589,12 +590,7 @@
     // pill is found through composedPath(), so it works inside an open shadow
     // root, in the hero replay's clones and in the examples carousel alike.
     doc.addEventListener("click", function (e) {
-        var path = e.composedPath ? e.composedPath() : [];
-        var pill = null;
-        for (var i = 0; i < path.length && !pill; i++) {
-            var n = path[i];
-            if (n && n.classList && n.classList.contains("nmw-tog")) pill = n;
-        }
+        var pill = findPill(e);
         if (!pill) return;
         var scope = pill.getRootNode ? pill.getRootNode() : null;
         var host = scope && scope.host;
@@ -608,15 +604,30 @@
         // A card can carry two Show more pills, a phone one and a wide-card
         // one, and only one is rendered at a time (the other is display:none,
         // which cannot take focus). Focus the first one on screen in the new
-        // state; getClientRects() is empty for a hidden element.
-        var targets = scope.querySelectorAll(
-            open ? ".nmw-s-x .nmw-tog" : ".nmw-s-c .nmw-tog",
+        // state.
+        var next = firstShown(
+            scope.querySelectorAll(
+                open ? ".nmw-s-x .nmw-tog" : ".nmw-s-c .nmw-tog",
+            ),
         );
-        var next = null;
-        for (var k = 0; k < targets.length && !next; k++)
-            if (targets[k].getClientRects().length) next = targets[k];
         if (next) next.focus({ preventScroll: true });
     });
+
+    // The Show more pill a click landed in, or null.
+    function findPill(e) {
+        var path = e.composedPath ? e.composedPath() : [];
+        for (var i = 0; i < path.length; i++) {
+            var n = path[i];
+            if (n && n.classList && n.classList.contains("nmw-tog")) return n;
+        }
+        return null;
+    }
+    // The first element on screen; getClientRects() is empty for a hidden one.
+    function firstShown(els) {
+        for (var i = 0; i < els.length; i++)
+            if (els[i].getClientRects().length) return els[i];
+        return null;
+    }
 
     /* ---------- live-stats nav badge ---------- */
     // An app-icon-style count on the "Live stats" nav item, so someone
@@ -628,7 +639,7 @@
     // /alternatives page the badge was rendered, reserved space for, and
     // then never moved.
     var badgeEls = doc.querySelectorAll("[data-live-badge]");
-    if (badgeEls.length) {
+    function initLiveBadge() {
         // Capped low on purpose: the badge sits inline after the label and
         // widens its nav item, and three characters is as much as fits
         // there without crowding the next item.
@@ -797,6 +808,7 @@
             badgePoll();
         }
     }
+    if (badgeEls.length) initLiveBadge();
 
     // ---------- live GitHub star count ----------
     // Every [data-gh-stars] badge on the page (every GitHub button but the

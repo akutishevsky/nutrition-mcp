@@ -442,46 +442,40 @@
         return unit === "lb" ? g / 453.59237 : g / 1000;
     }
 
-    function buildScreens(d) {
-        var st = d.stats;
+    function introScreen(st) {
         var year = st.year;
-        var out = [];
-        var T = S.totals;
-
-        // 1. intro
-        out.push(
-            screen(
-                "intro",
-                fill(st.partial ? S.intro.titlePartial : S.intro.title, {
-                    year: year,
+        return screen(
+            "intro",
+            fill(st.partial ? S.intro.titlePartial : S.intro.title, {
+                year: year,
+            }),
+            [
+                el("p", { class: "wr-eyebrow", text: S.intro.eyebrow }),
+                el("p", {
+                    class: "wr-big wr-year",
+                    "aria-hidden": "true",
+                    text: String(year),
                 }),
-                [
-                    el("p", { class: "wr-eyebrow", text: S.intro.eyebrow }),
-                    el("p", {
-                        class: "wr-big wr-year",
-                        "aria-hidden": "true",
-                        text: String(year),
-                    }),
-                    el("h2", {
-                        class: "wr-label",
-                        text: fill(
-                            st.partial ? S.intro.titlePartial : S.intro.title,
-                            { year: year },
-                        ),
-                    }),
-                    el("p", {
-                        class: "wr-sub",
-                        text: st.partial ? S.intro.leadPartial : S.intro.lead,
-                    }),
-                    el("span", { class: "wr-hint" }, [
-                        faIcon("fa-hand-pointer"),
-                        S.story.advanceHint,
-                    ]),
-                ],
-            ),
+                el("h2", {
+                    class: "wr-label",
+                    text: fill(
+                        st.partial ? S.intro.titlePartial : S.intro.title,
+                        { year: year },
+                    ),
+                }),
+                el("p", {
+                    class: "wr-sub",
+                    text: st.partial ? S.intro.leadPartial : S.intro.lead,
+                }),
+                el("span", { class: "wr-hint" }, [
+                    faIcon("fa-hand-pointer"),
+                    S.story.advanceHint,
+                ]),
+            ],
         );
+    }
 
-        // 2. days logged + streak
+    function daysScreen(st) {
         var dayKids = [
             el("p", { class: "wr-eyebrow", text: S.days.eyebrow }),
             bigNumber(st.logged_days),
@@ -508,17 +502,14 @@
                     }),
                 }),
             );
-        out.push(
-            screen(
-                "days",
-                plural(S.days.label, st.logged_days) +
-                    ": " +
-                    num(st.logged_days),
-                dayKids,
-            ),
+        return screen(
+            "days",
+            plural(S.days.label, st.logged_days) + ": " + num(st.logged_days),
+            dayKids,
         );
+    }
 
-        // 3. meals + first meal
+    function mealsScreen(st) {
         var mealKids = [
             el("p", { class: "wr-eyebrow", text: S.meals.eyebrow }),
             bigNumber(st.meals, 0, st.meals >= 10000 ? "wr-big-md" : ""),
@@ -555,15 +546,15 @@
                 ),
             );
         }
-        out.push(
-            screen(
-                "meals",
-                plural(S.meals.label, st.meals) + ": " + num(st.meals),
-                mealKids,
-            ),
+        return screen(
+            "meals",
+            plural(S.meals.label, st.meals) + ": " + num(st.meals),
+            mealKids,
         );
+    }
 
-        // 4. totals
+    function totalsScreen(st) {
+        var T = S.totals;
         var tt = st.totals;
         var tiles = [];
         function tile(value, unit, label, color) {
@@ -633,201 +624,193 @@
                     }),
                 }),
             );
-        out.push(screen("totals", T.caloriesLabel, totalKids));
+        return screen("totals", T.caloriesLabel, totalKids);
+    }
 
-        // 5. top foods
-        if (st.top_foods && st.top_foods.length) {
-            out.push(
-                screen("foods", S.topFoods.title, [
-                    el("p", { class: "wr-eyebrow", text: S.topFoods.eyebrow }),
-                    el("h2", { class: "wr-title", text: S.topFoods.title }),
-                    el(
-                        "ol",
-                        { class: "wr-list" },
-                        st.top_foods.map(function (f, i) {
-                            return el("li", {}, [
-                                el("span", {
-                                    class: "wr-rank",
-                                    "aria-hidden": "true",
-                                    text: String(i + 1),
-                                }),
-                                el("span", { class: "wr-food", text: f.name }),
-                                el("span", {
-                                    class: "wr-count",
-                                    text: plural(S.topFoods.times, f.count, {
-                                        n: num(f.count),
-                                    }),
-                                }),
-                            ]);
+    function foodsScreen(st) {
+        return screen("foods", S.topFoods.title, [
+            el("p", { class: "wr-eyebrow", text: S.topFoods.eyebrow }),
+            el("h2", { class: "wr-title", text: S.topFoods.title }),
+            el(
+                "ol",
+                { class: "wr-list" },
+                st.top_foods.map(function (f, i) {
+                    return el("li", {}, [
+                        el("span", {
+                            class: "wr-rank",
+                            "aria-hidden": "true",
+                            text: String(i + 1),
                         }),
-                    ),
-                ]),
-            );
-        }
-
-        // 6. habits
-        if (st.common_hour != null || st.busiest_weekday != null) {
-            var hTiles = [];
-            if (st.common_hour != null)
-                hTiles.push(
-                    el(
-                        "div",
-                        {
-                            class: "wr-tile wr-tile-lg",
-                            style: "--t:var(--w-wat)",
-                        },
-                        [
-                            el("span", { text: S.habits.hourLabel }),
-                            el("b", { text: fmtHour(st.common_hour) }),
-                        ],
-                    ),
-                );
-            if (st.busiest_weekday != null)
-                hTiles.push(
-                    el(
-                        "div",
-                        {
-                            class: "wr-tile wr-tile-lg",
-                            style: "--t:var(--w-ink)",
-                        },
-                        [
-                            el("span", { text: S.habits.weekdayLabel }),
-                            el("b", { text: fmtWeekday(st.busiest_weekday) }),
-                        ],
-                    ),
-                );
-            out.push(
-                screen("habits", S.habits.title, [
-                    el("p", { class: "wr-eyebrow", text: S.habits.eyebrow }),
-                    el("h2", { class: "wr-title", text: S.habits.title }),
-                    el(
-                        "div",
-                        {
-                            class: "wr-tiles",
-                            style: "grid-template-columns:1fr",
-                        },
-                        hTiles,
-                    ),
-                    el("p", { class: "wr-sub", text: S.habits.note }),
-                ]),
-            );
-        }
-
-        // 7. goals + months
-        if (st.goal_days != null) {
-            var max = 1;
-            (st.months || []).forEach(function (m) {
-                if (m.logged_days > max) max = m.logged_days;
-            });
-            var bars = el(
-                "div",
-                { class: "wr-bars", "aria-hidden": "true" },
-                (st.months || []).map(function (m, i) {
-                    var col = el(
-                        "div",
-                        {
-                            class: "wr-bar-col",
-                            "data-best": m.month === st.best_month,
-                        },
-                        [
-                            el("span", {
-                                class: "wr-bar-fill",
-                                style:
-                                    "height:" +
-                                    Math.max(3, (m.logged_days / max) * 100) +
-                                    "%;--i:" +
-                                    i,
+                        el("span", { class: "wr-food", text: f.name }),
+                        el("span", {
+                            class: "wr-count",
+                            text: plural(S.topFoods.times, f.count, {
+                                n: num(f.count),
                             }),
-                            el("span", {
-                                class: "wr-bar-m",
-                                text: fmtDate(m.month, { month: "narrow" }),
-                            }),
-                        ],
-                    );
-                    return col;
-                }),
-            );
-            var goalKids = [
-                el("p", { class: "wr-eyebrow", text: S.goals.eyebrow }),
-                bigNumber(st.goal_days),
-                el("p", {
-                    class: "wr-label",
-                    text: plural(S.goals.label, st.goal_days),
-                }),
-            ];
-            if (st.logged_days > 0)
-                goalKids.push(
-                    el("p", { class: "wr-chip" }, [
-                        faIcon("fa-bullseye"),
-                        fill(S.goals.share, {
-                            pct: num(
-                                Math.round(
-                                    (st.goal_days / st.logged_days) * 100,
-                                ),
-                            ),
                         }),
-                    ]),
-                );
-            goalKids.push(
-                el("p", { class: "wr-chart-label", text: S.goals.chartLabel }),
-            );
-            goalKids.push(bars);
-            if (st.best_month)
-                goalKids.push(
-                    el("p", {
-                        class: "wr-sub",
-                        text: fill(S.goals.best, {
-                            month: fmtDate(st.best_month, { month: "long" }),
-                        }),
-                    }),
-                );
-            out.push(
-                screen(
-                    "goals",
-                    plural(S.goals.label, st.goal_days) +
-                        ": " +
-                        num(st.goal_days),
-                    goalKids,
+                    ]);
+                }),
+            ),
+        ]);
+    }
+
+    function habitsScreen(st) {
+        var hTiles = [];
+        if (st.common_hour != null)
+            hTiles.push(
+                el(
+                    "div",
+                    {
+                        class: "wr-tile wr-tile-lg",
+                        style: "--t:var(--w-wat)",
+                    },
+                    [
+                        el("span", { text: S.habits.hourLabel }),
+                        el("b", { text: fmtHour(st.common_hour) }),
+                    ],
                 ),
             );
-        }
+        if (st.busiest_weekday != null)
+            hTiles.push(
+                el(
+                    "div",
+                    {
+                        class: "wr-tile wr-tile-lg",
+                        style: "--t:var(--w-ink)",
+                    },
+                    [
+                        el("span", { text: S.habits.weekdayLabel }),
+                        el("b", { text: fmtWeekday(st.busiest_weekday) }),
+                    ],
+                ),
+            );
+        return screen("habits", S.habits.title, [
+            el("p", { class: "wr-eyebrow", text: S.habits.eyebrow }),
+            el("h2", { class: "wr-title", text: S.habits.title }),
+            el(
+                "div",
+                {
+                    class: "wr-tiles",
+                    style: "grid-template-columns:1fr",
+                },
+                hTiles,
+            ),
+            el("p", { class: "wr-sub", text: S.habits.note }),
+        ]);
+    }
 
-        // 8. weight
-        if (st.weight) {
-            var unit = st.weight_unit === "lb" ? "lb" : "kg";
-            var ch = Math.round(weightIn(st.weight.change_g, unit) * 10) / 10;
-            var head =
-                ch <= -0.1
-                    ? S.weight.down
-                    : ch >= 0.1
-                      ? S.weight.up
-                      : S.weight.flat;
-            out.push(
-                screen("weight", head, [
-                    el("p", { class: "wr-eyebrow", text: S.weight.eyebrow }),
-                    el("p", { class: "wr-big wr-big-md" }, [
-                        el("span", { text: signed(ch, 1) }),
-                        el("span", { class: "wr-unit", text: unit }),
-                    ]),
-                    el("p", { class: "wr-label", text: head }),
-                    el("p", {
-                        class: "wr-sub",
-                        text: fill(S.weight.fromTo, {
-                            start:
-                                num(weightIn(st.weight.start_g, unit), 1) +
-                                " " +
-                                unit,
-                            end:
-                                num(weightIn(st.weight.end_g, unit), 1) +
-                                " " +
-                                unit,
+    function goalsScreen(st) {
+        var max = 1;
+        (st.months || []).forEach(function (m) {
+            if (m.logged_days > max) max = m.logged_days;
+        });
+        var bars = el(
+            "div",
+            { class: "wr-bars", "aria-hidden": "true" },
+            (st.months || []).map(function (m, i) {
+                var col = el(
+                    "div",
+                    {
+                        class: "wr-bar-col",
+                        "data-best": m.month === st.best_month,
+                    },
+                    [
+                        el("span", {
+                            class: "wr-bar-fill",
+                            style:
+                                "height:" +
+                                Math.max(3, (m.logged_days / max) * 100) +
+                                "%;--i:" +
+                                i,
                         }),
+                        el("span", {
+                            class: "wr-bar-m",
+                            text: fmtDate(m.month, { month: "narrow" }),
+                        }),
+                    ],
+                );
+                return col;
+            }),
+        );
+        var goalKids = [
+            el("p", { class: "wr-eyebrow", text: S.goals.eyebrow }),
+            bigNumber(st.goal_days),
+            el("p", {
+                class: "wr-label",
+                text: plural(S.goals.label, st.goal_days),
+            }),
+        ];
+        if (st.logged_days > 0)
+            goalKids.push(
+                el("p", { class: "wr-chip" }, [
+                    faIcon("fa-bullseye"),
+                    fill(S.goals.share, {
+                        pct: num(
+                            Math.round((st.goal_days / st.logged_days) * 100),
+                        ),
                     }),
                 ]),
             );
-        }
+        goalKids.push(
+            el("p", { class: "wr-chart-label", text: S.goals.chartLabel }),
+        );
+        goalKids.push(bars);
+        if (st.best_month)
+            goalKids.push(
+                el("p", {
+                    class: "wr-sub",
+                    text: fill(S.goals.best, {
+                        month: fmtDate(st.best_month, { month: "long" }),
+                    }),
+                }),
+            );
+        return screen(
+            "goals",
+            plural(S.goals.label, st.goal_days) + ": " + num(st.goal_days),
+            goalKids,
+        );
+    }
 
-        // 9. share
+    function weightScreen(st) {
+        var unit = st.weight_unit === "lb" ? "lb" : "kg";
+        var ch = Math.round(weightIn(st.weight.change_g, unit) * 10) / 10;
+        var head =
+            ch <= -0.1
+                ? S.weight.down
+                : ch >= 0.1
+                  ? S.weight.up
+                  : S.weight.flat;
+        return screen("weight", head, [
+            el("p", { class: "wr-eyebrow", text: S.weight.eyebrow }),
+            el("p", { class: "wr-big wr-big-md" }, [
+                el("span", { text: signed(ch, 1) }),
+                el("span", { class: "wr-unit", text: unit }),
+            ]),
+            el("p", { class: "wr-label", text: head }),
+            el("p", {
+                class: "wr-sub",
+                text: fill(S.weight.fromTo, {
+                    start:
+                        num(weightIn(st.weight.start_g, unit), 1) + " " + unit,
+                    end: num(weightIn(st.weight.end_g, unit), 1) + " " + unit,
+                }),
+            }),
+        ]);
+    }
+
+    function buildScreens(d) {
+        var st = d.stats;
+        var out = [
+            introScreen(st),
+            daysScreen(st),
+            mealsScreen(st),
+            totalsScreen(st),
+        ];
+        if (st.top_foods && st.top_foods.length) out.push(foodsScreen(st));
+        if (st.common_hour != null || st.busiest_weekday != null)
+            out.push(habitsScreen(st));
+        if (st.goal_days != null) out.push(goalsScreen(st));
+        if (st.weight) out.push(weightScreen(st));
         out.push(buildShareScreen(st));
         return out;
     }

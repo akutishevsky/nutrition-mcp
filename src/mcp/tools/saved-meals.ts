@@ -13,10 +13,11 @@ import {
     totalsWithItemsError,
     validateSavedMealName,
     type MealItemValues,
+    type MealNutrientKey,
     type NutrientValues,
 } from "../../meal-items.js";
 import { MEAL_LISTING_MAX_CHARS, formatMealFull } from "../../meal-listing.js";
-import { MEAL_TYPES } from "../../meal-types.js";
+import { MEAL_TYPES, type MealType } from "../../meal-types.js";
 import { shownItems } from "../../partner-text.js";
 import {
     parseFoodRef,
@@ -92,7 +93,178 @@ import {
     UPDATE_SAVED_MEAL_ITEMS_DESCRIPTION,
     USER_STATED_INPUT,
     idempotencyKeyDescriptionPlain,
+    type FoodRefArg,
+    type MealItemArg,
 } from "../schemas.js";
+
+/** The save_meal arguments that say what is kept. */
+interface SaveMealContent extends Partial<Record<MealNutrientKey, number>> {
+    meal_type?: MealType;
+    items?: MealItemArg[];
+    food_ref?: FoodRefArg;
+    user_stated?: MealNutrientKey[];
+}
+
+/** save_meal with from_meal_id: a logged meal's totals, ingredients and labels
+ *  under a new name. */
+async function saveLoggedMealCopy(
+    userId: string,
+    mealId: string,
+    name: string,
+    description: string | undefined,
+    args: SaveMealContent,
+): Promise<SavedMealWithItems> {
+    if (!isUuid(mealId))
+        throw new ToolError(notUuidText("meal", mealId, MEAL_ID_SOURCES));
+    if (args.food_ref !== undefined || (args.user_stated?.length ?? 0) > 0)
+        throw new ToolError(
+            "from_meal_id copies the logged meal's labels for its values, so food_ref and user_stated cannot be sent with it.",
+            { category: "food_ref_invalid" },
+        );
+    if (args.items !== undefined || totalsSentWithItems(args).length > 0)
+        throw new ToolError(
+            "from_meal_id copies a logged meal's totals and ingredients, so items and totals cannot be sent with it. description and meal_type can still be sent.",
+            { category: "meal_items_invalid" },
+        );
+    const source = await getMealById(userId, mealId);
+    if (!source) throw new ToolError(`No meal found with id ${mealId}.`);
+    const sourceItems =
+        (await getMealItems(userId, [source.id])).get(source.id) ?? [];
+    // A logged meal's description has no length bound, so
+    // a long one is refused here rather than by the
+    // database; a description sent alongside replaces it.
+    const copied = source.description.trim();
+    const copiedLength = [...copied].length;
+    if (
+        description === undefined &&
+        copiedLength > MAX_SAVED_MEAL_DESCRIPTION_CHARS
+    )
+        throw new ToolError(
+            `The meal being copied has a description of ${copiedLength} characters, and a saved meal's description holds at most ${MAX_SAVED_MEAL_DESCRIPTION_CHARS}. A description sent with from_meal_id replaces the copied one.`,
+            { category: "meal_items_invalid" },
+        );
+    return savedMealWrite(
+        userId,
+        name,
+        {
+            ...nutrientsFrom(source),
+            name,
+            description: description ?? (copiedLength > 0 ? copied : name),
+            meal_type: args.meal_type ?? source.meal_type,
+            // A copy keeps the labels the logged meal has.
+            nutrient_sources: parseNutrientSources(
+                source.nutrient_sources ?? null,
+            ),
+            source_detail: parseSourceDetail(source.source_detail ?? null),
+            // So is whose text it is, even when a new
+            // description is sent: the ingredients stay.
+            added_by_partner: source.added_by_partner === true,
+        },
+        sourceItems,
+    );
+}
+
+/** The values, items and labels of a saved meal given by its items or by its
+ *  totals per serving. */
+async function savedMealContentValues(args: SaveMealContent): Promise<{
+    values: NutrientValues;
+    items: MealItemValues[];
+    labels: { sources: NutrientSources; detail: SourceDetail | null };
+}> {
+    if (args.items !== undefined) {
+        const sentTotals = totalsSentWithItems(args);
+        if (sentTotals.length > 0) throw totalsWithItemsError(sentTotals);
+        refuseMealLevelRefsWithItems(args.food_ref, args.user_stated);
+        const checked = await checkedItemsWithSources(args.items);
+        return {
+            values: checked.totals,
+            items: checked.items,
+            labels: { sources: checked.sources, detail: checked.detail },
+        };
+    }
+    if (args.calories === undefined)
+        throw new ToolError(
+            "A saved meal is kept from either items or its totals per serving, and the totals need calories at least.",
+            { category: "meal_items_invalid" },
+        );
+    // The same two meal-level checks log_meal runs.
+    if (addedSugarRequiredNow() && addedSugarMissing(args))
+        throw addedSugarMissingError();
+    const sugarError = addedSugarError(args.added_sugar_g, args.sugar_g);
+    if (sugarError) throw new ToolError(sugarError);
+    const values = nutrientsFrom(args);
+    return {
+        values,
+        items: [],
+        labels: await labelRow(
+            args.food_ref,
+            loggedValuesOf(values),
+            args.user_stated,
+        ),
+    };
+}
+
+/** save_meal without from_meal_id: the meal its items or totals describe. */
+async function saveDescribedMeal(
+    userId: string,
+    name: string,
+    description: string | undefined,
+    args: SaveMealContent,
+): Promise<SavedMealWithItems> {
+    const { values, items, labels } = await savedMealContentValues(args);
+    return savedMealWrite(
+        userId,
+        name,
+        {
+            ...values,
+            name,
+            description: description ?? name,
+            meal_type: args.meal_type ?? null,
+            nutrient_sources: labels.sources,
+            source_detail: labels.detail,
+        },
+        items,
+    );
+}
+
+/** The descriptive fields an update_saved_meal call gave; an omitted one is left
+ *  out, so it keeps its stored value. */
+function sentSavedMealFields(
+    name: string | undefined,
+    description: string | undefined,
+    mealType: MealType | undefined,
+): Partial<SavedMealInput> {
+    return {
+        ...(name !== undefined ? { name } : {}),
+        ...(description !== undefined ? { description } : {}),
+        ...(mealType !== undefined ? { meal_type: mealType } : {}),
+    };
+}
+
+/** What update_saved_meal writes for a new item list: the items, and the totals
+ *  and labels that come from them. */
+async function savedMealItemsUpdate(
+    rawItems: MealItemArg[],
+    sentTotals: MealNutrientKey[],
+    foodRef: FoodRefArg | undefined,
+    userStated: MealNutrientKey[] | undefined,
+): Promise<{
+    items: MealItemValues[];
+    totals: NutrientValues;
+    labels: Pick<SavedMealInput, "nutrient_sources" | "source_detail">;
+}> {
+    if (sentTotals.length > 0) throw totalsWithItemsError(sentTotals);
+    refuseMealLevelRefsWithItems(foodRef, userStated);
+    const checked = await checkedItemsWithSources(rawItems);
+    return {
+        items: checked.items,
+        totals: checked.totals,
+        labels: {
+            nutrient_sources: checked.sources,
+            source_detail: checked.detail,
+        },
+    };
+}
 
 export function registerSavedMealsTools(ctx: ToolContext): void {
     const { server, userId, alcohol, analytics, uiMeta, withWidgetPrefs } = ctx;
@@ -274,141 +446,22 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                         args.description !== undefined
                             ? validateSavedMealDescription(args.description)
                             : undefined;
-                    const sentTotals = totalsSentWithItems(args);
 
-                    let saved: SavedMealWithItems;
-                    let labels: {
-                        sources: NutrientSources;
-                        detail: SourceDetail | null;
-                    };
-                    if (args.from_meal_id !== undefined) {
-                        if (!isUuid(args.from_meal_id))
-                            throw new ToolError(
-                                notUuidText(
-                                    "meal",
-                                    args.from_meal_id,
-                                    MEAL_ID_SOURCES,
-                                ),
-                            );
-                        if (
-                            args.food_ref !== undefined ||
-                            (args.user_stated?.length ?? 0) > 0
-                        )
-                            throw new ToolError(
-                                "from_meal_id copies the logged meal's labels for its values, so food_ref and user_stated cannot be sent with it.",
-                                { category: "food_ref_invalid" },
-                            );
-                        if (args.items !== undefined || sentTotals.length > 0)
-                            throw new ToolError(
-                                "from_meal_id copies a logged meal's totals and ingredients, so items and totals cannot be sent with it. description and meal_type can still be sent.",
-                                { category: "meal_items_invalid" },
-                            );
-                        const source = await getMealById(
-                            userId,
-                            args.from_meal_id,
-                        );
-                        if (!source)
-                            throw new ToolError(
-                                `No meal found with id ${args.from_meal_id}.`,
-                            );
-                        const sourceItems =
-                            (await getMealItems(userId, [source.id])).get(
-                                source.id,
-                            ) ?? [];
-                        // A logged meal's description has no length bound, so
-                        // a long one is refused here rather than by the
-                        // database; a description sent alongside replaces it.
-                        const copied = source.description.trim();
-                        const copiedLength = [...copied].length;
-                        if (
-                            description === undefined &&
-                            copiedLength > MAX_SAVED_MEAL_DESCRIPTION_CHARS
-                        )
-                            throw new ToolError(
-                                `The meal being copied has a description of ${copiedLength} characters, and a saved meal's description holds at most ${MAX_SAVED_MEAL_DESCRIPTION_CHARS}. A description sent with from_meal_id replaces the copied one.`,
-                                { category: "meal_items_invalid" },
-                            );
-                        saved = await savedMealWrite(
-                            userId,
-                            name,
-                            {
-                                ...nutrientsFrom(source),
-                                name,
-                                description:
-                                    description ??
-                                    (copiedLength > 0 ? copied : name),
-                                meal_type: args.meal_type ?? source.meal_type,
-                                // A copy keeps the labels the logged meal has.
-                                nutrient_sources: parseNutrientSources(
-                                    source.nutrient_sources ?? null,
-                                ),
-                                source_detail: parseSourceDetail(
-                                    source.source_detail ?? null,
-                                ),
-                                // So is whose text it is, even when a new
-                                // description is sent: the ingredients stay.
-                                added_by_partner:
-                                    source.added_by_partner === true,
-                            },
-                            sourceItems,
-                        );
-                    } else {
-                        let values: NutrientValues;
-                        let items: MealItemValues[] = [];
-                        if (args.items !== undefined) {
-                            if (sentTotals.length > 0)
-                                throw totalsWithItemsError(sentTotals);
-                            refuseMealLevelRefsWithItems(
-                                args.food_ref,
-                                args.user_stated,
-                            );
-                            const checked = await checkedItemsWithSources(
-                                args.items,
-                            );
-                            values = checked.totals;
-                            items = checked.items;
-                            labels = {
-                                sources: checked.sources,
-                                detail: checked.detail,
-                            };
-                        } else {
-                            if (args.calories === undefined)
-                                throw new ToolError(
-                                    "A saved meal is kept from either items or its totals per serving, and the totals need calories at least.",
-                                    { category: "meal_items_invalid" },
-                                );
-                            // The same two meal-level checks log_meal runs.
-                            if (
-                                addedSugarRequiredNow() &&
-                                addedSugarMissing(args)
-                            )
-                                throw addedSugarMissingError();
-                            const sugarError = addedSugarError(
-                                args.added_sugar_g,
-                                args.sugar_g,
-                            );
-                            if (sugarError) throw new ToolError(sugarError);
-                            values = nutrientsFrom(args);
-                            labels = await labelRow(
-                                args.food_ref,
-                                loggedValuesOf(values),
-                                args.user_stated,
-                            );
-                        }
-                        saved = await savedMealWrite(
-                            userId,
-                            name,
-                            {
-                                ...values,
-                                name,
-                                description: description ?? name,
-                                meal_type: args.meal_type ?? null,
-                                nutrient_sources: labels.sources,
-                                source_detail: labels.detail,
-                            },
-                            items,
-                        );
-                    }
+                    const saved =
+                        args.from_meal_id !== undefined
+                            ? await saveLoggedMealCopy(
+                                  userId,
+                                  args.from_meal_id,
+                                  name,
+                                  description,
+                                  args,
+                              )
+                            : await saveDescribedMeal(
+                                  userId,
+                                  name,
+                                  description,
+                                  args,
+                              );
                     const alcoholNote = alcoholHiddenNote(
                         (saved.alcohol_g ?? 0) > 0,
                         alcohol,
@@ -819,12 +872,6 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                     const notFound = () =>
                         new ToolError(`No saved meal found with id ${id}.`);
 
-                    let items: MealItemValues[] | null = null;
-                    let totals: Partial<NutrientValues> = {};
-                    let labels: {
-                        sources: NutrientSources;
-                        detail: SourceDetail | null;
-                    } | null = null;
                     // Bounds before anything is read.
                     refuseLabelsWithoutValues(
                         foodRef,
@@ -832,25 +879,20 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                         sentTotals.length > 0 || rawItems !== undefined,
                     );
                     if (foodRef !== undefined) parseFoodRef(foodRef);
-                    if (rawItems !== undefined) {
-                        if (sentTotals.length > 0)
-                            throw totalsWithItemsError(sentTotals);
-                        refuseMealLevelRefsWithItems(foodRef, userStated);
-                        const checked = await checkedItemsWithSources(rawItems);
-                        items = checked.items;
-                        totals = checked.totals;
-                        labels = {
-                            sources: checked.sources,
-                            detail: checked.detail,
-                        };
-                    }
-                    const base: Partial<SavedMealInput> = {
-                        ...(name !== undefined ? { name } : {}),
-                        ...(description !== undefined ? { description } : {}),
-                        ...(fields.meal_type !== undefined
-                            ? { meal_type: fields.meal_type }
-                            : {}),
-                    };
+                    const itemsUpdate =
+                        rawItems !== undefined
+                            ? await savedMealItemsUpdate(
+                                  rawItems,
+                                  sentTotals,
+                                  foodRef,
+                                  userStated,
+                              )
+                            : null;
+                    const base = sentSavedMealFields(
+                        name,
+                        description,
+                        fields.meal_type,
+                    );
                     let updated: SavedMealWithItems | null;
                     try {
                         updated =
@@ -870,18 +912,11 @@ export function registerSavedMealsTools(ctx: ToolContext): void {
                                       userId,
                                       id,
                                       {
-                                          ...totals,
+                                          ...itemsUpdate?.totals,
                                           ...base,
-                                          ...(labels
-                                              ? {
-                                                    nutrient_sources:
-                                                        labels.sources,
-                                                    source_detail:
-                                                        labels.detail,
-                                                }
-                                              : {}),
+                                          ...itemsUpdate?.labels,
                                       },
-                                      items,
+                                      itemsUpdate?.items ?? null,
                                   );
                     } catch (err) {
                         if (err instanceof SavedMealNameTaken)

@@ -1455,67 +1455,86 @@
         if (V.history && V.history.days) renderCalendar(V.history);
     });
 
+    function hasMeals(day) {
+        return !!(day && day.mealCount > 0);
+    }
+    function hasCalories(day) {
+        return hasMeals(day) && day.calories != null;
+    }
+    // "Today" on a wide grid, else the month on its first cell and each 1st.
+    function cellLabel(date, first, compact) {
+        if (date === app.today && !compact) return S.history.cellToday;
+        if (first || Number(date.slice(8)) === 1)
+            return fmtDate(date, { month: "short" });
+        return "";
+    }
+    function cellKcal(day, compact) {
+        if (!hasCalories(day)) return "";
+        return compact ? num(day.calories / 1000, 1) + "k" : num(day.calories);
+    }
+    function cellAria(date, day) {
+        return (
+            fmtDate(date, DAY_MONTH_LONG) +
+            (date === app.today ? S.history.cellTodaySuffix : "") +
+            (hasCalories(day)
+                ? fill(S.history.cellKcal, { kcal: num(day.calories) })
+                : S.history.cellNothing)
+        );
+    }
+    function calendarCell(v, date, day, first) {
+        var compact = compactQuery.matches;
+        var future = date > app.today;
+        var has = hasMeals(day);
+        var monthLabel = cellLabel(date, first, compact);
+        var cell = el(
+            "button",
+            {
+                type: "button",
+                class: "dash-cell",
+                "aria-label": cellAria(date, day),
+                "aria-pressed": date === v.sel ? "true" : "false",
+                "data-status": has ? day.status : null,
+                "data-today": date === app.today,
+                "data-future": future,
+                disabled: future || !has,
+                "data-date": date,
+            },
+            [
+                el("span", { class: "dash-cell-d" }, [
+                    el("span", { text: String(Number(date.slice(8))) }),
+                    monthLabel ? el("span", { text: monthLabel }) : null,
+                ]),
+                el("span", {
+                    class: "dash-cell-k",
+                    text: cellKcal(day, compact),
+                }),
+                el("span", { class: "dash-cell-b", "aria-hidden": "true" }),
+            ],
+        );
+        cell.addEventListener("click", onCell);
+        return cell;
+    }
+    function countDay(stats, day) {
+        if (!hasCalories(day)) {
+            stats.missing++;
+            return;
+        }
+        stats.n++;
+        stats.sum += day.calories;
+        if (day.status === "on") stats.on++;
+        else if (day.status === "over") stats.over++;
+        else if (day.status === "under") stats.under++;
+    }
     function renderCalendar(v) {
         clear(v.calGrid);
         var from = addDays(v.gridEnd, -34);
-        var compact = compactQuery.matches;
-        var today = app.today;
         var stats = { n: 0, sum: 0, on: 0, over: 0, under: 0, missing: 0 };
         for (var i = 0; i < 35; i++) {
             var date = addDays(from, i);
             var day = v.days[date] || null;
-            var future = date > today;
-            var isToday = date === today;
-            var has = !!(day && day.mealCount > 0);
-            var dnum = Number(date.slice(8));
-            var monthLabel = "";
-            if (isToday && !compact) monthLabel = S.history.cellToday;
-            else if (i === 0 || dnum === 1)
-                monthLabel = fmtDate(date, { month: "short" });
-            var kcal = "";
-            if (has && day.calories != null)
-                kcal = compact
-                    ? num(day.calories / 1000, 1) + "k"
-                    : num(day.calories);
-            var aria =
-                fmtDate(date, DAY_MONTH_LONG) +
-                (isToday ? S.history.cellTodaySuffix : "") +
-                (has && day.calories != null
-                    ? fill(S.history.cellKcal, { kcal: num(day.calories) })
-                    : S.history.cellNothing);
-            var cell = el(
-                "button",
-                {
-                    type: "button",
-                    class: "dash-cell",
-                    "aria-label": aria,
-                    "aria-pressed": date === v.sel ? "true" : "false",
-                    "data-status": has && day ? day.status : null,
-                    "data-today": isToday,
-                    "data-future": future,
-                    disabled: future || !has,
-                    "data-date": date,
-                },
-                [
-                    el("span", { class: "dash-cell-d" }, [
-                        el("span", { text: String(dnum) }),
-                        monthLabel ? el("span", { text: monthLabel }) : null,
-                    ]),
-                    el("span", { class: "dash-cell-k", text: kcal }),
-                    el("span", { class: "dash-cell-b", "aria-hidden": "true" }),
-                ],
-            );
-            cell.addEventListener("click", onCell);
-            v.calGrid.appendChild(cell);
-            if (!future && !isToday) {
-                if (has && day.calories != null) {
-                    stats.n++;
-                    stats.sum += day.calories;
-                    if (day.status === "on") stats.on++;
-                    else if (day.status === "over") stats.over++;
-                    else if (day.status === "under") stats.under++;
-                } else stats.missing++;
-            }
+            v.calGrid.appendChild(calendarCell(v, date, day, i === 0));
+            var future = date > app.today;
+            if (!future && date !== app.today) countDay(stats, day);
         }
         v.calSum.textContent = stats.n
             ? fill(S.history.summary, {
@@ -2100,6 +2119,49 @@
         // site.js re-places its sliding nav pill on resize.
         window.dispatchEvent(new Event("resize"));
     }
+    function showView(id) {
+        VIEWS.forEach(function (other) {
+            V[other].root.hidden = other !== id;
+        });
+        app.view = id;
+        markTabs(id);
+        if (window.scrollY > 0) window.scrollTo(0, 0);
+        document.title = S.tabs[id] + " · " + S.meta.title;
+    }
+    // Both return true when they started a refresh or a redirect themselves,
+    // which leaves route() nothing more to do.
+    function routeToday(v, date) {
+        // Future days are not navigable, however the hash got there.
+        if (date && app.today && date > app.today) {
+            location.replace("#today");
+            return true;
+        }
+        var want = date && date !== app.today ? date : null;
+        if (want === v.date) return false;
+        v.date = want;
+        if (!v.lastLoad) return false;
+        // The grid stays mounted (dimmed while busy) and the new
+        // day's payloads go into the live frames.
+        refresh("today");
+        return true;
+    }
+    function routeHistory(v, date) {
+        if (v.input.value) leaveSearch(v);
+        if (!date || date === v.sel) return false;
+        ensureGrid(v);
+        if (date > v.gridEnd || date < addDays(v.gridEnd, -34)) {
+            // Page the grid so the five weeks end on that week.
+            v.gridEnd = addDays(date, 7 - isoDow(date));
+            v.days = null;
+            v.sel = date;
+            if (!v.lastLoad) return false;
+            refresh("history");
+            return true;
+        }
+        if (v.days) selectDay(v, date);
+        else v.sel = date;
+        return false;
+    }
     function route() {
         var r = parseHash();
         if (!r) {
@@ -2107,51 +2169,9 @@
             r = { view: "today", date: null };
         }
         var v = V[r.view];
-        var changed = app.view !== r.view;
-        if (changed) {
-            VIEWS.forEach(function (id) {
-                V[id].root.hidden = id !== r.view;
-            });
-            app.view = r.view;
-            markTabs(r.view);
-            if (window.scrollY > 0) window.scrollTo(0, 0);
-            document.title = S.tabs[r.view] + " · " + S.meta.title;
-        }
-        if (r.view === "today") {
-            // Future days are not navigable, however the hash got there.
-            if (r.date && app.today && r.date > app.today) {
-                location.replace("#today");
-                return;
-            }
-            var want = r.date && r.date !== app.today ? r.date : null;
-            if (want !== v.date) {
-                v.date = want;
-                if (v.lastLoad) {
-                    // The grid stays mounted (dimmed while busy) and the new
-                    // day's payloads go into the live frames.
-                    refresh("today");
-                    return;
-                }
-            }
-        }
-        if (r.view === "history") {
-            if (v.input.value) leaveSearch(v);
-            if (r.date && r.date !== v.sel) {
-                ensureGrid(v);
-                if (r.date > v.gridEnd || r.date < addDays(v.gridEnd, -34)) {
-                    // Page the grid so the five weeks end on that week.
-                    v.gridEnd = addDays(r.date, 7 - isoDow(r.date));
-                    v.days = null;
-                    v.sel = r.date;
-                    if (v.lastLoad) {
-                        refresh("history");
-                        return;
-                    }
-                } else if (v.days) {
-                    selectDay(v, r.date);
-                } else v.sel = r.date;
-            }
-        }
+        if (app.view !== r.view) showView(r.view);
+        if (r.view === "today" && routeToday(v, r.date)) return;
+        if (r.view === "history" && routeHistory(v, r.date)) return;
         if (!v.lastLoad) refresh(r.view);
         else if (Date.now() - v.lastLoad > REFRESH_MS && !v.busy)
             refresh(r.view);

@@ -129,6 +129,14 @@ function mapSelectors(prelude: string): string {
         .join(",");
 }
 
+/** An at-rule's prelude for the shadow tree. Width queries follow the card,
+ *  not the viewport. */
+function mapAtRule(prelude: string): string {
+    return /^@media\s*\((?:min|max)-width\s*:[^)]*\)$/.test(prelude)
+        ? prelude.replace(/^@media/, "@container nmw")
+        : prelude;
+}
+
 const THEME_OVERRIDE_RE = /^:root\[data-theme="(light|dark)"\]$/;
 
 /** Every class name the markup uses. */
@@ -156,14 +164,9 @@ function shadowCss(raw: string, markup: string, extra = ""): string {
                     parts.push(`${prelude}{${body}}`);
                     continue;
                 }
-                // Width queries follow the card, not the viewport.
-                const at = /^@media\s*\((?:min|max)-width\s*:[^)]*\)$/.test(
-                    prelude,
-                )
-                    ? prelude.replace(/^@media/, "@container nmw")
-                    : prelude;
                 const inner = walk(body, true);
-                if (inner.length) parts.push(`${at}{${inner.join("")}}`);
+                if (inner.length)
+                    parts.push(`${mapAtRule(prelude)}{${inner.join("")}}`);
                 continue;
             }
             if (!inAt && THEME_OVERRIDE_RE.test(prelude)) continue;

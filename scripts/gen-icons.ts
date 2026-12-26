@@ -173,14 +173,16 @@ export const PAD_Y_EM = PAD_Y / 512;
 /** Space between icons in the sprite, so no padded view shows a neighbour. */
 const GAP = 4 * PAD_X;
 
-async function main() {
-    const use = await usedIcons();
-    const icons: {
-        style: IconStyle;
-        name: string;
-        width: number;
-        paths: string[];
-    }[] = [];
+interface Icon {
+    style: IconStyle;
+    name: string;
+    width: number;
+    paths: string[];
+}
+
+/** Fetches every used icon, by name, in each style it is used in. */
+async function fetchIcons(use: IconUse): Promise<Icon[]> {
+    const icons: Icon[] = [];
     for (const name of [...use.names].sort()) {
         const explicit = use.styled.get(name);
         // A name never written next to a style class (icon tables such as
@@ -197,6 +199,11 @@ async function main() {
         }
         if (!found) throw new Error(`${name}: not in Font Awesome Free`);
     }
+    return icons;
+}
+
+async function main() {
+    const icons = await fetchIcons(await usedIcons());
 
     let x = 0;
     const views: string[] = [];

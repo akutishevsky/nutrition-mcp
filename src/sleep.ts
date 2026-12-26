@@ -73,6 +73,68 @@ export function resolveSleepDate(
     return wakeIso !== undefined ? dateInTz(wakeIso, tz) : today;
 }
 
+/** Why a wake time does not fit its wake-up date, or null. `latest` is the
+ *  last instant that does not count as the future. */
+function wakeTimeError(
+    wakeTime: string,
+    sleepDate: string,
+    tz: string,
+    latest: number,
+): string | null {
+    const wakeDate = dateInTz(wakeTime, tz);
+    if (wakeDate !== sleepDate) {
+        return `Invalid sleep entry: wake_time falls on ${wakeDate} in ${tz}, but date is ${sleepDate}. The date is the one the user woke up on.`;
+    }
+    if (Date.parse(wakeTime) > latest) {
+        return "Invalid sleep entry: wake_time is in the future.";
+    }
+    return null;
+}
+
+/** Why a bed time given without a wake time cannot hold the time asleep, or
+ *  null. */
+function bedTimeAloneError(
+    bedTime: string,
+    sleepDate: string,
+    asleepMinutes: number,
+    tz: string,
+    latest: number,
+): string | null {
+    const bedDate = dateInTz(bedTime, tz);
+    if (bedDate > sleepDate || bedDate < shiftLocalDate(sleepDate, -1)) {
+        return `Invalid sleep entry: bed_time falls on ${bedDate} in ${tz}, and for a wake-up date of ${sleepDate} it is on that date or the day before.`;
+    }
+    const earliestWake = Date.parse(bedTime) + asleepMinutes * 60_000;
+    if (earliestWake > latest) {
+        return `Invalid sleep entry: ${formatDuration(asleepMinutes)} asleep has not passed since bed_time.`;
+    }
+    if (earliestWake > zonedNextDayStartUtc(sleepDate, tz).getTime()) {
+        return `Invalid sleep entry: ${formatDuration(asleepMinutes)} asleep from bed_time runs past the end of ${sleepDate}, the wake-up date.`;
+    }
+    return null;
+}
+
+/** Why the span between both times cannot hold the time asleep, or null. */
+function bedToWakeError(
+    bedTime: string,
+    wakeTime: string,
+    asleepMinutes: number,
+): string | null {
+    const span = (Date.parse(wakeTime) - Date.parse(bedTime)) / 60_000;
+    if (span <= 0) {
+        return "Invalid sleep entry: wake_time is not after bed_time.";
+    }
+    if (span > SPAN_MAX_MINUTES) {
+        return `Invalid sleep entry: bed_time to wake_time is ${formatDuration(span)}, and one entry covers at most 24 h.`;
+    }
+    // Two clock times rounded to the minute can understate the span by up to
+    // one minute.
+    if (asleepMinutes > span + 1) {
+        return `Invalid sleep entry: ${formatDuration(asleepMinutes)} asleep is longer than the ${formatDuration(span)} between bed_time and wake_time.`;
+    }
+    return null;
+}
+
 /**
  * Why a night cannot be stored, or null when it can. `input.sleep_date` is a
  * real calendar date (assertCalendarDate) and the two times are ISO instants.
@@ -93,42 +155,13 @@ export function sleepEntryError(
         return `Invalid sleep entry: ${sleep_date} is in the future (today is ${today} in ${tz}). The date is the one the user woke up on.`;
     }
     if (wake_time !== undefined) {
-        const wakeDate = dateInTz(wake_time, tz);
-        if (wakeDate !== sleep_date) {
-            return `Invalid sleep entry: wake_time falls on ${wakeDate} in ${tz}, but date is ${sleep_date}. The date is the one the user woke up on.`;
-        }
-        if (Date.parse(wake_time) > latest) {
-            return "Invalid sleep entry: wake_time is in the future.";
-        }
+        const error = wakeTimeError(wake_time, sleep_date, tz, latest);
+        if (error !== null) return error;
     }
     if (bed_time === undefined) return null;
-    if (wake_time === undefined) {
-        const bedDate = dateInTz(bed_time, tz);
-        if (bedDate > sleep_date || bedDate < shiftLocalDate(sleep_date, -1)) {
-            return `Invalid sleep entry: bed_time falls on ${bedDate} in ${tz}, and for a wake-up date of ${sleep_date} it is on that date or the day before.`;
-        }
-        const earliestWake = Date.parse(bed_time) + asleep_minutes * 60_000;
-        if (earliestWake > latest) {
-            return `Invalid sleep entry: ${formatDuration(asleep_minutes)} asleep has not passed since bed_time.`;
-        }
-        if (earliestWake > zonedNextDayStartUtc(sleep_date, tz).getTime()) {
-            return `Invalid sleep entry: ${formatDuration(asleep_minutes)} asleep from bed_time runs past the end of ${sleep_date}, the wake-up date.`;
-        }
-        return null;
-    }
-    const span = (Date.parse(wake_time) - Date.parse(bed_time)) / 60_000;
-    if (span <= 0) {
-        return "Invalid sleep entry: wake_time is not after bed_time.";
-    }
-    if (span > SPAN_MAX_MINUTES) {
-        return `Invalid sleep entry: bed_time to wake_time is ${formatDuration(span)}, and one entry covers at most 24 h.`;
-    }
-    // Two clock times rounded to the minute can understate the span by up to
-    // one minute.
-    if (asleep_minutes > span + 1) {
-        return `Invalid sleep entry: ${formatDuration(asleep_minutes)} asleep is longer than the ${formatDuration(span)} between bed_time and wake_time.`;
-    }
-    return null;
+    return wake_time === undefined
+        ? bedTimeAloneError(bed_time, sleep_date, asleep_minutes, tz, latest)
+        : bedToWakeError(bed_time, wake_time, asleep_minutes);
 }
 
 /** Every instant near `iso` that reads as the same local clock time: one, or two

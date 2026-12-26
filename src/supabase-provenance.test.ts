@@ -63,6 +63,15 @@ let itemRows: Record<string, unknown>[];
 let failCache: boolean;
 let calls: Recorded[];
 
+function readCache(q: URLSearchParams, single: boolean): Response {
+    if (failCache) return json({ message: "boom" }, 500);
+    const source = eqParam(q, "source");
+    const id = eqParam(q, "source_id");
+    const row = cacheRows[`${source}:${id}`];
+    if (!row) return json({ message: "no rows" }, 406);
+    return single ? json(row) : json([row]);
+}
+
 async function fakeApi(
     input: string | URL | Request,
     init?: RequestInit,
@@ -81,49 +90,50 @@ async function fakeApi(
             : ((await req.json()) as Record<string, unknown>);
     calls.push({ method: req.method, path, query: q, body });
 
-    if (req.method === "GET" && path === "food_cache") {
-        if (failCache) return json({ message: "boom" }, 500);
-        const source = eqParam(q, "source");
-        const id = eqParam(q, "source_id");
-        const row = cacheRows[`${source}:${id}`];
-        if (!row) return json({ message: "no rows" }, 406);
-        return single ? json(row) : json([row]);
+    switch (`${req.method} ${path}`) {
+        case "GET food_cache": {
+            return readCache(q, single);
+        }
+        case "GET meal_items": {
+            return json(itemRows);
+        }
+        case "GET meals": {
+            return json(
+                single ? { message: "no rows" } : [],
+                single ? 406 : 200,
+            );
+        }
+        case "POST meals": {
+            const row = { id: MEAL_ID, ...body };
+            return json(single ? row : [row], 201);
+        }
+        case "POST rpc/insert_meal_with_items": {
+            const p = body as { p_meal: Record<string, unknown> };
+            return json({
+                meal: { id: MEAL_ID, ...p.p_meal },
+                deduplicated: false,
+            });
+        }
+        case "POST rpc/insert_saved_meal": {
+            const p = body as { p_saved: Record<string, unknown> };
+            return json({
+                id: "66666666-6666-4666-8666-666666666666",
+                user_id: USER,
+                name: p.p_saved.name,
+                description: p.p_saved.description,
+                meal_type: null,
+                created_at: "2026-10-10T00:00:00Z",
+                updated_at: "2026-10-10T00:00:00Z",
+                ...p.p_saved,
+            });
+        }
+        case "PATCH meals": {
+            const row = { id: MEAL_ID, user_id: USER, ...body };
+            return json([row]);
+        }
+        default:
+            throw new Error(`provenance stub refused ${req.method} ${req.url}`);
     }
-    if (req.method === "GET" && path === "meal_items") {
-        return json(itemRows);
-    }
-    if (req.method === "GET" && path === "meals") {
-        return json(single ? { message: "no rows" } : [], single ? 406 : 200);
-    }
-    if (req.method === "POST" && path === "meals") {
-        const row = { id: MEAL_ID, ...body };
-        return json(single ? row : [row], 201);
-    }
-    if (req.method === "POST" && path === "rpc/insert_meal_with_items") {
-        const p = body as { p_meal: Record<string, unknown> };
-        return json({
-            meal: { id: MEAL_ID, ...p.p_meal },
-            deduplicated: false,
-        });
-    }
-    if (req.method === "POST" && path === "rpc/insert_saved_meal") {
-        const p = body as { p_saved: Record<string, unknown> };
-        return json({
-            id: "66666666-6666-4666-8666-666666666666",
-            user_id: USER,
-            name: p.p_saved.name,
-            description: p.p_saved.description,
-            meal_type: null,
-            created_at: "2026-10-10T00:00:00Z",
-            updated_at: "2026-10-10T00:00:00Z",
-            ...p.p_saved,
-        });
-    }
-    if (req.method === "PATCH" && path === "meals") {
-        const row = { id: MEAL_ID, user_id: USER, ...body };
-        return json([row]);
-    }
-    throw new Error(`provenance stub refused ${req.method} ${req.url}`);
 }
 
 const envBefore = {

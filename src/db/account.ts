@@ -178,6 +178,14 @@ export function exportStoragePaths(userId: string): string[] {
     ];
 }
 
+/** Stops the deletion at the first call that failed. `failure` says which one. */
+function throwIfFailed(
+    error: { message: string } | null,
+    failure: string,
+): void {
+    if (error) throw new Error(`${failure}: ${error.message}`);
+}
+
 export async function deleteAllUserData(userId: string): Promise<void> {
     const sb = getSupabase();
 
@@ -187,10 +195,7 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         .from("dashboard_sessions")
         .delete()
         .eq("user_id", userId);
-    if (dashErr)
-        throw new Error(
-            `Failed to delete dashboard sessions: ${dashErr.message}`,
-        );
+    throwIfFailed(dashErr, "Failed to delete dashboard sessions");
 
     const { error: keyError } = await sb
         .from("personal_api_keys")
@@ -214,115 +219,90 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         .from("health_activity_links")
         .delete()
         .eq("user_id", userId);
-    if (haLinkErr)
-        throw new Error(
-            `Failed to delete Apple Health activity sync link: ${haLinkErr.message}`,
-        );
+    throwIfFailed(
+        haLinkErr,
+        "Failed to delete Apple Health activity sync link",
+    );
 
     const { error: hsLinkErr } = await sb
         .from("health_sync_links")
         .delete()
         .eq("user_id", userId);
-    if (hsLinkErr)
-        throw new Error(
-            `Failed to delete Apple Health sync link: ${hsLinkErr.message}`,
-        );
+    throwIfFailed(hsLinkErr, "Failed to delete Apple Health sync link");
 
     const { error: hsDaysErr } = await sb
         .from("health_sync_days")
         .delete()
         .eq("user_id", userId);
-    if (hsDaysErr)
-        throw new Error(
-            `Failed to delete Apple Health sync record: ${hsDaysErr.message}`,
-        );
+    throwIfFailed(hsDaysErr, "Failed to delete Apple Health sync record");
 
     const { error: hsPendingErr } = await sb
         .from("health_sync_pending")
         .delete()
         .eq("user_id", userId);
-    if (hsPendingErr)
-        throw new Error(
-            `Failed to delete pending Apple Health sync: ${hsPendingErr.message}`,
-        );
+    throwIfFailed(hsPendingErr, "Failed to delete pending Apple Health sync");
 
     const { error: analyticsErr } = await sb
         .from("tool_analytics")
         .delete()
         .eq("user_id", userId);
-    if (analyticsErr)
-        throw new Error(`Failed to delete analytics: ${analyticsErr.message}`);
+    throwIfFailed(analyticsErr, "Failed to delete analytics");
 
     const { error: waterErr } = await sb
         .from("water_log")
         .delete()
         .eq("user_id", userId);
-    if (waterErr)
-        throw new Error(`Failed to delete water log: ${waterErr.message}`);
+    throwIfFailed(waterErr, "Failed to delete water log");
 
     const { error: activeErr } = await sb
         .from("active_calories_log")
         .delete()
         .eq("user_id", userId);
-    if (activeErr)
-        throw new Error(
-            `Failed to delete active calories: ${activeErr.message}`,
-        );
+    throwIfFailed(activeErr, "Failed to delete active calories");
 
     const { error: weightErr } = await sb
         .from("weight_log")
         .delete()
         .eq("user_id", userId);
-    if (weightErr)
-        throw new Error(`Failed to delete weight log: ${weightErr.message}`);
+    throwIfFailed(weightErr, "Failed to delete weight log");
 
     const { error: measurementsErr } = await sb
         .from("body_measurement_log")
         .delete()
         .eq("user_id", userId);
-    if (measurementsErr)
-        throw new Error(
-            `Failed to delete body measurements: ${measurementsErr.message}`,
-        );
+    throwIfFailed(measurementsErr, "Failed to delete body measurements");
 
     const { error: sleepErr } = await sb
         .from("sleep_log")
         .delete()
         .eq("user_id", userId);
-    if (sleepErr)
-        throw new Error(`Failed to delete sleep log: ${sleepErr.message}`);
+    throwIfFailed(sleepErr, "Failed to delete sleep log");
 
     // Goals history, just before the current goals row it records changes to.
     const { error: goalsHistoryErr } = await sb
         .from("nutrition_goals_history")
         .delete()
         .eq("user_id", userId);
-    if (goalsHistoryErr)
-        throw new Error(
-            `Failed to delete goals history: ${goalsHistoryErr.message}`,
-        );
+    throwIfFailed(goalsHistoryErr, "Failed to delete goals history");
 
     const { error: goalsErr } = await sb
         .from("nutrition_goals")
         .delete()
         .eq("user_id", userId);
-    if (goalsErr)
-        throw new Error(`Failed to delete goals: ${goalsErr.message}`);
+    throwIfFailed(goalsErr, "Failed to delete goals");
 
     const { error: profileErr } = await sb
         .from("profiles")
         .delete()
         .eq("user_id", userId);
-    if (profileErr)
-        throw new Error(`Failed to delete profile: ${profileErr.message}`);
+    throwIfFailed(profileErr, "Failed to delete profile");
 
     // Remove any export file from the "exports" storage bucket. Missing paths
     // are not an error, so this is a no-op for users who never exported.
     const { error: exportErr } = await sb.storage
         .from("exports")
         .remove(exportStoragePaths(userId));
-    if (exportErr)
-        throw new Error(`Failed to delete exports: ${exportErr.message}`);
+    throwIfFailed(exportErr, "Failed to delete exports");
 
     // Ingredients, planned meals and saved meals go before the logged meals. A
     // logged or planned meal's saved_meal_id is set null by the database, so
@@ -332,51 +312,37 @@ export async function deleteAllUserData(userId: string): Promise<void> {
         .from("planned_meal_items")
         .delete()
         .eq("user_id", userId);
-    if (plannedItemsErr)
-        throw new Error(
-            `Failed to delete planned meal items: ${plannedItemsErr.message}`,
-        );
+    throwIfFailed(plannedItemsErr, "Failed to delete planned meal items");
 
     const { error: plannedErr } = await sb
         .from("planned_meals")
         .delete()
         .eq("user_id", userId);
-    if (plannedErr)
-        throw new Error(
-            `Failed to delete planned meals: ${plannedErr.message}`,
-        );
+    throwIfFailed(plannedErr, "Failed to delete planned meals");
 
     const { error: mealItemsErr } = await sb
         .from("meal_items")
         .delete()
         .eq("user_id", userId);
-    if (mealItemsErr)
-        throw new Error(`Failed to delete meal items: ${mealItemsErr.message}`);
+    throwIfFailed(mealItemsErr, "Failed to delete meal items");
 
     const { error: savedItemsErr } = await sb
         .from("saved_meal_items")
         .delete()
         .eq("user_id", userId);
-    if (savedItemsErr)
-        throw new Error(
-            `Failed to delete saved meal items: ${savedItemsErr.message}`,
-        );
+    throwIfFailed(savedItemsErr, "Failed to delete saved meal items");
 
     const { error: savedMealsErr } = await sb
         .from("saved_meals")
         .delete()
         .eq("user_id", userId);
-    if (savedMealsErr)
-        throw new Error(
-            `Failed to delete saved meals: ${savedMealsErr.message}`,
-        );
+    throwIfFailed(savedMealsErr, "Failed to delete saved meals");
 
     const { error: mealsErr } = await sb
         .from("meals")
         .delete()
         .eq("user_id", userId);
-    if (mealsErr)
-        throw new Error(`Failed to delete meals: ${mealsErr.message}`);
+    throwIfFailed(mealsErr, "Failed to delete meals");
 
     const { error: tokensErr } = await sb
         .from("oauth_tokens")
@@ -386,27 +352,22 @@ export async function deleteAllUserData(userId: string): Promise<void> {
     // go, and before the error check: a failed response does not prove the
     // rows are still there.
     tokenCache.forgetUser(userId);
-    if (tokensErr)
-        throw new Error(`Failed to delete tokens: ${tokensErr.message}`);
+    throwIfFailed(tokensErr, "Failed to delete tokens");
 
     const { error: refreshErr } = await sb
         .from("refresh_tokens")
         .delete()
         .eq("user_id", userId);
-    if (refreshErr)
-        throw new Error(
-            `Failed to delete refresh tokens: ${refreshErr.message}`,
-        );
+    throwIfFailed(refreshErr, "Failed to delete refresh tokens");
 
     const { error: authErr } = await sb
         .from("auth_codes")
         .delete()
         .eq("user_id", userId);
-    if (authErr)
-        throw new Error(`Failed to delete auth codes: ${authErr.message}`);
+    throwIfFailed(authErr, "Failed to delete auth codes");
 
     const { error: userErr } = await sb.auth.admin.deleteUser(userId);
-    if (userErr) throw new Error(`Failed to delete user: ${userErr.message}`);
+    throwIfFailed(userErr, "Failed to delete user");
 }
 
 // ---------- Public landing stats ----------

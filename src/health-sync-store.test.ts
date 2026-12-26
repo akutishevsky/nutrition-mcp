@@ -155,6 +155,33 @@ const DEFAULTS: Record<string, () => Row> = {
     }),
 };
 
+/** Inserts each row, or merges it into (with `ignore`, skips) the row that
+ *  matches it on every `conflict` column. Returns the rows written. */
+function upsert(
+    table: string,
+    incoming: Row[],
+    conflict: string[] | undefined,
+    ignore: boolean,
+): Row[] {
+    const all = tables[table]!;
+    const written: Row[] = [];
+    for (const row of incoming) {
+        const existing = conflict
+            ? all.find((r) => conflict.every((c) => r[c] === row[c]))
+            : undefined;
+        if (existing) {
+            if (ignore) continue;
+            Object.assign(existing, row);
+            written.push(existing);
+        } else {
+            const fresh = { ...DEFAULTS[table]!(), ...row };
+            all.push(fresh);
+            written.push(fresh);
+        }
+    }
+    return written;
+}
+
 async function fakePostgrest(
     input: string | URL | Request,
     init?: RequestInit,
@@ -190,21 +217,7 @@ async function fakePostgrest(
             const conflict = url.searchParams.get("on_conflict")?.split(",");
             const prefer = req.headers.get("prefer") ?? "";
             const ignore = prefer.includes("resolution=ignore-duplicates");
-            const written: Row[] = [];
-            for (const row of incoming) {
-                const existing = conflict
-                    ? all.find((r) => conflict.every((c) => r[c] === row[c]))
-                    : undefined;
-                if (existing) {
-                    if (ignore) continue;
-                    Object.assign(existing, row);
-                    written.push(existing);
-                } else {
-                    const fresh = { ...DEFAULTS[table]!(), ...row };
-                    all.push(fresh);
-                    written.push(fresh);
-                }
-            }
+            const written = upsert(table, incoming, conflict, ignore);
             if (prefer.includes("return=representation"))
                 return json(project(written, url));
             return new Response(null, { status: 201 });

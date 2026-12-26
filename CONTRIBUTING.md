@@ -26,7 +26,7 @@ CI runs these on every pull request. Run them before you push:
 bun run gen:all && bun run format:check && bun run lint && bun run typecheck && bun test
 ```
 
-`bun run format` fixes formatting, and `bun run lint --fix` fixes some lint problems.
+`bun run format` fixes formatting, and `bun run lint --fix` fixes some lint problems. Functions may have a cognitive complexity of at most 15.
 
 ## Pull requests
 

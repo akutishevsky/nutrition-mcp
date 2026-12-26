@@ -30,6 +30,7 @@ import {
     upsertProfile,
     widgetsEnabledFromProfile,
     widgetsExpandedFromProfile,
+    type Profile,
 } from "../../supabase.js";
 import { dateInTz, todayInTz, validateTz } from "../../tz.js";
 import { PARTNER_PAGE_URL } from "../constants.js";
@@ -42,6 +43,53 @@ import {
 } from "../formatters.js";
 import { quoted } from "../partner.js";
 import { activityCreditLine } from "../totals.js";
+
+/** What set_widget_display says about the pins it saved, with the settings that
+ *  keep them from being seen. */
+function pinnedMetricsLines(profile: Profile): string[] {
+    const lines: string[] = [];
+    const pinned = pinnedMetricsFromProfile(profile);
+    lines.push(
+        pinned.length > 0
+            ? `Pinned under the calorie gauge on the meal card, from the next meal logged or edited: ${pinnedMetricNames(pinned)}.`
+            : "Nothing is pinned on the meal card any more; it shows the calorie gauge alone, from the next meal logged or edited.",
+    );
+    if (
+        pinned.includes("alcohol") &&
+        !alcoholTrackingEnabledFromProfile(profile)
+    )
+        lines.push(
+            "Alcohol stays hidden there while alcohol tracking is off (set_alcohol_tracking).",
+        );
+    if (!widgetsEnabledFromProfile(profile))
+        lines.push(
+            "Widgets are turned off at the moment, so no card is shown.",
+        );
+    return lines;
+}
+
+/** set_widget_display's result: a sentence for each setting the call gave. */
+function widgetDisplayLines(
+    profile: Profile,
+    given: { enabled?: boolean; expanded?: boolean; pinned_metrics?: unknown },
+): string[] {
+    const lines: string[] = [];
+    if (given.enabled !== undefined)
+        lines.push(
+            profile.widgets_enabled
+                ? "Widgets enabled. Supported tools will show a visual widget alongside their text in new conversations."
+                : "Widgets disabled. Supported tools will return text and data only, with no widget, in new conversations.",
+        );
+    if (given.expanded !== undefined)
+        lines.push(
+            widgetsExpandedFromProfile(profile)
+                ? "Widgets will open expanded, with their detail already shown, from the next widget on."
+                : "Widgets will open collapsed, from the next widget on.",
+        );
+    if (given.pinned_metrics !== undefined)
+        lines.push(...pinnedMetricsLines(profile));
+    return lines;
+}
 
 export function registerProfileTools(ctx: ToolContext): void {
     const { server, userId, analytics } = ctx;
@@ -105,43 +153,15 @@ export function registerProfileTools(ctx: ToolContext): void {
                             ? { pinned_metrics: [...new Set(pinned_metrics)] }
                             : {}),
                     });
-                    const lines: string[] = [];
-                    if (enabled !== undefined)
-                        lines.push(
-                            profile.widgets_enabled
-                                ? "Widgets enabled. Supported tools will show a visual widget alongside their text in new conversations."
-                                : "Widgets disabled. Supported tools will return text and data only, with no widget, in new conversations.",
-                        );
-                    if (expanded !== undefined)
-                        lines.push(
-                            widgetsExpandedFromProfile(profile)
-                                ? "Widgets will open expanded, with their detail already shown, from the next widget on."
-                                : "Widgets will open collapsed, from the next widget on.",
-                        );
-                    if (pinned_metrics !== undefined) {
-                        const pinned = pinnedMetricsFromProfile(profile);
-                        lines.push(
-                            pinned.length > 0
-                                ? `Pinned under the calorie gauge on the meal card, from the next meal logged or edited: ${pinnedMetricNames(pinned)}.`
-                                : "Nothing is pinned on the meal card any more; it shows the calorie gauge alone, from the next meal logged or edited.",
-                        );
-                        if (
-                            pinned.includes("alcohol") &&
-                            !alcoholTrackingEnabledFromProfile(profile)
-                        )
-                            lines.push(
-                                "Alcohol stays hidden there while alcohol tracking is off (set_alcohol_tracking).",
-                            );
-                        if (!widgetsEnabledFromProfile(profile))
-                            lines.push(
-                                "Widgets are turned off at the moment, so no card is shown.",
-                            );
-                    }
                     return {
                         content: [
                             {
                                 type: "text",
-                                text: lines.join(" "),
+                                text: widgetDisplayLines(profile, {
+                                    enabled,
+                                    expanded,
+                                    pinned_metrics,
+                                }).join(" "),
                             },
                         ],
                     };

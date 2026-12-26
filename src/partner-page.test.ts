@@ -122,11 +122,35 @@ const paired = (name: string, since = "2026-12-01T10:00:00.123456+00:00") => ({
     invite: null,
 });
 
+const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status });
+const no = (status: number, error: string) =>
+    json({ ok: false, error }, status);
+
+function previewReply() {
+    if (server.preview === "ok")
+        return json({
+            ok: true,
+            inviterName: "Cleo",
+            expiresAt: "2026-12-20T10:00:00Z",
+        });
+    return no(server.preview === "invalid_invite" ? 404 : 409, server.preview);
+}
+
+/** Renames or disconnects the partner, unless the request names another
+ *  pairing than the current one: then nothing changes and it returns false. */
+function changePartner(
+    route: "rename" | "disconnect",
+    me: Account,
+    body: Record<string, unknown>,
+): boolean {
+    if (me.partner && me.partner.since !== body.since) return false;
+    if (route === "disconnect") me.partner = null;
+    else if (me.partner) me.partner.name = String(body.name);
+    return true;
+}
+
 async function api(path: string, init: { method?: string; body?: string }) {
-    const json = (body: unknown, status = 200) =>
-        new Response(JSON.stringify(body), { status });
-    const no = (status: number, error: string) =>
-        json({ ok: false, error }, status);
     if (!server.user) return no(401, "unauthenticated");
     const me = server.accounts[server.user]!;
     const csrf = `csrf-${server.user}`;
@@ -136,22 +160,9 @@ async function api(path: string, init: { method?: string; body?: string }) {
     if (body.csrf !== csrf) return no(403, "forbidden");
     const route = path.slice("/api/dashboard/partner/".length);
     server.posts.push({ path: route, user: server.user, body });
-    if (route === "preview")
-        return server.preview === "ok"
-            ? json({
-                  ok: true,
-                  inviterName: "Cleo",
-                  expiresAt: "2026-12-20T10:00:00Z",
-              })
-            : no(
-                  server.preview === "invalid_invite" ? 404 : 409,
-                  server.preview,
-              );
+    if (route === "preview") return previewReply();
     if (route === "rename" || route === "disconnect") {
-        if (me.partner && me.partner.since !== body.since)
-            return no(409, "partner_changed");
-        if (route === "disconnect") me.partner = null;
-        else if (me.partner) me.partner.name = String(body.name);
+        if (!changePartner(route, me, body)) return no(409, "partner_changed");
     }
     if (route === "accept") me.partner = paired("Cleo").partner;
     if (route === "invite") {

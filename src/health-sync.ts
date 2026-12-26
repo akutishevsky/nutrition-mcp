@@ -255,6 +255,27 @@ function emptyTotals(): DayTotals {
     ) as DayTotals;
 }
 
+/** Add `v` to a day's raw sum; anything but a finite number adds nothing, so
+ *  the field stays null until something carries a value for it. */
+function addValue(day: DayTotals, f: HealthSyncField, v: unknown): void {
+    if (typeof v !== "number" || !Number.isFinite(v)) return;
+    day[f] = (day[f] ?? 0) + v;
+}
+
+function addMeal(day: DayTotals, meal: HealthSyncMeal): void {
+    for (const f of HEALTH_SYNC_FIELDS) {
+        const src = HEALTH_SYNC_FIELD_SPECS[f].source;
+        if (src.table === "meals") addValue(day, f, meal[src.column]);
+    }
+}
+
+function roundTotals(day: DayTotals): void {
+    for (const f of HEALTH_SYNC_FIELDS) {
+        const v = day[f];
+        if (v !== null) day[f] = roundField(f, v);
+    }
+}
+
 /**
  * Per-local-day totals of `meals` and `water` in `tz`, with presence. Every
  * date in `dates` gets an entry (all-null when nothing was logged); rows on
@@ -270,28 +291,15 @@ export function computeDayTotals(
 ): Map<string, DayTotals> {
     const raw = new Map<string, DayTotals>();
     for (const d of dates) raw.set(d, emptyTotals());
-    const add = (day: DayTotals, f: HealthSyncField, v: unknown) => {
-        if (typeof v !== "number" || !Number.isFinite(v)) return;
-        day[f] = (day[f] ?? 0) + v;
-    };
     for (const m of meals) {
         const day = raw.get(dateInTz(m.logged_at, tz));
-        if (!day) continue;
-        for (const f of HEALTH_SYNC_FIELDS) {
-            const src = HEALTH_SYNC_FIELD_SPECS[f].source;
-            if (src.table === "meals") add(day, f, m[src.column]);
-        }
+        if (day) addMeal(day, m);
     }
     for (const w of water) {
         const day = raw.get(dateInTz(w.logged_at, tz));
-        if (day) add(day, "water_ml", w.amount_ml);
+        if (day) addValue(day, "water_ml", w.amount_ml);
     }
-    for (const day of raw.values()) {
-        for (const f of HEALTH_SYNC_FIELDS) {
-            const v = day[f];
-            if (v !== null) day[f] = roundField(f, v);
-        }
-    }
+    for (const day of raw.values()) roundTotals(day);
     return raw;
 }
 
@@ -604,6 +612,237 @@ function cloneRow(row: LedgerRow): LedgerRow {
     };
 }
 
+/** What planPending decided for one date. */
+interface DayPlan {
+    entry: Entry | null;
+    notices: string[];
+    /** The day's row when it must be written, else null. */
+    update: LedgerRow | null;
+    /** Something of this day has not reached Health. */
+    outstanding: boolean;
+    /** The day's entry got stuck and that has not been said yet. */
+    newlyStuck: boolean;
+}
+
+function emptyDayPlan(): DayPlan {
+    return {
+        entry: null,
+        notices: [],
+        update: null,
+        outstanding: false,
+        newlyStuck: false,
+    };
+}
+
+/** Offer `entry` in `plan`, or hold it back once it is stuck. Returns whether
+ *  the row changed. */
+function offerEntry(
+    plan: DayPlan,
+    row: LedgerRow,
+    entry: Entry,
+    retryStuck: boolean | undefined,
+): boolean {
+    plan.outstanding = true;
+    if (retryStuck && row.offer_count >= HEALTH_SYNC_STUCK_OFFERS) {
+        row.offer_count = 0;
+        delete row.notified.stuck;
+    }
+    if (row.offer_count >= HEALTH_SYNC_STUCK_OFFERS) {
+        if (row.notified.stuck === entry.entry_id) return false;
+        row.notified.stuck = entry.entry_id;
+        plan.newlyStuck = true;
+        return true;
+    }
+    row.offer_count += 1;
+    plan.entry = entry;
+    return true;
+}
+
+/** A day nothing was acked for yet: every enabled value it has. */
+function planInitialDay(
+    input: PendingInput,
+    date: string,
+    row: LedgerRow | null,
+    cur: DayTotals,
+): DayPlan {
+    const { fields, tz } = input;
+    const plan = emptyDayPlan();
+    const values = presentValues(cur, fields);
+    if (Object.keys(values).length === 0) return plan;
+    const r = row ?? newRow(date, tz);
+    let changed = false;
+    if (r.timezone !== tz) {
+        r.timezone = tz;
+        changed = true;
+    }
+    const entry: Entry = {
+        entry_id: entryId(date, "initial"),
+        date,
+        kind: "initial",
+        sample_local: sampleLocal(date, "initial"),
+        values,
+    };
+    changed = offerEntry(plan, r, entry, input.retryStuck) || changed;
+    if (changed || !row) plan.update = r;
+    return plan;
+}
+
+/** A day whose values were acked under another timezone: never synced again,
+ *  and said once per new zone. */
+function planFrozenDay(row: LedgerRow, tz: string): DayPlan {
+    const plan = emptyDayPlan();
+    if (row.notified.tz !== tz) {
+        row.notified.tz = tz;
+        plan.notices.push(
+            `${shortDate(row.date)} was sent to Apple Health in ${row.timezone} and the timezone is now ${tz}, so changes to that day are no longer synced. Any difference can be entered in Health by hand.`,
+        );
+        plan.update = row;
+    }
+    return plan;
+}
+
+interface SentChanges {
+    /** Rises of at least the field's threshold, as deltas. */
+    ups: DayValues;
+    /** Falls of at least the threshold that were not announced yet. */
+    downs: { field: HealthSyncField; by: number }[];
+    /** Whether `row.notified` changed. */
+    changed: boolean;
+}
+
+/** Compare a day's current totals with what was sent, recording in
+ *  `row.notified` the falls found. */
+function compareWithSent(
+    row: LedgerRow,
+    sent: DayValues,
+    cur: DayTotals,
+    fields: readonly HealthSyncField[],
+): SentChanges {
+    const ups: DayValues = {};
+    const downs: SentChanges["downs"] = [];
+    let changed = false;
+    for (const f of fields) {
+        const c = cur[f] ?? 0;
+        const s = sent[f] ?? 0;
+        const delta = roundField(f, c - s);
+        const thr = HEALTH_SYNC_FIELD_SPECS[f].threshold;
+        const key = `down:${f}`;
+        if (delta >= thr) {
+            ups[f] = delta;
+        } else if (-delta >= thr) {
+            if (row.notified[key] !== c) {
+                row.notified[key] = c;
+                downs.push({ field: f, by: -delta });
+                changed = true;
+            }
+            continue;
+        }
+        // Not down (any more): forget the old notice so a later drop
+        // to the same value is announced again.
+        if (key in row.notified) {
+            delete row.notified[key];
+            changed = true;
+        }
+    }
+    return { ups, downs, changed };
+}
+
+function decreaseNotice(
+    row: LedgerRow,
+    downs: SentChanges["downs"],
+    cur: DayTotals,
+): string {
+    const d = shortDate(row.date);
+    const down = downs.map((x) => x.field);
+    return `${d} went down by ${joinList(downs.map((x) => amount(x.field, x.by)))} after it was sent to Apple Health. Health can't lower a value it already has; to correct it, delete the ${d} ${sampleTimes(row)} entries from Shortcuts under ${showAllDataPath(down)} and enter the current total (${joinList(down.map((f) => amount(f, cur[f] ?? 0)))}) by hand.`;
+}
+
+/** Offer the rises of a sent day as its next top-up, or hold them back with
+ *  one notice when they look like a mistake or the day had its last top-up.
+ *  Returns whether the row changed. */
+function planTopup(
+    plan: DayPlan,
+    input: PendingInput,
+    row: LedgerRow,
+    ups: DayValues,
+    energy: { current: number; sent: number },
+): boolean {
+    const { date } = row;
+    const rise = energy.current - energy.sent;
+    const jump =
+        input.fields.includes("energy_kcal") &&
+        energy.current > HEALTH_SYNC_JUMP_FACTOR * energy.sent &&
+        rise > HEALTH_SYNC_JUMP_MIN_KCAL;
+    if (jump) {
+        plan.outstanding = true;
+        if (row.notified.jump === energy.current) return false;
+        row.notified.jump = energy.current;
+        plan.notices.push(
+            `${shortDate(date)} rose by ${amount("energy_kcal", roundField("energy_kcal", rise))} after it was sent to Apple Health, which looks like a logging mistake, so it was not added. If the meals in chat are right, the difference can be entered in Health by hand.`,
+        );
+        return true;
+    }
+    if (row.topup_seq >= HEALTH_SYNC_MAX_TOPUPS) {
+        plan.outstanding = true;
+        if (row.notified.cap === true) return false;
+        row.notified.cap = true;
+        plan.notices.push(
+            `${shortDate(date)} changed again after ${HEALTH_SYNC_MAX_TOPUPS} updates to Apple Health, so further changes to that day are not synced. Any difference can be entered in Health by hand.`,
+        );
+        return true;
+    }
+    const n = row.topup_seq + 1;
+    const entry: Entry = {
+        entry_id: entryId(date, "topup", n),
+        date,
+        kind: "topup",
+        sample_local: sampleLocal(date, "topup", n),
+        values: ups,
+    };
+    return offerEntry(plan, row, entry, input.retryStuck);
+}
+
+/** A day Health already holds `sent` for: a top-up for what rose, a notice
+ *  for what fell. */
+function planSentDay(
+    input: PendingInput,
+    row: LedgerRow,
+    sent: DayValues,
+    cur: DayTotals,
+): DayPlan {
+    if (row.timezone !== input.tz) return planFrozenDay(row, input.tz);
+
+    const plan = emptyDayPlan();
+    const compared = compareWithSent(row, sent, cur, input.fields);
+    const { ups, downs } = compared;
+    let changed = compared.changed;
+    if (downs.length > 0) plan.notices.push(decreaseNotice(row, downs, cur));
+    if (Object.keys(ups).length > 0) {
+        const energy = {
+            current: cur.energy_kcal ?? 0,
+            sent: sent.energy_kcal ?? 0,
+        };
+        changed = planTopup(plan, input, row, ups, energy) || changed;
+    }
+    if (changed) plan.update = row;
+    return plan;
+}
+
+function stuckNotice(stuckDates: readonly string[]): string {
+    return `${joinList(stuckDates.map(shortDate))} did not reach Apple Health after ${HEALTH_SYNC_STUCK_OFFERS} tries, so ${stuckDates.length === 1 ? "it is" : "they are"} no longer offered. Check that Shortcuts may write every nutrition type under Health → Sharing → Apps → Shortcuts, then run the shortcut again from the Shortcuts app.`;
+}
+
+/** PendingPlan.syncedThrough, from the first date still outstanding. */
+function syncedThroughDate(
+    dates: readonly string[],
+    firstOutstanding: string | null,
+): string | null {
+    if (dates.length === 0) return null;
+    if (firstOutstanding === null) return dates[dates.length - 1]!;
+    const before = shiftLocalDate(firstOutstanding, -1);
+    return before >= dates[0]! ? before : null;
+}
+
 /**
  * Decide what one GET /pending offers. Per window date, in order:
  *
@@ -627,7 +866,7 @@ function cloneRow(row: LedgerRow): LedgerRow {
  * write before the response goes out.
  */
 export function planPending(input: PendingInput): PendingPlan {
-    const { dates, totals, fields, tz } = input;
+    const { dates, totals } = input;
     const byDate = new Map(input.ledger.map((r) => [r.date, r]));
     const entries: Entry[] = [];
     const notices: string[] = [];
@@ -639,153 +878,25 @@ export function planPending(input: PendingInput): PendingPlan {
         const existing = byDate.get(date);
         const row = existing ? cloneRow(existing) : null;
         const cur = totals.get(date) ?? emptyTotals();
-        let changed = false;
-        let outstanding = false;
-
-        const offer = (r: LedgerRow, entry: Entry): boolean => {
-            if (input.retryStuck && r.offer_count >= HEALTH_SYNC_STUCK_OFFERS) {
-                r.offer_count = 0;
-                delete r.notified.stuck;
-            }
-            if (r.offer_count >= HEALTH_SYNC_STUCK_OFFERS) {
-                outstanding = true;
-                if (r.notified.stuck !== entry.entry_id) {
-                    r.notified.stuck = entry.entry_id;
-                    stuckDates.push(date);
-                    return true;
-                }
-                return false;
-            }
-            r.offer_count += 1;
-            entries.push(entry);
-            outstanding = true;
-            return true;
-        };
-
-        if (!row || row.sent_values === null) {
-            const values = presentValues(cur, fields);
-            if (Object.keys(values).length === 0) continue;
-            const r = row ?? newRow(date, tz);
-            if (r.timezone !== tz) {
-                r.timezone = tz;
-                changed = true;
-            }
-            changed =
-                offer(r, {
-                    entry_id: entryId(date, "initial"),
-                    date,
-                    kind: "initial",
-                    sample_local: sampleLocal(date, "initial"),
-                    values,
-                }) || changed;
-            if (changed || !row) updates.push(r);
-        } else {
-            const sent = row.sent_values;
-            if (row.timezone !== tz) {
-                if (row.notified.tz !== tz) {
-                    row.notified.tz = tz;
-                    notices.push(
-                        `${shortDate(date)} was sent to Apple Health in ${row.timezone} and the timezone is now ${tz}, so changes to that day are no longer synced. Any difference can be entered in Health by hand.`,
-                    );
-                    updates.push(row);
-                }
-                continue;
-            }
-
-            const ups: DayValues = {};
-            const downs: { field: HealthSyncField; by: number }[] = [];
-            for (const f of fields) {
-                const c = cur[f] ?? 0;
-                const s = sent[f] ?? 0;
-                const delta = roundField(f, c - s);
-                const thr = HEALTH_SYNC_FIELD_SPECS[f].threshold;
-                const key = `down:${f}`;
-                if (delta >= thr) {
-                    ups[f] = delta;
-                } else if (-delta >= thr) {
-                    if (row.notified[key] !== c) {
-                        row.notified[key] = c;
-                        downs.push({ field: f, by: -delta });
-                        changed = true;
-                    }
-                    continue;
-                }
-                // Not down (any more): forget the old notice so a later drop
-                // to the same value is announced again.
-                if (key in row.notified) {
-                    delete row.notified[key];
-                    changed = true;
-                }
-            }
-
-            if (downs.length > 0) {
-                const d = shortDate(date);
-                const down = downs.map((x) => x.field);
-                notices.push(
-                    `${d} went down by ${joinList(downs.map((x) => amount(x.field, x.by)))} after it was sent to Apple Health. Health can't lower a value it already has; to correct it, delete the ${d} ${sampleTimes(row)} entries from Shortcuts under ${showAllDataPath(down)} and enter the current total (${joinList(down.map((f) => amount(f, cur[f] ?? 0)))}) by hand.`,
-                );
-            }
-
-            if (Object.keys(ups).length > 0) {
-                const cE = cur.energy_kcal ?? 0;
-                const sE = sent.energy_kcal ?? 0;
-                const jump =
-                    fields.includes("energy_kcal") &&
-                    cE > HEALTH_SYNC_JUMP_FACTOR * sE &&
-                    cE - sE > HEALTH_SYNC_JUMP_MIN_KCAL;
-                if (jump) {
-                    outstanding = true;
-                    if (row.notified.jump !== cE) {
-                        row.notified.jump = cE;
-                        changed = true;
-                        notices.push(
-                            `${shortDate(date)} rose by ${amount("energy_kcal", roundField("energy_kcal", cE - sE))} after it was sent to Apple Health, which looks like a logging mistake, so it was not added. If the meals in chat are right, the difference can be entered in Health by hand.`,
-                        );
-                    }
-                } else if (row.topup_seq >= HEALTH_SYNC_MAX_TOPUPS) {
-                    outstanding = true;
-                    if (row.notified.cap !== true) {
-                        row.notified.cap = true;
-                        changed = true;
-                        notices.push(
-                            `${shortDate(date)} changed again after ${HEALTH_SYNC_MAX_TOPUPS} updates to Apple Health, so further changes to that day are not synced. Any difference can be entered in Health by hand.`,
-                        );
-                    }
-                } else {
-                    const n = row.topup_seq + 1;
-                    changed =
-                        offer(row, {
-                            entry_id: entryId(date, "topup", n),
-                            date,
-                            kind: "topup",
-                            sample_local: sampleLocal(date, "topup", n),
-                            values: ups,
-                        }) || changed;
-                }
-            }
-            if (changed) updates.push(row);
-        }
-
-        if (outstanding && firstOutstanding === null) firstOutstanding = date;
+        const day =
+            !row || row.sent_values === null
+                ? planInitialDay(input, date, row, cur)
+                : planSentDay(input, row, row.sent_values, cur);
+        if (day.entry) entries.push(day.entry);
+        notices.push(...day.notices);
+        if (day.update) updates.push(day.update);
+        if (day.newlyStuck) stuckDates.push(date);
+        if (day.outstanding) firstOutstanding ??= date;
     }
 
-    if (stuckDates.length > 0) {
-        notices.push(
-            `${joinList(stuckDates.map(shortDate))} did not reach Apple Health after ${HEALTH_SYNC_STUCK_OFFERS} tries, so ${stuckDates.length === 1 ? "it is" : "they are"} no longer offered. Check that Shortcuts may write every nutrition type under Health → Sharing → Apps → Shortcuts, then run the shortcut again from the Shortcuts app.`,
-        );
-    }
+    if (stuckDates.length > 0) notices.push(stuckNotice(stuckDates));
 
-    let syncedThrough: string | null;
-    if (dates.length === 0) {
-        syncedThrough = null;
-    } else if (firstOutstanding === null) {
-        syncedThrough = dates[dates.length - 1]!;
-    } else {
-        const before = shiftLocalDate(firstOutstanding, -1);
-        syncedThrough = before >= dates[0]! ? before : null;
-    }
-
-    return { entries, notices, ledgerUpdates: updates, syncedThrough };
+    return {
+        entries,
+        notices,
+        ledgerUpdates: updates,
+        syncedThrough: syncedThroughDate(dates, firstOutstanding),
+    };
 }
 
 // ---------- ack ----------
@@ -959,6 +1070,77 @@ export interface AckBody {
     lease_until?: string;
 }
 
+function isLeaseInstant(lease: unknown): lease is string {
+    return (
+        typeof lease === "string" &&
+        lease.length <= 64 &&
+        Number.isFinite(Date.parse(lease))
+    );
+}
+
+/** The `values` of one acked entry; `where` names the entry in messages. */
+function parseAckValues(
+    raw: Record<string, unknown>,
+    where: string,
+    fields: readonly HealthSyncField[],
+): Parsed<DayValues> {
+    const values: DayValues = {};
+    for (const [k, v] of Object.entries(raw)) {
+        if (!isHealthSyncField(k) || !fields.includes(k)) {
+            return {
+                ok: false,
+                message: `${where}.values.${k} is not a field this connection sends.`,
+            };
+        }
+        const max = HEALTH_SYNC_FIELD_SPECS[k].ackMax;
+        if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > max) {
+            return {
+                ok: false,
+                message: `${where}.values.${k} must be a number from 0 to ${max}.`,
+            };
+        }
+        values[k] = v;
+    }
+    if (Object.keys(values).length === 0) {
+        return { ok: false, message: `${where}.values is empty.` };
+    }
+    return { ok: true, value: values };
+}
+
+/** One `{ entry_id, date, values }`; `where` names it in messages. */
+function parseAckEntry(
+    e: unknown,
+    where: string,
+    fields: readonly HealthSyncField[],
+): Parsed<AckEntry> {
+    if (!isPlainObject(e)) {
+        return { ok: false, message: `${where} must be an object.` };
+    }
+    const id = typeof e.entry_id === "string" ? e.entry_id : "";
+    const parsed = parseEntryId(id);
+    if (!parsed) {
+        return {
+            ok: false,
+            message: `${where}.entry_id must be an entry_id from /pending.`,
+        };
+    }
+    if (e.date !== parsed.date) {
+        return {
+            ok: false,
+            message: `${where}.date must match its entry_id.`,
+        };
+    }
+    if (!isPlainObject(e.values)) {
+        return { ok: false, message: `${where}.values must be an object.` };
+    }
+    const values = parseAckValues(e.values, where, fields);
+    if (!values.ok) return values;
+    return {
+        ok: true,
+        value: { entry_id: id, date: parsed.date, values: values.value },
+    };
+}
+
 /** POST /ack: `{ entries: [{ entry_id, date, values }], done?, lease_until? }`. At most
  *  HEALTH_SYNC_MAX_ACK_ENTRIES entries (zero is fine with `done: true`, to
  *  release the lease); every value a finite number in [0, the field's cap] for
@@ -978,13 +1160,7 @@ export function parseAckBody(
         return { ok: false, message: "done must be true or false." };
     }
     const lease = body.lease_until;
-    if (
-        lease !== undefined &&
-        lease !== null &&
-        (typeof lease !== "string" ||
-            lease.length > 64 ||
-            !Number.isFinite(Date.parse(lease)))
-    ) {
+    if (lease !== undefined && lease !== null && !isLeaseInstant(lease)) {
         return {
             ok: false,
             message: "lease_until must be the lease_until /pending returned.",
@@ -1002,53 +1178,9 @@ export function parseAckBody(
     }
     const entries: AckEntry[] = [];
     for (const [i, e] of raw.entries()) {
-        const where = `entries[${i}]`;
-        if (!isPlainObject(e)) {
-            return { ok: false, message: `${where} must be an object.` };
-        }
-        const id = typeof e.entry_id === "string" ? e.entry_id : "";
-        const parsed = parseEntryId(id);
-        if (!parsed) {
-            return {
-                ok: false,
-                message: `${where}.entry_id must be an entry_id from /pending.`,
-            };
-        }
-        if (e.date !== parsed.date) {
-            return {
-                ok: false,
-                message: `${where}.date must match its entry_id.`,
-            };
-        }
-        if (!isPlainObject(e.values)) {
-            return { ok: false, message: `${where}.values must be an object.` };
-        }
-        const values: DayValues = {};
-        for (const [k, v] of Object.entries(e.values)) {
-            if (!isHealthSyncField(k) || !fields.includes(k)) {
-                return {
-                    ok: false,
-                    message: `${where}.values.${k} is not a field this connection sends.`,
-                };
-            }
-            const max = HEALTH_SYNC_FIELD_SPECS[k].ackMax;
-            if (
-                typeof v !== "number" ||
-                !Number.isFinite(v) ||
-                v < 0 ||
-                v > max
-            ) {
-                return {
-                    ok: false,
-                    message: `${where}.values.${k} must be a number from 0 to ${max}.`,
-                };
-            }
-            values[k] = v;
-        }
-        if (Object.keys(values).length === 0) {
-            return { ok: false, message: `${where}.values is empty.` };
-        }
-        entries.push({ entry_id: id, date: parsed.date, values });
+        const entry = parseAckEntry(e, `entries[${i}]`, fields);
+        if (!entry.ok) return entry;
+        entries.push(entry.value);
     }
     const value: AckBody = { entries, done };
     if (typeof lease === "string") value.lease_until = lease;
