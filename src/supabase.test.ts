@@ -29,7 +29,10 @@ import {
     seedPatreonTokensFromEnv,
     upsertNutritionGoals,
     getNutritionGoalsHistory,
+    insertActiveCalories,
     insertMeal,
+    insertWater,
+    insertWeight,
     updateMeal,
     SnapshotConflictError,
     replaceMealItems,
@@ -2181,4 +2184,90 @@ describe("meal writes persist saturated and trans fat (#201)", () => {
         // Not set is null, and 0 would be a real limit.
         expect(second.body).toHaveProperty("daily_saturated_fat_g", null);
     });
+});
+
+// Some clients send non-Latin text as literal \uXXXX. Edits always decoded it;
+// these three inserts did not (issue #79).
+describe("water, weight and active-calorie notes are decoded on insert", () => {
+    const ESCAPED = "\\u0447\\u0430\\u0439";
+    let rows: Record<string, unknown>[] = [];
+    const envBefore = {
+        url: process.env.SUPABASE_URL,
+        key: process.env.SUPABASE_SECRET_KEY,
+    };
+    let fetchSpy: ReturnType<typeof spyOn>;
+
+    // Lookups filter on the idempotency key; POSTs store the row.
+    async function fakeLogs(
+        input: string | URL | Request,
+        init?: RequestInit,
+    ): Promise<Response> {
+        const req =
+            input instanceof Request
+                ? input
+                : new Request(input.toString(), init);
+        const url = new URL(req.url);
+        const table = url.pathname.split("/").pop();
+        const json = (body: unknown) =>
+            new Response(JSON.stringify(body), {
+                headers: { "content-type": "application/json" },
+            });
+        if (req.method === "POST") {
+            const row = { ...((await req.json()) as object), table };
+            rows.push(row);
+            return json(row);
+        }
+        if (req.method !== "GET")
+            throw new Error(`logs stub refused ${req.method} ${req.url}`);
+        const key = url.searchParams.get("idempotency_key");
+        return json(
+            rows.filter(
+                (r) => r.table === table && `eq.${r.idempotency_key}` === key,
+            ),
+        );
+    }
+
+    beforeAll(() => {
+        process.env.SUPABASE_URL ??= "http://supabase.test";
+        process.env.SUPABASE_SECRET_KEY ??= "test-key";
+        fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
+            fakeLogs as typeof fetch,
+        );
+    });
+
+    afterAll(() => {
+        fetchSpy.mockRestore();
+        if (envBefore.url === undefined) delete process.env.SUPABASE_URL;
+        if (envBefore.key === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    });
+
+    beforeEach(() => {
+        rows = [];
+    });
+
+    const at = { logged_at: LOGGED_AT };
+    const inserts = {
+        water: (notes?: string) =>
+            insertWater(USER, { amount_ml: 250, notes, ...at }),
+        weight: (notes?: string) =>
+            insertWeight(USER, { weight_g: 70_000, notes, ...at }),
+        activity: (notes?: string) =>
+            insertActiveCalories(USER, {
+                kcal: 300,
+                credit_pct: 50,
+                notes,
+                ...at,
+            }),
+    };
+
+    for (const [name, insert] of Object.entries(inserts)) {
+        test(`${name}: stored decoded, a retry is still a duplicate, no notes is null`, async () => {
+            expect((await insert(ESCAPED)).entry.notes).toBe("чай");
+            expect((await insert(ESCAPED)).deduplicated).toBe(true);
+            expect(rows).toHaveLength(1);
+
+            expect((await insert()).entry.notes).toBeNull();
+            expect((await insert("plain")).entry.notes).toBe("plain");
+        });
+    }
 });

@@ -88,6 +88,7 @@ import {
     ACTIVE_ID_SOURCES,
     BODY_MEASUREMENT_DEFAULT_DAYS,
     BODY_MEASUREMENT_RANGE_MAX_DAYS,
+    MAX_WATER_ML,
     MEALS_RANGE_MAX_DAYS,
     MEASUREMENT_ID_SOURCES,
     SLEEP_ID_SOURCES,
@@ -156,6 +157,7 @@ export function registerMetricsTools(ctx: ToolContext): void {
                     .number()
                     .int()
                     .positive()
+                    .max(MAX_WATER_ML)
                     .describe("Amount in milliliters (integer, > 0)."),
                 logged_at: z
                     .string()
