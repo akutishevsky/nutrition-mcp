@@ -24,6 +24,7 @@ import {
     MAX_CALORIES,
     MAX_GOAL_G,
     MAX_GOAL_MG,
+    MAX_WATER_ML,
     MAX_MACRO_G,
     MEAL_CONTRIBUTORS,
     MEAL_CONTRIBUTORS_META_KEY,
@@ -266,6 +267,32 @@ export function registerProtocolSuites(): void {
                         })
                     ).isError,
                 ).toBe(true);
+            });
+        });
+
+        // Both columns are integer, so an unbounded value reached Postgres as a
+        // raw "out of range" error, and a negative goal was stored (issue #76).
+        test("the water goal and a water entry are capped at MAX_WATER_ML", async () => {
+            expect(MAX_WATER_ML).toBe(100_000);
+            await withTools(null, async (call) => {
+                const goal = async (daily_water_ml: number | null) =>
+                    (await call("set_nutrition_goals", { daily_water_ml }))
+                        .isError ?? false;
+                const entry = async (amount_ml: number) =>
+                    (await call("log_water", { amount_ml })).isError ?? false;
+
+                for (const ok of [null, 0, 2000, MAX_WATER_ML])
+                    expect(await goal(ok), `goal ${ok}`).toBe(false);
+                // Rounded on write, not refused (toStoredInteger).
+                expect(await goal(2365.88)).toBe(false);
+                for (const bad of [-2000, MAX_WATER_ML + 1, 3e9])
+                    expect(await goal(bad), `goal ${bad}`).toBe(true);
+
+                expect(await entry(MAX_WATER_ML)).toBe(false);
+                const logged = db.waterInserted.length;
+                for (const bad of [-250, 0, MAX_WATER_ML + 1, 3e9])
+                    expect(await entry(bad), `entry ${bad}`).toBe(true);
+                expect(db.waterInserted).toHaveLength(logged);
             });
         });
 

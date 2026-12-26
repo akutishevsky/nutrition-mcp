@@ -55,7 +55,7 @@ import {
     MAX_CALORIES,
     MAX_GOAL_G,
     MAX_GOAL_MG,
-    MAX_WEEKDAY_WATER_ML,
+    MAX_WATER_ML,
     SUMMARY_RANGE_MAX_DAYS,
     SUMMARY_WIDGET_URI,
 } from "../constants.js";
@@ -127,12 +127,7 @@ const WEEKDAY_TARGETS = z.strictObject({
     daily_alcohol_g: limit(MAX_GOAL_G),
     daily_caffeine_mg: limit(MAX_GOAL_MG),
     daily_sodium_mg: limit(MAX_GOAL_MG),
-    daily_water_ml: z
-        .number()
-        .int()
-        .positive()
-        .max(MAX_WEEKDAY_WATER_ML)
-        .nullish(),
+    daily_water_ml: z.number().int().positive().max(MAX_WATER_ML).nullish(),
 } satisfies Record<DailyGoalColumn, z.ZodType>);
 
 // Two decimals, like the numeric goal columns, so a stored override and a
@@ -864,6 +859,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                 daily_water_ml: blankStringAsAbsent(
                     z.coerce
                         .number()
+                        .min(0)
+                        .max(MAX_WATER_ML)
                         .nullable()
                         .optional()
                         .describe(

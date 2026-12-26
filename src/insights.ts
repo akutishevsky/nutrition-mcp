@@ -222,12 +222,23 @@ export function coveredDailyAverage(
 
 const WINDOWS = [7, 14, 30] as const;
 
+/** The trailing windows a series of `length` days can fill. A series shorter
+ * than 30 days ends with its own length instead of a longer window, so "30d
+ * avg" is never the mean of fewer days. */
+function trailingWindows(length: number): number[] {
+    const longest = WINDOWS[WINDOWS.length - 1]!;
+    const fits = WINDOWS.filter((n) => n <= length);
+    return length > 0 && length < longest && !fits.some((n) => n === length)
+        ? [...fits, length]
+        : fits;
+}
+
 interface Trailing {
-    /** Window size asked for (7/14/30), before clamping to the data. */
+    /** Window size in calendar days (see trailingWindows). */
     n: number;
     /** Mean over the counting days in the window; null when there are none. */
     avg: number | null;
-    /** Days that counted, and calendar days the window actually spans. */
+    /** Days that counted, and calendar days in the window. */
     days: number;
     window: number;
     /** Calendar days in the window carrying any log at all (nonEmpty). For a
@@ -263,7 +274,7 @@ function fullSeries(
     return {
         values: buckets.map((b) => b[field] as number),
         dates: buckets.map((b) => b.date),
-        trailing: WINDOWS.map((n) => {
+        trailing: trailingWindows(buckets.length).map((n) => {
             const slice = buckets.slice(-n);
             const values = slice.map((b) => b[field] as number);
             return {
@@ -290,7 +301,7 @@ function coveredSeries(
     return {
         values: valuesOf(buckets),
         dates: carrying(buckets).map((b) => b.date),
-        trailing: WINDOWS.map((n) => {
+        trailing: trailingWindows(buckets.length).map((n) => {
             const slice = buckets.slice(-n);
             const values = valuesOf(slice);
             return {
