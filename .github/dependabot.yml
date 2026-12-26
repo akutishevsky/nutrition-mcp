@@ -1,0 +1,16 @@
+# Opens one PR a week with updates for the pinned GitHub Actions. They are
+# pinned to commits (see ci.yml), so nothing else moves them forward.
+#
+# GitHub reads this file from the default branch (main); its PRs go to dev, like
+# every other change. Not covered, so bump by hand: mcp-publisher in
+# publish-mcp.yml, the Supabase CLI version in ci.yml, and Bun.
+version: 2
+updates:
+    - package-ecosystem: github-actions
+      directory: /
+      target-branch: dev
+      schedule:
+          interval: weekly
+      groups:
+          actions:
+              patterns: ["*"]
