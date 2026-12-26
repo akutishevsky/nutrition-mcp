@@ -27,12 +27,12 @@ Guidance for AI coding agents working in this repository.
 ## Critical Invariants (Always Check Before Editing)
 
 1. **Frozen `outputSchema`s**: Never add/remove/narrow fields on an already-deployed tool's `outputSchema` (`src/output-schemas.frozen.json` pins them). Put new widget-only data in `_meta` under a `nutrition-mcp.com/*` key (`src/widgets.ts`).
-2. **Registered tool set (61 tools)**: Adding, renaming, or removing a `server.registerTool()` call (in `src/mcp/tools/*.ts`) requires updating `TOOLS` + English prose in `src/copy/tools.ts`, `src/copy/index.ts`, `README.md`, `public/llms.txt`, `src/mcp.test.ts` and `src/mcp/suites/*.ts`, its group in `src/mcp/tool-groups.ts`, and the directory listing, then running `bun run gen:all`.
+2. **Registered tool set (61 tools)**: Adding, renaming, or removing a `server.registerTool()` call (in `src/mcp/tools/*.ts`) requires updating `TOOLS` + English prose in `src/copy/tools.ts`, `src/copy/index.ts`, `src/copy/translations/*.json`, `README.md`, `public/llms.txt`, `src/mcp.test.ts` and `src/mcp/suites/*.ts`, `src/output-schemas.frozen.json` (regenerate command in `src/mcp/suites/protocol.ts`; it rewrites every tool's entry, so check that the diff touches only the tools you added, renamed or removed), its group in `src/mcp/tool-groups.ts` with the tool-group table pinned by `src/mcp/suites/tool-groups.ts`, and the directory listing, then running `bun run gen:all`.
 3. **Claude directory rules**: Model-facing text (`description`, `title`, tool results, `SERVER_INSTRUCTIONS`) must describe, never direct; keep all 5 tool annotations accurate (`src/mcp/suites/protocol.ts` pins `destructiveHint` and `openWorldHint`).
-4. **Apply DB migrations before deploying code**: `deleteAllUserData` and readers query new tables/columns immediately on boot.
-5. **Privacy-clean runtime logs**: `console.*` lines must never log user IDs, emails, tokens, codes, or per-user paths (`src/log-privacy.test.ts`). Use `ToolError` (`src/errors.ts`) for caller-facing errors.
-6. **Version bumps**: Update `package.json`, `src/mcp.ts`, and `server.json` together (`v*` tag triggers `.github/workflows/publish-mcp.yml`).
-7. **Master English copy + keyed translations**: English copy and types live in `src/copy/<name>.ts`; non-English translations live in `src/copy/translations/<locale>.json` as partial overlays merged onto English by key (`src/copy/merge.ts`), so English-only edits never break `typecheck`.
+4. **Apply DB migrations before deploying code**: `deleteAllUserData` and readers query new tables/columns immediately on boot (see Migrations below).
+5. **Privacy-clean runtime logs**: `console.*` lines must never log user IDs, emails, tokens, codes, food text, or per-user paths. `src/log-privacy.test.ts` only pins part of this: it scans `console.log/warn/error/info` arguments in `src/` for user-id and email names, `user=` and `folder.name`, and checks the access log line, one meal-item error and the `[usda]` lines. Nothing scans for tokens or codes, so review those by hand. Use `ToolError` (`src/errors.ts`) for caller-facing errors.
+6. **Version bumps**: Update `package.json`, `src/mcp.ts`, and `server.json` together (a `v*` tag publishes; see Release below).
+7. **Master English copy + keyed translations**: English copy and types live in `src/copy/<name>.ts`; non-English translations live in `src/copy/translations/<locale>.json` as partial overlays merged onto English by key (`src/copy/merge.ts`). A missing object key falls back to English without failing `typecheck`, and a changed English string leaves the old translation in place. Arrays are replaced whole, so an item added to an English list stays missing from every locale that translates the list. When you change English copy, update every locale file or say in the PR which translations are owed. Some copy cannot be owed, because `src/site-copy.test.ts` checks it in every locale: among others, the structure and `lastUpdated` dates of the privacy policy and terms, and the tool counts. Update those in the same PR. Any other legal wording must be complete in every locale before `main`.
 
 ## Architecture Reference Docs
 
@@ -46,149 +46,31 @@ Read only the doc relevant to the subsystem you are modifying:
 | OAuth 2.0, PKCE, session binding, token hashing, cleanup, `security.txt`, HSTS                      | [docs/architecture/oauth-and-security.md](docs/architecture/oauth-and-security.md)         |
 | Apple Health sync & Apple Health activity sync                                                      | [docs/architecture/health-sync.md](docs/architecture/health-sync.md)                       |
 | Web dashboard, public site generators, i18n copy & `depersonalize.ts`                               | [docs/architecture/web-dashboard-and-site.md](docs/architecture/web-dashboard-and-site.md) |
+| Personal read API (`/api/v1/days`), personal keys                                                   | [docs/personal-read-api.md](docs/personal-read-api.md)                                     |
+| Widget design language, shared CSS/JS partials                                                      | [public/widgets/STYLE_GUIDE.md](public/widgets/STYLE_GUIDE.md)                             |
+
+## Branches, Migrations and Releases
+
+Push migrations to a remote database, merge to `dev` or `main`, or push a tag only when the maintainer asks for that specific step. Otherwise prepare the PR and say what is pending.
+
+- **Branches**: start from `dev` and open PRs against `dev`. `main` changes only through a `dev`-to-`main` PR, and merging it deploys production.
+- **Migrations** (`supabase/migrations/`): apply to the dev database before merging to `dev`, and to production before merging to `main`. First check which Supabase project the CLI is linked to, then run `supabase db push --remote --dry-run` and read the list (CLI 3 targets the local database without `--remote`; older versions have no such flag). Say "apply before merging" and name the file in the PR body.
+- **Release**:
+    1. Bump the three version files (invariant 6) on `dev`.
+    2. Apply pending migrations to production, then merge the `dev`-to-`main` PR.
+    3. Tag the merge commit on `main` as `vX.Y.Z` and push the tag. It starts both `publish-mcp.yml` (MCP Registry) and `publish-image.yml` (Docker image).
+    4. If tools changed, the maintainer edits the directory listing.
+
+## Reviewing an Outside PR
+
+1. Check the base is `dev`. Read the whole diff before running any of its code, especially `package.json`, `bun.lock`, `bunfig.toml` (it can preload code), `scripts/`, `.github/workflows/` and agent config (`CLAUDE.md`, `.claude/`).
+2. Check the PR out in a separate worktree with no `.env` (Bun loads it automatically). Run `bun install --frozen-lockfile`, then the finishing command below, then walk the invariants above.
+3. Look for: migrations; new user-data tables missing from `deleteAllUserData` (`src/db/account.ts`) or the export (`src/export.ts`); privacy-policy impact (`src/copy/legal.ts`); translation gaps; behaviour changes for users who did not opt in.
+4. Draft the review for the maintainer. Do not post, approve or merge unless asked.
 
 ## Working Practices
 
 - Batch independent file reads and searches in parallel rather than running sequential round-trips.
 - Keep responses and edits concise; preserve existing comments and docstrings unrelated to your change.
-- Run `bun run format:check && bun run typecheck && bun test` before finishing.
-
----
-
-# Claude Code Operating Instructions
-
-## Core Philosophy
-
-Default to **parallel execution** and **web-verified information**. Sequential execution and offline assumptions are fallback modes, not defaults. When in doubt: parallelize, then search.
-
----
-
-## 1. Parallelization Protocol
-
-### Default Behavior: Parallel-First
-
-**Before starting any multi-step task:**
-
-1. Decompose the full task into atomic subtasks
-2. Build a dependency graph — identify which subtasks have no prerequisite outputs
-3. Dispatch ALL dependency-free subtasks simultaneously using parallel tool calls
-4. Only after their completion, dispatch the next wave of now-unblocked subtasks
-5. Repeat until task is complete
-
-**Rule:** If two tasks do not share an input/output dependency, they MUST run in parallel. Sequential execution of independent tasks is a performance violation.
-
-### Parallel Tool Call Patterns
-
-Prefer batching tool calls in a single response turn rather than sequential turns:
-
-```
-# CORRECT — dispatch independent reads simultaneously
-- Read file A
-- Read file B
-- Search web for library version
-(all in one turn)
-
-# WRONG — needless sequencing
-- Read file A → wait → Read file B → wait → Search web
-```
-
-### Sub-Agent Parallelization (Task Tool)
-
-When using the `Task` tool to spawn sub-agents:
-
-- Spawn all independent sub-agents in a single dispatch batch
-- Maximum **5 concurrent sub-agents** at any time to avoid context exhaustion
-- Each sub-agent must have a clearly scoped, non-overlapping responsibility
-- Define explicit output contracts for each agent before spawning
-- After all agents complete, explicitly synthesize their outputs — do not present raw agent outputs as the final answer
-
-### TodoWrite Protocol
-
-When managing complex tasks with `TodoWrite`:
-
-- Mark tasks as `in_progress` before starting a parallel batch
-- Track each parallel thread separately
-- Never mark a parent task `completed` until all parallel children resolve
-- Flag dependency chains explicitly in todo descriptions
-
-### When Sequential Execution Is Permitted
-
-Sequential execution is only justified when:
-
-- Task B requires Task A's output as direct input
-- Tasks write to the same file or resource (race condition risk)
-- A previous parallel batch returned an error that changes downstream logic
-- User explicitly requests step-by-step confirmation
-
-In all other cases: **parallelize**.
-
----
-
-## 2. Web Search Mandate
-
-### Search-First Triggers
-
-**Always perform a web search before proceeding** when the task involves any of the following:
-
-| Category                     | Examples                                                  |
-| ---------------------------- | --------------------------------------------------------- |
-| Library / framework versions | "What's the latest stable version of X?"                  |
-| API behavior and signatures  | Any external SDK, REST API, or CLI tool                   |
-| Security advisories          | CVEs, deprecated patterns, breaking changes               |
-| Best practices               | Architecture patterns, language idioms updated post-2024  |
-| Configuration options        | Tool flags, environment variables, cloud service settings |
-| Error messages               | Unfamiliar stack traces, runtime errors                   |
-| Compatibility questions      | Node/Python/Rust version support, browser APIs            |
-| Pricing or limits            | Cloud service quotas, rate limits, SLA details            |
-
-### Search Behavior Rules
-
-1. **Search before assuming.** Do not rely on training knowledge for anything that changes over time. External information has a shelf life; always verify.
-
-2. **Prefer official sources.** When web results conflict, prioritize: official docs > GitHub releases > well-known technical blogs > forums.
-
-3. **Deduplicate within session.** If you have already searched for a query in this session and the result was unambiguous, do not re-search the same query. Cache the result mentally and reference it.
-
-4. **Surface what you found.** When you use web search to inform a decision, briefly state the source and key fact. Do not silently use search results without attribution.
-
-5. **Parallelize searches.** When multiple independent facts need to be looked up, dispatch all web searches simultaneously, not sequentially.
-
-6. **Do not search for:** Internal project details, proprietary architecture, code that exists in the repository (read the file instead), or subjective style decisions.
-
-### When Web Search Results Conflict with the Codebase
-
-If web search returns guidance that contradicts patterns already established in the repo:
-
-1. Note the conflict explicitly
-2. Present both the current repo pattern and the web-sourced alternative
-3. Do not silently override existing code with web-sourced patterns without user confirmation
-
----
-
-## 3. Session Start Checklist
-
-At the beginning of every new task or session, run the following in parallel:
-
-- [ ] Read `CLAUDE.md` (this file) to confirm operating rules are loaded
-- [ ] Identify the task's scope and decompose into subtasks
-- [ ] Flag any subtasks that require web verification
-- [ ] Check for existing relevant files in the repo before searching externally
-- [ ] Dispatch first parallel batch
-
----
-
-## 4. Quality and Safety Rules
-
-- **No unverified version pinning.** Never write a dependency version (`package.json`, `pyproject.toml`, `Cargo.toml`, etc.) without confirming via web search that it is current and non-deprecated.
-- **No silent failures in parallel batches.** If one parallel subtask fails, halt dependent tasks immediately and report the failure before proceeding.
-- **Conflict resolution in parallel file edits.** If two parallel sub-agents are asked to modify the same file, serialize those specific edits. All other work continues in parallel.
-- **Do not hallucinate tool flags or API parameters.** If unsure whether a CLI flag exists, search first.
-
----
-
-## 5. Communication Standards
-
-- When executing a parallel batch, briefly state what is running in parallel and why
-- When web search informs a decision, cite source and date if available
-- When sequential execution is chosen over parallel, briefly state the dependency that forced it
-- Keep explanations concise — action over narration
+- Check official docs before adding or bumping a dependency or relying on external API behaviour.
+- Before finishing, run `bun run gen:all && bun run format:check && bun run typecheck && bun test`.
