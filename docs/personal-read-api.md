@@ -17,8 +17,9 @@ contains the account timezone (UTC by default) and one entry per local day,
 oldest first. Today reflects records already in Nutrition MCP. Reading does not
 trigger device sync.
 
-- Calories are gross intake in kcal. Goals reflect history and weekday settings,
-  before activity credit. Protein, carbs, fat and alcohol are in grams, water in ml.
+- Calories are gross intake in kcal. Goals reflect history, weekday settings
+  and any approved temporary calorie reduction for the date, before activity credit.
+  Protein, carbs, fat and alcohol are in grams, water in ml.
 - When alcohol tracking is off, both the intake and goal omit `alcohol_g`.
 - A missing value is null. A measured zero stays zero. A nutrient total sums
   only known amounts and can be incomplete when some meals lack that nutrient.

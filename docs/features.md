@@ -62,7 +62,7 @@ Say "import my meals" and an importer opens in the chat, where you pick the CSV 
 - `planned_meals.csv` and `planned_meal_items.csv` — the meal plan: meals planned ahead and not yet logged, and their ingredients.
 - `partner.csv` — the connection to a meal-planning partner or an open invite, if there is one, and which logged meals carry a partner's text.
 - `water.csv`, `active_calories.csv`, `sleep.csv`, `weight.csv` and `body_measurements.csv` — every entry.
-- `goals.csv` and `goals_history.csv` — current targets and limits, and how they changed.
+- `goals.csv` and `goals_history.csv` — current targets and limits, and how they changed. If you use weekly calorie adjustments, `goals.csv` also carries your limits and the dated reductions.
 - `profile.csv` and `account.csv` — settings and account details.
 - `telemetry.csv` — the tool-call log kept for the account.
 - `connections.csv` — the apps connected to the account, including the Apple Health sync link and each signed-in dashboard session.

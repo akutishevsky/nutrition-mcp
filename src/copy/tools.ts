@@ -1556,7 +1556,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         get_nutrition_goals: {
             description:
-                "See your current daily calorie and macro targets, any fiber target and sugar, caffeine or sodium limit, and — if you track alcohol — your alcohol limit.",
+                "See your current daily calorie and macro targets, any fiber target and sugar, caffeine or sodium limit, any temporary calorie reductions from today on, and — if you track alcohol — your alcohol limit.",
             params: {},
             example: "What are my daily targets?",
         },
