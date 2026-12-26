@@ -38,8 +38,13 @@ afterAll(() => {
     mock.module("./supabase.js", () => realSupabase);
 });
 
-const { authenticateBearer, banRepeatAuthFailures, rateLimit } =
-    await import("./middleware.js");
+const {
+    authenticateBearer,
+    banRepeatAuthFailures,
+    getClientIp,
+    rateLimit,
+    rateLimitAuth,
+} = await import("./middleware.js");
 const { _resetBuckets } = await import("./rate-limit.js");
 
 // Mirrors the /mcp wiring in index.ts: the ban guard runs ahead of the bearer
@@ -199,4 +204,148 @@ test("bans are per-IP and do not affect other clients", async () => {
     expect((await app.fetch(from("8.8.8.8"))).status).toBe(429);
     expect((await app.fetch(from("8.8.4.4"))).status).toBe(401);
     expect((await app.fetch(from("8.8.4.4", "valid-token"))).status).toBe(200);
+});
+
+// Documentation ranges only (RFC 5737, RFC 3849).
+const withHeaders = (headers: Record<string, string>, token?: string) =>
+    new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+            ...headers,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+    });
+
+async function resolvedIp(headers: Record<string, string>) {
+    const app = new Hono();
+    app.all("/mcp", (c) => c.text(getClientIp(c)));
+    return (await app.fetch(withHeaders(headers))).text();
+}
+
+test("do-connecting-ip is the client IP when it holds one valid address", async () => {
+    const others = {
+        "x-forwarded-for": "198.51.100.1, 198.51.100.2",
+        "x-real-ip": "198.51.100.3",
+    };
+    for (const ip of ["203.0.113.7", "2001:db8::7"]) {
+        expect(await resolvedIp({ ...others, "do-connecting-ip": ip })).toBe(
+            ip,
+        );
+    }
+});
+
+test("an invalid or missing do-connecting-ip falls back to the other headers", async () => {
+    for (const value of [
+        "",
+        "unknown",
+        "203.0.113",
+        "203.0.113.7:443",
+        "203.0.113.7, 203.0.113.8",
+    ]) {
+        const connecting = { "do-connecting-ip": value };
+        expect(
+            await resolvedIp({
+                ...connecting,
+                "x-forwarded-for": "198.51.100.1, 198.51.100.2",
+                "x-real-ip": "198.51.100.3",
+            }),
+        ).toBe("198.51.100.1");
+        expect(
+            await resolvedIp({ ...connecting, "x-real-ip": "198.51.100.3" }),
+        ).toBe("198.51.100.3");
+        expect(await resolvedIp(connecting)).toBe("unknown");
+    }
+    expect(await resolvedIp({ "x-forwarded-for": "198.51.100.1" })).toBe(
+        "198.51.100.1",
+    );
+    expect(await resolvedIp({})).toBe("unknown");
+});
+
+test("the auth rate limit is keyed on do-connecting-ip", async () => {
+    const app = new Hono();
+    app.all("/mcp", rateLimitAuth, (c) => c.json({ ok: true }));
+    const send = (ip: string, forwardedFor: string) =>
+        app.fetch(
+            withHeaders({
+                "do-connecting-ip": ip,
+                "x-forwarded-for": forwardedFor,
+            }),
+        );
+
+    const first = await send("203.0.113.7", "198.51.100.0");
+    const limit = Number(first.headers.get("X-RateLimit-Limit"));
+    for (let i = 1; i < limit; i++) {
+        expect((await send("203.0.113.7", `198.51.100.${i}`)).status).toBe(200);
+    }
+    expect((await send("203.0.113.7", "192.0.2.1")).status).toBe(429);
+
+    // Another client has its own bucket, whatever x-forwarded-for says.
+    const other = await send("203.0.113.8", "192.0.2.1");
+    expect(other.status).toBe(200);
+    expect(other.headers.get("X-RateLimit-Remaining")).toBe(String(limit - 1));
+});
+
+test("the ban and its log line are keyed on do-connecting-ip", async () => {
+    const { app } = buildApp();
+    const send = (ip: string, forwardedFor: string, token?: string) =>
+        app.fetch(
+            withHeaders(
+                { "do-connecting-ip": ip, "x-forwarded-for": forwardedFor },
+                token,
+            ),
+        );
+    const logSpy = spyOn(console, "log").mockImplementation(() => {});
+    try {
+        for (let i = 0; i < 20; i++) {
+            expect((await send("203.0.113.7", `198.51.100.${i}`)).status).toBe(
+                401,
+            );
+        }
+        expect((await send("203.0.113.7", "192.0.2.1")).status).toBe(429);
+        expect((await send("203.0.113.8", "192.0.2.1")).status).toBe(401);
+        expect(
+            (await send("203.0.113.8", "198.51.100.0", "valid-token")).status,
+        ).toBe(200);
+
+        const banLines = logSpy.mock.calls
+            .map((args) => String(args[0]))
+            .filter((line) => line.startsWith("[ban]"));
+        expect(banLines).toHaveLength(1);
+        expect(banLines[0]).toStartWith("[ban] 203.0.113.x ");
+    } finally {
+        logSpy.mockRestore();
+    }
+});
+
+test("a success clears the strikes of its do-connecting-ip", async () => {
+    const { app } = buildApp();
+    const send = (forwardedFor: string, token?: string) =>
+        app.fetch(
+            withHeaders(
+                {
+                    "do-connecting-ip": "203.0.113.7",
+                    "x-forwarded-for": forwardedFor,
+                },
+                token,
+            ),
+        );
+    for (let i = 0; i < 19; i++) {
+        expect((await send("198.51.100.1")).status).toBe(401);
+    }
+    expect((await send("198.51.100.2", "valid-token")).status).toBe(200);
+
+    // Without the reset, the first of these would be the 20th strike.
+    expect((await send("198.51.100.1")).status).toBe(401);
+    expect((await send("198.51.100.1")).status).toBe(401);
+});
+
+test("a ban with no client address logs a dash", async () => {
+    const { app } = buildApp();
+    const logSpy = spyOn(console, "log").mockImplementation(() => {});
+    try {
+        for (let i = 0; i < 20; i++) await app.fetch(withHeaders({}));
+        expect(String(logSpy.mock.calls[0]?.[0])).toStartWith("[ban] - ");
+    } finally {
+        logSpy.mockRestore();
+    }
 });

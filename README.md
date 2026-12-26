@@ -452,6 +452,26 @@ The project includes a `Dockerfile` for container-based deployment.
 3. The app auto-detects the Dockerfile and deploys on port `8080`
 4. Point your domain to the deployed URL
 
+### Behind your own proxy
+
+Rate limits, sign-in limits and temporary bans are applied per client IP address. The server reads that address from the first of these request headers that is present:
+
+1. `do-connecting-ip`, when it holds a single valid IP address (DigitalOcean App Platform adds it)
+2. `x-forwarded-for`, first entry
+3. `x-real-ip`
+
+On App Platform there is nothing to set up. Behind any other proxy, have the proxy set **one** of these headers to the client's address and remove the other two from incoming requests. A header that your proxy passes through unchanged is written by the caller, who could then avoid the limits or get someone else's address banned. Check this when you upgrade, even if your proxy already sets `x-forwarded-for`: older versions ignored `do-connecting-ip`, and it now takes priority.
+
+For example, in nginx, where an empty value removes the header:
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For "";
+proxy_set_header do-connecting-ip "";
+```
+
+If nginx is itself behind another proxy or a CDN, `$remote_addr` is that proxy's address, so restore the client's address first with nginx's `real_ip` module. With none of the three headers, all clients share one limit and one ban. Do not expose the server's port directly to the internet, because callers can then send any of these headers themselves.
+
 ### Prebuilt image
 
 Each release is also published as a multi-arch (amd64/arm64) image to GitHub Packages, built from the same `Dockerfile` with `DEPERSONALIZE=1`, so `bun run depersonalize` (see [Making it yours](#0-get-the-code)) has already stripped the maintainer's analytics, links, contact address and domain:

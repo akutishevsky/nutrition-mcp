@@ -609,6 +609,27 @@ describe("Apple Health sync routes", () => {
         }
     });
 
+    test("the access log masks the same client IP the limits use", async () => {
+        const log = spyOn(console, "log").mockImplementation(() => {});
+        try {
+            const send = (headers: Record<string, string>) =>
+                app.request("http://x/health-sync/connect/short", { headers });
+            await send({
+                "do-connecting-ip": "203.0.113.7",
+                "x-forwarded-for": "198.51.100.1",
+            });
+            await send({ "x-forwarded-for": "198.51.100.1" });
+            await send({});
+            const ips = log.mock.calls
+                .map((a) => String(a[0]))
+                .filter((line) => line.startsWith("[req]"))
+                .map((line) => line.match(/ ip=(\S+)/)?.[1]);
+            expect(ips).toEqual(["203.0.113.x", "198.51.100.x", "-"]);
+        } finally {
+            log.mockRestore();
+        }
+    });
+
     test("the shutdown gate answers the API in the envelope", async () => {
         setShuttingDownForTest(true);
         const r = await app.request("http://x/api/v1/health-sync/pending");
