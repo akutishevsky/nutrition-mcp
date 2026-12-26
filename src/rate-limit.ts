@@ -36,15 +36,15 @@ export const WRAPPED_LIMIT_PER_WINDOW = 10;
 // invite tokens one account can try.
 export const PARTNER_WRITE_LIMIT_PER_WINDOW = 20;
 // Process-wide counters for the two unauthenticated health-sync calls. The
-// per-IP auth limiter keys on getClientIp, which trusts a spoofable
-// x-forwarded-for, so a caller rotating that header gets a fresh bucket per
-// request. /start writes a pending row per call, so its counter is a hard cap
-// (60/min is far above real pairing traffic): it bounds those writes, at the
-// accepted price that a flood can hold off new pairings while it lasts (see
-// the /start route). /claim counts only FAILED claims, and is NOT a gate —
-// any caller could fill a global gate and switch pairing off for everyone,
-// while a claim needs two independent 256-bit secrets that no volume of
-// guesses finds. Going over its limit only flags the log line
+// per-IP auth limiter keys on getClientIp, which is only as reliable as the
+// proxy in front (without do-connecting-ip it is best effort), and one caller
+// can hold many addresses. /start writes a pending row per call, so its
+// counter is a hard cap (60/min is far above real pairing traffic): it bounds
+// those writes, at the accepted price that a flood can hold off new pairings
+// while it lasts (see the /start route). /claim counts only FAILED claims, and is
+// NOT a gate — any caller could fill a global gate and switch pairing off for
+// everyone, while a claim needs two independent 256-bit secrets that no volume
+// of guesses finds. Going over its limit only flags the log line
 // (`alert=claim_failures_high`).
 export const HEALTH_SYNC_START_GLOBAL_LIMIT = 60;
 // Per-IP budget of dashboard session-cookie lookups that came back invalid (a
@@ -59,14 +59,14 @@ export const HEALTH_SYNC_START_GLOBAL_LIMIT = 60;
 // would let an expired dashboard cookie shed the IP's /mcp traffic too.
 export const DASHBOARD_LOOKUP_FAILURE_LIMIT = 30;
 // Process-wide budget of the same failed lookups, for every IP together. The
-// per-IP bucket above keys on getClientIp, which trusts a spoofable
-// x-forwarded-for, so a caller rotating that header gets a fresh bucket per
-// request; this cap bounds the database reads failed lookups cost whatever
-// the headers say. Like HEALTH_SYNC_START_GLOBAL_LIMIT it is a hard cap, far
-// above real traffic (an expired cookie costs one or two). While it is spent,
-// a cookie lookup is refused before the read unless this process has seen
-// that session valid (src/dashboard-auth.ts's DashboardSessionCache): within
-// DASHBOARD_SESSION_CACHE_TTL_MS it passes with no read, and after that it
+// per-IP bucket above keys on getClientIp, which is only as reliable as the
+// proxy in front (without do-connecting-ip it is best effort), and one caller
+// can hold many addresses; this cap bounds the database reads failed lookups
+// cost whatever the headers say. Like HEALTH_SYNC_START_GLOBAL_LIMIT it is a
+// hard cap, far above real traffic (an expired cookie costs one or two). While
+// it is spent, a cookie lookup is refused before the read unless this process
+// has seen that session valid (src/dashboard-auth.ts's DashboardSessionCache):
+// within DASHBOARD_SESSION_CACHE_TTL_MS it passes with no read, and after that it
 // is revalidated by a read outside the budget, which a forged cookie cannot
 // reach. So a flood holds off only cookies this process has never validated,
 // never a dashboard in use or a sign-in that finished here.

@@ -48,8 +48,9 @@
 // cookie no session matches costs a database read, so past
 // DASHBOARD_LOOKUP_FAILURE_LIMIT of those in a minute from one IP, or
 // DASHBOARD_LOOKUP_FAILURE_GLOBAL_LIMIT from every IP together, lookups answer
-// 429 before the read. The per-IP key trusts a spoofable x-forwarded-for, so
-// the process-wide budget is what actually bounds the reads. Each lookup is
+// 429 before the read. The per-IP key (getClientIp) is only as reliable as
+// the proxy in front, and one caller can hold many addresses, so the
+// process-wide budget is what actually bounds the reads. Each lookup is
 // reserved against both budgets before its read and refunded once it proves
 // valid, so a concurrent burst cannot overrun them and live sessions never
 // spend them. So that a flood spending them cannot sign anyone out, a session

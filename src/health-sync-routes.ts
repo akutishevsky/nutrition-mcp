@@ -777,7 +777,7 @@ export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
     // ---- POST /start ----
     //
     // The process-wide cap is a trade-off, kept on purpose: it bounds the
-    // pending rows a caller rotating x-forwarded-for can make the database
+    // pending rows a caller using many addresses can make the database
     // write, at the price that such a caller can hold off NEW pairings while
     // it keeps the cap full. Nothing else is affected — existing links sync
     // through their own per-user bucket, and a refused /start is simply
@@ -1051,8 +1051,8 @@ export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
                 if (!pending || !pending.user_id) {
                     // A guess at the pair: a strike for this IP. Failures are
                     // also counted process-wide, as an alert in the log line
-                    // rather than a gate: a gate any caller rotating
-                    // x-forwarded-for could fill would switch pairing off for
+                    // rather than a gate: a gate any caller using many
+                    // addresses could fill would switch pairing off for
                     // everyone, and it would buy nothing — a claim needs two
                     // independent 256-bit secrets, which no volume of guesses
                     // finds.
