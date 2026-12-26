@@ -1,3 +1,4 @@
+import { PERSONAL_KEY_PREFIX } from "./token-hash.js";
 import type { Context, Next } from "hono";
 import { getUserIdByToken } from "./supabase.js";
 import { maskIp } from "./net.js";
@@ -61,14 +62,19 @@ export function recordAuthFailure(c: Context): void {
     }
 }
 
-// Shared 401 path. Every rejection also counts a strike against the client IP so
-// a client that never recovers eventually gets shed by banRepeatAuthFailures.
+// Personal keys are never OAuth credentials. A misconfigured integration
+// retrying one must not ban other MCP clients on its network.
 function rejectUnauthenticated(
     c: Context,
     error: "unauthorized" | "invalid_token",
     description: string,
 ) {
-    recordAuthFailure(c);
+    if (
+        !c.req
+            .header("Authorization")
+            ?.startsWith("Bearer " + PERSONAL_KEY_PREFIX)
+    )
+        recordAuthFailure(c);
 
     c.header(
         "WWW-Authenticate",
@@ -104,6 +110,7 @@ export const authenticateBearer = async (c: Context, next: Next) => {
     // refused the same way: it lives only in dashboard_sessions, and the
     // dashboard never reads a Bearer header.
     if (
+        token.startsWith(PERSONAL_KEY_PREFIX) ||
         token.startsWith(HEALTH_SYNC_TOKEN_PREFIX) ||
         token.startsWith(DASHBOARD_SESSION_PREFIX)
     ) {

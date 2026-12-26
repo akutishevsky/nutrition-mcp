@@ -1,3 +1,4 @@
+import { exportPersonalKeys, type KeyExport } from "./db/personal-keys.js";
 import {
     getSupabase,
     exportArchivePath,
@@ -1477,6 +1478,7 @@ export const EXPORT_ARCHIVE_FILES = [
     "account.csv",
     "telemetry.csv",
     "connections.csv",
+    "personal_api_keys.csv",
     "health_sync.csv",
     "README.txt",
 ] as const;
@@ -1537,6 +1539,7 @@ export function buildExportReadme(opts: {
         'account.csv  your sign-in account: one "account" row (account id, email address, when the account was created, when the email was confirmed, last sign-in, sign-in methods) and one "identity" row per sign-in method (the provider, the provider\'s id for you, and any name or picture it sent — Google accounts created before September 27, 2026 may still hold them).',
         `telemetry.csv ${rows(counts.telemetry)} — one per tool call your AI app made: which tool, when, whether it succeeded, how long it took, the error category if it failed, the date-range length asked for, the MCP session id, the protocol revision and the app name it reported. None of it contains what you logged.`,
         `connections.csv ${rows(counts.connections)} — the sign-in grants that keep your AI apps connected: each access token, refresh token and pending authorization code, with the app it was issued to where recorded, when it was issued and when it expires. The tokens themselves are not included — we store them only as one-way hashes. Access tokens do not record which app they belong to, so their client columns are empty. If Apple Health sync is connected, its link is one more row of kind "health_sync": when it was created, last used and last synced, when it expires, which totals it sends (synced_fields), the first day it may send (sync_start_date) and the iPhone's own timezone (device_timezone, a saved setting — the timestamps are still in the "timezone" column's zone). Its token is not included either. If the Nutrition MCP Activity shortcut is connected, its link is a row of kind "health_activity_sync" with the same dates and device_timezone; it sends nothing to Apple Health, so synced_fields and sync_start_date are empty, and its token is not included. Each web dashboard session (a browser signed in at ${siteHost}/dashboard) is a row of kind "dashboard_session": when you signed in (created_at), when it was last used (last_used_at, updated at most hourly) and when it ends if not used again (expires_at, 7 days after last use; a session also ends 30 days after sign-in at the latest, and the moment you sign out). Its cookie value is not included — we store it only as a one-way hash.`,
+        `personal_api_keys.csv ${rows(counts.personalKeys)} — personal key names, read permissions, creation, last use and expiry. Unused keys expire seven days after creation; successful reads renew them for seven days. No secrets, hashes or key fragments are included.`,
         `health_sync.csv ${rows(counts.healthSync)} — what Apple Health sync sent to your iPhone, one row per day, kept for ${HEALTH_SYNC_RETENTION_DAYS} days: the daily totals sent (${HEALTH_SYNC_FIELDS.join(", ")}), how many later top-ups were sent for the day (topup_seq) and when the first and last were sent. Each row is in its own "timezone" — the zone the day was counted in, which can differ from your account's if your phone was elsewhere — and its date and times are wall clocks there. An empty value was not sent; a row with no values was offered but not yet confirmed by the phone. Alcohol is never sent.`,
         "README.txt   this file.",
         "",
@@ -1611,6 +1614,7 @@ export interface ExportCounts {
      *  are any, and one row per web dashboard session. */
     connections: number;
     /** Days in health_sync.csv. */
+    personalKeys: number;
     healthSync: number;
 }
 
@@ -1644,6 +1648,7 @@ export async function exportAllData(
         getGoalsHistory?: (
             userId: string,
         ) => Promise<NutritionGoalsHistoryRow[]>;
+        getPersonalKeys?: typeof exportPersonalKeys;
         getDashboardSessions?: (
             userId: string,
         ) => Promise<DashboardSessionExportRow[]>;
@@ -1684,6 +1689,7 @@ export async function exportAllData(
         healthSyncDays,
         activitySyncLink,
         dashboardSessions,
+        personalKeys,
     ] = await Promise.all([
         getAllMeals(userId),
         getAllMealItems(userId),
@@ -1707,6 +1713,7 @@ export async function exportAllData(
         healthSync.getDaysForExport(userId),
         healthActivity.getActivityLinkStatus(userId),
         getDashboardSessions(userId),
+        (deps.getPersonalKeys ?? exportPersonalKeys)(userId),
     ]);
 
     const partnerMealIds = idsOfPartnerText(meals);
@@ -1730,6 +1737,7 @@ export async function exportAllData(
             (healthSyncLink ? 1 : 0) +
             (activitySyncLink ? 1 : 0) +
             dashboardSessions.length,
+        personalKeys: personalKeys.length,
         healthSync: healthSyncDays.length,
     };
 
@@ -1792,6 +1800,7 @@ export async function exportAllData(
         "profile.csv": buildProfileCsv(profile, tz),
         "account.csv": buildAccountCsv(account, tz),
         "telemetry.csv": buildTelemetryCsv(telemetry, tz),
+        "personal_api_keys.csv": buildPersonalKeysCsv(personalKeys, tz),
         "connections.csv": buildConnectionsCsv(
             connections,
             tz,
@@ -1913,4 +1922,22 @@ export function startExportCleanup(): void {
             sweepRunning = false;
         });
     }, SWEEP_INTERVAL_MS);
+}
+
+export function buildPersonalKeysCsv(keys: KeyExport[], tz: string): string {
+    return [
+        "name,scope,created_at,last_used_at,expires_at,timezone",
+        ...keys.map((k) =>
+            [
+                defuseFormula(k.name),
+                k.scope,
+                localOrNull(k.created_at, tz),
+                localOrNull(k.last_used_at, tz),
+                localOrNull(k.expires_at, tz),
+                tz,
+            ]
+                .map(csvEscape)
+                .join(","),
+        ),
+    ].join("\n");
 }

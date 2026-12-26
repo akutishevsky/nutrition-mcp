@@ -223,11 +223,15 @@ async function recordGoalsHistory(
 export async function getNutritionGoalsHistory(
     userId: string,
 ): Promise<NutritionGoalsHistoryRow[]> {
+    return (await getGoalsSnapshot(userId)).history;
+}
+
+export async function getGoalsSnapshot(userId: string) {
     const [stored, current] = await Promise.all([
         getStoredGoalsHistory(userId),
         getNutritionGoals(userId),
     ]);
-    return withCurrentGoals(stored, current);
+    return { current, history: withCurrentGoals(stored, current) };
 }
 
 /**

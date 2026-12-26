@@ -18,3 +18,5 @@ export function hashSecret(raw: string): string {
 export function newOpaqueToken(): string {
     return crypto.randomBytes(32).toString("base64url");
 }
+
+export const PERSONAL_KEY_PREFIX = "nmpk_";

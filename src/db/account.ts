@@ -192,6 +192,12 @@ export async function deleteAllUserData(userId: string): Promise<void> {
             `Failed to delete dashboard sessions: ${dashErr.message}`,
         );
 
+    const { error: keyError } = await sb
+        .from("personal_api_keys")
+        .delete()
+        .eq("user_id", userId);
+    if (keyError) throw new Error("Failed to delete personal API keys");
+
     // Then the meal-planning partner, so the other person stops seeing the plan
     // while it is being deleted. Removes both rows of the pair and clears
     // planned_by on the plans each added for the other: the ones this user

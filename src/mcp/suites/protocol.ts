@@ -693,6 +693,7 @@ export function registerProtocolSuites(): void {
                 "account.csv",
                 "telemetry.csv",
                 "connections.csv",
+                "personal_api_keys.csv",
                 "README.txt",
             ]) {
                 expect(desc, file).toContain(file);

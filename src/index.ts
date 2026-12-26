@@ -1,3 +1,5 @@
+import { createPersonalApi, isPersonalApiPath } from "./personal-api.js";
+import { createPersonalKeyRouter } from "./personal-key-api.js";
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { bodyLimit } from "hono/body-limit";
@@ -206,6 +208,7 @@ app.use(
         // on; everything else keeps the flat shape.
         onError: (c) =>
             isHealthSyncPath(new URL(c.req.url).pathname) ||
+            isPersonalApiPath(c.req.path) ||
             isDashboardApiPath(new URL(c.req.url).pathname)
                 ? c.json(
                       {
@@ -261,7 +264,9 @@ const corsMiddleware = cors({
 });
 app.use("*", (c, next) => {
     const path = new URL(c.req.url).pathname;
-    return isHealthSyncPath(path) || isDashboardPath(path)
+    return isHealthSyncPath(path) ||
+        isPersonalApiPath(path) ||
+        isDashboardPath(path)
         ? next()
         : corsMiddleware(c, next);
 });
@@ -315,7 +320,11 @@ app.use("*", async (c, next) => {
     }
     // The Apple Health sync API and the dashboard API answer in their own
     // `ok` envelope, which is what the shortcut and dashboard.js branch on.
-    if (path.startsWith("/api/v1/health-sync/") || isDashboardApiPath(path)) {
+    if (
+        path.startsWith("/api/v1/health-sync/") ||
+        isDashboardApiPath(path) ||
+        isPersonalApiPath(path)
+    ) {
         return c.json(
             {
                 ok: false,
@@ -372,6 +381,8 @@ app.route("/", createDashboardAuthRouter());
 app.route("/", createDashboardApiRouter());
 app.route("/", createDashboardWidgetRoute());
 app.route("/", createPartnerRouter());
+app.route("/", createPersonalKeyRouter());
+app.route("/", createPersonalApi());
 
 // MCP endpoint (protected). banRepeatAuthFailures runs first so a client stuck
 // in a failed-auth retry loop is rejected before any token verification.

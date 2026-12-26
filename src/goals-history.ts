@@ -84,7 +84,7 @@ export function scheduledColumns(
 
 /** The goals judged on each date: before `today` the ones in effect then, from
  * today on the current ones, with the date's weekday overrides applied. */
-function dailyGoalsResolver(
+export function dailyGoalsResolver(
     current: DailyGoals | null | undefined,
     history: readonly NutritionGoalsHistoryRow[],
     today: string,

@@ -114,6 +114,11 @@ const partnerWriteBuckets = new Map<string, number[]>();
 const dashboardLookupFailureBuckets = new Map<string, number[]>();
 const dashboardLookupFailureGlobalBuckets = new Map<string, number[]>();
 
+// Share the dashboard lookup algorithm and thresholds, never its counters.
+const personalFailures = new Map<string, number[]>();
+const globalPersonalFailures = new Map<string, number[]>();
+const personalReads = new Map<string, number[]>();
+
 // Periodically drop buckets whose newest entry is older than the window, so
 // a caller who stops making requests doesn't keep a slot in the Map forever.
 setInterval(() => {
@@ -128,6 +133,9 @@ setInterval(() => {
         dashboardBuckets,
         wrappedBuckets,
         partnerWriteBuckets,
+        personalReads,
+        personalFailures,
+        globalPersonalFailures,
         dashboardLookupFailureBuckets,
         dashboardLookupFailureGlobalBuckets,
     ]) {
@@ -280,13 +288,34 @@ export interface DashboardLookupReservation {
 // could not answer) is handed back with refundDashboardLookup, so only
 // failures stay counted.
 export function reserveDashboardLookup(ip: string): DashboardLookupReservation {
-    const perIp = peekWindow(
-        dashboardLookupFailureBuckets,
+    return reserveLookup(
         ip,
-        DASHBOARD_LOOKUP_FAILURE_LIMIT,
-    );
-    const global = peekWindow(
+        dashboardLookupFailureBuckets,
         dashboardLookupFailureGlobalBuckets,
+    );
+}
+export function refundDashboardLookup(ip: string, at: number) {
+    dropStamp(dashboardLookupFailureBuckets, ip, at);
+    dropStamp(dashboardLookupFailureGlobalBuckets, GLOBAL_KEY, at);
+}
+export function reservePersonalLookup(ip: string) {
+    return reserveLookup(ip, personalFailures, globalPersonalFailures);
+}
+export function refundPersonalLookup(ip: string, at: number) {
+    dropStamp(personalFailures, ip, at);
+    dropStamp(globalPersonalFailures, GLOBAL_KEY, at);
+}
+export function checkPersonalRateLimit(userId: string) {
+    return slidingWindow(personalReads, userId, 30);
+}
+function reserveLookup(
+    ip: string,
+    perIpBuckets: Map<string, number[]>,
+    globalBuckets: Map<string, number[]>,
+): DashboardLookupReservation {
+    const perIp = peekWindow(perIpBuckets, ip, DASHBOARD_LOOKUP_FAILURE_LIMIT);
+    const global = peekWindow(
+        globalBuckets,
         GLOBAL_KEY,
         DASHBOARD_LOOKUP_FAILURE_GLOBAL_LIMIT,
     );
@@ -300,15 +329,9 @@ export function reserveDashboardLookup(ip: string): DashboardLookupReservation {
         };
     }
     const at = Date.now();
-    pushStamp(dashboardLookupFailureBuckets, ip, at);
-    pushStamp(dashboardLookupFailureGlobalBuckets, GLOBAL_KEY, at);
+    pushStamp(perIpBuckets, ip, at);
+    pushStamp(globalBuckets, GLOBAL_KEY, at);
     return { allowed: true, at };
-}
-
-// Hand back a reservation whose lookup did not fail.
-export function refundDashboardLookup(ip: string, at: number): void {
-    dropStamp(dashboardLookupFailureBuckets, ip, at);
-    dropStamp(dashboardLookupFailureGlobalBuckets, GLOBAL_KEY, at);
 }
 
 // Record a failed lookup that was made without a reservation (a throttled
@@ -454,4 +477,7 @@ export function _resetBuckets(): void {
     partnerWriteBuckets.clear();
     dashboardLookupFailureBuckets.clear();
     dashboardLookupFailureGlobalBuckets.clear();
+    personalReads.clear();
+    personalFailures.clear();
+    globalPersonalFailures.clear();
 }
