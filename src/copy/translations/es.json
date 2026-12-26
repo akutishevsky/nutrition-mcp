@@ -359,13 +359,13 @@
         },
         "hub": {
             "heroEyebrow": "Alternativas MCP",
-            "heroTitleHtml": "Tu app de nutrición no tiene un <em>servidor MCP</em> oficial.",
-            "heroLead": "Apps como MyFitnessPal, Cronometer y Lose It! no ofrecen ninguna forma oficial de llevar tu diario desde Claude o ChatGPT. Nutrition MCP es una forma gratuita y de código abierto de controlar comidas, macros y peso hablando con tu IA, y además importa tu historial.",
+            "heroTitleHtml": "Tu diario de comidas, <em>dentro de tu IA</em>.",
+            "heroLead": "No encontramos ninguna forma oficial de registrar comidas en tu diario de MyFitnessPal, Cronometer o Lose It! desde Claude o ChatGPT (comprobado en diciembre de 2026). Nutrition MCP es una forma gratuita y de código abierto de controlar comidas, macros y peso hablando con tu IA, y además importa tu historial.",
             "ctaSeeExamples": "Ver ejemplos",
             "appsEyebrow": "¿Vienes de…?",
             "appsTitle": "Elige la app que usas ahora",
             "appsSub": "Descubre cómo se compara Nutrition MCP con la app que usas hoy y cómo trasladar a tu IA tanto el registro diario como tu historial.",
-            "noAppNote": "¿No ves tu app? La mayoría de las apps de nutrición tampoco publican un servidor MCP oficial, y Nutrition MCP funciona igual vengas de donde vengas.",
+            "noAppNote": "¿No ves tu app? Nutrition MCP funciona igual vengas de donde vengas.",
             "requestComparisonLinkText": "Pide una comparación",
             "importEyebrow": "Trae tu historial",
             "importTitle": "No tienes que empezar de cero",
@@ -569,14 +569,14 @@
         "appDesc": "¿{app} sin servidor MCP oficial? Nutrition MCP registra comidas y macros en Claude o ChatGPT: gratis, de código abierto y con importación CSV.",
         "appOgDesc": "{app} no tiene servidor MCP oficial. Nutrition MCP es una alternativa gratuita y de código abierto que registra comidas, macros y peso en Claude o ChatGPT, e importa tu historial de {app} desde una exportación CSV.",
         "hubTitle": "Alternativa a MyFitnessPal y Cronometer en Claude y ChatGPT",
-        "hubDesc": "MyFitnessPal, Cronometer y Lose It! no tienen servidor MCP oficial. Nutrition MCP: gratis, de código abierto, para Claude y ChatGPT, con importación CSV.",
-        "hubOgDesc": "Tu app de nutrición no tiene servidor MCP oficial. Nutrition MCP es una alternativa gratuita y de código abierto que funciona dentro de Claude o ChatGPT, e importa tu historial desde una exportación CSV."
+        "hubDesc": "Compara Nutrition MCP con MyFitnessPal, Cronometer, Lose It! y más: gratis, de código abierto, para Claude y ChatGPT, con importación CSV.",
+        "hubOgDesc": "Nutrition MCP es una alternativa gratuita y de código abierto a tu app de nutrición que funciona dentro de Claude o ChatGPT, e importa tu historial desde una exportación CSV."
     },
     "alternatives": {
         "myfitnesspal-mcp": {
-            "hubBlurb": "Sin servidor MCP oficial, y algunas funciones requieren un plan de pago. Descubre la alternativa gratuita y conversacional.",
+            "hubBlurb": "Sin servidor MCP público, y su app de ChatGPT no registra comidas. Descubre la alternativa gratuita y conversacional.",
             "cons": [
-                "Sin servidor MCP oficial: no puedes llevar tu diario desde Claude o ChatGPT",
+                "Sin servidor MCP público, y su app oficial de ChatGPT no puede registrar nada en tu diario",
                 "Buscar en una base de datos y elegir la entrada correcta de cada alimento",
                 "Algunas funciones, como el escáner de códigos de barras, requieren un plan de pago",
                 "Una app y una cuenta aparte, con anuncios en el plan gratuito"
@@ -608,12 +608,17 @@
                     "q": "¿Cómo funciona el registro sin la base de datos de alimentos de MyFitnessPal?",
                     "a": "Describes con tus palabras lo que comiste («un bowl de burrito de pollo con extra de arroz») y tu IA lo registra. Los alimentos genéricos toman sus valores de USDA FoodData Central cuando hay un registro, los envasados llegan por código de barras desde Open Food Facts y las estimaciones cubren el resto. No hay que buscar entre millones de entradas aportadas por usuarios ni adivinar cuál es la correcta, y cada cifra indica su origen."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "MyFitnessPal no tiene servidor MCP público y su app de ChatGPT no registra comidas. Nutrition MCP sí: gratis, de código abierto y con importación CSV.",
+                "answerBodyHtml": "El Model Context Protocol (MCP) es el estándar abierto que permite a asistentes de IA como Claude y ChatGPT conectarse a herramientas externas. MyFitnessPal no publica ningún servidor MCP que puedas añadir por tu cuenta. Sí tiene una app oficial en ChatGPT que sugiere recetas y calcula objetivos de calorías y macros, pero no puede registrar comidas en tu diario (comprobado en diciembre de 2026). Si quieres que tu IA registre lo que comes, eso es justo lo que hace Nutrition MCP.",
+                "mcpA": "Público, no. MyFitnessPal tiene una app oficial de ChatGPT para recetas y objetivos de calorías y macros, pero no puede registrar comidas en tu diario, y MyFitnessPal no publica ningún servidor MCP que puedas añadir a Claude u otro cliente (comprobado en diciembre de 2026). Existen algunos servidores no oficiales creados por la comunidad, pero MyFitnessPal no los desarrolla ni les da soporte. Nutrition MCP es un registro independiente, gratuito y de código abierto, que puede importar tu exportación CSV de MyFitnessPal."
+            }
         },
         "cronometer-mcp": {
-            "hubBlurb": "Sin servidor MCP oficial. Descubre la forma gratuita y conversacional de controlar calorías y macros dentro de tu IA.",
+            "hubBlurb": "Su servidor MCP oficial es de solo lectura y requiere ChatGPT y Cronometer Gold. Descubre la forma gratuita de registrar comidas conversando.",
             "cons": [
-                "Sin servidor MCP oficial: no puedes llevar tu diario desde Claude o ChatGPT",
+                "Su servidor MCP oficial alimenta un plugin de ChatGPT para suscriptores Gold y es de solo lectura: no puede registrar comidas",
                 "Registrar buscando en su base de datos, entrada por entrada",
                 "Algunas funciones requieren el plan de pago Gold",
                 "Una app aparte que abrir cada vez que comes"
@@ -645,7 +650,15 @@
                     "q": "¿Es Nutrition MCP tan preciso como Cronometer?",
                     "a": "No. Las cifras conversacionales no van a igualar la base de datos revisada, gramo a gramo, de Cronometer. En alimentos genéricos, Nutrition MCP usa valores de USDA FoodData Central cuando hay un registro y estimaciones si no lo hay; en alimentos envasados, la búsqueda por código de barras usa los datos de la etiqueta de Open Food Facts. Esas fuentes también pueden equivocarse, y cada cifra indica de dónde procede, así que comprueba todo lo que sea importante. Sacrificas algo de precisión a cambio de mucho menos esfuerzo al registrar."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "El servidor MCP de Cronometer es de solo lectura y para ChatGPT. Nutrition MCP registra comidas y macros en Claude o ChatGPT: gratis y con importación CSV.",
+                "heroLead": "Cronometer tiene uno, pero solo lee: un plugin de ChatGPT para suscriptores Gold que ve totales diarios y no puede registrar comidas. Nutrition MCP registra tus comidas con solo conversar, en Claude o ChatGPT, y es gratis y de código abierto.",
+                "answerTitle": "Sí, pero es de solo lectura y está pensado para ChatGPT.",
+                "answerBodyHtml": "El Model Context Protocol (MCP) es el estándar abierto que permite a asistentes de IA como Claude y ChatGPT conectarse a herramientas externas. Cronometer tiene un plugin oficial de ChatGPT que funciona con su propio servidor MCP. Requiere una suscripción a Cronometer Gold, ve totales diarios en lugar de alimentos o comidas concretas y no puede añadir ni modificar entradas del diario. Cronometer solo lo documenta para ChatGPT; no encontramos ningún conector oficial para Claude (comprobado en diciembre de 2026). Si quieres que tu IA registre lo que comes, eso es justo lo que hace Nutrition MCP.",
+                "mcpA": "Sí, con límites. El plugin oficial de Cronometer para ChatGPT funciona con su propio servidor Model Context Protocol (MCP). Es para suscriptores Gold, de solo lectura, y da totales diarios en lugar de alimentos o comidas concretas, así que no puede registrar lo que comes (comprobado en diciembre de 2026). También existen servidores no oficiales creados por la comunidad, pero Cronometer no los desarrolla ni les da soporte. Nutrition MCP es un registro independiente, gratuito y de código abierto, que anota comidas conversando y puede importar tu exportación CSV de Cronometer.",
+                "connectA": "No encontramos ningún conector oficial de Cronometer para Claude (comprobado en diciembre de 2026): Cronometer solo documenta su plugin para ChatGPT y para suscriptores Gold. Para registrar comidas desde Claude, una opción es Nutrition MCP, un servidor MCP gratuito que figura en el directorio de Claude: ábrelo en https://claude.ai/directory/nutrition-mcp, haz clic en Conectar, inicia sesión y empieza a registrar conversando."
+            }
         },
         "lose-it-mcp": {
             "hubBlurb": "Sin servidor MCP oficial. Registra tus comidas hablando con Claude o ChatGPT, gratis.",

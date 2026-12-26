@@ -55,7 +55,7 @@ import { iconUrl } from "./gen-icons.js";
 
 // The structural, non-translatable fields only. Every piece of prose about
 // an app (hubBlurb, cons, note, migrate, importSection, importFaq,
-// extraFaqs, freeAnswer) lives in src/copy/alternatives.ts's AppCopy,
+// extraFaqs, freeAnswer, mcpStatus) lives in src/copy/alternatives.ts's AppCopy,
 // keyed by `slug`, and is looked up per-locale via copyFor() below — see
 // that file's doc comments for what each field means and the accuracy
 // rules (Yazio/Lifesum not recognised by name, sniffed-then-confirmed
@@ -874,11 +874,14 @@ function faqsFor(
     return [
         {
             q: faq.mcpQ.replaceAll("{app}", app.name),
-            a: faq.mcpA.replaceAll("{app}", app.name),
+            a: (copy.mcpStatus?.mcpA ?? faq.mcpA).replaceAll("{app}", app.name),
         },
         {
             q: faq.connectQ.replaceAll("{app}", app.name),
-            a: faq.connectA.replaceAll("{app}", app.name),
+            a: (copy.mcpStatus?.connectA ?? faq.connectA).replaceAll(
+                "{app}",
+                app.name,
+            ),
         },
         ...copy.extraFaqs,
         {
@@ -936,8 +939,17 @@ function renderApp(app: App, locale: SiteLocale = "en"): string {
     // carry import — abandoning logged history is the top objection to switching.
     // app.name (the brand, e.g. "MyFitnessPal") is never translated — only
     // the {app} placeholder's surrounding template is locale-specific.
-    const desc = meta.appDesc.replaceAll("{app}", app.name);
-    const ogDesc = meta.appOgDesc.replaceAll("{app}", app.name);
+    // copy.mcpStatus replaces the shared "no official MCP server" template for
+    // apps that do offer something official (see McpStatusCopy).
+    const status = copy.mcpStatus;
+    const desc = (status?.metaDesc ?? meta.appDesc).replaceAll(
+        "{app}",
+        app.name,
+    );
+    const ogDesc = (status?.metaDesc ?? meta.appOgDesc).replaceAll(
+        "{app}",
+        app.name,
+    );
     const title = meta.appTitle.replaceAll("{app}", app.name);
     const faqs = faqsFor(app, copy, ui);
     // "Plain" AltUiCopy strings (see src/copy/alt-ui.ts's field docs) are
@@ -1036,7 +1048,7 @@ ${crumbNav(
                         <h1 id="app-title" class="nm-h1 alt-h1">${raw(ui.app.heroTitleHtml)}</h1>
                     </div>
                     <div class="alt-hero-side">
-                        <p class="alt-lead">${t(ui.app.heroLead)}</p>
+                        <p class="alt-lead">${t(status?.heroLead ?? ui.app.heroLead)}</p>
                         <div class="alt-actions">
                             <a class="nm-btn nm-btn-ink" href="#switch">${t(ui.app.ctaConnect)}<i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
                             <a class="nm-btn nm-btn-glass" href="#compare">${t(ui.app.ctaSeeComparison)}</a>
@@ -1050,9 +1062,9 @@ ${noticeBand(locale, `/${app.slug}`)}
                 <div class="nm-card nm-card-lg alt-answer" data-reveal>
                     <div class="alt-stack">
                         <p class="nm-eyebrow">${t(ui.app.answerEyebrow)}</p>
-                        <h2 id="answer-title" class="nm-h2">${t(ui.app.answerTitle)}</h2>
+                        <h2 id="answer-title" class="nm-h2">${t(status?.answerTitle ?? ui.app.answerTitle)}</h2>
                     </div>
-                    <p class="alt-answer-body">${raw(ui.app.answerBodyHtml)}</p>
+                    <p class="alt-answer-body">${raw(status?.answerBodyHtml ?? ui.app.answerBodyHtml)}</p>
                 </div>
             </section>
 

@@ -10,6 +10,7 @@ import {
 } from "./copy/tools.js";
 import { chromeFor } from "./copy/chrome.js";
 import { altUiFor } from "./copy/alt-ui.js";
+import { ALTERNATIVES_COPY } from "./copy/alternatives.js";
 import {
     PRIVACY,
     TERMS,
@@ -189,6 +190,45 @@ test("the Cronometer page says its caffeine column crosses over", async () => {
     expect(html).toContain("headed in grams is left unmapped");
     // The out-of-scope claim is still not made anywhere on the page.
     expect(html).not.toContain("caffeine from Open Food Facts");
+});
+
+// Cronometer has an official (read-only) MCP server and MyFitnessPal an
+// official ChatGPT app, so the shared "no official MCP server" template is
+// wrong for the first and incomplete for the second. A locale missing the
+// override would quietly fall back to English.
+test("Cronometer and MyFitnessPal pages describe their official AI offering in every locale", async () => {
+    const en = ALTERNATIVES_COPY.en!;
+    for (const locale of SITE_LOCALES) {
+        const copy = ALTERNATIVES_COPY[locale]!;
+        const ui = altUiFor(locale);
+        const dir = locale === "en" ? "./public" : `./public/${locale}`;
+        for (const [slug, file, name] of [
+            ["cronometer-mcp", "cronometer", "Cronometer"],
+            ["myfitnesspal-mcp", "myfitnesspal", "MyFitnessPal"],
+        ] as const) {
+            const status = copy[slug].mcpStatus!;
+            for (const [key, value] of Object.entries(en[slug].mcpStatus!)) {
+                const own = status[key as keyof typeof status];
+                expect(own, `${locale} ${slug} ${key}`).toBeTruthy();
+                if (locale !== "en") {
+                    expect(own, `${locale} ${slug} ${key}`).not.toBe(value);
+                }
+            }
+            const html = await Bun.file(
+                `${dir}/alternatives/${file}.html`,
+            ).text();
+            expect(html).toContain(status.answerBodyHtml!);
+            expect(html).not.toContain(
+                ui.app.answerBodyHtml.replaceAll("{app}", name),
+            );
+        }
+        const cronometer = await Bun.file(
+            `${dir}/alternatives/cronometer.html`,
+        ).text();
+        expect(cronometer).not.toContain(
+            ui.app.answerTitle.replaceAll("{app}", "Cronometer"),
+        );
+    }
 });
 
 // What `export_all_data` puts in the ZIP. Every page now makes some version of
