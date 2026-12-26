@@ -281,13 +281,17 @@ export const DIGEST_META_KEY = "nutrition-mcp.com/digest";
 
 /**
  * The user's widget display preferences that a widget needs at render time,
- * `{ v: 1, expanded?: true, pinned?: ["protein_g", …] }`: `expanded` is profiles.widgets_expanded (set via
+ * `{ v: 1, expanded?: true, pinned?: ["protein_g", …], locale_unset?: true }`: `expanded` is profiles.widgets_expanded (set via
  * set_widget_display's `expanded`), and makes every widget with a Show more
  * button open with it already pressed. `pinned` is profiles.pinned_metrics as
  * payload field names (src/pinned-metrics.ts), at most 3 in display order: the
  * nutrient cards meal-logged keeps under its calorie gauge (`pinnedKeys` in
- * shared/bridge.js); the other widgets ignore it. Each is sent only when set, so
- * a user who never opted in gets byte-identical results. In `_meta` because output
+ * shared/bridge.js); the other widgets ignore it. Each of the two is sent
+ * only when set. `locale_unset` marks a user who never ran set_language: the
+ * frozen schemas make structuredContent.locale a plain string, so it says "en"
+ * for them too, and without this flag a widget cannot tell that default from a
+ * chosen English (`withHostLocale` in shared/bridge.js then uses the host's
+ * language). In `_meta` because output
  * schemas are frozen; read once, in shared/bridge.js (`widgetPrefs`), which
  * every template includes, so the literal is repeated there only. A host that
  * drops `_meta`, or still runs a cached pre-change widget, opens collapsed.

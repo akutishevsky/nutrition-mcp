@@ -43,6 +43,7 @@ import { type AlcoholDisplay } from "./meal-listing.js";
 import type { PinnedMetric } from "./pinned-metrics.js";
 import {
     alcoholTrackingEnabledFromProfile,
+    localeFromProfile,
     getMealsInRange,
     getNutritionGoals,
     getProfile,
@@ -81,6 +82,7 @@ export function registerTools(
     surface?: ToolSurface,
     only?: RegistrationFilter,
     pinnedMetrics: readonly PinnedMetric[] = [],
+    localeUnset = false,
 ) {
     const server: RegistrationTarget = only
         ? filteredRegistrations(mcpServer, only)
@@ -104,6 +106,7 @@ export function registerTools(
         widgetsEnabled,
         widgetsExpanded,
         pinnedMetrics,
+        localeUnset,
     );
 
     const ctx: ToolContext = {
@@ -478,6 +481,8 @@ export async function buildMcpServer(
         surface,
         only,
         pinnedMetricsFromProfile(profile),
+        // Sent to the dashboard too: it reports its page's language as the host's.
+        localeFromProfile(profile) === null,
     );
     return server;
 }

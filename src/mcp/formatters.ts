@@ -706,6 +706,31 @@ export function missingNutrientNote(meal: Meal, itemCount = 0): string {
     return `\n\n(Not recorded on this meal: ${missing.join(", ")}. A missing value is not a zero — it leaves the whole day out of that nutrient's totals, averages and goal line. ${fill}; 0 records a food that genuinely has none.)`;
 }
 
+/** Whether a description reads as a list of foods, in any language: three or
+ * more separated parts that each name something and carry a number. Strict on
+ * purpose, since "Greek yogurt, 2% fat, 150 g" is one food; a list without
+ * amounts is missed. Commas in brackets or between digits ("2,5%") do not
+ * separate. */
+export function listsSeveralFoods(description: string): boolean {
+    return (
+        description
+            .replace(/[(\uFF08][^()\uFF08\uFF09]*[)\uFF09]/gu, (m) =>
+                m.replace(/[,;+\u3001\uFF0C\uFF1B\u060C]/gu, " "),
+            )
+            .split(/(?<!\d),|,(?!\d)|[;+\n\u3001\uFF0C\uFF1B\u060C]/u)
+            .filter((p) => /\d/.test(p) && /\p{L}{3}/u.test(p)).length >= 3
+    );
+}
+
+/** log_meal's note for a meal whose description lists foods but which came
+ * without items; "" otherwise. */
+export function totalsOnlyMealNote(
+    meal: Pick<Meal, "id" | "description">,
+): string {
+    if (!listsSeveralFoods(meal.description)) return "";
+    return `\n\n(Logged from its totals, so this meal has no per-ingredient breakdown: the server does not split the description. update_meal can add one to id ${meal.id} through items, each with its own amount and nutrients.)`;
+}
+
 // lookup_barcode's two Open Food Facts fallbacks. A lookup is often only a
 // question about the product, so neither text presumes the meal gets logged:
 // they say what evidence is left, not what to write (directory policy 2.D).

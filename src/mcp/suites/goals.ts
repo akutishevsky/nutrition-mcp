@@ -779,6 +779,7 @@ export function registerGoalSuites(): void {
                 widgetsEnabled?: boolean;
                 widgetsExpanded?: boolean;
                 pinnedMetrics?: PinnedMetric[];
+                localeUnset?: boolean;
             }) => {
                 let meta: unknown = "unset";
                 await withTools(
@@ -814,6 +815,10 @@ export function registerGoalSuites(): void {
             });
             // Off (the default): the result is exactly what it was before.
             expect(await prefsOf({})).toBeUndefined();
+            expect(await prefsOf({ localeUnset: true })).toEqual({
+                v: 1,
+                locale_unset: true,
+            });
             // Widgets off: nothing would read it.
             expect(
                 await prefsOf({ widgetsEnabled: false, widgetsExpanded: true }),
@@ -1594,7 +1599,7 @@ export function registerGoalSuites(): void {
             await withTools(null, async (call) => {
                 const text = textOf(await call("get_profile"));
                 expect(text).toContain(
-                    "Language: not set (defaulting to English).",
+                    "Language: not set (widgets follow the host's language",
                 );
                 expect(text).toContain("set_language");
                 expect(text).not.toContain("Call set_");
@@ -1609,7 +1614,7 @@ export function registerGoalSuites(): void {
             await withTools(null, async (call) => {
                 const text = textOf(await call("get_profile"));
                 expect(text).toContain(
-                    "Language: not set (defaulting to English).",
+                    "Language: not set (widgets follow the host's language",
                 );
             });
         });

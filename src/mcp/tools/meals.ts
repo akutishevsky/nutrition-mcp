@@ -63,6 +63,7 @@ import {
     itemSourcesNoteFor,
     notUuidText,
     sourcesNoteFor,
+    totalsOnlyMealNote,
 } from "../formatters.js";
 import {
     addedSugarRequiredNow,
@@ -117,7 +118,7 @@ export function registerMealsTools(ctx: ToolContext): void {
                 // NUTRIENT_COVERAGE rather than restated, because
                 // SERVER_INSTRUCTIONS carries the same paragraph and many hosts
                 // surface only one of the two.
-                "Log a meal entry with nutritional information. A meal can also be logged with an items list, each ingredient with its amount and nutrients; its totals are then the sum of the items, and the totals fields are not sent alongside. Calories and macros are estimates unless they come from a label, a barcode lookup or published nutrition, and the quantity or portion eaten is the input those estimates are made from. For a barcode — typed, or the digits printed under it in a photo of the package — lookup_barcode returns the product's label data, which is scaled to the amount eaten; when no product is found, the result says so. For a branded product or chain item without a barcode, the label or the published per-item nutrition is used where available; otherwise the figures are estimated from the ingredients and portion. For a photo of a plated or prepared meal, whether it is from a restaurant (and which one, if the user says) or homemade determines the evidence: a chain's published nutrition, a menu or ingredient list if the user shares it or it is available to you, and past logs via search_meals, which surface variations and ingredients the photo cannot show. For a meal logged from a photo, call this tool only after the meal is confirmed: which variation each dish is, how much was eaten (in household measures such as a glass, a handful or a tablespoon rather than grams), and hidden ingredients like oil, sugar or sauce are resolved and the user has agreed to the summary — or has asked to just log it. Write the confirmed portions into the description (e.g. 'Oatmeal (1 glass raw oats, 2 glasses milk) with banana') so future searches are self-describing, and for a restaurant meal the user named, include the restaurant name as they gave it (e.g. 'Pad thai with chicken (1 plate, finished) at Thai Basil'). Include a neighbourhood or city only if the user stated it — do not infer a location the user did not state.\n\n" +
+                "Log a meal entry with nutritional information. A meal of several foods or ingredients is recorded with an items list, each one with its own amount and nutrients, its name in the user's language; the meal's totals are then the sum of the items, and the totals fields are not sent alongside. The items are what the per-ingredient breakdown is made from: foods listed only in the description, in any language, are plain text the server does not split, and the meal then shows as a total only. A single food needs no items. Calories and macros are estimates unless they come from a label, a barcode lookup or published nutrition, and the quantity or portion eaten is the input those estimates are made from. For a barcode — typed, or the digits printed under it in a photo of the package — lookup_barcode returns the product's label data, which is scaled to the amount eaten; when no product is found, the result says so. For a branded product or chain item without a barcode, the label or the published per-item nutrition is used where available; otherwise the figures are estimated from the ingredients and portion. For a photo of a plated or prepared meal, whether it is from a restaurant (and which one, if the user says) or homemade determines the evidence: a chain's published nutrition, a menu or ingredient list if the user shares it or it is available to you, and past logs via search_meals, which surface variations and ingredients the photo cannot show. For a meal logged from a photo, call this tool only after the meal is confirmed: which variation each dish is, how much was eaten (in household measures such as a glass, a handful or a tablespoon rather than grams), and hidden ingredients like oil, sugar or sauce are resolved and the user has agreed to the summary — or has asked to just log it. Write the confirmed portions into the description (e.g. 'Oatmeal (1 glass raw oats, 2 glasses milk) with banana') so future searches are self-describing, and for a restaurant meal the user named, include the restaurant name as they gave it (e.g. 'Pad thai with chicken (1 plate, finished) at Thai Basil'). Include a neighbourhood or city only if the user stated it — do not infer a location the user did not state.\n\n" +
                 NUTRIENT_COVERAGE +
                 "\nPutting '180 mg caffeine' or '6 g fiber' in notes or in the description instead of in the field leaves it out of every total, goal and chart.",
             annotations: {
@@ -342,6 +343,13 @@ export function registerMealsTools(ctx: ToolContext): void {
                         deduplicated ? undefined : (items?.length ?? 0),
                     );
 
+                    // Reaches a client still on a cached tools/list, whose
+                    // log_meal text does not say what items are for.
+                    const totalsOnlyNote =
+                        deduplicated || items || foodRef !== undefined
+                            ? ""
+                            : totalsOnlyMealNote(meal);
+
                     // Content only: the values are stored as sent (see
                     // saturatedAboveFatNote). A replay that matched an existing
                     // meal reports that meal's own values, so it is not
@@ -368,7 +376,7 @@ export function registerMealsTools(ctx: ToolContext): void {
                                     (meal.alcohol_g ?? 0) > 0,
                                     alcohol,
                                     "Alcohol saved with this meal",
-                                )}${missingNote}${note}`,
+                                )}${missingNote}${totalsOnlyNote}${note}`,
                             },
                         ],
                         structuredContent,
@@ -402,7 +410,7 @@ export function registerMealsTools(ctx: ToolContext): void {
             },
             ...uiMeta(IMPORT_MEALS_WIDGET_URI),
         },
-        async () => {
+        withWidgetPrefs(async () => {
             return withAnalytics(
                 "start_meal_import",
                 async () => {
@@ -428,7 +436,7 @@ export function registerMealsTools(ctx: ToolContext): void {
                 },
                 analytics,
             );
-        },
+        }),
     );
 
     server.registerTool(

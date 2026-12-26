@@ -414,10 +414,11 @@ export function totalsSentWithItems(
     return MEAL_NUTRIENT_KEYS.filter((k) => args[k] !== undefined);
 }
 
-/** The refusal for totals sent beside items. */
+/** The refusal for totals sent beside items. It says which half to keep: a
+ * retry that drops the items instead saves the meal without its breakdown. */
 export function totalsWithItemsError(keys: MealNutrientKey[]): ToolError {
     return invalid(
-        `Send either items or the meal totals (${keys.join(", ")}), not both: with items the totals are the sum of the items.`,
+        `Nothing was saved: items and the meal totals (${keys.join(", ")}) cannot be sent together. The server sums the totals from the items, so the same items without ${keys.join(", ")} are accepted and keep the per-ingredient breakdown.`,
     );
 }
 
