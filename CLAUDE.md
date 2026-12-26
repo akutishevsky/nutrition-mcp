@@ -14,7 +14,7 @@ Guidance for AI coding agents working in this repository.
 - `bun run src/index.ts` — run the server (`bun --watch src/index.ts` for watch mode)
 - `bun test` — run all tests (`bun test src/path/to/file.test.ts` for a single file)
 - `bun run format` / `bun run format:check` — `bun fmt`, configured in `bunfig.toml` (4-space indentation; CI-gated)
-- `bun run lint` — `bun lint`, configured in `bunfig.toml`; warnings fail too (CI-gated)
+- `bun run lint` — `bun lint`, configured in `bunfig.toml`; warnings fail too (CI-gated). Cognitive complexity is capped at 15 per function; older offenders are counted per file in `eslint-suppressions.json`. Simplify new code rather than raising a count, and run `bun run lint --prune-suppressions` after bringing an old function under the limit
 - `bun run typecheck` — typecheck `src/` with `bun check` via `scripts/typecheck.ts` (CI-gated)
 - `bun run gen:all` — regenerate `public/*.html` and `public/sitemap.xml` (CI runs this before tests)
 - `bun run harness` — local MCP Apps widget host simulator (`scripts/widget-harness.ts`)
