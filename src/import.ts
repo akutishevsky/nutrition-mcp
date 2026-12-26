@@ -681,9 +681,10 @@ function checkMacro(
 
 /** Text that Postgres cannot store, which would otherwise surface as a thrown
  *  insert error mid-batch. Checked against the DECODED form because insertMeal
- *  decodes escape sequences on write. */
+ *  decodes escape sequences on write. The `u` flag makes the range match only an
+ *  unpaired surrogate: without it, both halves of every emoji match too. */
 function unstorableText(decoded: string): boolean {
-    return /\u0000/.test(decoded) || /[\uD800-\uDFFF]/.test(decoded);
+    return /\u0000/.test(decoded) || /[\uD800-\uDFFF]/u.test(decoded);
 }
 
 export function validateRow(
