@@ -120,7 +120,7 @@ export interface AltUiCopy {
 
     hub: {
         heroEyebrow: string;
-        /** Raw HTML: "Your nutrition app has no official <em>MCP server</em>." */
+        /** Raw HTML: "Your food log, <em>inside your AI</em>." */
         heroTitleHtml: string;
         heroLead: string;
         ctaSeeExamples: string;
@@ -252,10 +252,9 @@ export const ALT_UI_EN: AltUiCopy = {
 
     hub: {
         heroEyebrow: "MCP alternatives",
-        heroTitleHtml:
-            "Your nutrition app has no official <em>MCP server</em>.",
+        heroTitleHtml: "Your food log, <em>inside your AI</em>.",
         heroLead:
-            "Apps like MyFitnessPal, Cronometer, and Lose It! offer no official way to log your diary from Claude or ChatGPT. Nutrition MCP is a free, open-source way to track meals, macros, and weight by talking to your AI — and it imports your history.",
+            "We found no official way to log meals to your MyFitnessPal, Cronometer, or Lose It! diary from Claude or ChatGPT (checked December 2026). Nutrition MCP is a free, open-source way to track meals, macros, and weight by talking to your AI — and it imports your history.",
         ctaSeeExamples: "See examples",
 
         appsEyebrow: "Switching from…",
@@ -263,7 +262,7 @@ export const ALT_UI_EN: AltUiCopy = {
         appsSub:
             "See how Nutrition MCP compares to the tracker you use today — and how to move your logging, and your existing history, into your AI.",
         noAppNote:
-            "Don't see your app? Most nutrition apps don't publish an official MCP server either — Nutrition MCP works the same way regardless of what you're switching from.",
+            "Don't see your app? Nutrition MCP works the same way regardless of what you're switching from.",
         requestComparisonLinkText: "Request a comparison",
 
         importEyebrow: "Bringing your history",

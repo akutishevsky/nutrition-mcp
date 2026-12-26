@@ -365,13 +365,13 @@
         },
         "hub": {
             "heroEyebrow": "支持 MCP 的替代方案",
-            "heroTitleHtml": "常用的营养应用没有官方 <em>MCP 服务器</em>？",
-            "heroLead": "MyFitnessPal、Cronometer 和 Lose It! 等应用没有提供从 Claude 或 ChatGPT 直接记饮食的官方接口。使用免费开源的 Nutrition MCP，可以在聊天中记录饮食，还能导入过去的数据。",
+            "heroTitleHtml": "把饮食日记放进<em>你的 AI 助手</em>。",
+            "heroLead": "我们没有找到从 Claude 或 ChatGPT 向 MyFitnessPal、Cronometer 或 Lose It! 写入饮食日记的官方方式（2026 年 12 月核实）。使用免费开源的 Nutrition MCP，可以在聊天中记录饮食，还能导入过去的数据。",
             "ctaSeeExamples": "查看示例",
             "appsEyebrow": "从其他应用迁移",
             "appsTitle": "选择你正在使用的应用",
             "appsSub": "对比你常用的应用和 Nutrition MCP，看看如何迁移历史数据，以后直接在聊天里记饮食。",
-            "noAppNote": "没找到你的应用？许多营养应用都没有官方 MCP 服务器。你仍然可以试用 Nutrition MCP，也可以告诉我们希望看到哪款应用的对比。",
+            "noAppNote": "没找到你的应用？无论你从哪款应用转过来，Nutrition MCP 的用法都一样。你也可以告诉我们希望看到哪款应用的对比。",
             "requestComparisonLinkText": "申请添加对比",
             "importEyebrow": "迁移历史记录",
             "importTitle": "保留以往的记录",
@@ -582,14 +582,14 @@
         "appDesc": "{app} 没有官方 MCP 服务器？试试免费开源的 Nutrition MCP，直接在 Claude 或 ChatGPT 中记饮食。",
         "appOgDesc": "{app} 暂无官方 MCP 服务器。你可以在 Claude 或 ChatGPT 中使用免费开源的 Nutrition MCP，导入 {app} 的记录。",
         "hubTitle": "在 Claude 和 ChatGPT 中替代 MyFitnessPal 和 Cronometer",
-        "hubDesc": "MyFitnessPal、Cronometer 和 Lose It! 暂无官方 MCP 服务器。使用 Nutrition MCP，在 Claude 或 ChatGPT 中免费记录饮食。",
-        "hubOgDesc": "常用的营养应用没有官方 MCP 服务器？试试免费开源的 Nutrition MCP，直接在 AI 助手里记饮食。"
+        "hubDesc": "比较 Nutrition MCP 与 MyFitnessPal、Cronometer、Lose It! 等应用：免费开源，可在 Claude 和 ChatGPT 中记录饮食，支持导入 CSV。",
+        "hubOgDesc": "Nutrition MCP 是营养应用的免费开源替代方案，直接在 Claude 或 ChatGPT 里记饮食，还能从 CSV 导入过去的数据。"
     },
     "alternatives": {
         "myfitnesspal-mcp": {
-            "hubBlurb": "暂无官方 MCP 服务器，部分功能需要付费。了解如何免费通过对话记录饮食。",
+            "hubBlurb": "没有公开的 MCP 服务器，ChatGPT 应用也不能记录饮食。了解如何免费通过对话记录饮食。",
             "cons": [
-                "暂无官方 MCP 服务器，无法从 Claude 或 ChatGPT 直接写入饮食日记",
+                "没有公开的 MCP 服务器，官方 ChatGPT 应用也无法写入饮食日记",
                 "搜索数据库并为每个项目选择正确的条目",
                 "扫码等功能需要付费",
                 "需要单独的应用和账号，免费版含广告"
@@ -621,12 +621,17 @@
                     "q": "不用 MyFitnessPal 的食物数据库，怎样记饮食？",
                     "a": "告诉助手你吃了什么，比如“一份墨西哥鸡肉饭碗，多加点米饭”，它就会帮你记下来。普通食物优先查 USDA FoodData Central，包装食品按条形码查 Open Food Facts，查不到的部分再估算。你不用在海量用户提交的条目里挑选，每项数据都会标明来源。"
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "MyFitnessPal 没有公开的 MCP 服务器，其 ChatGPT 应用也不能记录饮食。试试免费开源的 Nutrition MCP，直接在 Claude 或 ChatGPT 中记饮食。",
+                "answerBodyHtml": "模型上下文协议（MCP）是一项开放标准，让 Claude 和 ChatGPT 等 AI 助手能使用外部工具。MyFitnessPal 没有提供可自行添加的 MCP 服务器。它在 ChatGPT 中有官方应用，可以推荐食谱、计算热量和三大营养素目标，但不能把饮食写入你的日记（2026 年 12 月核实）。如果你希望由 AI 记录吃了什么，Nutrition MCP 就能做到。",
+                "mcpA": "没有公开的服务器。MyFitnessPal 有官方的 ChatGPT 应用，提供食谱以及热量和三大营养素目标，但不能把饮食写入你的日记，也没有提供可添加到 Claude 或其他客户端的 MCP 服务器（2026 年 12 月核实）。社区提供了一些非官方服务器，MyFitnessPal 不负责开发或维护。Nutrition MCP 是独立的免费开源饮食记录服务，可以导入 MyFitnessPal 导出的 CSV。"
+            }
         },
         "cronometer-mcp": {
-            "hubBlurb": "暂无官方 MCP 服务器。看看怎样在 AI 助手里免费记录热量和三大营养素。",
+            "hubBlurb": "官方 MCP 服务器仅供读取，需要 ChatGPT 和 Cronometer Gold 订阅。看看怎样免费通过对话记录饮食。",
             "cons": [
-                "暂无官方 MCP 服务器，无法从 Claude 或 ChatGPT 直接写入饮食日记",
+                "官方 MCP 服务器用于面向 Gold 订阅用户的 ChatGPT 插件，仅供读取，无法记录饮食",
                 "需要在数据库中逐项搜索并记录",
                 "部分功能需要订阅 Gold",
                 "每次用餐都要打开单独的应用"
@@ -658,7 +663,15 @@
                     "q": "Nutrition MCP 与Cronometer一样准确吗？",
                     "a": "靠对话估算通常不如在 Cronometer 里按克数逐项查表准确。Nutrition MCP 会优先使用 USDA FoodData Central 中的普通食物数据，并标明哪些数值来自估算。"
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "Cronometer 的 MCP 服务器仅供读取，面向 ChatGPT。试试免费开源的 Nutrition MCP，在 Claude 或 ChatGPT 中记录饮食，支持导入 CSV。",
+                "heroLead": "Cronometer 有 MCP 服务器，但只能读取：它是面向 Gold 订阅用户的 ChatGPT 插件，只能看到每日总量，不能记录饮食。你可以用免费开源的 Nutrition MCP，在 Claude 或 ChatGPT 中通过对话记饮食。",
+                "answerTitle": "有，但仅供读取，并且面向 ChatGPT。",
+                "answerBodyHtml": "模型上下文协议（MCP）是一项开放标准，让 Claude 和 ChatGPT 等 AI 助手能使用外部工具。Cronometer 有官方的 ChatGPT 插件，由其自有的 MCP 服务器提供支持。使用它需要订阅 Cronometer Gold；它只能看到每日总量，看不到具体的食物或餐次，也不能添加或修改日记条目。Cronometer 只介绍了在 ChatGPT 中的用法，我们没有找到适用于 Claude 的官方连接器（2026 年 12 月核实）。如果你希望由 AI 记录吃了什么，Nutrition MCP 就能做到。",
+                "mcpA": "有，但有限制。Cronometer 的官方 ChatGPT 插件由其自有的模型上下文协议（MCP）服务器提供支持。它面向 Gold 订阅用户，仅供读取，返回的是每日总量而不是具体的食物或餐次，因此不能记录饮食（2026 年 12 月核实）。社区也提供了一些非官方服务器，Cronometer 不负责开发或维护。Nutrition MCP 是独立的免费开源饮食记录服务，可以通过对话记录饮食，也能导入 Cronometer 导出的 CSV。",
+                "connectA": "我们没有找到适用于 Claude 的官方 Cronometer 连接器（2026 年 12 月核实）：Cronometer 的插件只介绍了在 ChatGPT 中的用法，并且面向 Gold 订阅用户。想从 Claude 记录饮食，可以使用 Claude 目录中的免费服务 Nutrition MCP。打开 https://claude.ai/directory/nutrition-mcp，点按“连接”并登录，就可以通过对话记录饮食。"
+            }
         },
         "lose-it-mcp": {
             "hubBlurb": "暂无官方 MCP 服务器。你可以用 Nutrition MCP 在 Claude 或 ChatGPT 里聊天记餐，免费使用。",

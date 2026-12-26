@@ -26,6 +26,32 @@ export type AppSlug =
     | "yazio-mcp"
     | "lifesum-mcp";
 
+/**
+ * What an app officially offers AI assistants, for apps where the shared
+ * "{app} has no official MCP server" template in src/copy/alt-ui.ts would be
+ * wrong or leave something out. Each field replaces the template string of the
+ * same role; an omitted field keeps the template. An app without mcpStatus is
+ * one where we found nothing official. These claims go stale, so re-check
+ * them against the vendor's own pages and move the "checked" date with them.
+ *
+ * Sources, checked 2026-12-26:
+ * - Cronometer: https://cronometer.com/blog/cronometer-chatgpt-plugin/ and its
+ *   ChatGPT listing, which names the server https://cronometer.com/mcp/sse
+ * - MyFitnessPal: https://blog.myfitnesspal.com/myfitnesspal-chatgpt-your-nutrition-questions-answered-in-seconds/
+ */
+export interface McpStatusCopy {
+    /** Meta description and og:description (replaces appDesc / appOgDesc). */
+    metaDesc?: string;
+    heroLead?: string;
+    answerTitle?: string;
+    /** Raw HTML, like AltUiCopy's answerBodyHtml. */
+    answerBodyHtml?: string;
+    /** Answer to "Does {app} have an MCP server?" */
+    mcpA?: string;
+    /** Answer to "How do I connect {app} to Claude?" */
+    connectA?: string;
+}
+
 export interface AppCopy {
     /** One-line blurb on the /alternatives hub card. */
     hubBlurb: string;
@@ -43,6 +69,8 @@ export interface AppCopy {
     extraFaqs: { q: string; a: string }[];
     /** Optional override for the "Is Nutrition MCP free?" FAQ answer. */
     freeAnswer?: string;
+    /** Set when the app has something official to describe (see McpStatusCopy). */
+    mcpStatus?: McpStatusCopy;
 }
 
 /**
@@ -73,9 +101,9 @@ const ALT_PAGE_META_EN: AltPageMeta = {
         "{app} has no official MCP server. Nutrition MCP is a free, open-source alternative that logs meals, macros, and weight in Claude or ChatGPT — and imports your {app} history from a CSV export.",
     hubTitle: "MyFitnessPal & Cronometer Alternative in Claude & ChatGPT",
     hubDesc:
-        "MyFitnessPal, Cronometer, and Lose It! have no official MCP server. Nutrition MCP is a free, open-source alternative for Claude and ChatGPT, with CSV import.",
+        "Compare Nutrition MCP with MyFitnessPal, Cronometer, Lose It!, and more: a free, open-source food log for Claude and ChatGPT, with CSV import.",
     hubOgDesc:
-        "Your nutrition app has no official MCP server. Nutrition MCP is a free, open-source alternative that works inside Claude or ChatGPT — and imports your history from a CSV export.",
+        "Nutrition MCP is a free, open-source alternative to your nutrition app that works inside Claude or ChatGPT — and imports your history from a CSV export.",
 };
 
 export const ALT_PAGE_META: Partial<Record<SiteLocale, AltPageMeta>> =
@@ -87,14 +115,21 @@ export const ALT_PAGE_META: Partial<Record<SiteLocale, AltPageMeta>> =
 const ALTERNATIVES_EN: Record<AppSlug, AppCopy> = {
     "myfitnesspal-mcp": {
         hubBlurb:
-            "No official MCP server, and some features need a paid plan. See the free, conversational alternative.",
+            "No public MCP server, and its ChatGPT app can't log meals. See the free, conversational alternative.",
         cons: [
-            "No official MCP server — can't log your diary from Claude or ChatGPT",
+            "No public MCP server, and its official ChatGPT app can't log to your diary",
             "Search a database and pick the right entry for every item",
             "Some features, like the barcode scanner, need a paid plan",
             "A separate app and account, with ads on the free tier",
         ],
         note: "MyFitnessPal is a capable app with a huge food database. This isn't a knock on it — it's simply a different approach for people who'd rather talk to their AI than tap through a tracker.",
+        mcpStatus: {
+            metaDesc:
+                "MyFitnessPal has no public MCP server, and its ChatGPT app can't log meals. Nutrition MCP can, in Claude or ChatGPT: free, with CSV import.",
+            answerBodyHtml:
+                "The Model Context Protocol (MCP) is the open standard that lets AI assistants like Claude and ChatGPT connect to outside tools. MyFitnessPal doesn't publish an MCP server you can add yourself. It does have an official app in ChatGPT, which suggests recipes and works out calorie and macro targets, but it can't log meals to your diary (checked December 2026). If you want your AI to log what you eat, that's exactly what Nutrition MCP does.",
+            mcpA: "Not a public one. MyFitnessPal has an official ChatGPT app for recipes and for calorie and macro targets, but it can't log meals to your diary, and MyFitnessPal publishes no MCP server you can add to Claude or another client (checked December 2026). Some unofficial, community-built servers exist; they aren't made or supported by MyFitnessPal. Nutrition MCP is a separate, free, open-source tracker that can import your MyFitnessPal CSV export.",
+        },
         migrate: {
             title: "Leaving the database behind",
             body: [
@@ -126,14 +161,26 @@ const ALTERNATIVES_EN: Record<AppSlug, AppCopy> = {
     },
     "cronometer-mcp": {
         hubBlurb:
-            "No official MCP server. See the free, conversational way to track calories and macros inside your AI.",
+            "Its official MCP server is read-only and needs ChatGPT plus Cronometer Gold. See the free way to log meals by conversation.",
         cons: [
-            "No official MCP server — can't log your diary from Claude or ChatGPT",
+            "Its official MCP server powers a read-only ChatGPT plugin for Gold subscribers, so it can't log food",
             "Log by searching its database, entry by entry",
             "Some features require a paid Gold plan",
             "A separate app to open every time you eat",
         ],
         note: "Cronometer is excellent if you want deep micronutrient precision. Nutrition MCP takes a lighter, conversational approach to calories, macros, and weight — right inside your AI.",
+        mcpStatus: {
+            metaDesc:
+                "Cronometer's MCP server is read-only and made for ChatGPT. Nutrition MCP logs meals and macros in Claude or ChatGPT: free, with CSV import.",
+            heroLead:
+                "Cronometer has one, but it only reads: a ChatGPT plugin for Gold subscribers that sees daily totals and can't log food. Nutrition MCP logs your meals by conversation, in Claude or ChatGPT, and it's free and open source.",
+            answerTitle: "Yes, but it's read-only and made for ChatGPT.",
+            answerBodyHtml:
+                "The Model Context Protocol (MCP) is the open standard that lets AI assistants like Claude and ChatGPT connect to outside tools. Cronometer has an official ChatGPT plugin that runs on its own MCP server. It needs a Cronometer Gold subscription, sees daily totals rather than individual foods or meals, and can't add or change diary entries. Cronometer documents it for ChatGPT only; we found no official connector for Claude (checked December 2026). If you want your AI to log what you eat, that's exactly what Nutrition MCP does.",
+            mcpA: "Yes, with limits. Cronometer's official ChatGPT plugin runs on its own Model Context Protocol (MCP) server. It's for Gold subscribers, read-only, and returns daily totals rather than individual foods or meals, so it can't log what you eat (checked December 2026). Unofficial, community-built servers exist too; they aren't made or supported by Cronometer. Nutrition MCP is a separate, free, open-source tracker that logs meals by conversation and can import your Cronometer CSV export.",
+            connectA:
+                "We found no official Cronometer connector for Claude (checked December 2026): Cronometer documents its plugin for ChatGPT only, for Gold subscribers. To log food from Claude, one option is Nutrition MCP, a free MCP server listed in the Claude directory: open it at https://claude.ai/directory/nutrition-mcp, click Connect, sign in, and start logging by conversation.",
+        },
         migrate: {
             title: "When accuracy is the whole point",
             body: [

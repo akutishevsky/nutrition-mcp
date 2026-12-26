@@ -358,13 +358,13 @@
         },
         "hub": {
             "heroEyebrow": "MCP対応の代替アプリ",
-            "heroTitleHtml": "お使いの栄養管理アプリには、公式の<em>MCPサーバー</em>がありません。",
-            "heroLead": "MyFitnessPal、Cronometer、Lose It!などのアプリには、ClaudeやChatGPTから記録する公式の方法がありません。Nutrition MCPなら、AIと話すだけで食事、PFC（タンパク質・脂質・炭水化物）、体重を記録できます。無料・オープンソースで、これまでの履歴もインポートできます。",
+            "heroTitleHtml": "食事の記録を、<em>お使いのAIの中で</em>。",
+            "heroLead": "ClaudeやChatGPTからMyFitnessPal、Cronometer、Lose It!に食事を記録する公式の方法は見つかりませんでした（2026年12月確認）。Nutrition MCPなら、AIと話すだけで食事、PFC（タンパク質・脂質・炭水化物）、体重を記録できます。無料・オープンソースで、これまでの履歴もインポートできます。",
             "ctaSeeExamples": "使用例を見る",
             "appsEyebrow": "乗り換え元",
             "appsTitle": "今使っているアプリを選択",
             "appsSub": "今使っているトラッカーとNutrition MCPを比べて、記録の習慣とこれまでの履歴をAIに移す方法を確認できます。",
-            "noAppNote": "お使いのアプリが見当たりませんか？　ほとんどの栄養管理アプリは、公式のMCPサーバーを公開していません。どのアプリから乗り換えても、Nutrition MCPの使い方は同じです。",
+            "noAppNote": "お使いのアプリが見当たりませんか？　どのアプリから乗り換えても、Nutrition MCPの使い方は同じです。",
             "requestComparisonLinkText": "比較の追加をリクエスト",
             "importEyebrow": "履歴を持ち込む",
             "importTitle": "ゼロから始める必要はありません",
@@ -568,14 +568,14 @@
         "appDesc": "{app}に公式のMCPサーバーがない？　Nutrition MCPなら、ClaudeやChatGPTの中で食事とPFCを記録できます。無料・オープンソースで、CSVエクスポートのインポートにも対応。",
         "appOgDesc": "{app}には公式のMCPサーバーがありません。Nutrition MCPは、ClaudeやChatGPTの中で食事・PFC・体重を記録できる無料・オープンソースの代替サービスです。{app}の履歴もCSVエクスポートからインポートできます。",
         "hubTitle": "MyFitnessPal・Cronometerの代替 — ClaudeとChatGPTでカロリー計算",
-        "hubDesc": "MyFitnessPal、Cronometer、Lose It!には公式のMCPサーバーがありません。Nutrition MCPは、ClaudeとChatGPTで使える無料・オープンソースの代替サービスで、CSVインポートにも対応しています。",
-        "hubOgDesc": "お使いの栄養管理アプリには公式のMCPサーバーがありません。Nutrition MCPは、ClaudeやChatGPTの中で動く無料・オープンソースの代替サービスです。CSVエクスポートから履歴もインポートできます。"
+        "hubDesc": "Nutrition MCPをMyFitnessPal、Cronometer、Lose It!などと比較。ClaudeとChatGPTで使える無料・オープンソースの食事記録サービスで、CSVインポートにも対応しています。",
+        "hubOgDesc": "Nutrition MCPは、ClaudeやChatGPTの中で動く、栄養管理アプリの無料・オープンソースの代替サービスです。CSVエクスポートから履歴もインポートできます。"
     },
     "alternatives": {
         "myfitnesspal-mcp": {
-            "hubBlurb": "公式のMCPサーバーがなく、一部の機能は有料プランが必要です。無料で使える、会話型の代替サービスをご覧ください。",
+            "hubBlurb": "公開MCPサーバーがなく、ChatGPTアプリでも食事は記録できません。無料で使える、会話型の代替サービスをご覧ください。",
             "cons": [
-                "公式のMCPサーバーがなく、ClaudeやChatGPTから記録できない",
+                "公開MCPサーバーがなく、公式のChatGPTアプリからも食事を記録できない",
                 "食品ごとにデータベースを検索し、正しい項目を選ぶ必要がある",
                 "バーコードスキャナーなど、一部の機能は有料プランが必要",
                 "別のアプリとアカウントが必要で、無料プランには広告が出る"
@@ -607,12 +607,17 @@
                     "q": "MyFitnessPalの食品データベースなしで、どうやって記録するのですか？",
                     "a": "「チキンブリトーボウル、ご飯大盛り」のように、食べたものをふだんの言葉で伝えるだけです。AIがカロリーとPFCを記録します。一般的な食品はUSDA FoodData Centralの値、パッケージ食品はOpen Food Factsの値を使い、残りは推定値です。ユーザー投稿による何百万件もの登録データから探したり、どれが正確か推測したりする必要はありません。"
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "MyFitnessPalには公開MCPサーバーがなく、ChatGPTアプリでも食事は記録できません。Nutrition MCPならClaudeやChatGPTで記録できます。無料・オープンソース、CSVインポート対応。",
+                "answerBodyHtml": "Model Context Protocol（MCP）は、ClaudeやChatGPTなどのAIアシスタントを外部ツールにつなぐためのオープン標準です。MyFitnessPalは、ユーザーが自分で追加できるMCPサーバーを公開していません。ChatGPTには公式のMyFitnessPalアプリがあり、レシピの提案やカロリー・PFCの目標計算はできますが、食事を記録することはできません（2026年12月確認）。食べたものをAIに記録してもらいたいなら、それができるのがNutrition MCPです。",
+                "mcpA": "公開されているものはありません。MyFitnessPalには、レシピやカロリー・PFCの目標を提案する公式のChatGPTアプリがありますが、食事を記録することはできません。Claudeなどのクライアントに追加できるMCPサーバーも公開されていません（2026年12月確認）。有志による非公式のサーバーはいくつかありますが、MyFitnessPalが開発・サポートしているものではありません。Nutrition MCPは独立した無料・オープンソースのトラッカーで、MyFitnessPalのCSVエクスポートをインポートできます。"
+            }
         },
         "cronometer-mcp": {
-            "hubBlurb": "公式のMCPサーバーがありません。お使いのAIの中で、会話しながらカロリーとPFCを無料で記録する方法をご覧ください。",
+            "hubBlurb": "公式のMCPサーバーは読み取り専用で、ChatGPTとCronometer Goldが必要です。会話しながら無料で食事を記録する方法をご覧ください。",
             "cons": [
-                "公式のMCPサーバーがなく、ClaudeやChatGPTから記録できない",
+                "公式のMCPサーバーはGoldプラン向けのChatGPTプラグイン用で、読み取り専用のため食事を記録できない",
                 "データベースを検索し、1件ずつ記録する必要がある",
                 "一部の機能は有料のGoldプランが必要",
                 "食事のたびに別のアプリを開く必要がある"
@@ -644,7 +649,15 @@
                     "q": "Nutrition MCPはCronometerと同じくらい正確ですか？",
                     "a": "いいえ。会話で記録した数値は、Cronometerの厳選されたグラム単位のデータベースとは一致しません。一般的な食品はUSDA FoodData Centralの値（一致する場合）か推定値を使い、パッケージ食品はバーコード検索でOpen Food Factsの表示データを使います。どの数値にも出典が表示されますが、間違っていることもあるので、大事な数値は確認してください。多少の正確さと引き換えに、記録の手間を大幅に減らせる、というトレードオフです。"
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "CronometerのMCPサーバーは読み取り専用で、ChatGPT向けです。Nutrition MCPならClaudeやChatGPTで食事とPFCを記録できます。無料・オープンソース、CSVインポート対応。",
+                "heroLead": "Cronometerにはありますが、読み取り専用です。Goldプラン向けのChatGPTプラグインで、見られるのは1日の合計だけ、食事の記録はできません。Nutrition MCPなら、ClaudeやChatGPTとの会話で食事を記録でき、しかも無料・オープンソースです。",
+                "answerTitle": "はい。ただし読み取り専用で、ChatGPT向けです。",
+                "answerBodyHtml": "Model Context Protocol（MCP）は、ClaudeやChatGPTなどのAIアシスタントを外部ツールにつなぐためのオープン標準です。Cronometerには、自社のMCPサーバーで動く公式のChatGPTプラグインがあります。利用にはCronometer Goldの契約が必要で、見られるのは個々の食品や食事ではなく1日の合計です。記録の追加や変更はできません。Cronometerが案内しているのはChatGPTでの使い方だけで、Claude向けの公式コネクタは見つかりませんでした（2026年12月確認）。食べたものをAIに記録してもらいたいなら、それができるのがNutrition MCPです。",
+                "mcpA": "はい、ただし制限があります。Cronometerの公式ChatGPTプラグインは、自社のModel Context Protocol（MCP）サーバーで動いています。Goldプラン向けの読み取り専用で、個々の食品や食事ではなく1日の合計を返すため、食事の記録はできません（2026年12月確認）。有志による非公式のサーバーもありますが、Cronometerが開発・サポートしているものではありません。Nutrition MCPは独立した無料・オープンソースのトラッカーで、会話で食事を記録でき、CronometerのCSVエクスポートもインポートできます。",
+                "connectA": "Claude向けの公式なCronometerコネクタは見つかりませんでした（2026年12月確認）。Cronometerのプラグインは、ChatGPTで使うGoldプラン向けのものとして案内されています。Claudeから食事を記録する選択肢の一つが、Claudeディレクトリに掲載されている無料のMCPサーバー、Nutrition MCPです。https://claude.ai/directory/nutrition-mcp を開いて「接続」をクリックし、サインインすれば、会話で記録を始められます。"
+            }
         },
         "lose-it-mcp": {
             "hubBlurb": "公式のMCPサーバーがありません。代わりにClaudeやChatGPTと話すだけで食事を記録できます。しかも無料です。",

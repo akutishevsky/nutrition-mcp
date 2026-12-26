@@ -360,13 +360,13 @@
         },
         "hub": {
             "heroEyebrow": "MCP alternatifleri",
-            "heroTitleHtml": "Beslenme uygulamanın resmî bir <em>MCP sunucusu</em> yok.",
-            "heroLead": "MyFitnessPal, Cronometer ve Lose It! gibi uygulamalar, günlüğüne Claude veya ChatGPT üzerinden kayıt girmenin resmî bir yolunu sunmuyor. Nutrition MCP, yemekleri, makroları ve kiloyu yapay zekânla konuşarak takip etmenin ücretsiz ve açık kaynak yolu — geçmişini de içe aktarır.",
+            "heroTitleHtml": "Beslenme günlüğün, <em>yapay zekânın içinde</em>.",
+            "heroLead": "Claude veya ChatGPT üzerinden MyFitnessPal, Cronometer ya da Lose It! günlüğüne yemek kaydetmenin resmî bir yolunu bulamadık (Aralık 2026'da kontrol edildi). Nutrition MCP, yemekleri, makroları ve kiloyu yapay zekânla konuşarak takip etmenin ücretsiz ve açık kaynak yolu — geçmişini de içe aktarır.",
             "ctaSeeExamples": "Örnekleri gör",
             "appsEyebrow": "Şuradan geçiyorsan…",
             "appsTitle": "Şu an kullandığın uygulamayı seç",
             "appsSub": "Nutrition MCP bugün kullandığın takipçiyle nasıl kıyaslanıyor, kayıt tutmayı ve mevcut geçmişini yapay zekâna nasıl taşıyorsun, gör.",
-            "noAppNote": "Uygulamanı görmüyor musun? Beslenme uygulamalarının çoğu da resmî bir MCP sunucusu yayınlamıyor — hangisinden geçiyor olursan ol, Nutrition MCP aynı şekilde çalışır.",
+            "noAppNote": "Uygulamanı görmüyor musun? Hangisinden geçiyor olursan ol, Nutrition MCP aynı şekilde çalışır.",
             "requestComparisonLinkText": "Karşılaştırma talep et",
             "importEyebrow": "Geçmişini yanında getirmek",
             "importTitle": "Sıfırdan başlamak zorunda değilsin",
@@ -569,14 +569,14 @@
         "appDesc": "{app} için resmî MCP sunucusu yok mu? Nutrition MCP, yemekleri ve makroları Claude veya ChatGPT içinde kaydeder — ücretsiz, açık kaynak ve CSV dışa aktarma dosyanı içe aktarır.",
         "appOgDesc": "{app} için resmî bir MCP sunucusu yok. Nutrition MCP; yemekleri, makroları ve kiloyu Claude veya ChatGPT içinde kaydeden ücretsiz ve açık kaynak bir alternatif — {app} geçmişini de bir CSV dışa aktarma dosyasından içe aktarır.",
         "hubTitle": "Claude ve ChatGPT içinde MyFitnessPal ve Cronometer alternatifi",
-        "hubDesc": "MyFitnessPal, Cronometer ve Lose It! için resmî MCP sunucusu yok. Nutrition MCP; Claude ve ChatGPT için ücretsiz, açık kaynak bir alternatif, CSV içe aktarma ile.",
-        "hubOgDesc": "Beslenme uygulamanın resmî bir MCP sunucusu yok. Nutrition MCP, Claude veya ChatGPT içinde çalışan ücretsiz ve açık kaynak bir alternatif — geçmişini de bir CSV dışa aktarma dosyasından içe aktarır."
+        "hubDesc": "Nutrition MCP ile MyFitnessPal, Cronometer, Lose It! ve diğerlerini karşılaştır: Claude ve ChatGPT için ücretsiz, açık kaynak, CSV içe aktarmalı.",
+        "hubOgDesc": "Nutrition MCP, beslenme uygulamana Claude veya ChatGPT içinde çalışan ücretsiz ve açık kaynak bir alternatif — geçmişini de bir CSV dışa aktarma dosyasından içe aktarır."
     },
     "alternatives": {
         "myfitnesspal-mcp": {
-            "hubBlurb": "Resmî MCP sunucusu yok ve bazı özellikler için ücretli bir plan gerekiyor. Sohbet ederek kullandığın ücretsiz alternatife bak.",
+            "hubBlurb": "Herkese açık MCP sunucusu yok, ChatGPT uygulaması da yemek kaydetmiyor. Sohbet ederek kullandığın ücretsiz alternatife bak.",
             "cons": [
-                "Resmî MCP sunucusu yok — günlüğünü Claude veya ChatGPT içinden kaydedemezsin",
+                "Herkese açık MCP sunucusu yok, resmî ChatGPT uygulaması da günlüğüne kayıt giremiyor",
                 "Her öğe için veritabanında arama yapıp doğru kaydı seçmek",
                 "Barkod tarayıcı gibi bazı özellikler için ücretli bir plan gerekiyor",
                 "Ayrı bir uygulama ve hesap, ücretsiz sürümde reklamlarla"
@@ -608,12 +608,17 @@
                     "q": "MyFitnessPal besin veritabanı olmadan kaydetmek nasıl işliyor?",
                     "a": "Ne yediğini sade bir dille anlatırsın — “bol pirinçli bir tavuklu burrito kâsesi” — ve yapay zekân bunu kaydeder; genel besinler USDA FoodData Central değerlerini alır, eşleşme yoksa tahminler devreye girer. Arayıp duracağın, kullanıcıların girdiği milyonlarca kayıttan oluşan bir veritabanı yok ve hangisinin doğru olduğunu tahmin etmek de yok."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "MyFitnessPal için herkese açık bir MCP sunucusu yok, ChatGPT uygulaması da yemek kaydetmiyor. Nutrition MCP kaydeder: ücretsiz, açık kaynak, CSV içe aktarmalı.",
+                "answerBodyHtml": "Model Context Protocol (MCP), Claude ve ChatGPT gibi yapay zekâ asistanlarının dış araçlara bağlanmasını sağlayan açık standarttır. MyFitnessPal, kendin ekleyebileceğin bir MCP sunucusu yayınlamıyor. ChatGPT içinde tarif öneren, kalori ve makro hedefi hesaplayan resmî bir MyFitnessPal uygulaması var, ama günlüğüne yemek kaydedemiyor (Aralık 2026'da kontrol edildi). Yediklerini yapay zekânın kaydetmesini istiyorsan, Nutrition MCP tam olarak bunu yapar.",
+                "mcpA": "Herkese açık olan yok. ChatGPT içinde, tarifler ile kalori ve makro hedefleri sunan resmî bir MyFitnessPal uygulaması var, ama günlüğüne yemek kaydedemiyor. MyFitnessPal, Claude veya başka bir istemci için ekleyebileceğin bir MCP sunucusu da yayınlamıyor (Aralık 2026'da kontrol edildi). Topluluğun yaptığı bazı resmî olmayan sunucular var; bunlar MyFitnessPal tarafından geliştirilmiyor ve desteklenmiyor. Nutrition MCP ise MyFitnessPal CSV dışa aktarımını içe aktarabilen, bağımsız, ücretsiz ve açık kaynak bir takipçi."
+            }
         },
         "cronometer-mcp": {
-            "hubBlurb": "Resmî MCP sunucusu yok. Kalori ve makroları yapay zekânın içinde, sohbet ederek takip etmenin ücretsiz yoluna bak.",
+            "hubBlurb": "Resmî MCP sunucusu salt okunur; ChatGPT ve Cronometer Gold gerektiriyor. Yemekleri sohbet ederek kaydetmenin ücretsiz yoluna bak.",
             "cons": [
-                "Resmî MCP sunucusu yok — günlüğünü Claude veya ChatGPT içinden kaydedemezsin",
+                "Resmî MCP sunucusu, Gold abonelerine yönelik salt okunur bir ChatGPT eklentisini çalıştırıyor; yemek kaydedemiyor",
                 "Veritabanında arayarak, kayıt kayıt kaydetmek",
                 "Bazı özellikler ücretli Gold planı gerektiriyor",
                 "Her yemekte açman gereken ayrı bir uygulama"
@@ -645,7 +650,15 @@
                     "q": "Nutrition MCP, Cronometer kadar doğru mu?",
                     "a": "Hayır. Sohbete dayalı değerler Cronometer tarafındaki özenle derlenmiş, gram gram veritabanıyla örtüşmez. Genel besinlerde USDA FoodData Central değerleri eşleşme varsa kullanılır, yoksa tahminler devreye girer; paketli gıdalarda bir barkod sorgusu Open Food Facts üzerindeki etiket verisini kullanır. Bu kaynaklar da yanılabilir ve her rakamın kaynağı yanında gösterilir, bu yüzden önemli olan her şeyi doğrula. Takas ettiğin şey, çok daha az kayıt zahmeti karşılığında bir miktar hassasiyet."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "Cronometer MCP sunucusu salt okunur ve ChatGPT için. Nutrition MCP, yemekleri Claude veya ChatGPT içinde kaydeder: ücretsiz, açık kaynak, CSV içe aktarmalı.",
+                "heroLead": "Cronometer için resmî bir sunucu var ama yalnızca okuyor: Gold aboneleri için, günlük toplamları gören ve yemek kaydedemeyen bir ChatGPT eklentisi. Nutrition MCP, yemeklerini Claude veya ChatGPT içinde sohbet ederek kaydeder; hem ücretsiz hem açık kaynak.",
+                "answerTitle": "Evet, ama salt okunur ve ChatGPT için tasarlanmış.",
+                "answerBodyHtml": "Model Context Protocol (MCP), Claude ve ChatGPT gibi yapay zekâ asistanlarının dış araçlara bağlanmasını sağlayan açık standarttır. Cronometer, kendi MCP sunucusu üzerinden çalışan resmî bir ChatGPT eklentisi sunuyor. Bu eklenti Cronometer Gold aboneliği gerektiriyor, tek tek yiyecekleri veya öğünleri değil günlük toplamları görüyor ve günlüğe kayıt ekleyemiyor ya da değiştiremiyor. Cronometer eklentiyi yalnızca ChatGPT için anlatıyor; Claude için resmî bir bağlayıcı bulamadık (Aralık 2026'da kontrol edildi). Yediklerini yapay zekânın kaydetmesini istiyorsan, Nutrition MCP tam olarak bunu yapar.",
+                "mcpA": "Evet, ama sınırlı. Cronometer, kendi Model Context Protocol (MCP) sunucusu üzerinden çalışan resmî bir ChatGPT eklentisi sunuyor. Bu eklenti Gold aboneleri için, salt okunur ve tek tek yiyecekler ya da öğünler yerine günlük toplamları veriyor; yani yediklerini kaydedemiyor (Aralık 2026'da kontrol edildi). Topluluğun yaptığı resmî olmayan sunucular da var; bunlar Cronometer tarafından geliştirilmiyor ve desteklenmiyor. Nutrition MCP ise yemekleri sohbet ederek kaydeden ve Cronometer CSV dışa aktarımını içe aktarabilen, bağımsız, ücretsiz ve açık kaynak bir takipçi.",
+                "connectA": "Claude için resmî bir Cronometer bağlayıcısı bulamadık (Aralık 2026'da kontrol edildi): Cronometer, eklentisini yalnızca ChatGPT ve Gold aboneleri için anlatıyor. Claude üzerinden yemek kaydetmek için seçeneklerden biri Nutrition MCP: Claude dizininde yer alan ücretsiz bir MCP sunucusu. https://claude.ai/directory/nutrition-mcp adresinden aç, Connect düğmesine bas, giriş yap ve sohbet ederek kaydetmeye başla."
+            }
         },
         "lose-it-mcp": {
             "hubBlurb": "Resmî MCP sunucusu yok. Bunun yerine Claude veya ChatGPT ile konuşarak yemek kaydet — ücretsiz.",
