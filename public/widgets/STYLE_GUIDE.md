@@ -1525,7 +1525,9 @@ and `DRINK_GRAMS`; its strip and its click handlers are never used.
   one delegated click listener once (`root.__nvBound`), so a repaint never
   stacks handlers; every control is a `[data-act]` button. Row order is fixed
   (`NV_DEFS`), never sorted by status. `NV_CORE` (the three macros and water)
-  is always a row; the `NV_SPARSE` nutrients appear only when the day carries
+  is always a row; `V.pinned` (meal-logged only, up to three keys from the
+  `widget-prefs` `_meta`) moves those rows into the hero as `.gpins`, always
+  shown and never repeated in the expanded list; the `NV_SPARSE` nutrients appear only when the day carries
   them or a goal is set. A ceiling of 0 is a real goal, a floor or target of
   0 is unset (`nvGoalActive`, mirroring `hasActiveTarget` in `src/mcp.ts`).
 - **One number rule** (`nvFmt`): kcal and mg whole, litres and drinks to one

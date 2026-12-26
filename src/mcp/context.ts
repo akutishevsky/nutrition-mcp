@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ToolSurface } from "../analytics.js";
 import type { AlcoholDisplay } from "../meal-listing.js";
+import { PINNED_METRIC_KEYS, type PinnedMetric } from "../pinned-metrics.js";
 import type { UsdaDeps } from "../usda.js";
 import { WIDGET_PREFS_META_KEY } from "../widgets.js";
 
@@ -81,17 +82,26 @@ export interface ToolContext {
 export function makeWidgetPrefs(
     widgetsEnabled: boolean,
     widgetsExpanded: boolean,
+    pinnedMetrics: readonly PinnedMetric[] = [],
 ): ToolContext["withWidgetPrefs"] {
+    const hasPrefs = widgetsExpanded || pinnedMetrics.length > 0;
+    const prefs = {
+        v: 1,
+        ...(widgetsExpanded ? { expanded: true } : {}),
+        ...(pinnedMetrics.length > 0
+            ? { pinned: pinnedMetrics.map((m) => PINNED_METRIC_KEYS[m]) }
+            : {}),
+    };
     return (handler) =>
         async (...args) => {
             const result = await handler(...args);
-            if (!widgetsEnabled || !widgetsExpanded) return result;
+            if (!widgetsEnabled || !hasPrefs) return result;
             const meta = (result as { _meta?: Record<string, unknown> })._meta;
             return {
                 ...result,
                 _meta: {
                     ...meta,
-                    [WIDGET_PREFS_META_KEY]: { v: 1, expanded: true },
+                    [WIDGET_PREFS_META_KEY]: prefs,
                 },
             };
         };

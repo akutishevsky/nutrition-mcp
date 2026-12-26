@@ -19,6 +19,7 @@ import {
     sumMeals,
     topMealBreakdown,
 } from "../../mcp.js";
+import type { PinnedMetric } from "../../pinned-metrics.js";
 import type { Meal } from "../../supabase.js";
 import { dateInTz, formatLocalDateTime, weekdayInTz } from "../../tz.js";
 import {
@@ -756,7 +757,9 @@ export function registerGoalSuites(): void {
             await withTools(null, async (call) => {
                 const r = await call("set_widget_display", {});
                 expect(r.isError).toBe(true);
-                expect(textOf(r)).toContain("give enabled, expanded or both");
+                expect(textOf(r)).toContain(
+                    "give enabled, expanded or pinned_metrics",
+                );
                 expect(db.profilePatches).toHaveLength(0);
             });
         });
@@ -775,6 +778,7 @@ export function registerGoalSuites(): void {
             const prefsOf = async (opts: {
                 widgetsEnabled?: boolean;
                 widgetsExpanded?: boolean;
+                pinnedMetrics?: PinnedMetric[];
             }) => {
                 let meta: unknown = "unset";
                 await withTools(
@@ -794,12 +798,98 @@ export function registerGoalSuites(): void {
                 v: 1,
                 expanded: true,
             });
+            expect(await prefsOf({ pinnedMetrics: ["protein"] })).toEqual({
+                v: 1,
+                pinned: ["protein_g"],
+            });
+            expect(
+                await prefsOf({
+                    widgetsExpanded: true,
+                    pinnedMetrics: ["sodium", "water"],
+                }),
+            ).toEqual({
+                v: 1,
+                expanded: true,
+                pinned: ["sodium_mg", "water_ml"],
+            });
             // Off (the default): the result is exactly what it was before.
             expect(await prefsOf({})).toBeUndefined();
             // Widgets off: nothing would read it.
             expect(
                 await prefsOf({ widgetsEnabled: false, widgetsExpanded: true }),
             ).toBeUndefined();
+        });
+
+        test("pinned_metrics alone is stored once each, in order", async () => {
+            await withTools(null, async (call) => {
+                const r = await call("set_widget_display", {
+                    pinned_metrics: ["sodium", "added_sugar", "sodium"],
+                });
+                expect(r.isError).toBeFalsy();
+                expect(db.profilePatches[0]!.pinned_metrics).toEqual([
+                    "sodium",
+                    "added_sugar",
+                ]);
+                expect("widgets_enabled" in db.profilePatches[0]!).toBe(false);
+                expect("widgets_expanded" in db.profilePatches[0]!).toBe(false);
+                expect(textOf(r)).toContain("sodium, added sugar.");
+            });
+        });
+
+        test("an empty pinned_metrics clears the pins", async () => {
+            db.profile = { ...PROFILE_BASE, pinned_metrics: ["protein"] };
+            await withTools(null, async (call) => {
+                const r = await call("set_widget_display", {
+                    pinned_metrics: [],
+                });
+                expect(db.profilePatches[0]!.pinned_metrics).toEqual([]);
+                expect(textOf(r)).toContain("Nothing is pinned");
+            });
+        });
+
+        test("a fourth or unknown pinned metric is refused with nothing written", async () => {
+            await withTools(null, async (call) => {
+                for (const pinned_metrics of [
+                    ["protein", "carbs", "fat", "fiber"],
+                    ["calories"],
+                ]) {
+                    const r = await call("set_widget_display", {
+                        pinned_metrics,
+                    });
+                    expect(r.isError).toBe(true);
+                }
+                expect(db.profilePatches).toHaveLength(0);
+            });
+        });
+
+        test("pinning alcohol while its tracking is off says it stays hidden", async () => {
+            await withTools(null, async (call) => {
+                const r = await call("set_widget_display", {
+                    pinned_metrics: ["alcohol"],
+                });
+                expect(textOf(r)).toContain("Alcohol stays hidden");
+            });
+        });
+
+        test("get_profile names the pinned nutrients", async () => {
+            db.profile = {
+                ...PROFILE_BASE,
+                pinned_metrics: ["saturated_fat", "gone", "water"],
+            };
+            await withTools(null, async (call) => {
+                expect(textOf(await call("get_profile"))).toContain(
+                    "Pinned on the meal card: saturated fat, water.",
+                );
+            });
+            // Also with widgets off: a new list replaces the stored one.
+            db.profile = { ...db.profile, widgets_enabled: false };
+            await withTools(null, async (call) => {
+                const text = textOf(await call("get_profile"));
+                expect(text).toContain("Widgets: disabled.");
+                expect(text).toContain(
+                    "Pinned on the meal card: saturated fat, water.",
+                );
+            });
         });
 
         // Every tool linking a widget with a Show more button must wrap its handler,

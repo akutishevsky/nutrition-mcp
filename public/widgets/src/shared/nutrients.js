@@ -191,24 +191,33 @@ function nvStatus(kind, t, g, hasGoal, unit, V, key) {
     };
 }
 
-// The rows the card shows, each with its figures in display units.
+// The rows the card shows, each with its figures in display units. A pinned
+// nutrient is always one of them, "not recorded" when the day has no figure:
+// the user asked to see it. Alcohol with tracking off is the exception.
 function nvRows(V) {
     const out = [];
+    const pinned = V.pinned || [];
     for (const def of NV_DEFS) {
         const key = def.key;
+        const pin = pinned.includes(key);
         const { unit, k } = nvDisplay(def, V);
         const raw = V.vals[key];
-        const t = nvScale(Number.isFinite(raw) ? raw : null, k);
+        let t = nvScale(Number.isFinite(raw) ? raw : null, k);
         const g = nvScale(V.goal ? V.goal[key] : null, k);
         const hasGoal = nvGoalActive(def.kind, g);
         if (key === "alcohol_g") {
             if (!V.alcoholOn) continue;
         } else if (!NV_CORE.includes(key)) {
-            if (t == null && !hasGoal) continue;
+            if (t == null && !hasGoal && !pin) continue;
             // A meal row carries fiber and sugar as 0 when nothing recorded
             // them, so a 0 with no goal set is not shown as a figure.
             if (V.zeroMeansUnknown && V.zeroMeansUnknown.includes(key)) {
-                if (t === 0 && !hasGoal) continue;
+                if (t === 0 && !hasGoal) {
+                    if (!pin) continue;
+                    // Unless the meal just logged recorded that 0 itself: its
+                    // own values keep "not recorded" (null) apart from 0.
+                    if (!V.delta || !Number.isFinite(V.delta[key])) t = null;
+                }
             }
         }
         const nr = t == null;
@@ -690,7 +699,11 @@ function nvRowsHtml(V, rows, st, enterRows, enterBody) {
         V.mode === "range"
             ? `<div class="slab2" style="--i:0">${esc(plural(S.dailyAverages, V.nLogged))}</div>`
             : "";
-    return `<div class="rows${enterRows ? " enter" : ""}">${head}${rows
+    return `<div class="rows${enterRows ? " enter" : ""}">${head}${nvRowCards(V, rows, st, enterBody)}</div>`;
+}
+
+function nvRowCards(V, rows, st, enterBody) {
+    return rows
         .map((row, i) => {
             const sel = st.sel === row.key;
             const body = sel
@@ -698,7 +711,7 @@ function nvRowsHtml(V, rows, st, enterRows, enterBody) {
                 : "";
             return `<div class="acc${sel ? " sel" : ""}${row.status.over ? " is-over" : ""}" data-mc="1" style="--mc:var(--${row.def.mc});--i:${i + 1}"><button type="button" class="reset accH" data-act="row" data-k="${row.key}" data-fk="row:${row.key}" aria-expanded="${sel ? "true" : "false"}"><span class="em" aria-hidden="true">${row.def.emoji}</span><span class="ab"><span class="lb">${esc(row.label)}${nvRowDelta(row, V)}</span><span class="vl num">${nvRowValue(row, V)}</span>${nvRowStatusVh(row, V)}</span>${nvMiniGauge(row, V)}${NV_CHEV_DOWN}</button>${body}</div>`;
         })
-        .join("")}</div>`;
+        .join("");
 }
 
 function nvBodyMarkup(V, rows, st, how) {
@@ -716,6 +729,7 @@ function nvBodyMarkup(V, rows, st, how) {
 //   vals / goal / delta / peak / rec: keyed by payload field (delta: the
 //     logged meal's own values; peak, rec: a range's highest day and how many
 //     days recorded each figure), nLogged,
+//   pinned: keys of the nutrients kept under the gauge, in order (optional),
 //   zeroMeansUnknown: keys whose 0 may mean "not recorded",
 //   cal: { t, g, e?, peak? },
 //   meals: [{ id, name, type, sub, kcal, vals, items, cur }],
@@ -736,7 +750,7 @@ function nvReduced() {
     }
 }
 
-function nvHeroHtml(V, st) {
+function nvHeroHtml(V, st, pins) {
     const h = V.hero;
     const top = `<span class="eyb2">${esc(h.eyebrow)}</span><span class="t">${esc(h.title)}</span>`;
     const gtop = V.hasData
@@ -747,7 +761,7 @@ function nvHeroHtml(V, st) {
             ? `<div class="gdelta num">${h.deltaHtml}</div>`
             : ""
         : `<div class="gempty">${esc(h.emptyText || "")}</div>`;
-    return `<div class="ghero">${gtop}${gaugeHtml(Object.assign({}, h.gauge, { calOpen: st.open && st.sel === "calories", picked: nvPickedSeg(V, st), inert: !V.hasData }))}${below}${V.hasData && h.stats ? gaugeStatsHtml(h.stats) : ""}${V.hasData ? gaugePillButton(st.open) : ""}</div>`;
+    return `<div class="ghero">${gtop}${gaugeHtml(Object.assign({}, h.gauge, { calOpen: st.open && st.sel === "calories", picked: nvPickedSeg(V, st), inert: !V.hasData }))}${below}${V.hasData && h.stats ? gaugeStatsHtml(h.stats) : ""}${V.hasData && pins && pins.length ? `<div class="rows gpins n${pins.length}">${nvRowCards(V, pins, st, false)}</div>` : ""}${V.hasData ? gaugePillButton(st.open) : ""}</div>`;
 }
 
 // The gauge segment holding the open meal, when the calories panel is open.
@@ -769,10 +783,17 @@ function nvMount(root, V, open) {
         mo: null,
         closing: false,
     };
-    const rows = nvRows(V);
-    const ctl = { V, st, rows };
+    // Pinned nutrients keep their place under the gauge, open or collapsed;
+    // the expanded list holds the others, so no nutrient is on the card twice.
+    const all = nvRows(V);
+    const pinned = V.pinned || [];
+    const pins = pinned
+        .map((k) => all.find((r) => r.key === k))
+        .filter((r, i, list) => r && list.indexOf(r) === i);
+    const rows = all.filter((r) => !pins.includes(r));
+    const ctl = { V, st, rows, pins };
     root.__nv = ctl;
-    root.innerHTML = `<div class="gcard enter">${nvHeroHtml(V, st)}<div class="gbody"></div><span class="vh" aria-live="polite"></span></div>`;
+    root.innerHTML = `<div class="gcard enter">${nvHeroHtml(V, st, pins)}<div class="gbody"></div><span class="vh" aria-live="polite"></span></div>`;
     if (!root.__nvBound && typeof root.addEventListener === "function") {
         root.__nvBound = true;
         root.addEventListener("click", (e) => {
@@ -866,7 +887,7 @@ function nvCollapse(root, c) {
 // Re-render the body and sync the hero's state, keeping focus on the control
 // that was focused.
 function nvUpdate(root, c, how) {
-    const { V, st, rows } = c;
+    const { V, st, rows, pins } = c;
     const card = root.querySelector(".gcard");
     const body = root.querySelector(".gbody");
     if (!card || !body) return;
@@ -876,6 +897,16 @@ function nvUpdate(root, c, how) {
     card.classList.toggle("open", st.open);
     body.classList.toggle("enter", !!how.enterRows);
     body.innerHTML = nvBodyMarkup(V, rows, st, how);
+    // A pinned card opens in place. Only a tap on a nutrient plays its body's
+    // entrance; Show more leaves an already open one still.
+    const pinBox = root.querySelector(".gpins");
+    if (pinBox)
+        pinBox.innerHTML = nvRowCards(
+            V,
+            pins,
+            st,
+            !!how.enterBody && !how.enterRows,
+        );
     for (const b of root.querySelectorAll('[data-act="tog"]'))
         b.setAttribute("aria-expanded", st.open ? "true" : "false");
     const txt = root.querySelector(".bigchev .bctxt");

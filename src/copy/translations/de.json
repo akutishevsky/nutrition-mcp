@@ -2047,7 +2047,7 @@
                 "example": "Gibt es Muster in meinem Essverhalten – etwa späte Abendessen oder ausgelassenes Frühstück?"
             },
             "get_profile": {
-                "description": "Sieh deine aktuellen Einstellungen auf einen Blick: Zeitzone (plus lokales Datum und Uhrzeit), Widget-Sprache, bevorzugte Gewichts- und Längeneinheit, ob In-Chat-Widgets angezeigt werden, ob die Alkohol-Erfassung eingeschaltet ist und mit welchem Essenspartner du verbunden bist, falls du einen hast.",
+                "description": "Sieh deine aktuellen Einstellungen auf einen Blick: Zeitzone (plus lokales Datum und Uhrzeit), Widget-Sprache, bevorzugte Gewichts- und Längeneinheit, ob In-Chat-Widgets angezeigt werden, welche Nährstoffe auf der Mahlzeitenkarte angeheftet sind, ob die Alkohol-Erfassung eingeschaltet ist und mit welchem Essenspartner du verbunden bist, falls du einen hast.",
                 "example": "Welche Einstellungen habe ich gerade?"
             },
             "set_timezone": {
@@ -2066,10 +2066,11 @@
                 "example": "Wie spät ist es gerade bei mir?"
             },
             "set_widget_display": {
-                "description": "Schalte die visuellen In-Chat-Widgets ein oder aus – Dashboards, Ziel-Ringe und Trend-Diagramme. Sind sie aus, antworten dieselben Werkzeuge nur mit Text und Daten. Standardmäßig eingeschaltet; die Änderung gilt für neue Unterhaltungen. Außerdem lässt sich wählen, ob sie aufgeklappt mit sichtbaren Details oder zugeklappt (Standard) geöffnet werden; das gilt ab dem nächsten Widget.",
+                "description": "Schalte die visuellen In-Chat-Widgets ein oder aus – Dashboards, Ziel-Ringe und Trend-Diagramme. Sind sie aus, antworten dieselben Werkzeuge nur mit Text und Daten. Standardmäßig eingeschaltet; die Änderung gilt für neue Unterhaltungen. Außerdem lässt sich wählen, ob sie aufgeklappt mit sichtbaren Details oder zugeklappt (Standard) geöffnet werden, und du kannst bis zu drei Nährstoffe, etwa Protein oder Natrium, unter der Kalorienanzeige auf der Karte anheften, die nach dem Erfassen einer Mahlzeit erscheint; beides gilt ab dem nächsten Widget.",
                 "params": {
                     "enabled": "true zeigt Widgets an, false liefert reine Textantworten",
-                    "expanded": "true öffnet Widgets mit bereits aufgeklappten Details, false öffnet sie zugeklappt"
+                    "expanded": "true öffnet Widgets mit bereits aufgeklappten Details, false öffnet sie zugeklappt",
+                    "pinned_metrics": "Bis zu drei Nährstoffe, die auf der Mahlzeitenkarte unter der Kalorienanzeige bleiben, in der gewünschten Reihenfolge, z. B. <code>protein</code>, <code>sodium</code>. Eine leere Liste entfernt sie"
                 },
                 "example": "Schalt die Widgets aus"
             },
@@ -3622,7 +3623,7 @@
         "tocLabel": "Auf dieser Seite",
         "metaDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
         "ogDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
-        "lastUpdated": "20. Dezember 2026",
+        "lastUpdated": "26. Dezember 2026",
         "backToHome": "Zurück zur Startseite",
         "sections": [
             {
@@ -3649,7 +3650,7 @@
                             "<strong>Gewichtseinträge</strong> – Körpergewicht, Notizen und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Körpermaß-Einträge</strong> – welche Körperstelle gemessen wurde (Taille, Hüfte, Hals, Brust, Schultern, Oberarm, Unterarm, Oberschenkel oder Wade), der Wert so, wie du ihn eingegeben hast, und seine Einheit (cm oder in), Notizen und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Ziele</strong> – deine täglichen Ziele für Kalorien, Protein, Kohlenhydrate, Fett, gesättigte Fettsäuren, Ballaststoffe, Zucker, zugesetzten Zucker, Alkohol, Koffein, Natrium und Wasser sowie dein Zielgewicht. Jedes Mal, wenn sie sich ändern, bewahren wir außerdem eine datierte Kopie auf, damit ein vergangener Tag mit den Zielen verglichen werden kann, die an diesem Tag galten.",
-                            "<strong>Profileinstellungen</strong> – deine IANA-Zeitzone, deine bevorzugte Gewichtseinheit, deine bevorzugte Längeneinheit für Körpermaße, der Prozentsatz der Aktivkalorien, der auf deine Aufnahme angerechnet wird, ob die Alkohol-Erfassung eingeschaltet ist und in welcher Standardgetränk-Einheit Alkohol angezeigt wird, ob In-Chat-Widgets aktiviert sind, ob sie aufgeklappt geöffnet werden und in welcher Sprache sie angezeigt werden.",
+                            "<strong>Profileinstellungen</strong> – deine IANA-Zeitzone, deine bevorzugte Gewichtseinheit, deine bevorzugte Längeneinheit für Körpermaße, der Prozentsatz der Aktivkalorien, der auf deine Aufnahme angerechnet wird, ob die Alkohol-Erfassung eingeschaltet ist und in welcher Standardgetränk-Einheit Alkohol angezeigt wird, ob In-Chat-Widgets aktiviert sind, ob sie aufgeklappt geöffnet werden, welche Nährstoffe auf der Mahlzeitenkarte angeheftet sind und in welcher Sprache In-Chat-Widgets angezeigt werden.",
                             "<strong>Synchronisierung mit Apple Health</strong> – nur wenn du sie über den Kurzbefehl Nutrition MCP Health auf deinem iPhone verbindest: die Verbindung (welche Tagessummen sie sendet, ob Wasser dabei ist, ab welchem Datum sie gilt, die Zeitzone, die dein iPhone gemeldet hat und die nur genutzt wird, solange dein Profil keine hat, sowie wann sie erstellt, zuletzt genutzt und zuletzt synchronisiert wurde); für jeden der letzten 8 Tage die bereits an Apple Health gesendeten Summen und deren Zeitpunkt, damit jeder Tag einmal gesendet und danach nur noch um Hinzugekommenes ergänzt wird; und während du die Verbindung herstellst, eine offene Verbindungsanfrage für bis zu 30 Minuten. Alkohol wird nie gesendet.",
                             "<strong>Aktivitäts-Synchronisierung mit Apple Health</strong> – nur wenn du den optionalen Kurzbefehl Nutrition MCP Activity auf deinem iPhone verbindest: die Tagessummen der Aktiven Energie, die er für heute und die 2 Tage davor aus Apple Health liest und die als deine Aktivkalorien gespeichert werden (ein Eintrag pro Tag, den jede Synchronisierung ersetzt und der als Eintrag aus Apple Health gekennzeichnet ist); die Verbindung (die Zeitzone, die dein iPhone gemeldet hat und die nur genutzt wird, solange dein Profil keine hat, sowie wann sie erstellt, zuletzt genutzt und zuletzt synchronisiert wurde); und während du die Verbindung herstellst, eine offene Verbindungsanfrage für bis zu 30 Minuten. Aus Apple Health wird sonst nichts gelesen.",
                             "<strong>Dashboard-Sitzungen</strong> – nur wenn du dich im Web-Dashboard unter nutrition-mcp.com/dashboard anmeldest: für jeden Browser, in dem du angemeldet bist, wann die Sitzung begann, wann sie zuletzt genutzt wurde und wann sie abläuft. Dein Browser hält die Sitzung in einem unbedingt erforderlichen Cookie (<code>__Host-nm_dash</code>), das nur einen Zufallswert enthält; diesen Wert speichern wir nur als Einweg-Hash. Wenn du dort eine Anmeldung beginnst, wird für höchstens 10 Minuten ein weiteres unbedingt erforderliches Cookie gesetzt, das nur einen Zufallswert, die Sprache der Seite, die Seite, zu der du danach zurückkehrst (das Dashboard, den Jahresrückblick oder die Essenspartner-Seite), und seinen Ablaufzeitpunkt enthält; es wird gelöscht, sobald die Anmeldung abgeschlossen ist.",

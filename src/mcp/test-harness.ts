@@ -9,6 +9,7 @@ import { ADDED_SUGAR_REQUIRED_FROM_ENV } from "../added-sugar.js";
 import type { NutritionGoalsHistoryRow } from "../goals-history.js";
 import { handleMcp, registerTools } from "../mcp.js";
 import { type MealItemValues } from "../meal-items.js";
+import type { PinnedMetric } from "../pinned-metrics.js";
 import type { ReferenceRecord } from "../provenance.js";
 import type {
     BodyMeasurementEntry,
@@ -337,7 +338,11 @@ export type CallTool = (
 export async function withTools(
     alcohol: "us" | "uk" | null,
     run: (call: CallTool) => Promise<void>,
-    opts: { widgetsEnabled?: boolean; widgetsExpanded?: boolean } = {},
+    opts: {
+        widgetsEnabled?: boolean;
+        widgetsExpanded?: boolean;
+        pinnedMetrics?: PinnedMetric[];
+    } = {},
 ): Promise<void> {
     const server = new McpServer(
         { name: "nutrition-mcp-test", version: "0.0.0" },
@@ -351,6 +356,9 @@ export async function withTools(
         undefined,
         {},
         opts.widgetsExpanded ?? false,
+        undefined,
+        undefined,
+        opts.pinnedMetrics,
     );
     const [clientTransport, serverTransport] =
         InMemoryTransport.createLinkedPair();

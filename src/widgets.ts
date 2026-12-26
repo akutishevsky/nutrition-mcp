@@ -281,11 +281,14 @@ export const DIGEST_META_KEY = "nutrition-mcp.com/digest";
 
 /**
  * The user's widget display preferences that a widget needs at render time,
- * `{ v: 1, expanded: true }`: `expanded` is profiles.widgets_expanded (set via
+ * `{ v: 1, expanded?: true, pinned?: ["protein_g", …] }`: `expanded` is profiles.widgets_expanded (set via
  * set_widget_display's `expanded`), and makes every widget with a Show more
- * button open with it already pressed. Sent only when expanded is on, so a user
- * who never opted in gets byte-identical results. In `_meta` because output
- * schemas are frozen; read once, in shared/bridge.js (`startExpanded`), which
+ * button open with it already pressed. `pinned` is profiles.pinned_metrics as
+ * payload field names (src/pinned-metrics.ts), at most 3 in display order: the
+ * nutrient cards meal-logged keeps under its calorie gauge (`pinnedKeys` in
+ * shared/bridge.js); the other widgets ignore it. Each is sent only when set, so
+ * a user who never opted in gets byte-identical results. In `_meta` because output
+ * schemas are frozen; read once, in shared/bridge.js (`widgetPrefs`), which
  * every template includes, so the literal is repeated there only. A host that
  * drops `_meta`, or still runs a cached pre-change widget, opens collapsed.
  */
