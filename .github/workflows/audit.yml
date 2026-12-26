@@ -1,0 +1,36 @@
+name: Dependency audit
+
+# Checks bun.lock against the npm advisory database once a week and fails when
+# any dependency has a known vulnerability. It is not part of ci.yml, and never
+# runs on pull requests, because a new advisory can appear without any change
+# here and would block unrelated work.
+#
+# GitHub runs schedules only from the default branch (main), so the weekly run
+# starts once this file is there, and it audits main's lockfile. Run it by hand
+# to audit another branch.
+
+on:
+    workflow_dispatch:
+    schedule:
+        # Mondays at 06:17 UTC; GitHub delays runs most at the top of the hour.
+        - cron: "17 6 * * 1"
+
+permissions:
+    contents: read
+
+jobs:
+    audit:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+            - name: Set up Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: .bun-version
+
+            # Reads bun.lock, so nothing needs installing. Exits 1 on any finding.
+            - name: Audit dependencies
+              run: bun audit

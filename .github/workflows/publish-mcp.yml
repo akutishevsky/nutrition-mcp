@@ -24,10 +24,12 @@ jobs:
 
         steps:
             - name: Checkout code
-              uses: actions/checkout@v5
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
             - name: Set up Bun
-              uses: oven-sh/setup-bun@v2
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: .bun-version
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
@@ -53,9 +55,18 @@ jobs:
                   fi
                   echo "Publishing version $JSON_VERSION"
 
+            # Pinned by version and hash: this binary runs with the OIDC token
+            # that can publish under our name. To upgrade, change both values;
+            # the hash is the sha256 of the release's linux_amd64 tarball.
             - name: Install mcp-publisher
+              env:
+                  MCP_PUBLISHER_VERSION: v1.8.43
+                  MCP_PUBLISHER_SHA256: e648d3fb336d7d80e3a4b3e4cdf34fd3af0aeec7c97f5e3d31ef38ef5f59b4e1
               run: |
-                  curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+                  ARCHIVE="$RUNNER_TEMP/mcp-publisher.tar.gz"
+                  curl -fsSL -o "$ARCHIVE" "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+                  echo "${MCP_PUBLISHER_SHA256}  ${ARCHIVE}" | sha256sum --check -
+                  tar xzf "$ARCHIVE" mcp-publisher
 
             - name: Authenticate to MCP Registry (GitHub OIDC)
               run: ./mcp-publisher login github-oidc
