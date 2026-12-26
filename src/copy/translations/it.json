@@ -2007,6 +2007,7 @@
                 "description": "Imposta i tuoi obiettivi giornalieri di calorie, macro, grassi saturi, fibre, zuccheri, zuccheri aggiunti, alcol, caffeina, sodio e acqua, più un peso obiettivo facoltativo. Calorie, proteine, carboidrati, grassi, fibre e acqua sono valori da raggiungere; grassi saturi, zuccheri totali, zuccheri aggiunti, alcol, caffeina e sodio sono limiti da non superare, e i progressi vengono descritti di conseguenza. Aggiorna solo i campi che indichi; gli altri restano invariati.",
                 "params": {
                     "daily_calories": "Obiettivo calorico giornaliero (kcal). Null per rimuoverlo.",
+                    "rebalance": "Piano calorico settimanale facoltativo. I limiti personali attivano le anteprime nel riepilogo giornaliero a partire da 100 kcal oltre l'obiettivo, dopo il credito attività. Mantieni obiettivi nasconde per oggi la proposta. Cambiano solo le date confermate. Revoca piano rimuove le modifiche future.",
                     "daily_protein_g": "Obiettivo giornaliero di proteine (grammi). Null per rimuoverlo.",
                     "daily_carbs_g": "Obiettivo giornaliero di carboidrati (grammi). Null per rimuoverlo.",
                     "daily_fat_g": "Obiettivo giornaliero di grassi (grammi). Null per rimuoverlo.",
@@ -2021,7 +2022,7 @@
                 "example": "Imposta i miei obiettivi a 2200 calorie, 160 g di proteine e un peso obiettivo di 75 kg"
             },
             "get_nutrition_goals": {
-                "description": "Mostra i tuoi obiettivi giornalieri attuali di calorie e macro, l'eventuale obiettivo di fibre e i limiti di zuccheri, caffeina o sodio e, se monitori l'alcol, il tuo limite di alcol.",
+                "description": "Mostra i tuoi obiettivi giornalieri attuali di calorie e macro, l'eventuale obiettivo di fibre e i limiti di zuccheri, caffeina o sodio, le eventuali riduzioni temporanee delle calorie da oggi in poi e, se monitori l'alcol, il tuo limite di alcol.",
                 "example": "Quali sono i miei obiettivi giornalieri?"
             },
             "get_goal_progress": {
@@ -2300,6 +2301,43 @@
         "bridge": {
             "settingsFooter": "Puoi attivare o disattivare questi widget quando vuoi: basta chiedere di cambiare le impostazioni.",
             "connectFailed": "Questo pannello non è riuscito a collegarsi all'app."
+        },
+        "rebalance": {
+            "offer": "Riequilibrare la settimana?",
+            "intro": "Puoi ridurre gli obiettivi fino a {n} kcal in totale questa settimana. I tuoi obiettivi abituali restano invariati.",
+            "newExcess": "Oggi superi l’obiettivo di {n} kcal dopo il credito. Puoi mantenere il piano o vederne un altro fino a {total} kcal in totale.",
+            "keep": "Mantieni obiettivi",
+            "preview": "Vedi piano",
+            "edit": "Modifica piano",
+            "confirm": "Conferma piano",
+            "cancel": "Annulla",
+            "undo": "Revoca piano",
+            "title": "Anteprima modifiche",
+            "confirmed": "Piano confermato",
+            "review": "Controlla il piano",
+            "stale": "I dati sono cambiati. Nessuna nuova modifica applicata.",
+            "kept": "Obiettivi invariati",
+            "undone": "Modifiche future rimosse",
+            "failed": "Impossibile verificare la modifica. Un nuovo riepilogo giornaliero mostra il piano attuale.",
+            "checked": "Ho verificato pasti e attività dei giorni inclusi ({range}).",
+            "skipped": "Giorni incompleti esclusi dal calcolo: {days}.",
+            "limits": "Fino a {cap} kcal in meno al giorno. Minimo di {floor} kcal prima del credito attività.",
+            "day": "Giorno",
+            "original": "Iniziale",
+            "reduction": "Riduzione",
+            "goal": "Nuovo",
+            "saved": "Salvato",
+            "split": "Dividi in parti uguali",
+            "unused": "{n} kcal non assegnate. Nessun riporto.",
+            "invalid": "Scegli un totale di {range} kcal.",
+            "busy": "Salvataggio…",
+            "replace": "La conferma sostituisce le modifiche future mostrate qui.",
+            "incomplete": "Mancano alcuni dati. Distribuzione non disponibile.",
+            "end": "Questa settimana non ci sono altri giorni da modificare.",
+            "floor": "Gli obiettivi rimanenti sono pari o inferiori al minimo.",
+            "covered": "Oggi non sono disponibili altri aggiustamenti.",
+            "changed": "Le modifiche con obiettivo o fuso orario diverso sono sospese.",
+            "expires": "Cambiano solo queste date. Nessun riporto."
         },
         "nutritionSummary": {
             "title": "Riepilogo nutrizionale",
@@ -3659,7 +3697,7 @@
                             "<strong>Registri del sonno</strong>: una voce per ogni notte che registri: la data del risveglio, i minuti di sonno effettivo, l'orario in cui vai a letto e quello del risveglio, se li indichi, una nota facoltativa e quando è stata creata la voce. Sonnellini, fasi del sonno e punteggi non vengono conservati. Abbiamo solo ciò che registri tramite il tuo assistente IA; da Apple Health non viene letto nulla sul sonno. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
                             "<strong>Registri del peso corporeo</strong>: peso, note, data e ora. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
                             "<strong>Registri delle misure corporee</strong>: la zona misurata (vita, fianchi, collo, torace, spalle, braccio, avambraccio, coscia o polpaccio), il valore così come l'hai inserito e la sua unità (cm o in), note, data e ora. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
-                            "<strong>Obiettivi</strong>: i tuoi obiettivi giornalieri di calorie, proteine, carboidrati, grassi, grassi saturi, fibre, zuccheri, zuccheri aggiunti, alcol, caffeina, sodio e acqua, oltre al tuo peso obiettivo. Ogni volta che cambiano conserviamo anche una copia datata, così un giorno passato può essere confrontato con gli obiettivi in vigore quel giorno.",
+                            "<strong>Obiettivi</strong>: i tuoi obiettivi giornalieri di calorie, proteine, carboidrati, grassi, grassi saturi, fibre, zuccheri, zuccheri aggiunti, alcol, caffeina, sodio e acqua, oltre al tuo peso obiettivo. Ogni volta che cambiano conserviamo anche una copia datata, così un giorno passato può essere confrontato con gli obiettivi in vigore quel giorno. Se attivi il piano calorico settimanale facoltativo, insieme ai tuoi obiettivi conserviamo i limiti che hai scelto (l'obiettivo giornaliero più basso, la riduzione giornaliera massima e il primo giorno della tua settimana); ogni riduzione che approvi, con la data, l'entità, l'obiettivo da cui è stata sottratta e il tuo fuso orario; l'ultimo giorno in cui hai scelto di mantenere i tuoi obiettivi; e, per il tuo piano più recente, il giorno in cui l'hai creato, le calorie già accantonate con le riduzioni precedenti e un'impronta unidirezionale dei totali giornalieri di pasti, obiettivi e attività su cui si basava, così possiamo avvisarti quando cambiano. Se revochi un piano, le sue riduzioni per i giorni futuri e i dettagli conservati su quel piano vengono eliminati; le riduzioni per oggi e per i giorni passati restano, quindi quei giorni mantengono l'obiettivo ridotto che hai approvato. Disattivare la funzione ha lo stesso effetto ed elimina anche i tuoi limiti, tranne il primo giorno della tua settimana. Ciò che resta, compreso l'ultimo giorno in cui hai scelto di mantenere i tuoi obiettivi, viene eliminato con il tuo account.",
                             "<strong>Impostazioni del profilo</strong>: il tuo fuso orario IANA, l'unità di peso che preferisci, l'unità di lunghezza che preferisci per le misure corporee, la quota di calorie attive conteggiata nell'apporto, se il monitoraggio dell'alcol è attivo e in quale drink standard viene espresso, se i widget in chat sono attivi, se si aprono espansi, quali nutrienti sono fissati nella scheda del pasto e in quale lingua vengono mostrati i widget.",
                             "<strong>Sincronizzazione con Apple Health</strong>: solo se la colleghi dal comando rapido Nutrition MCP Health sul tuo iPhone. Conserviamo il collegamento (quali totali giornalieri invia, se include l'acqua, la data da cui parte, il fuso orario indicato dal tuo iPhone, usato solo finché il tuo profilo non ne ha uno, e quando è stato creato, usato l'ultima volta e sincronizzato l'ultima volta); per ciascuno degli ultimi 8 giorni, i totali già inviati ad Apple Health e quando, così che ogni giorno venga inviato una volta e poi solo integrato con ciò che è stato aggiunto; e, mentre ti colleghi, una richiesta di collegamento in sospeso per al massimo 30 minuti. L'alcol non viene mai inviato.",
                             "<strong>Sincronizzazione attività con Apple Health</strong>: solo se colleghi il comando rapido facoltativo Nutrition MCP Activity sul tuo iPhone: i totali giornalieri di Energia attiva che legge da Apple Health per oggi e per i 2 giorni precedenti, conservati come le tue calorie attive (una voce per giorno, che ogni sincronizzazione sostituisce, contrassegnata come proveniente da Apple Health); il collegamento (il fuso orario indicato dal tuo iPhone, usato solo finché il tuo profilo non ne ha uno, e quando è stato creato, usato l'ultima volta e sincronizzato l'ultima volta); e, mentre ti colleghi, una richiesta di collegamento in sospeso per al massimo 30 minuti. Non viene letto nient'altro da Apple Health.",
@@ -3715,7 +3753,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Puoi collegare il tuo account a quello di un'altra persona per pianificare i pasti insieme. Serve l'accordo di entrambi: uno crea un link di invito su nutrition-mcp.com/partner e l'altro lo apre, accede al proprio account e accetta. Da quel momento, e finché uno dei due non si scollega, ciascuno può vedere i <strong>pasti pianificati</strong> dell'altro (descrizione, tipo di pasto, orario previsto, valori nutrizionali, compreso l'alcol se un pasto pianificato ne contiene, e ingredienti) e i suoi <strong>obiettivi giornalieri di calorie, proteine, carboidrati e grassi</strong>, compresi gli obiettivi diversi a seconda del giorno della settimana. Ciascuno può anche aggiungere pasti pianificati al piano dell'altro ed eliminare quelli che vi ha aggiunto finché sono ancora pianificati. Non viene condiviso nient'altro: il partner non può vedere i tuoi pasti registrati né alcun totale ricavato da essi, le note dei tuoi pasti pianificati, i tuoi pasti salvati, l'acqua, il peso, le misure corporee, le calorie attive, il sonno, gli altri tuoi obiettivi, il tuo indirizzo email o il tuo fuso orario, e non può modificare o eliminare i tuoi piani, confermare un pasto pianificato o registrare qualcosa per te. Se il partner chiede al suo assistente IA del tuo piano, ciò che l'assistente legge viene inviato al fornitore di quell'assistente secondo l'accordo del partner con esso, non il tuo. Ciascuno dei due può scollegarsi dalla stessa pagina in qualsiasi momento, senza il consenso dell'altro, e la condivisione si interrompe subito per entrambi. I pasti pianificati già aggiunti a un piano vi restano e appartengono alla persona a cui appartiene il piano. Non inviamo alcuna email su tutto questo."
+                        "html": "Puoi collegare il tuo account a quello di un'altra persona per pianificare i pasti insieme. Serve l'accordo di entrambi: uno crea un link di invito su nutrition-mcp.com/partner e l'altro lo apre, accede al proprio account e accetta. Da quel momento, e finché uno dei due non si scollega, ciascuno può vedere i <strong>pasti pianificati</strong> dell'altro (descrizione, tipo di pasto, orario previsto, valori nutrizionali, compreso l'alcol se un pasto pianificato ne contiene, e ingredienti) e i suoi <strong>obiettivi giornalieri di calorie, proteine, carboidrati e grassi</strong>, compresi gli obiettivi diversi a seconda del giorno della settimana. Ciascuno può anche aggiungere pasti pianificati al piano dell'altro ed eliminare quelli che vi ha aggiunto finché sono ancora pianificati. Non viene condiviso nient'altro: il partner non può vedere i tuoi pasti registrati né alcun totale ricavato da essi, le note dei tuoi pasti pianificati, i tuoi pasti salvati, l'acqua, il peso, le misure corporee, le calorie attive, il sonno, gli altri tuoi obiettivi, le eventuali riduzioni temporanee delle calorie, il tuo indirizzo email o il tuo fuso orario, e non può modificare o eliminare i tuoi piani, confermare un pasto pianificato o registrare qualcosa per te. Se il partner chiede al suo assistente IA del tuo piano, ciò che l'assistente legge viene inviato al fornitore di quell'assistente secondo l'accordo del partner con esso, non il tuo. Ciascuno dei due può scollegarsi dalla stessa pagina in qualsiasi momento, senza il consenso dell'altro, e la condivisione si interrompe subito per entrambi. I pasti pianificati già aggiunti a un piano vi restano e appartengono alla persona a cui appartiene il piano. Non inviamo alcuna email su tutto questo."
                     },
                     {
                         "type": "p",

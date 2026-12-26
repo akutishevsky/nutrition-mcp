@@ -1,3 +1,9 @@
+import {
+    REBALANCE_ACTION,
+    rebalanceSummary,
+    formatRebalanceGoals,
+    writeRebalance,
+} from "../rebalance.js";
 import { z } from "zod";
 import {
     activityByDate,
@@ -512,6 +518,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                   currentGoals,
                                   tz,
                                   start_date,
+                                  undefined,
+                                  end_date,
                               );
                     const goals =
                         start_date === end_date
@@ -551,6 +559,15 @@ export function registerGoalsTools(ctx: ToolContext): void {
                               })}`
                             : "";
 
+                    const plan = await rebalanceSummary(
+                        userId,
+                        currentGoals,
+                        tz,
+                        start_date,
+                        start_date === end_date && (ctx.canSetGoals ?? true),
+                        sumMeals(meals).calories,
+                        activityByDay.get(start_date)?.credited_kcal ?? 0,
+                    );
                     if (meals.length === 0 && water.length === 0) {
                         const activitySections = [...activityByDay.keys()]
                             .sort()
@@ -559,12 +576,13 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             content: [
                                 {
                                     type: "text",
-                                    text: emptySummaryText(
-                                        start_date,
-                                        end_date,
-                                        activitySections,
-                                        activityNote,
-                                    ),
+                                    text:
+                                        emptySummaryText(
+                                            start_date,
+                                            end_date,
+                                            activitySections,
+                                            activityNote,
+                                        ) + plan.text,
                                 },
                             ],
                             structuredContent: {
@@ -592,6 +610,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 meals: [],
                             },
                             _meta: {
+                                ...plan.meta,
                                 [MEAL_CONTRIBUTORS_META_KEY]:
                                     emptyMealContributors(alcohol),
                                 [ADDED_SUGAR_META_KEY]: buildAddedSugarMeta({
@@ -775,7 +794,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 text:
                                     sections.join("\n\n") +
                                     activityNote +
-                                    footer,
+                                    footer +
+                                    plan.text,
                             },
                         ],
                         structuredContent: {
@@ -800,6 +820,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             meals: breakdown.meals,
                         },
                         _meta: {
+                            ...plan.meta,
                             ...goalTargetsMeta(
                                 days.map((day) => day.date),
                                 schedule,
@@ -881,20 +902,21 @@ export function registerGoalsTools(ctx: ToolContext): void {
         {
             title: "Set Nutrition Goals",
             description:
-                "Set the user's daily calorie and macro targets, optionally with different targets on some weekdays, and optionally a target body weight. Pass only the fields you want to update — omitted fields keep their previous value. Pass null explicitly to clear a target. Calories, protein, carbs, fat, fiber and water are targets to REACH; total sugar, added sugar, alcohol and caffeine are limits to STAY UNDER, and progress against them is worded accordingly. Every gram target is in grams and the caffeine limit is in MILLIGRAMS. For a limit, 0 is a real value meaning 'none at all' rather than 'unset'. Targets are the user's own choice; this server does not provide medical or dietary advice.",
+                "Set the user's daily calorie and macro targets, optionally with different targets on some weekdays, and optionally a target body weight. The separate `rebalance` field manages optional weekly previews and temporary calorie reductions on specific dates, leaving the recurring targets unchanged. Pass only the fields you want to update — omitted fields keep their previous value. Pass null explicitly to clear a target. Calories, protein, carbs, fat, fiber and water are targets to REACH; total sugar, added sugar, alcohol and caffeine are limits to STAY UNDER, and progress against them is worded accordingly. Every gram target is in grams and the caffeine limit is in MILLIGRAMS. For a limit, 0 is a real value meaning 'none at all' rather than 'unset'. Targets are the user's own choice; this server does not provide medical or dietary advice.",
             annotations: {
                 title: "Set Nutrition Goals",
                 readOnlyHint: false,
                 // Overwrites a stored record with no undo — "false" would mean
                 // "only additive updates", which this is not.
                 destructiveHint: true,
-                idempotentHint: true,
+                idempotentHint: false,
                 openWorldHint: false,
             },
             inputSchema: z.object({
                 // Bounded in the schema for the same reason as log_meal, with
                 // the gram ceiling set by the numeric(6,2) goal columns rather
                 // than by what a plausible meal carries.
+                rebalance: REBALANCE_ACTION.optional(),
                 weekday_goals: z
                     .partialRecord(WEEKDAY_KEY, WEEKDAY_TARGETS.nullable())
                     .nullable()
@@ -1071,6 +1093,18 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         getNutritionGoals(userId),
                         getPreferredWeightUnit(userId),
                     ]);
+                    if (args.rebalance) {
+                        if (
+                            Object.entries(args).some(
+                                ([key, value]) =>
+                                    key !== "rebalance" && value !== undefined,
+                            )
+                        )
+                            throw new ToolError(
+                                "Calorie plans are separate from recurring goal edits. Nothing was saved.",
+                            );
+                        return writeRebalance(userId, existing, args.rebalance);
+                    }
                     const target_weight_g = await targetWeightGrams(
                         userId,
                         args.target_weight,
@@ -1136,7 +1170,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
         {
             title: "Get Nutrition Goals",
             description:
-                "Get the user's current daily calorie and macro targets.",
+                "Get the user's current daily calorie and macro targets, plus any temporary calorie reductions active from today on.",
             annotations: {
                 title: "Get Nutrition Goals",
                 readOnlyHint: true,
@@ -1157,7 +1191,14 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         content: [
                             {
                                 type: "text",
-                                text: formatGoals(goals, unit ?? "kg", alcohol),
+                                text:
+                                    formatGoals(goals, unit ?? "kg", alcohol) +
+                                    (goals?.rebalance
+                                        ? formatRebalanceGoals(
+                                              goals,
+                                              await getUserTimezone(userId),
+                                          )
+                                        : ""),
                             },
                         ],
                     };

@@ -29,6 +29,8 @@ import {
     seedPatreonTokensFromEnv,
     upsertNutritionGoals,
     getNutritionGoalsHistory,
+    getRebalanceInputs,
+    saveCalorieRebalance,
     insertActiveCalories,
     insertMeal,
     insertWater,
@@ -1194,6 +1196,19 @@ describe("goals history", () => {
         });
     }
 
+    const rpcCalls: { path: string; args: unknown }[] = [];
+    let rpcFailure = false;
+    async function rebalanceRpc(req: Request, table: string) {
+        rpcCalls.push({ path: table, args: await req.json() });
+        if (rpcFailure)
+            return json({ message: "synthetic database error" }, 400);
+        return json(
+            table === "rpc/save_calorie_rebalance"
+                ? USER
+                : { start: "2026-03-07", meals: [], activity: [], history: [] },
+        );
+    }
+
     async function fakePostgrest(
         input: string | URL | Request,
         init?: RequestInit,
@@ -1206,6 +1221,9 @@ describe("goals history", () => {
         const table = url.pathname.replace(/^\/rest\/v1\//, "");
 
         switch (`${req.method} ${table}`) {
+            case "POST rpc/calorie_rebalance_inputs":
+            case "POST rpc/save_calorie_rebalance":
+                return rebalanceRpc(req, table);
             case "POST nutrition_goals":
                 return saveGoals(req, url);
             case "GET nutrition_goals":
@@ -1251,6 +1269,8 @@ describe("goals history", () => {
     });
 
     beforeEach(() => {
+        rpcCalls.length = 0;
+        rpcFailure = false;
         goalsRow = null;
         history = [];
         nextId = 1;
@@ -1258,6 +1278,99 @@ describe("goals history", () => {
         historyMaxRows = 1000;
         historyInserts.length = 0;
         warnings.length = 0;
+    });
+
+    test.each([
+        [
+            "+05:30",
+            "2026-03-06T18:30:00.000Z",
+            "2026-03-07T18:30:00.000Z",
+            "2026-03-08T18:30:00.000Z",
+        ],
+        [
+            "America/Sao_Paulo",
+            "2026-03-07T03:00:00.000Z",
+            "2026-03-08T03:00:00.000Z",
+            "2026-03-09T03:00:00.000Z",
+        ],
+        [
+            "America/New_York",
+            "2026-03-07T05:00:00.000Z",
+            "2026-03-08T05:00:00.000Z",
+            "2026-03-09T04:00:00.000Z",
+        ],
+        [
+            "UTC",
+            "2026-03-07T00:00:00.000Z",
+            "2026-03-08T00:00:00.000Z",
+            "2026-03-09T00:00:00.000Z",
+        ],
+    ] as const)(
+        "weekly RPCs use the same exact day bounds in %s",
+        async (tz, start, day, end) => {
+            const revision = crypto.randomUUID(),
+                date = "2026-03-08";
+            const inputs = await getRebalanceInputs(
+                USER,
+                revision,
+                date,
+                tz,
+                "2026-03-07",
+            );
+            const state = { days: {}, limits: null };
+            expect(
+                await saveCalorieRebalance(
+                    USER,
+                    revision,
+                    date,
+                    tz,
+                    state,
+                    inputs,
+                ),
+            ).toBe(USER);
+            const base = {
+                p_user_id: USER,
+                p_revision: revision,
+                p_today: date,
+                p_tz: tz,
+                p_start_utc: start,
+                p_day_start_utc: day,
+                p_end_utc: end,
+            };
+            expect(rpcCalls).toEqual([
+                {
+                    path: "rpc/calorie_rebalance_inputs",
+                    args: { ...base, p_start: "2026-03-07" },
+                },
+                {
+                    path: "rpc/save_calorie_rebalance",
+                    args: { ...base, p_state: state, p_inputs: inputs },
+                },
+            ]);
+            await saveCalorieRebalance(USER, revision, date, tz, state, null);
+            expect(rpcCalls[2]?.args).toEqual({
+                ...base,
+                p_start_utc: day,
+                p_state: state,
+                p_inputs: null,
+            });
+        },
+    );
+    test("weekly RPC failures preserve database messages", async () => {
+        rpcFailure = true;
+        await expect(
+            getRebalanceInputs(USER, USER, "2026-03-08", "UTC", "2026-03-07"),
+        ).rejects.toThrow("synthetic database error");
+        await expect(
+            saveCalorieRebalance(
+                USER,
+                USER,
+                "2026-03-08",
+                "UTC",
+                { days: {}, limits: null },
+                null,
+            ),
+        ).rejects.toThrow("synthetic database error");
     });
 
     test("the first save records a history row with the stored values", async () => {

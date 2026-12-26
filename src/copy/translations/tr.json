@@ -2017,6 +2017,7 @@
                 "description": "Günlük kalori, makro, doymuş yağ, lif, şeker, ilave şeker, alkol, kafein, sodyum ve su hedeflerini, istersen bir de hedef vücut ağırlığını belirle. Kalori, protein, karbonhidrat, yağ, lif ve su ulaşılacak hedeflerdir; doymuş yağ, toplam şeker, ilave şeker, alkol, kafein ve sodyum ise altında kalınacak sınırlardır ve ilerleme buna göre ifade edilir. Yalnızca adını verdiğin alanlar güncellenir, kalanlar olduğu gibi durur.",
                 "params": {
                     "daily_calories": "Günlük kalori hedefi (kcal). Temizlemek için null.",
+                    "rebalance": "İsteğe bağlı haftalık kalori planı. Kişisel sınırlar belirlendiğinde, aktivite kredisinden sonra hedef en az 100 kcal aşılmışsa günlük özette önizleme sunulabilir. “Hedefleri koru” teklifi bugün için gizler. Yalnızca onaylanan tarihler değişir. “Planı geri al” gelecekteki düzenlemeleri kaldırır.",
                     "daily_protein_g": "Günlük protein hedefi (gram). Temizlemek için null.",
                     "daily_carbs_g": "Günlük karbonhidrat hedefi (gram). Temizlemek için null.",
                     "daily_fat_g": "Günlük yağ hedefi (gram). Temizlemek için null.",
@@ -2031,7 +2032,7 @@
                 "example": "Hedeflerimi 2200 kalori, 160 g protein ve 75 kg hedef kilo olarak ayarla"
             },
             "get_nutrition_goals": {
-                "description": "Güncel günlük kalori ve makro hedeflerini, varsa lif hedefini ve şeker, kafein ya da sodyum sınırını, alkol takibi yapıyorsan alkol sınırını da gör.",
+                "description": "Güncel günlük kalori ve makro hedeflerini, varsa lif hedefini ve şeker, kafein ya da sodyum sınırını, varsa bugünden itibaren geçerli geçici kalori azalmalarını, alkol takibi yapıyorsan alkol sınırını da gör.",
                 "example": "Günlük hedeflerim neler?"
             },
             "get_goal_progress": {
@@ -2309,6 +2310,43 @@
         "bridge": {
             "settingsFooter": "Bu widget'ları istediğin zaman açıp kapatabilirsin — ayarlarını güncellemeyi istemen yeterli.",
             "connectFailed": "Bu görünüm bağlı olduğu uygulamaya ulaşamadı."
+        },
+        "rebalance": {
+            "offer": "Bu hafta dengelensin mi?",
+            "intro": "Bu hafta hedeflerini toplamda en fazla {n} kcal azaltabilirsin. Normal hedeflerin değişmez.",
+            "newExcess": "Aktivite kredisiyle birlikte bugün hedefini {n} kcal aştın. Planını koruyabilir veya toplam {total} kcal değerine kadar bir alternatif görebilirsin.",
+            "keep": "Hedefleri koru",
+            "preview": "Planı göster",
+            "edit": "Planı düzenle",
+            "confirm": "Planı onayla",
+            "cancel": "Vazgeç",
+            "undo": "Planı geri al",
+            "title": "Düzenleme önizlemesi",
+            "confirmed": "Plan onaylandı",
+            "review": "Planı gözden geçir",
+            "stale": "Kayıtlar değişti. Yeni bir düzenleme uygulanmadı.",
+            "kept": "Hedefler değişmedi",
+            "undone": "Gelecekteki düzenlemeler kaldırıldı",
+            "failed": "Değişiklik doğrulanamadı. Yeni bir günlük özet mevcut planı gösterir.",
+            "checked": "Dahil edilen günlerin öğün ve aktivitelerini kontrol ettim ({range}).",
+            "skipped": "Hesaplamaya katılmayan eksik günler: {days}.",
+            "limits": "Günde en fazla {cap} kcal azalma. Aktivite kredisi öncesi alt sınır {floor} kcal.",
+            "day": "Gün",
+            "original": "İlk",
+            "reduction": "Azalma",
+            "goal": "Yeni",
+            "saved": "Kayıtlı",
+            "split": "Eşit dağıt",
+            "unused": "{n} kcal dağıtılmadı. Sonraya aktarılmaz.",
+            "invalid": "Toplam {range} kcal seç.",
+            "busy": "Kaydediliyor…",
+            "replace": "Onayladığında burada gösterilen gelecek düzenlemeler değişir.",
+            "incomplete": "Bazı kayıtlar eksik. Dağıtım yapılamıyor.",
+            "end": "Bu hafta düzenlenecek gün kalmadı.",
+            "floor": "Kalan hedefler alt sınırda veya altında.",
+            "covered": "Bugün başka düzenleme yapılamıyor.",
+            "changed": "Hedefi veya saat dilimi farklı olan düzenlemeler duraklatıldı.",
+            "expires": "Yalnızca bu tarihler değişir. Sonraya aktarılmaz."
         },
         "nutritionSummary": {
             "title": "Beslenme özeti",
@@ -3665,7 +3703,7 @@
                             "<strong>Uyku kayıtları</strong> — kaydettiğin her gece için bir kayıt: uyandığın tarih, uyuduğun süre (dakika olarak), belirtirsen yatış ve uyanış saatlerin, isteğe bağlı not ve kaydın ne zaman oluşturulduğu. Şekerlemeler, uyku evreleri ve uyku puanları saklanmaz. Elimizde yalnızca yapay zekâ asistanın üzerinden kaydettiklerin bulunur; Apple Health içinden uykuyla ilgili hiçbir şey okunmaz. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
                             "<strong>Kilo kayıtları</strong> — kilo, notlar ve zaman damgaları. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
                             "<strong>Vücut ölçüsü kayıtları</strong> — hangi bölgenin ölçüldüğü (bel, kalça, boyun, göğüs, omuzlar, üst kol, ön kol, uyluk ya da baldır), değer tam senin girdiğin gibi ve birimi (cm veya in), notlar ve zaman damgaları. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
-                            "<strong>Hedefler</strong> — günlük kalori, protein, karbonhidrat, yağ, doymuş yağ, lif, şeker, ilave şeker, alkol, kafein, sodyum ve su hedeflerin ile hedef kilon. Her değiştiklerinde ayrıca tarihli bir kopyasını saklıyoruz, böylece geçmiş bir gün, o gün geçerli olan hedeflerle karşılaştırılabilir.",
+                            "<strong>Hedefler</strong> — günlük kalori, protein, karbonhidrat, yağ, doymuş yağ, lif, şeker, ilave şeker, alkol, kafein, sodyum ve su hedeflerin ile hedef kilon. Her değiştiklerinde ayrıca tarihli bir kopyasını saklıyoruz, böylece geçmiş bir gün, o gün geçerli olan hedeflerle karşılaştırılabilir. İsteğe bağlı haftalık kalori planını açarsan hedeflerinle birlikte şunları da saklıyoruz: seçtiğin sınırları (en düşük günlük hedef, en yüksek günlük azalma ve haftanın ilk günü); onayladığın her azalmayı, tarihi, miktarı, düşüldüğü hedef ve saat dilimin ile birlikte; hedeflerini korumayı seçtiğin son günü; ve en son planın için, planı yaptığın günü, daha önceki azalmalarla zaten ayrılmış olan kalorileri ve planın dayandığı günlük yemek, hedef ve aktivite toplamlarının tek yönlü bir parmak izini, böylece bu toplamlar değiştiğinde sana bildirebiliriz. Bir planı geri almak, o planın gelecek günlere ait azalmalarını ve o plan hakkında saklanan ayrıntıları siler; bugüne ve geçmiş günlere ait azalmalar kalır, bu yüzden o günler onayladığın daha düşük hedefi korur. Özelliği kapatmak da aynısını yapar ve ayrıca, haftanın ilk günü ayarı hariç, sınırlarını siler. Geriye kalanlar, hedeflerini korumayı seçtiğin son gün de dahil olmak üzere, hesabınla birlikte silinir.",
                             "<strong>Profil ayarları</strong> — IANA saat dilimin, tercih ettiğin kilo birimi, vücut ölçüleri için tercih ettiğin uzunluk birimi, alıma sayılan aktif kalori oranı, alkol takibinin açık olup olmadığı ve hangi standart içki üzerinden gösterildiği, sohbet içi widget'ların etkin olup olmadığı, genişletilmiş açılıp açılmadığı, yemek kartına hangi besin öğelerinin sabitlendiği ve bu widget'ların hangi dilde gösterildiği.",
                             "<strong>Apple Health eşitlemesi</strong> — yalnızca iPhone cihazındaki Nutrition MCP Health kısayolu üzerinden bağlarsan: bağlantının kendisi (hangi günlük toplamları gönderdiği, suyun dahil olup olmadığı, hangi tarihten başladığı, telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); son 8 günün her biri için, Apple Health tarafına daha önce gönderilen toplamlar ve gönderim zamanı, böylece bir gün bir kez gönderilir ve sonrasında yalnızca eklenenlerle tamamlanır; ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Alkol hiçbir zaman gönderilmez.",
                             "<strong>Apple Health etkinlik eşitlemesi</strong> — yalnızca isteğe bağlı Nutrition MCP Activity kısayolunu iPhone cihazında bağlarsan: bugünün ve önceki 2 günün, Apple Health içinden okunan günlük Aktif Enerji toplamları; bunlar aktif kalori olarak saklanır (gün başına bir kayıt, her eşitlemenin yerini aldığı ve Apple Health kaynaklı olarak işaretlendiği); bağlantı (telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Apple Health içinden başka hiçbir şey okunmaz.",
@@ -3721,7 +3759,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Yemekleri birlikte planlamak için hesabını başka bir kişinin hesabıyla eşleştirebilirsin. Bunun için ikiniz de gereklisiniz: biriniz nutrition-mcp.com/partner adresinde bir davet bağlantısı oluşturur, diğeri onu açar, kendi hesabına giriş yapar ve kabul eder. O andan itibaren, biriniz bağlantıyı kesene kadar, her biriniz diğerinin <strong>planlanmış yemeklerini</strong> (açıklama, yemek türü, planlanan zaman, planlanmış yemekte varsa alkol de dahil besin değerleri ve malzemeler) ve diğerinin <strong>günlük kalori, protein, karbonhidrat ve yağ hedeflerini</strong>, haftanın farklı günleri için farklı hedefler dahil, görebilir. Her biriniz ayrıca diğerinin planına planlanmış yemek ekleyebilir ve oraya kendi eklediklerini, hâlâ planlanmış durumdayken silebilir. Başka hiçbir şey paylaşılmaz: partnerin kaydettiğin yemekleri ya da bunlardan hesaplanan toplamları, planlanmış yemeklerindeki notları, kayıtlı yemeklerini, su, kilo, vücut ölçüsü, aktif kalori ve uyku kayıtlarını, diğer hedeflerini, e-posta adresini ya da saat dilimini göremez; senin kendi planlarını değiştiremez ya da silemez, planlanmış bir yemeği onaylayamaz ve senin adına hiçbir şey kaydedemez. Partnerin kendi yapay zekâ asistanına senin planını sorarsa, asistanın okudukları o asistanın sağlayıcısına seninle değil, partnerinle olan sözleşmesi kapsamında gönderilir. Her biriniz aynı sayfada, diğerinin onayı olmadan dilediğiniz an bağlantıyı kesebilirsiniz ve paylaşım ikiniz için de hemen durur. Bir plana daha önce eklenmiş planlanmış yemekler o planda kalır ve planın sahibine ait olur. Bunların hiçbiri hakkında e-posta göndermeyiz."
+                        "html": "Yemekleri birlikte planlamak için hesabını başka bir kişinin hesabıyla eşleştirebilirsin. Bunun için ikiniz de gereklisiniz: biriniz nutrition-mcp.com/partner adresinde bir davet bağlantısı oluşturur, diğeri onu açar, kendi hesabına giriş yapar ve kabul eder. O andan itibaren, biriniz bağlantıyı kesene kadar, her biriniz diğerinin <strong>planlanmış yemeklerini</strong> (açıklama, yemek türü, planlanan zaman, planlanmış yemekte varsa alkol de dahil besin değerleri ve malzemeler) ve diğerinin <strong>günlük kalori, protein, karbonhidrat ve yağ hedeflerini</strong>, haftanın farklı günleri için farklı hedefler dahil, görebilir. Her biriniz ayrıca diğerinin planına planlanmış yemek ekleyebilir ve oraya kendi eklediklerini, hâlâ planlanmış durumdayken silebilir. Başka hiçbir şey paylaşılmaz: partnerin kaydettiğin yemekleri ya da bunlardan hesaplanan toplamları, planlanmış yemeklerindeki notları, kayıtlı yemeklerini, su, kilo, vücut ölçüsü, aktif kalori ve uyku kayıtlarını, diğer hedeflerini, varsa geçici kalori azalmalarını, e-posta adresini ya da saat dilimini göremez; senin kendi planlarını değiştiremez ya da silemez, planlanmış bir yemeği onaylayamaz ve senin adına hiçbir şey kaydedemez. Partnerin kendi yapay zekâ asistanına senin planını sorarsa, asistanın okudukları o asistanın sağlayıcısına seninle değil, partnerinle olan sözleşmesi kapsamında gönderilir. Her biriniz aynı sayfada, diğerinin onayı olmadan dilediğiniz an bağlantıyı kesebilirsiniz ve paylaşım ikiniz için de hemen durur. Bir plana daha önce eklenmiş planlanmış yemekler o planda kalır ve planın sahibine ait olur. Bunların hiçbiri hakkında e-posta göndermeyiz."
                     },
                     {
                         "type": "p",

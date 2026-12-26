@@ -1200,6 +1200,67 @@ test("every locale's privacy policy and terms name the goals history", () => {
     expect(problems).toEqual([]);
 });
 
+// Weekly calorie plan (nutrition_goals.rebalance): the Goals bullet says what is
+// stored once it is switched on, and the partner paragraph says a partner does
+// not see the reductions, in every locale.
+const CALORIE_PLAN: Record<SiteLocale, { plan: string; notShared: string }> = {
+    en: {
+        plan: "If you switch on the optional weekly calorie plan",
+        notShared: "any temporary calorie reductions",
+    },
+    de: {
+        plan: "Wenn du den optionalen wöchentlichen Kalorienplan einschaltest",
+        notShared: "etwaige vorübergehende Kalorienabzüge",
+    },
+    es: {
+        plan: "Si activas el plan semanal de calorías opcional",
+        notShared: "cualquier reducción temporal de calorías",
+    },
+    fr: {
+        plan: "Si tu actives le plan calorique hebdomadaire facultatif",
+        notShared: "tes éventuelles réductions temporaires de calories",
+    },
+    it: {
+        plan: "Se attivi il piano calorico settimanale facoltativo",
+        notShared: "le eventuali riduzioni temporanee delle calorie",
+    },
+    ja: {
+        plan: "任意の週間カロリープランをオンにした場合は",
+        notShared: "一時的なカロリー目標の引き下げ",
+    },
+    nl: {
+        plan: "Als je het optionele wekelijkse calorieplan inschakelt",
+        notShared: "eventuele tijdelijke calorieverlagingen",
+    },
+    pl: {
+        plan: "Jeśli włączysz opcjonalny tygodniowy plan kalorii",
+        notShared: "ewentualnych tymczasowych obniżek kalorii",
+    },
+    tr: {
+        plan: "İsteğe bağlı haftalık kalori planını açarsan",
+        notShared: "varsa geçici kalori azalmalarını",
+    },
+    uk: {
+        plan: "Якщо ти ввімкнеш необов’язковий тижневий план калорій",
+        notShared: "будь-яких тимчасових зменшень калорій",
+    },
+    zh: {
+        plan: "如果你开启可选的每周热量计划",
+        notShared: "任何临时热量下调",
+    },
+};
+
+test("every locale's privacy policy names the weekly calorie plan and keeps it from a partner", () => {
+    const missing: string[] = [];
+    for (const locale of SITE_LOCALES) {
+        const { plan, notShared } = CALORIE_PLAN[locale];
+        const privacy = allText(PRIVACY[locale]!);
+        if (!privacy.includes(plan)) missing.push(`${locale}: stored plan`);
+        if (!privacy.includes(notShared)) missing.push(`${locale}: partner`);
+    }
+    expect(missing).toEqual([]);
+});
+
 // Nutrient sources (nutrient_sources, source_detail on meals, meal_items,
 // saved_meals and saved_meal_items): each nutrient value records where it came
 // from, and the export carries that, so the Access and portability bullet must

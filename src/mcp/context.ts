@@ -54,6 +54,7 @@ export function filteredRegistrations(
 }
 
 export interface ToolContext {
+    canSetGoals?: boolean;
     server: RegistrationTarget;
     userId: string;
     widgetsEnabled: boolean;

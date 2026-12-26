@@ -2018,6 +2018,7 @@
                 "description": "Fixe tes objectifs quotidiens de calories, macros, acides gras saturés, fibres, sucres, sucres ajoutés, alcool, caféine, sodium et eau, plus un poids cible facultatif. Les calories, les protéines, les glucides, les lipides, les fibres et l'eau sont des cibles à atteindre ; les acides gras saturés, les sucres totaux, les sucres ajoutés, l'alcool, la caféine et le sodium sont des limites à ne pas dépasser, et la progression est formulée en conséquence. Seuls les champs que tu mentionnes sont mis à jour ; les autres restent inchangés.",
                 "params": {
                     "daily_calories": "Objectif calorique quotidien (kcal). Mettre à null pour supprimer cet objectif.",
+                    "rebalance": "Plan calorique hebdomadaire facultatif. Définir tes limites personnelles active les aperçus dans le bilan quotidien à partir de 100 kcal de dépassement après le crédit d'activité. « Garder mes objectifs » masque la proposition pour aujourd'hui. Seules les dates confirmées changent. « Retirer le plan » supprime les ajustements à venir.",
                     "daily_protein_g": "Objectif quotidien de protéines (grammes). Mettre à null pour supprimer cet objectif.",
                     "daily_carbs_g": "Objectif quotidien de glucides (grammes). Mettre à null pour supprimer cet objectif.",
                     "daily_fat_g": "Objectif quotidien de lipides (grammes). Mettre à null pour supprimer cet objectif.",
@@ -2032,7 +2033,7 @@
                 "example": "Fixe mes objectifs à 2 200 calories, 160 g de protéines et un poids cible de 75 kg"
             },
             "get_nutrition_goals": {
-                "description": "Affiche tes objectifs quotidiens actuels de calories et de macros, ton éventuel objectif de fibres, tes éventuelles limites de sucres, de caféine ou de sodium et, si tu suis l'alcool, ta limite d'alcool.",
+                "description": "Affiche tes objectifs quotidiens actuels de calories et de macros, ton éventuel objectif de fibres, tes éventuelles limites de sucres, de caféine ou de sodium, tes éventuelles réductions temporaires de calories à partir d'aujourd'hui et, si tu suis l'alcool, ta limite d'alcool.",
                 "example": "Quels sont mes objectifs quotidiens ?"
             },
             "get_goal_progress": {
@@ -2307,6 +2308,43 @@
         "bridge": {
             "settingsFooter": "Tu peux activer ou désactiver ces widgets quand tu veux : il suffit de demander à modifier tes paramètres.",
             "connectFailed": "Cette vue n'a pas pu se connecter à son hôte."
+        },
+        "rebalance": {
+            "offer": "Rééquilibrer la semaine ?",
+            "intro": "Tu peux réduire tes objectifs de {n} kcal au total cette semaine. Tes objectifs habituels restent inchangés.",
+            "newExcess": "Après le crédit, tu dépasses ton objectif de {n} kcal aujourd’hui. Tu peux garder ton plan ou en voir un autre de {total} kcal au maximum.",
+            "keep": "Garder mes objectifs",
+            "preview": "Voir le plan",
+            "edit": "Modifier",
+            "confirm": "Confirmer",
+            "cancel": "Annuler",
+            "undo": "Retirer le plan",
+            "title": "Aperçu des ajustements",
+            "confirmed": "Plan confirmé",
+            "review": "Vérifie ton plan",
+            "stale": "Les données ont changé. Aucun nouvel ajustement appliqué.",
+            "kept": "Objectifs inchangés",
+            "undone": "Ajustements à venir supprimés",
+            "failed": "Modification non vérifiée. Un nouveau bilan quotidien affichera le plan actuel.",
+            "checked": "J’ai vérifié les repas et l’activité des jours inclus ({range}).",
+            "skipped": "Jours incomplets exclus du calcul : {days}.",
+            "limits": "Jusqu’à {cap} kcal de moins par jour. Minimum de {floor} kcal avant le crédit d’activité.",
+            "day": "Jour",
+            "original": "Initial",
+            "reduction": "Baisse",
+            "goal": "Cible",
+            "saved": "Actuel",
+            "split": "Répartir à parts égales",
+            "unused": "{n} kcal non attribuées. Aucun report.",
+            "invalid": "Choisis un total de {range} kcal.",
+            "busy": "Enregistrement…",
+            "replace": "La confirmation remplace les ajustements à venir affichés ici.",
+            "incomplete": "Il manque des données. Répartition indisponible.",
+            "end": "Il ne reste aucun jour à ajuster cette semaine.",
+            "floor": "Les objectifs restants sont au minimum ou en dessous.",
+            "covered": "Aucun autre ajustement disponible aujourd’hui.",
+            "changed": "Les ajustements dont l’objectif ou le fuseau horaire a changé sont suspendus.",
+            "expires": "Seules ces dates changent. Aucun report."
         },
         "nutritionSummary": {
             "title": "Résumé nutritionnel",
@@ -3656,7 +3694,7 @@
                             "<strong>Journaux de sommeil</strong> : une entrée par nuit que tu enregistres : la date de ton réveil, le nombre de minutes pendant lesquelles tu as dormi, les heures de coucher et de réveil si tu les indiques, une note facultative et la date de création de l'entrée. Les siestes, les phases de sommeil et les scores ne sont pas conservés. Nous n'avons que ce que tu enregistres via ton assistant IA ; rien concernant le sommeil n'est lu dans Apple Health. Il s'agit de données de santé, traitées exactement comme le reste de tes journaux.",
                             "<strong>Journaux de poids corporel</strong> : poids, notes et horodatages. Il s'agit de données de santé, traitées exactement comme le reste de tes journaux.",
                             "<strong>Journaux de mensurations</strong> : la zone mesurée (taille, hanches, cou, poitrine, épaules, haut du bras, avant-bras, cuisse ou mollet), la valeur telle que tu l'as saisie et son unité (cm ou in), notes et horodatages. Il s'agit de données de santé, traitées exactement comme le reste de tes journaux.",
-                            "<strong>Objectifs</strong> : tes cibles quotidiennes en calories, protéines, glucides, lipides, acides gras saturés, fibres, sucres, sucres ajoutés, alcool, caféine, sodium et eau, ainsi que ton poids cible. Chaque fois qu'ils changent, nous conservons aussi une copie datée, afin qu'un jour passé puisse être comparé aux objectifs qui s'appliquaient ce jour-là.",
+                            "<strong>Objectifs</strong> : tes cibles quotidiennes en calories, protéines, glucides, lipides, acides gras saturés, fibres, sucres, sucres ajoutés, alcool, caféine, sodium et eau, ainsi que ton poids cible. Chaque fois qu'ils changent, nous conservons aussi une copie datée, afin qu'un jour passé puisse être comparé aux objectifs qui s'appliquaient ce jour-là. Si tu actives le plan calorique hebdomadaire facultatif, nous conservons avec tes objectifs les limites que tu as choisies (l'objectif quotidien le plus bas, la réduction quotidienne maximale et le premier jour de ta semaine) ; chaque réduction que tu approuves, avec sa date, son ampleur, l'objectif sur lequel elle a été appliquée et ton fuseau horaire ; le dernier jour où tu as choisi de garder tes objectifs ; et, pour ton plan le plus récent, le jour où tu l'as établi, les calories déjà couvertes par des réductions antérieures et une empreinte irréversible des totaux quotidiens de repas, d'objectifs et d'activité sur lesquels il reposait, afin de pouvoir te signaler quand ils changent. Retirer un plan supprime ses réductions pour les jours à venir et les informations conservées sur ce plan ; les réductions d'aujourd'hui et des jours passés restent : ces jours gardent donc l'objectif réduit que tu as approuvé. Désactiver cette fonction a le même effet et supprime aussi tes limites, sauf le premier jour de ta semaine. Ce qui reste, y compris le dernier jour où tu as choisi de garder tes objectifs, est supprimé avec ton compte.",
                             "<strong>Réglages de profil</strong> : ton fuseau horaire IANA, ton unité de poids préférée, ton unité de longueur préférée pour les mensurations, la part des calories actives comptée dans ton apport, l'activation ou non du suivi de l'alcool et le verre standard dans lequel il est affiché, l'activation ou non des widgets dans le chat, leur ouverture dépliée ou non et les nutriments épinglés sur la carte de repas, ainsi que la langue dans laquelle les widgets du chat s'affichent.",
                             "<strong>Synchronisation avec Apple Health</strong> : uniquement si tu la connectes depuis le raccourci Nutrition MCP Health de ton iPhone. Nous conservons la connexion (les totaux journaliers qu'elle envoie, si l'eau en fait partie, la date à partir de laquelle elle s'applique, le fuseau horaire indiqué par ton iPhone, utilisé seulement tant que ton profil n'en a pas, et les dates de création, de dernière utilisation et de dernière synchronisation) ; pour chacun des 8 derniers jours, les totaux déjà envoyés à Apple Health et le moment de l'envoi, afin que chaque jour soit envoyé une fois puis seulement complété par ce qui a été ajouté ; et, pendant que tu te connectes, une demande de connexion en attente pendant 30 minutes au maximum. L'alcool n'est jamais envoyé.",
                             "<strong>Synchronisation de l'activité avec Apple Health</strong> : uniquement si tu connectes le raccourci facultatif Nutrition MCP Activity sur ton iPhone : les totaux quotidiens d'Énergie active qu'il lit dans Apple Health pour aujourd'hui et les 2 jours précédents, enregistrés comme tes calories actives (une entrée par jour, que chaque synchronisation remplace, et marquée comme provenant d'Apple Health) ; la connexion (le fuseau horaire indiqué par ton iPhone, utilisé seulement tant que ton profil n'en a pas, et les dates de création, de dernière utilisation et de dernière synchronisation) ; et, pendant que tu te connectes, une demande de connexion en attente pendant 30 minutes au maximum. Rien d'autre n'est lu dans Apple Health.",
@@ -3712,7 +3750,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Tu peux associer ton compte à celui d'une autre personne pour planifier vos repas ensemble. Il faut votre accord à tous les deux : l'un crée un lien d'invitation sur nutrition-mcp.com/partner, et l'autre l'ouvre, se connecte à son propre compte et accepte. À partir de là, et jusqu'à ce que l'un de vous mette fin à l'association, chacun peut voir les <strong>repas planifiés</strong> de l'autre (description, type de repas, heure prévue, valeurs nutritionnelles, y compris l'alcool si un repas planifié en contient, et ingrédients) ainsi que ses <strong>objectifs quotidiens de calories, protéines, glucides et lipides</strong>, y compris les objectifs différents selon les jours de la semaine. Chacun peut aussi ajouter des repas planifiés au plan de l'autre et supprimer ceux qu'il y a ajoutés tant qu'ils sont encore planifiés. Rien d'autre n'est partagé : ton partenaire ne peut pas voir tes repas enregistrés ni aucun total calculé à partir d'eux, les notes de tes repas planifiés, tes repas sauvegardés, ton hydratation, ton poids, tes mensurations, tes calories actives, ton sommeil, tes autres objectifs, ton adresse e-mail ni ton fuseau horaire, et il ne peut ni modifier ni supprimer tes propres plans, ni confirmer un repas planifié, ni enregistrer quoi que ce soit à ta place. Si ton partenaire interroge son assistant IA sur ton plan, ce que cet assistant lit est envoyé à son fournisseur selon l'accord que ton partenaire a avec lui, et non le tien. Chacun de vous peut mettre fin à l'association sur cette même page à tout moment, sans l'accord de l'autre, et le partage s'arrête aussitôt pour les deux. Les repas planifiés déjà ajoutés à un plan y restent et appartiennent à la personne à qui est ce plan. Nous n'envoyons aucun e-mail à ce sujet."
+                        "html": "Tu peux associer ton compte à celui d'une autre personne pour planifier vos repas ensemble. Il faut votre accord à tous les deux : l'un crée un lien d'invitation sur nutrition-mcp.com/partner, et l'autre l'ouvre, se connecte à son propre compte et accepte. À partir de là, et jusqu'à ce que l'un de vous mette fin à l'association, chacun peut voir les <strong>repas planifiés</strong> de l'autre (description, type de repas, heure prévue, valeurs nutritionnelles, y compris l'alcool si un repas planifié en contient, et ingrédients) ainsi que ses <strong>objectifs quotidiens de calories, protéines, glucides et lipides</strong>, y compris les objectifs différents selon les jours de la semaine. Chacun peut aussi ajouter des repas planifiés au plan de l'autre et supprimer ceux qu'il y a ajoutés tant qu'ils sont encore planifiés. Rien d'autre n'est partagé : ton partenaire ne peut pas voir tes repas enregistrés ni aucun total calculé à partir d'eux, les notes de tes repas planifiés, tes repas sauvegardés, ton hydratation, ton poids, tes mensurations, tes calories actives, ton sommeil, tes autres objectifs, tes éventuelles réductions temporaires de calories, ton adresse e-mail ni ton fuseau horaire, et il ne peut ni modifier ni supprimer tes propres plans, ni confirmer un repas planifié, ni enregistrer quoi que ce soit à ta place. Si ton partenaire interroge son assistant IA sur ton plan, ce que cet assistant lit est envoyé à son fournisseur selon l'accord que ton partenaire a avec lui, et non le tien. Chacun de vous peut mettre fin à l'association sur cette même page à tout moment, sans l'accord de l'autre, et le partage s'arrête aussitôt pour les deux. Les repas planifiés déjà ajoutés à un plan y restent et appartiennent à la personne à qui est ce plan. Nous n'envoyons aucun e-mail à ce sujet."
                     },
                     {
                         "type": "p",

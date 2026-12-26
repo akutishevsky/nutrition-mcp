@@ -177,6 +177,7 @@ export const SODIUM_META_KEY = "nutrition-mcp.com/sodium";
  * plus the day's credit (#270).
  */
 export const ACTIVITY_META_KEY = "nutrition-mcp.com/activity";
+export const REBALANCE_META_KEY = "nutrition-mcp.com/calorie-rebalance";
 export const CALORIE_TARGETS_META_KEY = "nutrition-mcp.com/calorie-targets";
 
 /**

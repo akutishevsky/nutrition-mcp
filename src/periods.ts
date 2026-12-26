@@ -2,6 +2,7 @@ import type { Meal } from "./supabase.js";
 import { buildDailyBuckets, withinBand } from "./insights.js";
 import {
     applyWeekday,
+    goalsWithAdjustment,
     goalSetResolver,
     scheduledColumns,
     type GoalValues,
@@ -493,10 +494,19 @@ function goalsResolver(
         const found = lookup(date);
         const out = found
             ? {
-                  targets: targetsOf(applyWeekday(found.goals, date)),
+                  targets: targetsOf(
+                      goalsWithAdjustment(found.goals, date, tz),
+                  ),
                   week: weekOf(found.goals),
                   assumed: found.assumed,
-                  scheduled: scheduledMacros(found.goals),
+                  scheduled: found.goals.rebalance?.days[date]
+                      ? [
+                            ...new Set<PeriodMacro>([
+                                ...scheduledMacros(found.goals),
+                                "calories",
+                            ]),
+                        ]
+                      : scheduledMacros(found.goals),
               }
             : null;
         cache.set(date, out);

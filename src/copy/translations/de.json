@@ -2008,6 +2008,7 @@
                 "description": "Leg deine täglichen Ziele für Kalorien, Makros, gesättigte Fettsäuren, Ballaststoffe, Zucker, zugesetzten Zucker, Alkohol, Koffein, Natrium und Wasser fest, dazu optional ein Zielgewicht. Kalorien, Protein, Kohlenhydrate, Fett, Ballaststoffe und Wasser sind Ziele, die du erreichen willst; gesättigte Fettsäuren, Gesamtzucker, zugesetzter Zucker, Alkohol, Koffein und Natrium sind Limits, unter denen du bleiben willst – entsprechend wird auch der Fortschritt formuliert. Geändert werden nur die Felder, die du nennst; alles andere bleibt, wie es ist.",
                 "params": {
                     "daily_calories": "Tägliches Kalorienziel (kcal). Zum Löschen „null“ angeben.",
+                    "rebalance": "Optionaler wöchentlicher Kalorienplan. Mit persönlichen Grenzen erscheinen Vorschauen in der Tagesübersicht, sobald du nach Aktivitätsgutschrift mindestens 100 kcal über deinem Ziel liegst. „Ziele behalten“ blendet das Angebot für heute aus. Nur bestätigte Tage ändern sich. „Plan aufheben“ entfernt künftige Anpassungen.",
                     "daily_protein_g": "Tägliches Proteinziel (Gramm). Zum Löschen „null“ angeben.",
                     "daily_carbs_g": "Tägliches Kohlenhydratziel (Gramm). Zum Löschen „null“ angeben.",
                     "daily_fat_g": "Tägliches Fettziel (Gramm). Zum Löschen „null“ angeben.",
@@ -2022,7 +2023,7 @@
                 "example": "Setz meine Ziele auf 2.200 Kalorien, 160 g Protein und ein Zielgewicht von 75 kg"
             },
             "get_nutrition_goals": {
-                "description": "Sieh dir deine aktuellen Tagesziele für Kalorien und Makros an, ein eventuelles Ballaststoffziel, Zucker-, Koffein- oder Natrium-Limit und – falls du Alkohol erfasst – dein Alkohol-Limit.",
+                "description": "Sieh dir deine aktuellen Tagesziele für Kalorien und Makros an, ein eventuelles Ballaststoffziel, Zucker-, Koffein- oder Natrium-Limit, etwaige vorübergehende Kalorienabzüge für heute und die kommenden Tage und – falls du Alkohol erfasst – dein Alkohol-Limit.",
                 "example": "Was sind meine Tagesziele?"
             },
             "get_goal_progress": {
@@ -2303,6 +2304,43 @@
         "bridge": {
             "settingsFooter": "Du kannst diese Widgets jederzeit ein- oder ausschalten – sag einfach Bescheid, wenn du deine Einstellungen ändern willst.",
             "connectFailed": "Diese Ansicht konnte sich nicht mit ihrem Host verbinden."
+        },
+        "rebalance": {
+            "offer": "Diese Woche ausgleichen?",
+            "intro": "Du kannst deine Ziele diese Woche insgesamt um bis zu {n} kcal senken. Deine regulären Ziele bleiben gleich.",
+            "newExcess": "Heute liegst du nach Gutschrift {n} kcal über deinem Ziel. Du kannst den Plan behalten oder eine Alternative mit insgesamt bis zu {total} kcal ansehen.",
+            "keep": "Ziele behalten",
+            "preview": "Plan ansehen",
+            "edit": "Plan ändern",
+            "confirm": "Bestätigen",
+            "cancel": "Abbrechen",
+            "undo": "Plan aufheben",
+            "title": "Anpassungen prüfen",
+            "confirmed": "Plan bestätigt",
+            "review": "Plan überprüfen",
+            "stale": "Einträge haben sich geändert. Es wurden keine neuen Anpassungen übernommen.",
+            "kept": "Ziele unverändert",
+            "undone": "Künftige Anpassungen entfernt",
+            "failed": "Die Änderung ließ sich nicht prüfen. Eine neue Tagesübersicht zeigt den aktuellen Plan.",
+            "checked": "Ich habe Mahlzeiten und Aktivitäten für die berücksichtigten Tage geprüft ({range}).",
+            "skipped": "Unvollständige Tage sind ausgenommen: {days}.",
+            "limits": "Bis zu {cap} kcal weniger pro Tag. Mindestziel vor Aktivitätsgutschrift {floor} kcal.",
+            "day": "Tag",
+            "original": "Bisher",
+            "reduction": "Abzug",
+            "goal": "Neu",
+            "saved": "Aktuell",
+            "split": "Gleich verteilen",
+            "unused": "{n} kcal bleiben offen und werden nicht übertragen.",
+            "invalid": "Wähle insgesamt {range} kcal.",
+            "busy": "Speichern…",
+            "replace": "Die Bestätigung ersetzt die hier gezeigten künftigen Anpassungen.",
+            "incomplete": "Es fehlen Einträge. Eine Verteilung ist nicht möglich.",
+            "end": "Diese Woche sind keine Tage mehr übrig.",
+            "floor": "Die restlichen Ziele liegen am oder unter dem Minimum.",
+            "covered": "Heute ist keine weitere Anpassung möglich.",
+            "changed": "Anpassungen mit abweichendem Ziel oder anderer Zeitzone pausieren.",
+            "expires": "Nur diese Tage ändern sich. Es wird nichts übertragen."
         },
         "nutritionSummary": {
             "title": "Ernährungsübersicht",
@@ -3662,7 +3700,7 @@
                             "<strong>Schlaf-Einträge</strong> – ein Eintrag pro Nacht, die du erfasst: das Datum, an dem du aufgewacht bist, die Minuten, die du geschlafen hast, die Zubettgeh- und die Aufwachzeit, falls du sie angibst, eine optionale Notiz und wann der Eintrag erstellt wurde. Nickerchen, Schlafphasen und Schlafwerte (Scores) werden nicht gespeichert. Wir haben nur, was du über deinen KI-Assistenten erfasst; aus Apple Health wird nichts über deinen Schlaf gelesen. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Gewichtseinträge</strong> – Körpergewicht, Notizen und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
                             "<strong>Körpermaß-Einträge</strong> – welche Körperstelle gemessen wurde (Taille, Hüfte, Hals, Brust, Schultern, Oberarm, Unterarm, Oberschenkel oder Wade), der Wert so, wie du ihn eingegeben hast, und seine Einheit (cm oder in), Notizen und Zeitstempel. Das sind Gesundheitsdaten, und wir behandeln sie genauso wie alle deine anderen Einträge.",
-                            "<strong>Ziele</strong> – deine täglichen Ziele für Kalorien, Protein, Kohlenhydrate, Fett, gesättigte Fettsäuren, Ballaststoffe, Zucker, zugesetzten Zucker, Alkohol, Koffein, Natrium und Wasser sowie dein Zielgewicht. Jedes Mal, wenn sie sich ändern, bewahren wir außerdem eine datierte Kopie auf, damit ein vergangener Tag mit den Zielen verglichen werden kann, die an diesem Tag galten.",
+                            "<strong>Ziele</strong> – deine täglichen Ziele für Kalorien, Protein, Kohlenhydrate, Fett, gesättigte Fettsäuren, Ballaststoffe, Zucker, zugesetzten Zucker, Alkohol, Koffein, Natrium und Wasser sowie dein Zielgewicht. Jedes Mal, wenn sie sich ändern, bewahren wir außerdem eine datierte Kopie auf, damit ein vergangener Tag mit den Zielen verglichen werden kann, die an diesem Tag galten. Wenn du den optionalen wöchentlichen Kalorienplan einschaltest, speichern wir zusammen mit deinen Zielen die von dir gewählten Grenzen (das niedrigste Tagesziel, den größten täglichen Abzug und den ersten Tag deiner Woche); jeden Abzug, den du bestätigst, mit seinem Datum, seiner Höhe, dem Ziel, von dem er abgezogen wurde, und deiner Zeitzone; den letzten Tag, an dem du dich dafür entschieden hast, deine Ziele zu behalten; und zu deinem neuesten Plan den Tag, an dem du ihn erstellt hast, die durch frühere Abzüge bereits eingeplanten Kalorien und einen Einweg-Fingerabdruck der Tagessummen für Mahlzeiten, Ziele und Aktivität, auf denen er beruhte, damit wir dir Bescheid geben können, wenn sie sich ändern. Wenn du einen Plan aufhebst, werden seine Abzüge für künftige Tage und die zu diesem Plan gespeicherten Angaben gelöscht; Abzüge für den heutigen Tag und vergangene Tage bleiben bestehen, sodass für diese Tage weiterhin das niedrigere Ziel gilt, das du bestätigt hast. Wenn du die Funktion ausschaltest, geschieht dasselbe, und zusätzlich werden deine Grenzen gelöscht, mit Ausnahme des ersten Tags deiner Woche. Was bestehen bleibt, einschließlich des letzten Tags, an dem du dich dafür entschieden hast, deine Ziele zu behalten, wird mit deinem Konto gelöscht.",
                             "<strong>Profileinstellungen</strong> – deine IANA-Zeitzone, deine bevorzugte Gewichtseinheit, deine bevorzugte Längeneinheit für Körpermaße, der Prozentsatz der Aktivkalorien, der auf deine Aufnahme angerechnet wird, ob die Alkohol-Erfassung eingeschaltet ist und in welcher Standardgetränk-Einheit Alkohol angezeigt wird, ob In-Chat-Widgets aktiviert sind, ob sie aufgeklappt geöffnet werden, welche Nährstoffe auf der Mahlzeitenkarte angeheftet sind und in welcher Sprache In-Chat-Widgets angezeigt werden.",
                             "<strong>Synchronisierung mit Apple Health</strong> – nur wenn du sie über den Kurzbefehl Nutrition MCP Health auf deinem iPhone verbindest: die Verbindung (welche Tagessummen sie sendet, ob Wasser dabei ist, ab welchem Datum sie gilt, die Zeitzone, die dein iPhone gemeldet hat und die nur genutzt wird, solange dein Profil keine hat, sowie wann sie erstellt, zuletzt genutzt und zuletzt synchronisiert wurde); für jeden der letzten 8 Tage die bereits an Apple Health gesendeten Summen und deren Zeitpunkt, damit jeder Tag einmal gesendet und danach nur noch um Hinzugekommenes ergänzt wird; und während du die Verbindung herstellst, eine offene Verbindungsanfrage für bis zu 30 Minuten. Alkohol wird nie gesendet.",
                             "<strong>Aktivitäts-Synchronisierung mit Apple Health</strong> – nur wenn du den optionalen Kurzbefehl Nutrition MCP Activity auf deinem iPhone verbindest: die Tagessummen der Aktiven Energie, die er für heute und die 2 Tage davor aus Apple Health liest und die als deine Aktivkalorien gespeichert werden (ein Eintrag pro Tag, den jede Synchronisierung ersetzt und der als Eintrag aus Apple Health gekennzeichnet ist); die Verbindung (die Zeitzone, die dein iPhone gemeldet hat und die nur genutzt wird, solange dein Profil keine hat, sowie wann sie erstellt, zuletzt genutzt und zuletzt synchronisiert wurde); und während du die Verbindung herstellst, eine offene Verbindungsanfrage für bis zu 30 Minuten. Aus Apple Health wird sonst nichts gelesen.",
@@ -3718,7 +3756,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Du kannst dein Konto mit dem einer einzigen anderen Person verbinden, um gemeinsam Mahlzeiten zu planen. Dafür braucht es euch beide: Eine Person erstellt unter nutrition-mcp.com/partner einen Einladungslink, die andere öffnet ihn, meldet sich mit dem eigenen Konto an und nimmt an. Von da an und bis eine Person die Verbindung trennt, könnt ihr jeweils die <strong>geplanten Mahlzeiten</strong> der anderen Person sehen (Beschreibung, Mahlzeitentyp, geplante Zeit, Nährwerte, einschließlich Alkohol, falls eine geplante Mahlzeit welchen enthält, und Zutaten) sowie ihre <strong>täglichen Ziele für Kalorien, Protein, Kohlenhydrate und Fett</strong>, einschließlich abweichender Ziele für einzelne Wochentage. Außerdem könnt ihr jeweils geplante Mahlzeiten zum Plan der anderen Person hinzufügen und die selbst dort hinzugefügten löschen, solange sie noch geplant sind. Sonst wird nichts geteilt: Dein Partner sieht weder deine erfassten Mahlzeiten noch daraus gebildete Summen, weder die Notizen zu deinen geplanten Mahlzeiten noch deine gespeicherten Mahlzeiten, dein Wasser, dein Gewicht, deine Körpermaße, deine Aktivkalorien, deinen Schlaf, deine anderen Ziele, deine E-Mail-Adresse oder deine Zeitzone, und kann deine eigenen Pläne nicht ändern oder löschen, keine geplante Mahlzeit bestätigen und nichts für dich erfassen. Wenn dein Partner seinen KI-Assistenten nach deinem Plan fragt, geht das, was dieser liest, an den Anbieter dieses Assistenten, nach dessen Vereinbarung mit deinem Partner, nicht nach deiner. Jede und jeder von euch kann die Verbindung auf derselben Seite jederzeit trennen, ohne Zustimmung der anderen Person; das Teilen endet dann sofort für beide. Geplante Mahlzeiten, die bereits zu einem Plan hinzugefügt wurden, bleiben darin und gehören der Person, deren Plan es ist. Zu all dem verschicken wir keine E-Mails."
+                        "html": "Du kannst dein Konto mit dem einer einzigen anderen Person verbinden, um gemeinsam Mahlzeiten zu planen. Dafür braucht es euch beide: Eine Person erstellt unter nutrition-mcp.com/partner einen Einladungslink, die andere öffnet ihn, meldet sich mit dem eigenen Konto an und nimmt an. Von da an und bis eine Person die Verbindung trennt, könnt ihr jeweils die <strong>geplanten Mahlzeiten</strong> der anderen Person sehen (Beschreibung, Mahlzeitentyp, geplante Zeit, Nährwerte, einschließlich Alkohol, falls eine geplante Mahlzeit welchen enthält, und Zutaten) sowie ihre <strong>täglichen Ziele für Kalorien, Protein, Kohlenhydrate und Fett</strong>, einschließlich abweichender Ziele für einzelne Wochentage. Außerdem könnt ihr jeweils geplante Mahlzeiten zum Plan der anderen Person hinzufügen und die selbst dort hinzugefügten löschen, solange sie noch geplant sind. Sonst wird nichts geteilt: Dein Partner sieht weder deine erfassten Mahlzeiten noch daraus gebildete Summen, weder die Notizen zu deinen geplanten Mahlzeiten noch deine gespeicherten Mahlzeiten, dein Wasser, dein Gewicht, deine Körpermaße, deine Aktivkalorien, deinen Schlaf, deine anderen Ziele, etwaige vorübergehende Kalorienabzüge, deine E-Mail-Adresse oder deine Zeitzone, und kann deine eigenen Pläne nicht ändern oder löschen, keine geplante Mahlzeit bestätigen und nichts für dich erfassen. Wenn dein Partner seinen KI-Assistenten nach deinem Plan fragt, geht das, was dieser liest, an den Anbieter dieses Assistenten, nach dessen Vereinbarung mit deinem Partner, nicht nach deiner. Jede und jeder von euch kann die Verbindung auf derselben Seite jederzeit trennen, ohne Zustimmung der anderen Person; das Teilen endet dann sofort für beide. Geplante Mahlzeiten, die bereits zu einem Plan hinzugefügt wurden, bleiben darin und gehören der Person, deren Plan es ist. Zu all dem verschicken wir keine E-Mails."
                     },
                     {
                         "type": "p",

@@ -545,7 +545,46 @@ export const DIGEST_STRINGS_EN = {
 
 export type DigestStrings = Widen<typeof DIGEST_STRINGS_EN>;
 
+const REBALANCE_EN = {
+    offer: "Rebalance this week?",
+    intro: "You can lower your goals by up to {n} kcal in total this week. Your regular goals stay the same.",
+    newExcess:
+        "Today is {n} kcal above your goal after credit. You can keep the saved plan or preview a replacement of up to {total} kcal in total.",
+    keep: "Keep goals",
+    preview: "Preview plan",
+    edit: "Edit plan",
+    confirm: "Confirm plan",
+    cancel: "Cancel",
+    undo: "Undo plan",
+    title: "Preview adjustments",
+    confirmed: "Plan confirmed",
+    review: "Review your plan",
+    stale: "Entries changed. No new adjustments have been applied.",
+    kept: "Goals unchanged",
+    undone: "Future adjustments removed",
+    failed: "Could not verify the change. A new daily summary shows the current plan.",
+    checked: "I checked meals and activity for the included days ({range}).",
+    skipped: "Incomplete days left out of the balance: {days}.",
+    limits: "Up to {cap} kcal less per day. Minimum goal of {floor} kcal before activity credit.",
+    day: "Day",
+    original: "Original",
+    reduction: "Reduction",
+    goal: "New goal",
+    saved: "Saved",
+    split: "Split evenly",
+    unused: "{n} kcal left unassigned. Nothing carries over.",
+    invalid: "Choose a total of {range} kcal.",
+    busy: "Saving…",
+    replace: "Confirmation replaces the remaining adjustments shown here.",
+    incomplete: "Some records are missing. No distribution is available.",
+    end: "This week has no days left to adjust.",
+    floor: "The remaining goals are at or below your minimum.",
+    covered: "No additional adjustment is available today.",
+    changed: "Adjustments with a different goal or time zone are paused.",
+    expires: "Only these dates change. Nothing carries over.",
+};
 export interface WidgetStrings {
+    rebalance: Widen<typeof REBALANCE_EN>;
     /** shared/macros.js — the macro strip every widget embeds. */
     macros: {
         labels: {
@@ -1807,6 +1846,7 @@ export interface WidgetStrings {
 }
 
 export const WIDGET_STRINGS_EN: WidgetStrings = {
+    rebalance: REBALANCE_EN,
     macros: {
         labels: {
             calories: "Calories",
