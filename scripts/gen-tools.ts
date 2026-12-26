@@ -100,8 +100,6 @@ const QUOTES: Record<SiteLocale, [open: string, close: string]> = {
  * the anchor must never be followed by a newline. */
 const CONTACT_EMAIL = "anton@nutrition-mcp.com";
 
-const attr = (s: string) => esc(s).replace(/"/g, "&quot;");
-
 // Page-layout CSS on top of the shared Dawn tokens and `.nm-*` primitives
 // in styles.css. Every colour is a token, so dark mode follows the shared
 // declarations. No translatable text lives in here (see the file header).
@@ -1122,7 +1120,7 @@ ${nav(locale, suffix, suffix, { blobs: "compact" })}
             </section>
 ${notice ? `\n            <div class="translation-notice-band">\n${notice}\n            </div>\n` : ""}
             <div class="tools-main">
-                <nav class="tools-cats" aria-label="${attr(categoriesLabel(doc))}">
+                <nav class="tools-cats" aria-label="${esc(categoriesLabel(doc))}">
                     <div class="tools-cats-scroll">
                         ${chips}
                     </div>

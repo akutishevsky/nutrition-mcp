@@ -63,8 +63,6 @@ export function loginHref(locale: SiteLocale): string {
     );
 }
 
-const attr = (s: string) => esc(s).replace(/"/g, "&quot;");
-
 export const WRAPPED_STYLE = `        <style>
             main.wr-main {
                 position: relative;
@@ -1202,14 +1200,14 @@ export function renderWrapped(locale: SiteLocale): string {
         <title>${title}</title>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta charset="utf-8" />
-        <meta name="description" content="${attr(d.meta.description)}" />
-        <meta property="og:title" content="${attr(d.meta.title)} — Nutrition MCP" />
-        <meta property="og:description" content="${attr(d.meta.ogDescription)}" />
+        <meta name="description" content="${esc(d.meta.description)}" />
+        <meta property="og:title" content="${esc(d.meta.title)} — Nutrition MCP" />
+        <meta property="og:description" content="${esc(d.meta.ogDescription)}" />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="${url}" />
 ${OG_IMAGE_META}
-        <meta name="twitter:title" content="${attr(d.meta.title)} — Nutrition MCP" />
-        <meta name="twitter:description" content="${attr(d.meta.ogDescription)}" />
+        <meta name="twitter:title" content="${esc(d.meta.title)} — Nutrition MCP" />
+        <meta name="twitter:description" content="${esc(d.meta.ogDescription)}" />
 ${localeHead(locale, SUFFIX)}
 ${ICON_LINKS}
         <meta name="theme-color" content="${THEME_COLOR_LIGHT}" />
@@ -1235,7 +1233,7 @@ ${nav(locale, SUFFIX, undefined, { consent: false })}
                             <p><strong>${esc(d.inApp.title)}</strong>${esc(d.inApp.text)} ${esc(d.inApp.howTo)}</p>
                         </div>
                         <div class="wr-cta">
-                            <a class="nm-btn nm-btn-acc nm-btn-lg nm-btn-fw" id="wr-signin" href="${attr(loginHref(locale))}">${esc(t.signIn)}<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            <a class="nm-btn nm-btn-acc nm-btn-lg nm-btn-fw" id="wr-signin" href="${esc(loginHref(locale))}">${esc(t.signIn)}<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                             <p class="wr-small">${esc(t.smallPrint)}</p>
                             <p class="wr-status" id="wr-status" role="status" hidden></p>
                         </div>

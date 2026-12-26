@@ -24,6 +24,9 @@ test.each(KEYS)("%s assembles into a self-contained widget", async (key) => {
     // Structure: one inlined stylesheet + one inlined script, no external refs.
     expect((html.match(/<style>/g) ?? []).length).toBe(1);
     expect((html.match(/<script>/g) ?? []).length).toBe(1);
+    // Closing tags too: a second script with attributes would slip past the
+    // bare-tag count above, but it still has to close.
+    expect((html.match(/<\/script/gi) ?? []).length).toBe(1);
     expect(html).not.toContain("<link");
     expect(html).not.toMatch(/<script[^>]+src=/);
     expect(html.trimStart().startsWith("<!doctype html>")).toBe(true);
