@@ -22,6 +22,17 @@ On hosts that support MCP Apps, the tools also draw a card in the chat. Each car
 
 Cards follow the light or dark theme of the host and the language set with `set_language`. They are on by default; `set_widget_display` turns them off, and the text answers are unchanged. Its `expanded` option makes every card open with its Show more detail already showing, and `pinned_metrics` keeps up to three nutrients (protein, sodium, fiber and so on) under the calorie gauge on the meal-logged card.
 
+## Optional weekly calorie adjustments
+
+Previews are off by default. With a calorie goal in place, you can ask for weekly previews and choose a minimum calorie goal, a maximum daily reduction (up to 125 kcal) and the day your week starts. Monday is the initial default. Changing the limits keeps your previous week start unless you choose a new one.
+
+Today's summary can offer a plan when you are **at least 100 kcal over** after adjustments and activity credit, and the remaining days can accommodate **at least 100 kcal in total**. For example, 2,400 logged against 2,000 plus 300 credited qualifies if the weekly balance permits it. Friday, Saturday and Sunday could change by 34, 33 and 33 kcal respectively. Each keeps its own starting goal. If the week is only 1 kcal over, no plan is offered.
+
+- **Keep goals** hides this offer for the local day and preserves any saved plan. Preview and Cancel save nothing.
+- The preview lists earlier days left out because records are missing. Today's records must be complete. Check the included days, choose dates and amounts, then confirm explicitly. Only **Split evenly** redistributes edited values.
+- Changes in meals or activity can invalidate a preview. A new summary shows the current numbers and any saved plan. A replacement requires confirmation. **Undo plan** removes only future adjustments. Nothing carries over to next week.
+- `get_nutrition_goals` lists active dated goals alongside recurring goals. Text clients can use the standalone `rebalance` operations on `set_nutrition_goals` described in the [tool architecture](architecture/mcp-and-tools.md#weekly-calorie-adjustments).
+
 ## Dashboard
 
 The same data is also on a web dashboard at [nutrition-mcp.com/dashboard](https://nutrition-mcp.com/dashboard) (and `/{locale}/dashboard` in the other site languages). Sign in with the account your AI app uses, through the same sign-in page; there is no separate account. It has four tabs — **Today**, **History** (a calendar and search over meals and saved meals), **Trends** and **Body** (weight and measurements) — and the cards are the in-chat widgets, fed by the same tools. It refreshes itself every minute while the tab is visible. Every other page of the site links to it from the header (next to **Connect**) and the phone menu, and the landing page points to it from the examples section.
