@@ -40,6 +40,7 @@ import { registerPlannedMealsTools } from "./mcp/tools/planned-meals.js";
 import { registerSavedMealsTools } from "./mcp/tools/saved-meals.js";
 import { gateAlcohol, readGoalSchedule } from "./mcp/totals.js";
 import { type AlcoholDisplay } from "./meal-listing.js";
+import type { PinnedMetric } from "./pinned-metrics.js";
 import {
     alcoholTrackingEnabledFromProfile,
     getMealsInRange,
@@ -47,6 +48,7 @@ import {
     getProfile,
     getUserTimezone,
     getWaterInRange,
+    pinnedMetricsFromProfile,
     preferredDrinkUnitFromProfile,
     widgetsEnabledFromProfile,
     widgetsExpandedFromProfile,
@@ -78,6 +80,7 @@ export function registerTools(
     widgetsExpanded = false,
     surface?: ToolSurface,
     only?: RegistrationFilter,
+    pinnedMetrics: readonly PinnedMetric[] = [],
 ) {
     const server: RegistrationTarget = only
         ? filteredRegistrations(mcpServer, only)
@@ -97,7 +100,11 @@ export function registerTools(
                   },
               }
             : {};
-    const withWidgetPrefs = makeWidgetPrefs(widgetsEnabled, widgetsExpanded);
+    const withWidgetPrefs = makeWidgetPrefs(
+        widgetsEnabled,
+        widgetsExpanded,
+        pinnedMetrics,
+    );
 
     const ctx: ToolContext = {
         server,
@@ -470,6 +477,7 @@ export async function buildMcpServer(
         widgetsExpandedFromProfile(profile),
         surface,
         only,
+        pinnedMetricsFromProfile(profile),
     );
     return server;
 }

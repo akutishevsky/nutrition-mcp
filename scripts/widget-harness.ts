@@ -25,6 +25,10 @@
 //   ?expanded=1         add the widget-prefs `_meta` a user with
 //                       set_widget_display expanded gets: every widget with a
 //                       Show more button opens with it already pressed
+//   ?pinned=protein,sodium
+//                       add the pins a user with set_widget_display
+//                       pinned_metrics gets (names as in the tool);
+//                       meal-logged shows them under its gauge
 //   ?noMeta=1           deliver the tool result WITHOUT its _meta, as a host that
 //                       drops it would (nutrition-summary then shows "N or more",
 //                       weight-trends falls back to its legacy 7/14/30 chart,
@@ -97,6 +101,10 @@
 
 import { addedSugarExtra, buildAddedSugarMeta } from "../src/added-sugar.js";
 import { IMPORT_FIXTURE_NAMES, importFixture } from "./import-fixtures.js";
+import {
+    parsePinnedMetrics,
+    PINNED_METRIC_KEYS,
+} from "../src/pinned-metrics.js";
 import { buildMealItemsMeta, type MealItemValues } from "../src/meal-items.js";
 import {
     buildSaturatedFatMeta,
@@ -1767,11 +1775,19 @@ function hostPage(widget: string, params: URLSearchParams): string {
             ? { ...baseResult, locale }
             : baseResult;
     const baseMeta = noMeta ? null : (METAS[widget] ?? null);
+    const expanded = params.get("expanded") === "1";
+    const pinned = parsePinnedMetrics(params.get("pinned")?.split(","));
     const toolMeta =
-        !noMeta && params.get("expanded") === "1"
+        !noMeta && (expanded || pinned.length > 0)
             ? {
                   ...baseMeta,
-                  [WIDGET_PREFS_META_KEY]: { v: 1, expanded: true },
+                  [WIDGET_PREFS_META_KEY]: {
+                      v: 1,
+                      ...(expanded ? { expanded } : {}),
+                      ...(pinned.length > 0
+                          ? { pinned: pinned.map((m) => PINNED_METRIC_KEYS[m]) }
+                          : {}),
+                  },
               }
             : baseMeta;
 

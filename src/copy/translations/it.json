@@ -2046,7 +2046,7 @@
                 "example": "Ci sono abitudini ricorrenti nel modo in cui mangio, tipo cene tardi o colazioni saltate?"
             },
             "get_profile": {
-                "description": "Mostra in un colpo solo tutte le tue impostazioni attuali: fuso orario (con data e ora locali), lingua dei widget, unità di peso e di lunghezza preferite, se i widget in chat sono visibili, se il monitoraggio dell'alcol è attivo e il partner per i pasti collegato, se ne hai uno.",
+                "description": "Mostra in un colpo solo tutte le tue impostazioni attuali: fuso orario (con data e ora locali), lingua dei widget, unità di peso e di lunghezza preferite, se i widget in chat sono visibili, quali nutrienti sono fissati nella scheda del pasto, se il monitoraggio dell'alcol è attivo e il partner per i pasti collegato, se ne hai uno.",
                 "example": "Quali sono le mie impostazioni attuali?"
             },
             "set_timezone": {
@@ -2065,10 +2065,11 @@
                 "example": "Che ore sono adesso da me?"
             },
             "set_widget_display": {
-                "description": "Attiva o disattiva i widget visivi in chat: dashboard, anelli degli obiettivi e grafici degli andamenti. Se sono disattivati, gli stessi strumenti rispondono solo con testo e dati. Sono attivi per impostazione predefinita; la modifica vale per le nuove conversazioni. Puoi anche scegliere se si aprono espansi, con i dettagli già visibili, o compressi (predefinito); vale dal widget successivo.",
+                "description": "Attiva o disattiva i widget visivi in chat: dashboard, anelli degli obiettivi e grafici degli andamenti. Se sono disattivati, gli stessi strumenti rispondono solo con testo e dati. Sono attivi per impostazione predefinita; la modifica vale per le nuove conversazioni. Puoi anche scegliere se si aprono espansi, con i dettagli già visibili, o compressi (predefinito), e fissare fino a tre nutrienti, come proteine o sodio, sotto l'indicatore delle calorie nella scheda che compare dopo aver registrato un pasto; entrambe le scelte valgono dal widget successivo.",
                 "params": {
                     "enabled": "true per mostrare i widget, false per risposte solo testuali",
-                    "expanded": "true per aprire i widget con i dettagli già espansi, false per aprirli compressi"
+                    "expanded": "true per aprire i widget con i dettagli già espansi, false per aprirli compressi",
+                    "pinned_metrics": "Fino a tre nutrienti da tenere sotto l'indicatore delle calorie nella scheda del pasto, nell'ordine che preferisci, ad es. <code>protein</code>, <code>sodium</code>. Un elenco vuoto li rimuove"
                 },
                 "example": "Disattiva i widget"
             },
@@ -3616,7 +3617,7 @@
         "title": "Informativa sulla privacy",
         "metaDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "ogDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
-        "lastUpdated": "20 dicembre 2026",
+        "lastUpdated": "26 dicembre 2026",
         "backToHome": "Torna alla home",
         "lead": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "documentsLabel": "Documenti legali",
@@ -3646,7 +3647,7 @@
                             "<strong>Registri del peso corporeo</strong>: peso, note, data e ora. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
                             "<strong>Registri delle misure corporee</strong>: la zona misurata (vita, fianchi, collo, torace, spalle, braccio, avambraccio, coscia o polpaccio), il valore così come l'hai inserito e la sua unità (cm o in), note, data e ora. Sono dati relativi alla salute e vengono trattati esattamente come il resto dei tuoi registri.",
                             "<strong>Obiettivi</strong>: i tuoi obiettivi giornalieri di calorie, proteine, carboidrati, grassi, grassi saturi, fibre, zuccheri, zuccheri aggiunti, alcol, caffeina, sodio e acqua, oltre al tuo peso obiettivo. Ogni volta che cambiano conserviamo anche una copia datata, così un giorno passato può essere confrontato con gli obiettivi in vigore quel giorno.",
-                            "<strong>Impostazioni del profilo</strong>: il tuo fuso orario IANA, l'unità di peso che preferisci, l'unità di lunghezza che preferisci per le misure corporee, la quota di calorie attive conteggiata nell'apporto, se il monitoraggio dell'alcol è attivo e in quale drink standard viene espresso, se i widget in chat sono attivi, se si aprono espansi e in quale lingua vengono mostrati.",
+                            "<strong>Impostazioni del profilo</strong>: il tuo fuso orario IANA, l'unità di peso che preferisci, l'unità di lunghezza che preferisci per le misure corporee, la quota di calorie attive conteggiata nell'apporto, se il monitoraggio dell'alcol è attivo e in quale drink standard viene espresso, se i widget in chat sono attivi, se si aprono espansi, quali nutrienti sono fissati nella scheda del pasto e in quale lingua vengono mostrati i widget.",
                             "<strong>Sincronizzazione con Apple Health</strong>: solo se la colleghi dal comando rapido Nutrition MCP Health sul tuo iPhone. Conserviamo il collegamento (quali totali giornalieri invia, se include l'acqua, la data da cui parte, il fuso orario indicato dal tuo iPhone, usato solo finché il tuo profilo non ne ha uno, e quando è stato creato, usato l'ultima volta e sincronizzato l'ultima volta); per ciascuno degli ultimi 8 giorni, i totali già inviati ad Apple Health e quando, così che ogni giorno venga inviato una volta e poi solo integrato con ciò che è stato aggiunto; e, mentre ti colleghi, una richiesta di collegamento in sospeso per al massimo 30 minuti. L'alcol non viene mai inviato.",
                             "<strong>Sincronizzazione attività con Apple Health</strong>: solo se colleghi il comando rapido facoltativo Nutrition MCP Activity sul tuo iPhone: i totali giornalieri di Energia attiva che legge da Apple Health per oggi e per i 2 giorni precedenti, conservati come le tue calorie attive (una voce per giorno, che ogni sincronizzazione sostituisce, contrassegnata come proveniente da Apple Health); il collegamento (il fuso orario indicato dal tuo iPhone, usato solo finché il tuo profilo non ne ha uno, e quando è stato creato, usato l'ultima volta e sincronizzato l'ultima volta); e, mentre ti colleghi, una richiesta di collegamento in sospeso per al massimo 30 minuti. Non viene letto nient'altro da Apple Health.",
                             "<strong>Sessioni della dashboard</strong>: solo se accedi alla dashboard web su nutrition-mcp.com/dashboard; per ogni browser in cui hai effettuato l'accesso, quando è iniziata la sessione, quando è stata usata l'ultima volta e quando scade. Il browser conserva la sessione in un cookie strettamente necessario (<code>__Host-nm_dash</code>) che contiene solo un valore casuale, che noi conserviamo solo sotto forma di hash unidirezionale. Avviare lì un accesso imposta, per al massimo 10 minuti, un altro cookie strettamente necessario che contiene solo un valore casuale, la lingua della pagina, la pagina a cui tornare dopo (la dashboard, il riepilogo annuale o la pagina del partner per i pasti) e il momento in cui scade; viene eliminato al termine dell'accesso.",

@@ -2056,7 +2056,7 @@
                 "example": "Yeme düzenimde bir örüntü var mı; geç akşam yemekleri ya da kahvaltıyı atlamak gibi?"
             },
             "get_profile": {
-                "description": "Güncel ayarlarını tek seferde gör: saat dilimi (ayrıca yerel tarih ve saat), widget dili, tercih ettiğin kilo ve uzunluk birimleri, sohbet içi widget'ların gösterilip gösterilmediği, alkol takibinin açık olup olmadığı ve varsa bağlı yemek partnerin.",
+                "description": "Güncel ayarlarını tek seferde gör: saat dilimi (ayrıca yerel tarih ve saat), widget dili, tercih ettiğin kilo ve uzunluk birimleri, sohbet içi widget'ların gösterilip gösterilmediği, yemek kartına sabitlenen besin öğeleri, alkol takibinin açık olup olmadığı ve varsa bağlı yemek partnerin.",
                 "example": "Güncel ayarlarım neler?"
             },
             "set_timezone": {
@@ -2075,10 +2075,11 @@
                 "example": "Bende şu an saat kaç?"
             },
             "set_widget_display": {
-                "description": "Sohbet içi görsel widget'ları aç ya da kapat: panolar, hedef halkaları ve eğilim grafikleri. Kapalıyken aynı araçlar yalnızca metin ve veriyle yanıt verir. Varsayılan olarak açıktır; değişiklik yeni sohbetlerde geçerli olur. Widget'ların ayrıntıları açık, genişletilmiş hâlde mi yoksa daraltılmış (varsayılan) hâlde mi açılacağını da seçebilirsin; bu bir sonraki widget'tan itibaren geçerli olur.",
+                "description": "Sohbet içi görsel widget'ları aç ya da kapat: panolar, hedef halkaları ve eğilim grafikleri. Kapalıyken aynı araçlar yalnızca metin ve veriyle yanıt verir. Varsayılan olarak açıktır; değişiklik yeni sohbetlerde geçerli olur. Widget'ların ayrıntıları açık, genişletilmiş hâlde mi yoksa daraltılmış (varsayılan) hâlde mi açılacağını da seçebilir, protein ya da sodyum gibi en fazla üç besin öğesini yemek kaydettikten sonra gördüğün kartta kalori göstergesinin altına sabitleyebilirsin; ikisi de bir sonraki widget'tan itibaren geçerli olur.",
                 "params": {
                     "enabled": "widget'ları göstermek için true, yalnızca metin yanıtları için false",
-                    "expanded": "widget'ları ayrıntıları genişletilmiş açmak için true, daraltılmış açmak için false"
+                    "expanded": "widget'ları ayrıntıları genişletilmiş açmak için true, daraltılmış açmak için false",
+                    "pinned_metrics": "Yemek kartında kalori göstergesinin altına sabitlenecek en fazla üç besin öğesi, istediğin sırayla; örneğin <code>protein</code>, <code>sodium</code>. Boş liste hepsini kaldırır"
                 },
                 "example": "Widget'ları kapat"
             },
@@ -3625,7 +3626,7 @@
         "lead": "Nutrition MCP verilerini nasıl işliyor: neleri saklıyoruz, nasıl kullanılıyor, nerede tutuluyor ve hesabını içindeki her şeyle birlikte dilediğin an nasıl silersin.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "20 Aralık 2026",
+        "lastUpdated": "26 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3652,7 +3653,7 @@
                             "<strong>Kilo kayıtları</strong> — kilo, notlar ve zaman damgaları. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
                             "<strong>Vücut ölçüsü kayıtları</strong> — hangi bölgenin ölçüldüğü (bel, kalça, boyun, göğüs, omuzlar, üst kol, ön kol, uyluk ya da baldır), değer tam senin girdiğin gibi ve birimi (cm veya in), notlar ve zaman damgaları. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
                             "<strong>Hedefler</strong> — günlük kalori, protein, karbonhidrat, yağ, doymuş yağ, lif, şeker, ilave şeker, alkol, kafein, sodyum ve su hedeflerin ile hedef kilon. Her değiştiklerinde ayrıca tarihli bir kopyasını saklıyoruz, böylece geçmiş bir gün, o gün geçerli olan hedeflerle karşılaştırılabilir.",
-                            "<strong>Profil ayarları</strong> — IANA saat dilimin, tercih ettiğin kilo birimi, vücut ölçüleri için tercih ettiğin uzunluk birimi, alıma sayılan aktif kalori oranı, alkol takibinin açık olup olmadığı ve hangi standart içki üzerinden gösterildiği, sohbet içi widget'ların etkin olup olmadığı, genişletilmiş açılıp açılmadığı ve bu widget'ların hangi dilde gösterildiği.",
+                            "<strong>Profil ayarları</strong> — IANA saat dilimin, tercih ettiğin kilo birimi, vücut ölçüleri için tercih ettiğin uzunluk birimi, alıma sayılan aktif kalori oranı, alkol takibinin açık olup olmadığı ve hangi standart içki üzerinden gösterildiği, sohbet içi widget'ların etkin olup olmadığı, genişletilmiş açılıp açılmadığı, yemek kartına hangi besin öğelerinin sabitlendiği ve bu widget'ların hangi dilde gösterildiği.",
                             "<strong>Apple Health eşitlemesi</strong> — yalnızca iPhone cihazındaki Nutrition MCP Health kısayolu üzerinden bağlarsan: bağlantının kendisi (hangi günlük toplamları gönderdiği, suyun dahil olup olmadığı, hangi tarihten başladığı, telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); son 8 günün her biri için, Apple Health tarafına daha önce gönderilen toplamlar ve gönderim zamanı, böylece bir gün bir kez gönderilir ve sonrasında yalnızca eklenenlerle tamamlanır; ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Alkol hiçbir zaman gönderilmez.",
                             "<strong>Apple Health etkinlik eşitlemesi</strong> — yalnızca isteğe bağlı Nutrition MCP Activity kısayolunu iPhone cihazında bağlarsan: bugünün ve önceki 2 günün, Apple Health içinden okunan günlük Aktif Enerji toplamları; bunlar aktif kalori olarak saklanır (gün başına bir kayıt, her eşitlemenin yerini aldığı ve Apple Health kaynaklı olarak işaretlendiği); bağlantı (telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Apple Health içinden başka hiçbir şey okunmaz.",
                             "<strong>Kontrol paneli oturumları</strong> — yalnızca nutrition-mcp.com/dashboard adresindeki web kontrol paneline giriş yaparsan: giriş yaptığın her tarayıcı için oturumun ne zaman başladığı, en son ne zaman kullanıldığı ve ne zaman sona ereceği. Tarayıcın oturumu yalnızca rastgele bir değer taşıyan, kesinlikle gerekli bir çerezde (<code>__Host-nm_dash</code>) tutar; biz bu değeri yalnızca tek yönlü hash olarak saklarız. Orada bir giriş başlatmak, en fazla 10 dakika geçerli olan ve yalnızca rastgele bir değer, sayfanın dili, sonrasında hangi sayfaya dönüleceği (kontrol paneli, yıllık özet ya da yemek partneri sayfası) ve çerezin sona erme zamanını taşıyan kesinlikle gerekli bir çerez daha ayarlar; giriş tamamlanınca silinir.",

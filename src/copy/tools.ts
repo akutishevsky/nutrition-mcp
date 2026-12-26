@@ -733,6 +733,7 @@ export const TOOLS: ToolIdentity[] = [
         params: [
             { name: "enabled", required: false },
             { name: "expanded", required: false },
+            { name: "pinned_metrics", required: false },
         ],
         hasPhotoHint: false,
     },
@@ -1601,7 +1602,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         get_profile: {
             description:
-                "See your current settings in one go: timezone (plus local date and time), widget language, preferred weight and length units, whether in-chat widgets are shown, whether alcohol tracking is on, and your connected meal-planning partner if you have one.",
+                "See your current settings in one go: timezone (plus local date and time), widget language, preferred weight and length units, whether in-chat widgets are shown, which nutrients are pinned on the meal card, whether alcohol tracking is on, and your connected meal-planning partner if you have one.",
             params: {},
             example: "What are my current settings?",
         },
@@ -1627,11 +1628,13 @@ const TOOLS_EN: ToolsDoc = {
         },
         set_widget_display: {
             description:
-                "Turn the in-chat visual widgets on or off — the dashboards, goal rings, and trend charts. When off, the same tools reply with text and data only. Enabled by default; the change applies to new conversations. Choose too whether they open expanded, with their details already showing, or collapsed (the default); that applies from the next widget.",
+                "Turn the in-chat visual widgets on or off — the dashboards, goal rings, and trend charts. When off, the same tools reply with text and data only. Enabled by default; the change applies to new conversations. Choose too whether they open expanded, with their details already showing, or collapsed (the default), and pin up to three nutrients, such as protein or sodium, under the calorie gauge on the card you see after logging a meal; both apply from the next widget.",
             params: {
                 enabled: "true to show widgets, false for text-only responses",
                 expanded:
                     "true to open widgets with their details already expanded, false to open them collapsed",
+                pinned_metrics:
+                    "Up to three nutrients to keep under the calorie gauge on the meal card, in the order you want them, e.g. <code>protein</code>, <code>sodium</code>. An empty list removes them",
             },
             example: "Turn off the widgets",
         },

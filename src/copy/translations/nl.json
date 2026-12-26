@@ -2233,7 +2233,7 @@
                 "example": "Zie je patronen in hoe ik eet, zoals laat dineren of het ontbijt overslaan?"
             },
             "get_profile": {
-                "description": "Bekijk al je huidige instellingen in één keer: tijdzone (plus je lokale datum en tijd), de widgettaal, je gewichts- en lengte-eenheid, of de widgets in de chat worden getoond, of alcoholregistratie aanstaat en met welke maaltijdpartner je verbonden bent, als je er een hebt.",
+                "description": "Bekijk al je huidige instellingen in één keer: tijdzone (plus je lokale datum en tijd), de widgettaal, je gewichts- en lengte-eenheid, of de widgets in de chat worden getoond, welke voedingsstoffen op de maaltijdkaart zijn vastgezet, of alcoholregistratie aanstaat en met welke maaltijdpartner je verbonden bent, als je er een hebt.",
                 "example": "Wat zijn mijn huidige instellingen?"
             },
             "set_timezone": {
@@ -2252,10 +2252,11 @@
                 "example": "Hoe laat is het nu bij mij?"
             },
             "set_widget_display": {
-                "description": "Zet de visuele widgets in de chat aan of uit: de dashboards, doelringen en trendgrafieken. Staan ze uit, dan antwoorden dezelfde tools alleen met tekst en gegevens. Standaard staan ze aan; de wijziging geldt voor nieuwe gesprekken. Je kunt ook kiezen of ze uitgeklapt openen, met de details al zichtbaar, of ingeklapt (standaard); dat geldt vanaf de volgende widget.",
+                "description": "Zet de visuele widgets in de chat aan of uit: de dashboards, doelringen en trendgrafieken. Staan ze uit, dan antwoorden dezelfde tools alleen met tekst en gegevens. Standaard staan ze aan; de wijziging geldt voor nieuwe gesprekken. Je kunt ook kiezen of ze uitgeklapt openen, met de details al zichtbaar, of ingeklapt (standaard), en maximaal drie voedingsstoffen, zoals eiwit of natrium, vastzetten onder de caloriemeter op de kaart die je ziet nadat je een maaltijd hebt gelogd; beide keuzes gelden vanaf de volgende widget.",
                 "params": {
                     "enabled": "true om widgets te tonen, false voor alleen tekst",
-                    "expanded": "true om widgets met hun details al uitgeklapt te openen, false om ze ingeklapt te openen"
+                    "expanded": "true om widgets met hun details al uitgeklapt te openen, false om ze ingeklapt te openen",
+                    "pinned_metrics": "Maximaal drie voedingsstoffen die onder de caloriemeter op de maaltijdkaart blijven staan, in de volgorde die je wilt, bijv. <code>protein</code>, <code>sodium</code>. Een lege lijst verwijdert ze"
                 },
                 "example": "Zet de widgets uit"
             },
@@ -3767,7 +3768,7 @@
         "lead": "Hoe Nutrition MCP met je gegevens omgaat: wat we opslaan, waarvoor we het gebruiken, waar het staat en hoe je je account met alles erin op elk moment verwijdert.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "20 december 2026",
+        "lastUpdated": "26 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3794,7 +3795,7 @@
                             "<strong>Gewichtsregistraties</strong> — gewicht, notities en tijdstempels. Dit zijn gezondheidsgegevens; ze worden precies zo behandeld als je overige registraties.",
                             "<strong>Registraties van lichaamsmaten</strong> — welk lichaamsdeel is gemeten (taille, heupen, nek, borst, schouders, bovenarm, onderarm, dij of kuit), de waarde zoals je die invoerde en de eenheid ervan (cm of inch), notities en tijdstempels. Dit zijn gezondheidsgegevens; ze worden precies zo behandeld als je overige registraties.",
                             "<strong>Doelen</strong> — je dagelijkse doelen voor calorieën, eiwit, koolhydraten, vet, verzadigd vet, vezels, suiker, toegevoegde suikers, alcohol, cafeïne, natrium en water, plus je streefgewicht. Telkens als ze veranderen, bewaren we ook een gedateerde kopie, zodat een eerdere dag kan worden vergeleken met de doelen die op die dag golden.",
-                            "<strong>Profielinstellingen</strong> — je IANA-tijdzone, je voorkeurseenheid voor gewicht, je voorkeurseenheid voor lengte bij lichaamsmaten, het deel van actieve calorieën dat meetelt voor je inname, of alcoholregistratie aanstaat en in welk standaardglas alcohol wordt weergegeven, of widgets in de chat zijn ingeschakeld, of ze uitgeklapt openen en in welke taal die widgets worden weergegeven.",
+                            "<strong>Profielinstellingen</strong> — je IANA-tijdzone, je voorkeurseenheid voor gewicht, je voorkeurseenheid voor lengte bij lichaamsmaten, het deel van actieve calorieën dat meetelt voor je inname, of alcoholregistratie aanstaat en in welk standaardglas alcohol wordt weergegeven, of widgets in de chat zijn ingeschakeld, of ze uitgeklapt openen, welke voedingsstoffen op de maaltijdkaart zijn vastgezet en in welke taal de widgets in de chat worden weergegeven.",
                             "<strong>Synchronisatie met Apple Health</strong> — alleen als je die koppelt vanuit de opdracht Nutrition MCP Health op je iPhone: de koppeling (welke dagtotalen ze verstuurt, of water erbij zit, vanaf welke datum ze geldt, de tijdzone die je iPhone doorgaf en die alleen wordt gebruikt zolang je profiel er geen heeft, en wanneer ze is aangemaakt, voor het laatst gebruikt en voor het laatst gesynchroniseerd); voor elk van de laatste 8 dagen de totalen die al naar Apple Health zijn gestuurd en wanneer, zodat elke dag één keer wordt verstuurd en daarna alleen wordt aangevuld met wat erbij kwam; en, terwijl je koppelt, een openstaand koppelverzoek van maximaal 30 minuten. Alcohol wordt nooit verstuurd.",
                             "<strong>Synchronisatie van activiteit met Apple Health</strong> — alleen als je de optionele opdracht Nutrition MCP Activity op je iPhone koppelt: de dagelijkse totalen Actieve energie die ze voor vandaag en de 2 dagen ervoor uit Apple Health leest, opgeslagen als je actieve calorieën (één invoer per dag, die elke synchronisatie vervangt en die als afkomstig van Apple Health wordt gemarkeerd); de koppeling (de tijdzone die je iPhone doorgaf en die alleen wordt gebruikt zolang je profiel er geen heeft, en wanneer ze is aangemaakt, voor het laatst gebruikt en voor het laatst gesynchroniseerd); en, terwijl je koppelt, een openstaand koppelverzoek van maximaal 30 minuten. Er wordt niets anders uit Apple Health gelezen.",
                             "<strong>Dashboardsessies</strong> — alleen als je inlogt op het webdashboard op nutrition-mcp.com/dashboard: per browser waarin je bent ingelogd, wanneer de sessie begon, wanneer ze voor het laatst werd gebruikt en wanneer ze verloopt. Je browser bewaart de sessie in een strikt noodzakelijke cookie (<code>__Host-nm_dash</code>) die alleen een willekeurige waarde bevat; die waarde bewaren wij alleen als eenrichtingshash. Als je daar begint met inloggen, wordt voor hoogstens 10 minuten nog een strikt noodzakelijke cookie geplaatst, die alleen een willekeurige waarde, de taal van de pagina, de pagina waarnaar je daarna wordt teruggestuurd (het dashboard, het jaaroverzicht of de maaltijdpartnerpagina) en het verlooptijdstip bevat; hij wordt verwijderd zodra het inloggen klaar is.",

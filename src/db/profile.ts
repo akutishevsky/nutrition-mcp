@@ -1,5 +1,6 @@
 import { activityCreditPct } from "../activity.js";
 import { isDrinkUnit, type DrinkUnit } from "../alcohol.js";
+import { parsePinnedMetrics, type PinnedMetric } from "../pinned-metrics.js";
 import {
     isLengthUnit,
     isWeightUnit,
@@ -29,6 +30,10 @@ export interface Profile {
     // the type because a database without 20261107120000_widgets_expanded.sql
     // has no such column; coalesce through widgetsExpandedFromProfile.
     widgets_expanded?: boolean;
+    // Nutrients pinned under the meal card's calorie gauge, in order. Optional
+    // for the same reason (20261226120000_pinned_metrics.sql); coalesce through
+    // pinnedMetricsFromProfile.
+    pinned_metrics?: string[];
     alcohol_tracking_enabled: boolean;
     preferred_drink_unit: DrinkUnit | null;
     // Share of active calories counted against intake, 0..100; null = never
@@ -148,6 +153,14 @@ export function widgetsExpandedFromProfile(
     return profile?.widgets_expanded ?? false;
 }
 
+// The nutrients pinned under the meal card's calorie gauge. Empty when no
+// profile exists yet or the column is absent; unknown names are dropped.
+export function pinnedMetricsFromProfile(
+    profile: Profile | null | undefined,
+): PinnedMetric[] {
+    return parsePinnedMetrics(profile?.pinned_metrics);
+}
+
 // Whether alcohol should be surfaced for this user. Defaults to false when no
 // profile exists yet, or when the column is absent — alcohol tracking is opt-in,
 // so the fallback must be "off". Storage is unaffected: alcohol explicitly
@@ -203,7 +216,7 @@ export async function getPreferredDrinkUnit(
 // Upsert the fields provided in `patch`, leaving other columns untouched. On
 // first insert, an omitted column falls back to its DB default where one
 // exists (widgets_enabled: true, widgets_expanded: false,
-// alcohol_tracking_enabled: false); timezone,
+// pinned_metrics: {}, alcohol_tracking_enabled: false); timezone,
 // preferred_weight_unit, preferred_length_unit and preferred_drink_unit have
 // none and land as NULL, meaning "never chosen".
 export async function upsertProfile(
@@ -214,6 +227,7 @@ export async function upsertProfile(
         preferred_length_unit?: LengthUnit | null;
         widgets_enabled?: boolean;
         widgets_expanded?: boolean;
+        pinned_metrics?: PinnedMetric[];
         alcohol_tracking_enabled?: boolean;
         preferred_drink_unit?: DrinkUnit | null;
         activity_credit_pct?: number | null;
@@ -234,6 +248,8 @@ export async function upsertProfile(
         payload.widgets_enabled = patch.widgets_enabled;
     if (patch.widgets_expanded !== undefined)
         payload.widgets_expanded = patch.widgets_expanded;
+    if (patch.pinned_metrics !== undefined)
+        payload.pinned_metrics = patch.pinned_metrics;
     if (patch.alcohol_tracking_enabled !== undefined)
         payload.alcohol_tracking_enabled = patch.alcohol_tracking_enabled;
     // null is meaningful here too (clears the preference).

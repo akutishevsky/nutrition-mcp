@@ -503,16 +503,30 @@ function initWidget(config) {
     }
 }
 
-// Whether this result asks the widget to open expanded: the user turned on
-// set_widget_display's `expanded`, and the tool sent `{ v: 1, expanded: true }`
-// in its `_meta` under this key (WIDGET_PREFS_META_KEY in src/widgets.ts). A
-// template calls it from render() with the `meta` argument and starts at its
-// first expanded level (what one tap on Show more gives). Anything else — no
-// `_meta`, an unknown version, a non-true value — opens collapsed, as before.
-function startExpanded(meta) {
+// The user's display preferences the tool sent in its `_meta` under this key
+// (WIDGET_PREFS_META_KEY in src/widgets.ts), or null: no `_meta`, no
+// preference set, or an unknown version.
+function widgetPrefs(meta) {
     const p =
         meta && typeof meta === "object"
             ? meta["nutrition-mcp.com/widget-prefs"]
             : null;
-    return !!(p && typeof p === "object" && p.v === 1 && p.expanded === true);
+    return p && typeof p === "object" && p.v === 1 ? p : null;
+}
+
+// Whether this result asks the widget to open expanded: the user turned on
+// set_widget_display's `expanded`. A template calls it from render() with the `meta` argument and starts at its
+// first expanded level (what one tap on Show more gives). Anything else — no
+// `_meta`, an unknown version, a non-true value — opens collapsed, as before.
+function startExpanded(meta) {
+    const p = widgetPrefs(meta);
+    return !!p && p.expanded === true;
+}
+
+// The nutrients the user pinned on the meal card (set_widget_display's
+// `pinned_metrics`), as payload field names in display order. nvMount drops
+// any name it has no row for.
+function pinnedKeys(meta) {
+    const p = widgetPrefs(meta);
+    return p && Array.isArray(p.pinned) ? p.pinned.slice(0, 3) : [];
 }
