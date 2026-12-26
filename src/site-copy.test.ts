@@ -52,8 +52,9 @@ import { esc } from "../scripts/site-partials.js";
 const normalize = (s: string) =>
     s
         .replace(/\s+/g, " ")
-        .replace(/&amp;/g, "&")
         .replace(/&#39;|&rsquo;/g, "'")
+        // Last, so a double-escaped "&amp;#39;" stays visible as a mismatch.
+        .replace(/&amp;/g, "&")
         .trim();
 
 const index = await Bun.file("./public/index.html").text();

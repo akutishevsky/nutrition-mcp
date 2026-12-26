@@ -1241,7 +1241,7 @@ export function renderDashboard(locale: SiteLocale): string {
         <title>${esc(d.meta.title)}</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta charset="utf-8" />
-        <meta name="description" content="${esc(d.meta.description).replace(/"/g, "&quot;")}" />
+        <meta name="description" content="${esc(d.meta.description)}" />
 ${ICON_LINKS}
         <meta name="theme-color" content="${THEME_COLOR_LIGHT}" />
         <!-- Signed-in only: never indexed (src/index.ts also sends

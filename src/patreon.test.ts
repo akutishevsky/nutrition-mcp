@@ -519,6 +519,25 @@ describe("getRecentPosts", () => {
         expect(posts[0]?.preview).toBe("Two fixes shipped. Details inside.");
     });
 
+    test("preview decodes each HTML entity exactly once", async () => {
+        mockFetch({
+            posts: [
+                {
+                    id: "1",
+                    title: "Update",
+                    url: "https://patreon.com/posts/1",
+                    published_at: "2026-08-20T00:00:00Z",
+                    is_public: true,
+                    content:
+                        "<p>Fish &amp; chips &lt;3, write &amp;lt; or &amp;quot;</p> #nutrition-mcp",
+                },
+            ],
+        });
+        const store = new FakeStore(freshTokens(60));
+        const posts = await getRecentPosts(store, CONFIG);
+        expect(posts[0]?.preview).toBe("Fish & chips <3, write &lt; or &quot;");
+    });
+
     test("preview truncates long content at a word boundary with an ellipsis", async () => {
         const word = "reliable";
         const longContent = `<p>${Array(40).fill(word).join(" ")}</p> #nutrition-mcp`;
