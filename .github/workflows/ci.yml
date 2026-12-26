@@ -6,6 +6,20 @@ name: CI
 #
 # The format check keeps the tree `bun fmt`-clean, which is what makes
 # `bun run format` safe to run: it only ever touches files you actually edited.
+#
+# Jobs run in parallel:
+#   check  formatting, lint, types and tests. The branch ruleset requires a
+#          status check with this exact name, so do not rename the job.
+#   image  builds the production Dockerfile and starts the result, because the
+#          tests run from source and never see the compiled ./server.
+#   migrations  applies supabase/migrations to an empty local database and
+#          checks row level security. It says nothing about which migrations
+#          the dev and production databases already have.
+# Only the checks listed in the branch ruleset block a merge.
+#
+# Actions are pinned to a commit because a tag can be moved to other code. The
+# trailing comment names the release. Bun's version comes from .bun-version,
+# which src/version-pins.test.ts keeps equal to the Dockerfile's.
 
 on:
     workflow_dispatch:
@@ -13,16 +27,21 @@ on:
     push:
         branches: ["main"]
 
+permissions:
+    contents: read
+
 jobs:
     check:
         runs-on: ubuntu-latest
 
         steps:
             - name: Checkout code
-              uses: actions/checkout@v5
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
             - name: Set up Bun
-              uses: oven-sh/setup-bun@v2
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: .bun-version
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
@@ -41,3 +60,56 @@ jobs:
 
             - name: Run tests
               run: bun test
+
+    image:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+            # load puts the image in the runner's Docker so the smoke test can
+            # start it; nothing is pushed. The cache has its own scope so this
+            # build and publish-image.yml do not overwrite each other's.
+            - name: Build image
+              uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+              with:
+                  context: .
+                  load: true
+                  push: false
+                  tags: nutrition-mcp:ci
+                  cache-from: type=gha,scope=ci-image
+                  cache-to: type=gha,scope=ci-image,mode=max
+
+            - name: Set up Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: .bun-version
+
+            # No bun install: the script uses no npm dependencies.
+            - name: Smoke test the image
+              run: bun run scripts/smoke-image.ts nutrition-mcp:ci
+
+    migrations:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+            - name: Set up Supabase CLI
+              uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+              with:
+                  version: 3.8.0
+
+            # Starts Postgres only, with Supabase's own auth and storage
+            # schemas, then applies every file in supabase/migrations.
+            - name: Apply all migrations to an empty database
+              run: supabase db start
+
+            - name: Check row level security
+              run: supabase db query --file scripts/check-migrations.sql
