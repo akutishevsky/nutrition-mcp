@@ -361,7 +361,7 @@ export function registerProfileTools(ctx: ToolContext): void {
                             ? `Timezone: not set (defaulting to UTC). ${formatClockLine("UTC")} The user can set one with set_timezone so 'today' matches their local calendar day.`
                             : `Timezone: ${tz}. ${formatClockLine(tz)}`,
                         locale === null
-                            ? "Language: not set (defaulting to English). The user can choose one with set_language."
+                            ? "Language: not set (widgets follow the host's language where it reports one, otherwise the browser's, and show English for a language they are not translated into). The user can choose one with set_language."
                             : `Language: ${LOCALE_NAMES[locale as SiteLocale] ?? locale} (${locale}).`,
                         weightUnit
                             ? `Weight unit: ${weightUnit}.`
@@ -446,7 +446,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         "set_language",
         {
             title: "Set Language",
-            description: `Set the user's UI language for in-chat widgets (dashboards, charts). Supported: ${SITE_LOCALES.map((l) => `'${l}' (${LOCALE_NAMES[l]})`).join(", ")}. This does not change what language the model replies in — only the text rendered inside widget cards. Until one is set, widgets follow the host's language where it reports one, otherwise English.`,
+            description: `Set the user's UI language for in-chat widgets (dashboards, charts). Supported: ${SITE_LOCALES.map((l) => `'${l}' (${LOCALE_NAMES[l]})`).join(", ")}. This does not change what language the model replies in — only the text rendered inside widget cards. Until one is set, widgets follow the host's language where it reports one, otherwise the browser's, and show English for a language not listed here.`,
             annotations: {
                 title: "Set Language",
                 readOnlyHint: false,

@@ -83,14 +83,16 @@ export function makeWidgetPrefs(
     widgetsEnabled: boolean,
     widgetsExpanded: boolean,
     pinnedMetrics: readonly PinnedMetric[] = [],
+    localeUnset = false,
 ): ToolContext["withWidgetPrefs"] {
-    const hasPrefs = widgetsExpanded || pinnedMetrics.length > 0;
+    const hasPrefs = widgetsExpanded || pinnedMetrics.length > 0 || localeUnset;
     const prefs = {
         v: 1,
         ...(widgetsExpanded ? { expanded: true } : {}),
         ...(pinnedMetrics.length > 0
             ? { pinned: pinnedMetrics.map((m) => PINNED_METRIC_KEYS[m]) }
             : {}),
+        ...(localeUnset ? { locale_unset: true } : {}),
     };
     return (handler) =>
         async (...args) => {

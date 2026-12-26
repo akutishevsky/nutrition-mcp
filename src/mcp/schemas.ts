@@ -568,7 +568,10 @@ export function idempotencyKeyDescriptionPlain(entry: string): string {
 // items out means for it, since that differs (log_meal logs from the totals,
 // the update tools keep the current items, save_meal keeps the totals).
 export const ITEM_LIST_SHAPE = `1 to ${MAX_ITEMS_PER_MEAL} items. Each item carries its own amount and nutrients, and the totals are the sum of the items, so the totals fields are not sent alongside.`;
-export const LOG_MEAL_ITEMS_DESCRIPTION = `The ingredients of this meal, ${ITEM_LIST_SHAPE} Without items the meal is logged from its totals.`;
+export const LOG_MEAL_ITEMS_DESCRIPTION = `The ingredients of this meal, ${ITEM_LIST_SHAPE} Items are what the per-ingredient breakdown in the widgets and listings is made from; ingredients named only in the description, in any language, are plain text and are not split. Without items the meal is logged from its totals and has no breakdown.`;
+// plan_meal can also take a saved meal, whose items come with it, so its text
+// makes no claim about a breakdown.
+export const PLAN_MEAL_ITEMS_DESCRIPTION = `The ingredients of this meal, ${ITEM_LIST_SHAPE} Without items or a saved meal it is planned from its totals.`;
 export const UPDATE_MEAL_ITEMS_DESCRIPTION = `The meal's full ingredient list, replacing any items it has: ${ITEM_LIST_SHAPE} Without items the meal's current items stay as they are, and a meal that has items keeps totals equal to their sum.`;
 export const SAVE_MEAL_ITEMS_DESCRIPTION = `The ingredients of one serving: ${ITEM_LIST_SHAPE} Without items the saved meal is kept from its totals per serving.`;
 export const UPDATE_SAVED_MEAL_ITEMS_DESCRIPTION = `The saved meal's full ingredient list for one serving, replacing its items: ${ITEM_LIST_SHAPE} Without items the saved meal's current items stay as they are.`;

@@ -342,6 +342,7 @@ export async function withTools(
         widgetsEnabled?: boolean;
         widgetsExpanded?: boolean;
         pinnedMetrics?: PinnedMetric[];
+        localeUnset?: boolean;
     } = {},
 ): Promise<void> {
     const server = new McpServer(
@@ -359,6 +360,7 @@ export async function withTools(
         undefined,
         undefined,
         opts.pinnedMetrics,
+        opts.localeUnset,
     );
     const [clientTransport, serverTransport] =
         InMemoryTransport.createLinkedPair();

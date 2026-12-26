@@ -92,7 +92,7 @@ import {
     ITEM_AMOUNTS_INPUT,
     LEAVE_OUT_INPUT,
     LOGGED_AT_FORMS_PLAIN,
-    LOG_MEAL_ITEMS_DESCRIPTION,
+    PLAN_MEAL_ITEMS_DESCRIPTION,
     MEAL_ITEM_INPUT,
     MEAL_PLAN_OUTPUT_SCHEMA,
     MEAL_PROGRESS_OUTPUT_SCHEMA,
@@ -650,7 +650,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                 items: z
                     .array(MEAL_ITEM_INPUT)
                     .optional()
-                    .describe(LOG_MEAL_ITEMS_DESCRIPTION),
+                    .describe(PLAN_MEAL_ITEMS_DESCRIPTION),
                 food_ref: FOOD_REF_INPUT.optional().describe(
                     `${FOOD_REF_DESCRIPTION} For a meal without items; with items, give food_ref on each item.`,
                 ),
@@ -950,7 +950,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
             }),
             ...uiMeta(MEAL_PLAN_WIDGET_URI),
         },
-        async ({ whose, start_date, end_date }) => {
+        withWidgetPrefs(async ({ whose, start_date, end_date }) => {
             return withAnalytics(
                 "get_meal_plan",
                 async () => {
@@ -1073,7 +1073,7 @@ export function registerPlannedMealsTools(ctx: ToolContext): void {
                 analytics,
                 { start_date, end_date },
             );
-        },
+        }),
     );
 
     server.registerTool(

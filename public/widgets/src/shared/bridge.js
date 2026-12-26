@@ -94,7 +94,9 @@ function initWidget(config) {
     // deliberately renders nothing (e.g. meal-logged with no goals) so an empty
     // widget stays empty and the host collapses it.
     function paint(data, meta) {
-        config.render(data, meta || null);
+        const shown = withHostLocale(data, meta, hostContext);
+        last = { data, meta, locale: shown && shown.locale };
+        config.render(shown, meta || null);
         painted = true;
         const el = root();
         if (!el || el.innerHTML.trim() === "") return;
@@ -153,6 +155,19 @@ function initWidget(config) {
     const pending = new Map();
     let painted = false;
     let hostContext = {};
+    // The last painted payload, kept for repaintForHostLocale.
+    let last = null;
+    // A payload can be painted before ui/initialize is answered, so before the
+    // host's language is known. Paint it again only when that changes it.
+    function repaintForHostLocale() {
+        if (!last) return;
+        const next = withHostLocale(last.data, last.meta, hostContext);
+        if (
+            next !== last.data &&
+            pickLocale(next.locale, null) !== pickLocale(last.locale, null)
+        )
+            paint(last.data, last.meta);
+    }
     let hostCapabilities = {};
     let hostInfo = {};
     const warnedOrigins = new Set();
@@ -434,6 +449,7 @@ function initWidget(config) {
                 // themeFrom already probes obj.hostContext?.theme.
                 const t = themeFrom(r);
                 if (t) applyTheme(t);
+                repaintForHostLocale();
 
                 if (typeof config.onReady === "function") {
                     try {
@@ -512,6 +528,26 @@ function widgetPrefs(meta) {
             ? meta["nutrition-mcp.com/widget-prefs"]
             : null;
     return p && typeof p === "object" && p.v === 1 ? p : null;
+}
+
+// The payload with the host's language in place of its `locale`, for a user who
+// never saved one: the server sends "en" for them as well, and marks it with
+// `locale_unset`. The browser's language stands in for a host that reports
+// none, as it does for the loading line. pickLocale turns a language the
+// widgets are not translated into to English.
+function withHostLocale(data, meta, hostContext) {
+    const p = widgetPrefs(meta);
+    if (!p || p.locale_unset !== true) return data;
+    if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+    let locale = hostContext && hostContext.locale;
+    try {
+        // window.openai is ChatGPT's own bridge, which reports a locale too.
+        locale =
+            locale ||
+            (window.openai && window.openai.locale) ||
+            navigator.language;
+    } catch (_) {}
+    return Object.assign({}, data, { locale: locale || "en" });
 }
 
 // Whether this result asks the widget to open expanded: the user turned on

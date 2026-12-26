@@ -48,6 +48,32 @@ export function registerSavedMealSuites(): void {
             });
         });
 
+        test("a list of foods logged from totals says it has no breakdown", async () => {
+            const NOTE = "has no per-ingredient breakdown";
+            const description = "гречка 100 г, курка 120 г, кефір 200 г, чай";
+            await withTools(null, async (call) => {
+                const log = async (extra: object, d = description) =>
+                    textOf(
+                        await call("log_meal", {
+                            description: d,
+                            meal_type: "breakfast",
+                            ...extra,
+                        }),
+                    );
+                expect(await log({ calories: 300 })).toContain(NOTE);
+                expect(await log({ items: BURGER_ITEMS })).not.toContain(NOTE);
+                expect(await log({ calories: 105 }, "Яблуко")).not.toContain(
+                    NOTE,
+                );
+                expect(
+                    await log({
+                        calories: 300,
+                        food_ref: { source: "usda", id: "1", amount_g: 100 },
+                    }),
+                ).not.toContain(NOTE);
+            });
+        });
+
         test("refuses totals sent beside items", async () => {
             await withTools(null, async (call) => {
                 const r = await call("log_meal", {
@@ -57,7 +83,9 @@ export function registerSavedMealSuites(): void {
                     items: BURGER_ITEMS,
                 });
                 expect(r.isError).toBe(true);
-                expect(textOf(r)).toContain("not both");
+                expect(textOf(r)).toContain(
+                    "the same items without calories are accepted",
+                );
                 expect(db.inserted).toHaveLength(0);
             });
         });
@@ -255,7 +283,7 @@ export function registerSavedMealSuites(): void {
                             carbs_g: 30,
                             fat_g: 4,
                         }),
-                        ingredient(2, "Банан", {
+                        ingredient(2, "Яблуко", {
                             amount: 1,
                             unit: "pcs",
                             calories: 100,
@@ -1014,7 +1042,7 @@ export function registerSavedMealSuites(): void {
                 savedMealRow({
                     items: [
                         ingredient(1, "Вівсянка", { amount: 100, unit: "g" }),
-                        ingredient(2, "Банан", { amount: 1, unit: "pcs" }),
+                        ingredient(2, "Яблуко", { amount: 1, unit: "pcs" }),
                     ],
                 }),
             ];
@@ -1025,7 +1053,7 @@ export function registerSavedMealSuites(): void {
                 const meta = itemsOf(r);
                 expect((meta.meals[0] as Item[]).map((i) => i.name)).toEqual([
                     "Вівсянка",
-                    "Банан",
+                    "Яблуко",
                 ]);
             });
         });

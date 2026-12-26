@@ -121,7 +121,7 @@ export function buildServerInstructions(
         block([
             has("meals", "saved") && `Ingredients and saved meals:`,
             has("meals") &&
-                `- A meal can be logged with items: a list of its ingredients, each with its amount and nutrients. Its totals are then the sum of the items, so the totals are not sent alongside the items. update_meal changes such a meal's totals through items (the full new list), not through the totals.`,
+                `- A meal of several foods or ingredients is recorded with items: a list of them, each with its amount and nutrients. The per-ingredient breakdown is made from the items; foods listed only in the description, in any language, are plain text the server does not split. The meal's totals are then the sum of the items, so the totals are not sent alongside the items. update_meal changes such a meal's totals through items (the full new list), not through the totals.`,
             has("saved") &&
                 `- A saved meal is a named meal kept with its values per serving and, optionally, its ingredients. save_meal creates one, from a meal already logged (from_meal_id), from items, or from totals. get_saved_meals lists them${has("meals") ? ", and search_meals also finds them by name or ingredient" : ""}.`,
             has("saved") &&
