@@ -385,6 +385,7 @@ export function registerTools(
                 console.warn(
                     `[resource] weekly-summary error ref=${ref}: ${JSON.stringify(err instanceof Error ? err.message : String(err))}`,
                 );
+                // eslint-disable-next-line preserve-caught-error -- the caller gets the ref, not the cause
                 throw new Error(
                     `Couldn't build the weekly summary right now (ref ${ref}); try again shortly or call get_trends.`,
                 );

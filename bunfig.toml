@@ -16,3 +16,47 @@ ignorePatterns = [
     ".screenshots/",
     "graphify-out/",
 ]
+
+# `bun lint` (bun run lint) runs its default rules with the changes below. The
+# script passes --max-warnings 0, so CI fails on warnings as well as errors.
+[lint]
+ignorePatterns = [".claude/", ".design-ref/", ".screenshots/", "graphify-out/"]
+
+[lint.rules]
+# `catch (e) {}` is how browser code here skips an optional feature.
+"no-empty" = ["error", { allowEmptyCatch = true }]
+"no-unused-vars" = ["error", { caughtErrors = "none" }]
+"@typescript-eslint/no-unused-vars" = ["error", { caughtErrors = "none" }]
+
+[[lint.overrides]]
+files = ["**/*.test.ts"]
+rules = { "@typescript-eslint/no-explicit-any" = "off", "@typescript-eslint/no-unsafe-function-type" = "off" }
+
+[[lint.overrides]]
+# The fake DOM's getters and loops alias `this` on purpose.
+files = ["scripts/widget-dom.ts", "public/widgets/macros.test.ts"]
+rules = { "@typescript-eslint/no-this-alias" = "off" }
+
+[[lint.overrides]]
+# Partials are inlined into one script per widget, so a top-level name is often
+# used, or defined, in another file. A new shared name goes in this list.
+files = ["public/widgets/src/shared/*.js"]
+rules = { "no-unused-vars" = "off" }
+
+[lint.overrides.globals]
+DRINK_GRAMS = "readonly"
+SOURCE_WORD_KEY = "readonly"
+T = "readonly"
+WIDGET_LOCALE = "readonly"
+WIDGET_STRINGS = "readonly"
+dateRange = "readonly"
+dfmt = "readonly"
+esc = "readonly"
+fmt = "readonly"
+gaugeHtml = "readonly"
+gaugePillButton = "readonly"
+gaugeStatsHtml = "readonly"
+mealTypeLabelText = "readonly"
+pickLocale = "readonly"
+plural = "readonly"
+tpl = "readonly"

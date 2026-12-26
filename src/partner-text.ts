@@ -34,6 +34,7 @@ const ONE_LINE_PASSES = 4;
 // Default_Ignorable_Code_Point holds the fillers (U+034F, U+115F, U+3164, …)
 // and variation selectors \p{Cf} does not; U+2800 is a blank Braille cell.
 const INVISIBLE =
+    // eslint-disable-next-line no-misleading-character-class -- lone joiners are the target
     /(?![\u200C\u200D\uFE0E\uFE0F])[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 
 function visibleLine(text: string): string {

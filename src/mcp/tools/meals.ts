@@ -105,7 +105,6 @@ export function registerMealsTools(ctx: ToolContext): void {
         widgetsEnabled,
         alcohol,
         analytics,
-        usdaOverrides,
         uiMeta,
         withWidgetPrefs,
     } = ctx;

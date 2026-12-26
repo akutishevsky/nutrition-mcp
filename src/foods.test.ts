@@ -515,7 +515,7 @@ describe("fetchProductFromOFF alcohol (ABV, not grams)", () => {
 
     test("throws on unexpected HTTP error so the caller can degrade", async () => {
         mockFetch(() => jsonResponse({}, 500));
-        expect(fetchProductFromOFF("737628064502")).rejects.toThrow(
+        await expect(fetchProductFromOFF("737628064502")).rejects.toThrow(
             /Open Food Facts request failed: 500/,
         );
     });
@@ -562,7 +562,7 @@ describe("fetchProductFromOFF alcohol (ABV, not grams)", () => {
         expect(seen.ua).toBe("nutrition-mcp-test (test@example.com)");
 
         delete process.env.OFF_USER_AGENT;
-        expect(fetchProductFromOFF("737628064502")).rejects.toThrow(
+        await expect(fetchProductFromOFF("737628064502")).rejects.toThrow(
             /OFF_USER_AGENT is not configured/,
         );
     });

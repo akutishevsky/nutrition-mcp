@@ -2031,7 +2031,7 @@
         );
     }
 
-    function refresh(id, opts) {
+    function refresh(id) {
         var v = V[id];
         if (!v || app.leaving) return Promise.resolve();
         var seq = ++v.seq;

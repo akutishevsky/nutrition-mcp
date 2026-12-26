@@ -95,16 +95,7 @@ import {
 } from "../schemas.js";
 
 export function registerSavedMealsTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, alcohol, analytics, uiMeta, withWidgetPrefs } = ctx;
     server.registerTool(
         "save_meal",
         {

@@ -932,7 +932,7 @@ export function registerGoalSuites(): void {
                 const name = /^\s*"(\w+)"/.exec(b)![1];
                 expect({
                     name,
-                    wrapped: /\n        withWidgetPrefs\(\s*async /.test(b),
+                    wrapped: /\n {8}withWidgetPrefs\(\s*async /.test(b),
                 }).toEqual({
                     name,
                     wrapped: true,

@@ -1,12 +1,4 @@
-import {
-    test,
-    expect,
-    mock,
-    spyOn,
-    beforeEach,
-    afterEach,
-    describe,
-} from "bun:test";
+import { test, expect, mock, spyOn, afterEach, describe } from "bun:test";
 import {
     getRecentPosts,
     type PatreonConfig,
@@ -627,7 +619,7 @@ describe("getRecentPosts", () => {
     test("throws when the refresh HTTP call fails", async () => {
         mockFetch({ posts: [], tokenStatus: 401, tokenBody: { error: "x" } });
         const store = new FakeStore(freshTokens(1));
-        expect(getRecentPosts(store, CONFIG)).rejects.toThrow(
+        await expect(getRecentPosts(store, CONFIG)).rejects.toThrow(
             "Patreon token refresh failed",
         );
     });
@@ -637,7 +629,7 @@ describe("getRecentPosts", () => {
             Promise.resolve(jsonResponse({ error: "nope" }, 500)),
         ) as unknown as typeof fetch;
         const store = new FakeStore(freshTokens(60));
-        expect(getRecentPosts(store, CONFIG)).rejects.toThrow(
+        await expect(getRecentPosts(store, CONFIG)).rejects.toThrow(
             "Patreon posts request failed",
         );
     });

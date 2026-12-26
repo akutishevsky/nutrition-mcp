@@ -81,7 +81,7 @@ bun install
 cp .env.example .env   # fill in your credentials
 bun run dev            # generates the public pages, then serves http://localhost:8080 with hot reload
 
-bun run format:check && bun run typecheck && bun test
+bun run format:check && bun run lint && bun run typecheck && bun test
 ```
 
 Hot reload does not regenerate the pages under `public/`; after editing their text or templates, run `bun run gen:all`. See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.

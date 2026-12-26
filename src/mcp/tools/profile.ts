@@ -44,16 +44,7 @@ import { quoted } from "../partner.js";
 import { activityCreditLine } from "../totals.js";
 
 export function registerProfileTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, analytics } = ctx;
     server.registerTool(
         "set_widget_display",
         {

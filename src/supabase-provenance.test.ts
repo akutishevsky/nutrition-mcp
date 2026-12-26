@@ -59,7 +59,6 @@ interface Recorded {
 
 // Table contents the stub serves. Reset before each test.
 let cacheRows: Record<string, { payload: unknown; fetched_at: string }>;
-let mealRows: Record<string, unknown>[];
 let itemRows: Record<string, unknown>[];
 let failCache: boolean;
 let calls: Recorded[];
@@ -149,7 +148,6 @@ afterAll(() => {
 
 beforeEach(() => {
     cacheRows = {};
-    mealRows = [];
     itemRows = [];
     failCache = false;
     calls = [];

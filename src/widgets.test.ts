@@ -63,5 +63,5 @@ test.each(KEYS)("%s inlines each @include'd partial in full", async (key) => {
 });
 
 test("unknown widget key throws", async () => {
-    expect(getWidgetHtml("nope")).rejects.toThrow(/unknown widget/);
+    await expect(getWidgetHtml("nope")).rejects.toThrow(/unknown widget/);
 });

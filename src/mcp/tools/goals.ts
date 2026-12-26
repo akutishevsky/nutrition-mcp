@@ -145,16 +145,7 @@ function roundTargets(
 }
 
 export function registerGoalsTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, alcohol, analytics, uiMeta, withWidgetPrefs } = ctx;
     server.registerTool(
         "get_nutrition_summary",
         {

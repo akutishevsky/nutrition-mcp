@@ -33,7 +33,6 @@ import {
 } from "../src/copy/alternatives.js";
 import { ALT_UI_EN, altUiFor, type AltUiCopy } from "../src/copy/alt-ui.js";
 import {
-    SITE,
     esc,
     footer,
     generatedBanner,

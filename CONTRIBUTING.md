@@ -23,10 +23,10 @@ bun run gen:all
 CI runs these on every pull request. Run them before you push:
 
 ```bash
-bun run gen:all && bun run format:check && bun run typecheck && bun test
+bun run gen:all && bun run format:check && bun run lint && bun run typecheck && bun test
 ```
 
-`bun run format` fixes formatting.
+`bun run format` fixes formatting, and `bun run lint --fix` fixes some lint problems.
 
 ## Pull requests
 

@@ -684,7 +684,7 @@ function checkMacro(
  *  decodes escape sequences on write. The `u` flag makes the range match only an
  *  unpaired surrogate: without it, both halves of every emoji match too. */
 function unstorableText(decoded: string): boolean {
-    return /\u0000/.test(decoded) || /[\uD800-\uDFFF]/u.test(decoded);
+    return decoded.includes("\u0000") || /[\uD800-\uDFFF]/u.test(decoded);
 }
 
 export function validateRow(
