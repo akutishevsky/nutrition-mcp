@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { app } from "./index.js";
 import { createPersonalApi } from "./personal-api.js";
 import { createPersonalKeyRouter } from "./personal-key-api.js";
+import { KnownPersonalKeys } from "./known-personal-keys.js";
 import { dashboardCsrf } from "./dashboard-auth.js";
 import { readDays } from "./personal-days.js";
 import { buildPersonalKeysCsv } from "./export.js";
@@ -12,6 +13,7 @@ import {
 } from "./token-hash.js";
 import {
     _resetBuckets,
+    DASHBOARD_LOOKUP_FAILURE_GLOBAL_LIMIT,
     getBanState,
     reserveDashboardLookup,
 } from "./rate-limit.js";
@@ -210,6 +212,232 @@ test("a concurrent revocation or failed renewal withholds the result", async () 
     }
 });
 
+// An API over `valid` keys, called with any key from any address.
+function lookupFixture() {
+    const valid = new Set<string>();
+    const lookups: string[] = [];
+    const known = new KnownPersonalKeys();
+    const api = createPersonalApi({
+        known,
+        keys: {
+            lookup: async (hash) => {
+                lookups.push(hash);
+                return valid.has(hash) ? { ...owner, user_id: hash } : null;
+            },
+            touch: async () => "ok",
+        },
+        read: async () => {
+            const result = await days();
+            return { ...result, days: result.days.slice(0, 1) };
+        },
+    });
+    const newKey = () => PERSONAL_KEY_PREFIX + newOpaqueToken();
+    const get = async (ip: string, authorization?: string) =>
+        (
+            await api.request(url, {
+                headers: {
+                    "do-connecting-ip": ip,
+                    ...(authorization ? { authorization } : {}),
+                },
+            })
+        ).status;
+    // Unknown keys from many addresses, until the process-wide budget is spent.
+    const spendGlobalBudget = async () => {
+        for (let i = 0; i < DASHBOARD_LOOKUP_FAILURE_GLOBAL_LIMIT; i++)
+            expect(
+                await get(`198.51.100.${i % 100}`, "Bearer " + newKey()),
+            ).toBe(401);
+    };
+    return { valid, lookups, known, newKey, get, spendGlobalBudget };
+}
+
+test("requests without a well-formed key spend no lookup and no budget", async () => {
+    const f = lookupFixture();
+    const key = f.newKey();
+    f.valid.add(hashSecret(key));
+    const malformed = [
+        undefined,
+        "Bearer",
+        "Bearer oauth",
+        "Basic " + key,
+        "Bearer " + key + "x",
+        "Bearer " + key.slice(0, -1),
+    ];
+    for (let i = 0; i <= DASHBOARD_LOOKUP_FAILURE_GLOBAL_LIMIT; i++)
+        expect(
+            await f.get("203.0.113.7", malformed[i % malformed.length]),
+        ).toBe(401);
+    expect(f.lookups).toEqual([]);
+    // Neither the same address nor the process is throttled.
+    expect(await f.get("203.0.113.7", "Bearer " + key)).toBe(200);
+});
+
+test("a known key keeps working while failed lookups are throttled, until it is revoked", async () => {
+    const f = lookupFixture();
+    const [used, unused] = [f.newKey(), f.newKey()];
+    f.valid.add(hashSecret(used)).add(hashSecret(unused));
+    expect(await f.get("203.0.113.7", "Bearer " + used)).toBe(200);
+    await f.spendGlobalBudget();
+
+    // Unknown keys are refused before any read, a valid one included.
+    const before = f.lookups.length;
+    expect(await f.get("203.0.113.8", "Bearer " + f.newKey())).toBe(429);
+    expect(await f.get("203.0.113.8", "Bearer " + unused)).toBe(429);
+    expect(f.lookups).toHaveLength(before);
+
+    // The known key passes from any address, and each request reads the row.
+    expect(await f.get("203.0.113.7", "Bearer " + used)).toBe(200);
+    expect(await f.get("203.0.113.9", "Bearer " + used)).toBe(200);
+    expect(f.lookups).toHaveLength(before + 2);
+
+    // A revoked key is refused at once, then costs no more reads.
+    f.valid.delete(hashSecret(used));
+    expect(await f.get("203.0.113.7", "Bearer " + used)).toBe(401);
+    expect(await f.get("203.0.113.7", "Bearer " + used)).toBe(429);
+    expect(f.lookups).toHaveLength(before + 3);
+});
+
+test("known keys are capped, oldest first, and forgotten on request", () => {
+    const known = new KnownPersonalKeys(2);
+    known.remember("a");
+    known.remember("b");
+    known.remember("a");
+    known.remember("c");
+    expect(["a", "b", "c"].map((h) => known.has(h))).toEqual([
+        true,
+        false,
+        true,
+    ]);
+    known.forget("a");
+    expect(known.has("a")).toBe(false);
+
+    // Seeing a key again evicts nothing.
+    const again = new KnownPersonalKeys(2);
+    for (const hash of ["a", "b", "b"]) again.remember(hash);
+    expect(again.has("a")).toBe(true);
+});
+
+test("a parallel burst with one known key makes a bounded number of lookups", async () => {
+    for (const revoked of [false, true]) {
+        _resetBuckets();
+        const f = lookupFixture();
+        const key = f.newKey();
+        f.valid.add(hashSecret(key));
+        expect(await f.get("203.0.113.7", "Bearer " + key)).toBe(200);
+        if (revoked) f.valid.clear();
+
+        const before = f.lookups.length;
+        const statuses = await Promise.all(
+            Array.from({ length: 200 }, () =>
+                f.get("203.0.113.7", "Bearer " + key),
+            ),
+        );
+        // 30 reserved for the address, then 30 of the key's own.
+        expect(f.lookups.length - before).toBe(60);
+        expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(
+            140,
+        );
+    }
+});
+
+test("slow valid reads hold no lookup budget", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let started = 0;
+    let allStarted = () => {};
+    const thirtyStarted = new Promise<void>(
+        (resolve) => (allStarted = resolve),
+    );
+    const api = createPersonalApi({
+        known: new KnownPersonalKeys(),
+        keys: {
+            lookup: async (hash) => ({ ...owner, user_id: hash }),
+            touch: async () => "ok",
+        },
+        read: async () => {
+            if (++started === 30) allStarted();
+            await gate;
+            const result = await days();
+            return { ...result, days: result.days.slice(0, 1) };
+        },
+    });
+    const get = async () =>
+        (
+            await api.request(url, {
+                headers: {
+                    ...headers,
+                    Authorization:
+                        "Bearer " + PERSONAL_KEY_PREFIX + newOpaqueToken(),
+                },
+            })
+        ).status;
+    const slow = Array.from({ length: 30 }, get);
+    await thirtyStarted;
+    const next = get();
+    release();
+    expect(await next).toBe(200);
+    expect(await Promise.all(slow)).toEqual(Array(30).fill(200));
+});
+
+test("a key created here works at once while lookups are throttled", async () => {
+    // No `known` injected: both routers must share the process's own set.
+    let created = "";
+    const cookie = "nmds_" + newOpaqueToken();
+    const router = createPersonalKeyRouter({
+        session: async (c, next) => {
+            c.set("dashboardUserId", "alice");
+            await next();
+        },
+        keys: {
+            list: async () => [],
+            create: async (_user, name, hash, last_four) => {
+                created = hash;
+                return {
+                    id: owner.id,
+                    name,
+                    last_four,
+                    scope: owner.scope,
+                    created_at: stamp.logged_at,
+                    last_used_at: null,
+                    expires_at: owner.expires_at,
+                };
+            },
+            revoke: async () => false,
+        },
+    });
+    const api = createPersonalApi({
+        keys: {
+            lookup: async (hash) => (hash === created ? owner : null),
+            touch: async () => "ok",
+        },
+        read: async () => {
+            const result = await days();
+            return { ...result, days: result.days.slice(0, 1) };
+        },
+    });
+    const get = async (key: string) =>
+        (
+            await api.request(url, {
+                headers: { ...headers, Authorization: "Bearer " + key },
+            })
+        ).status;
+    const unknown = () => PERSONAL_KEY_PREFIX + newOpaqueToken();
+    for (let i = 0; i < 30; i++) expect(await get(unknown())).toBe(401);
+    expect(await get(unknown())).toBe(429);
+
+    const r = await router.request("/api/dashboard/api-keys", {
+        method: "POST",
+        headers: {
+            cookie: "nm_dash=" + cookie,
+            origin: "http://localhost",
+            "content-type": "application/json",
+        },
+        body: JSON.stringify({ name: "Widget", csrf: dashboardCsrf(cookie) }),
+    });
+    expect(r.status).toBe(201);
+    expect(await get(((await r.json()) as { key: string }).key)).toBe(200);
+});
+
 const base = "/api/dashboard/api-keys";
 test("only the days query appears in OpenAPI; CORS and other credentials stay out", async () => {
     const spec = JSON.parse(
@@ -264,7 +492,9 @@ test("same-origin session + CSRF required; only the server creates the secret", 
         last_four: "abcd",
         last_used_at: null,
     };
+    const known = new KnownPersonalKeys();
     const router = createPersonalKeyRouter({
+        known,
         session: async (c, next) => {
             c.set("dashboardUserId", "alice");
             await next();
@@ -309,11 +539,13 @@ test("same-origin session + CSRF required; only the server creates the secret", 
     };
     expect(data.key).toMatch(/^nmpk_[\w-]{43}$/);
     expect(issued).toEqual([hashSecret(data.key)]);
+    expect(known.has(issued[0]!)).toBe(true);
     expect(data.metadata.last_four).toBe(data.key.slice(-4));
     const list = await (await router.request(base)).text();
     expect(list).not.toContain(data.key);
     expect(list).not.toContain(issued[0]!);
     expect((await post(body)).status).toBe(409);
+    expect(known.has(issued[1]!)).toBe(false);
     const target = base + "/" + owner.id + "/revoke";
     expect((await post({}, undefined, target)).status).toBe(403);
     expect((await post({ csrf }, undefined, target)).status).toBe(200);

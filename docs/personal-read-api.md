@@ -48,4 +48,6 @@ Errors contain `ok: false`, a stable `error` code and a human-readable `message`
 
 The limit is 30 authenticated requests per minute per user across keys on each
 server instance. Failed lookups use separate per-IP and process-wide budgets.
-They do not count toward MCP authentication bans.
+A request without a well-formed key gets a 401 and uses neither. While a budget
+is spent, keys this server instance has already accepted or created keep working.
+Failures do not count toward MCP authentication bans.

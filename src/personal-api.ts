@@ -4,11 +4,13 @@ import { personalKeys } from "./db/personal-keys.js";
 import { readDays } from "./personal-days.js";
 import { getClientIp } from "./middleware.js";
 import {
+    checkKnownPersonalLookup,
     checkPersonalRateLimit,
     refundPersonalLookup,
     reservePersonalLookup,
 } from "./rate-limit.js";
 import { hashSecret, PERSONAL_KEY_PREFIX } from "./token-hash.js";
+import { knownPersonalKeys } from "./known-personal-keys.js";
 import { dateDiffDays } from "./insights.js";
 import { isCalendarDate } from "./health-sync.js";
 
@@ -123,10 +125,12 @@ export function createPersonalApi(
     deps: {
         keys?: Pick<typeof personalKeys, "lookup" | "touch">;
         read?: typeof readDays;
+        known?: typeof knownPersonalKeys;
     } = {},
 ) {
     const app = new OpenAPIHono();
     const keys = deps.keys ?? personalKeys;
+    const known = deps.known ?? knownPersonalKeys;
     app.openAPIRegistry.registerComponent("securitySchemes", "PersonalKey", {
         type: "http",
         scheme: "bearer",
@@ -150,26 +154,41 @@ export function createPersonalApi(
     );
     app.get(route.path, async (c) => {
         c.header("Cache-Control", "private, no-store");
+        // A missing or malformed key costs no database read, so it spends no
+        // budget either.
+        const raw = c.req
+            .header("Authorization")
+            ?.match(/^Bearer (\S+)$/i)?.[1];
+        if (
+            !raw?.startsWith(PERSONAL_KEY_PREFIX) ||
+            !/^[\w-]{43}$/.test(raw.slice(PERSONAL_KEY_PREFIX.length))
+        )
+            return fail(c, "invalid_key");
+        const hash = hashSecret(raw);
+        // The lookup is reserved before the read and handed back unless it
+        // fails. While a budget is spent, only a key this process has seen
+        // valid is still looked up, within a limit of its own.
         const ip = getClientIp(c);
         const slot = reservePersonalLookup(ip);
-        if (!slot.allowed)
-            return fail(c, "rate_limited", slot.retryAfterSeconds);
-        let reserved = true;
+        if (!slot.allowed) {
+            const own = known.has(hash) ? checkKnownPersonalLookup(hash) : slot;
+            if (!own.allowed)
+                return fail(c, "rate_limited", own.retryAfterSeconds);
+        }
+        let reserved = slot.allowed;
+        const refund = () => {
+            if (reserved) refundPersonalLookup(ip, slot.at!);
+            reserved = false;
+        };
         try {
-            const raw = c.req
-                .header("Authorization")
-                ?.match(/^Bearer (\S+)$/i)?.[1];
-            const owner =
-                raw?.startsWith(PERSONAL_KEY_PREFIX) &&
-                /^[\w-]{43}$/.test(raw.slice(PERSONAL_KEY_PREFIX.length))
-                    ? await keys.lookup(hashSecret(raw))
-                    : null;
+            const owner = await keys.lookup(hash);
             if (!owner || Date.parse(owner.expires_at) <= Date.now()) {
+                known.forget(hash);
                 reserved = false;
                 return fail(c, owner ? "key_expired" : "invalid_key");
             }
-            refundPersonalLookup(ip, slot.at!);
-            reserved = false;
+            known.remember(hash);
+            refund();
             if (owner.scope !== "days:read")
                 return fail(c, "insufficient_scope");
             const limit = checkPersonalRateLimit(owner.user_id);
@@ -191,7 +210,7 @@ export function createPersonalApi(
         } catch {
             return fail(c, "unavailable", 1);
         } finally {
-            if (reserved) refundPersonalLookup(ip, slot.at!);
+            refund();
         }
     });
     return app;

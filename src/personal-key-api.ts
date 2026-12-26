@@ -13,6 +13,7 @@ import {
     PERSONAL_KEY_PREFIX,
 } from "./token-hash.js";
 import { checkDashboardRateLimit } from "./rate-limit.js";
+import { knownPersonalKeys } from "./known-personal-keys.js";
 import { isUuid } from "./db/client.js";
 
 const BASE = "/api/dashboard/api-keys";
@@ -31,10 +32,12 @@ export function createPersonalKeyRouter(
     deps: {
         session?: MiddlewareHandler;
         keys?: Pick<typeof personalKeys, "list" | "create" | "revoke">;
+        known?: typeof knownPersonalKeys;
     } = {},
 ) {
     const app = new Hono();
     const keys = deps.keys ?? personalKeys;
+    const known = deps.known ?? knownPersonalKeys;
     const session = deps.session ?? dashboardSession();
     const guard: MiddlewareHandler = async (c, next) => {
         c.header("Cache-Control", "private, no-store");
@@ -84,14 +87,17 @@ export function createPersonalKeyRouter(
         if (!body.success)
             return c.json({ ok: false, error: "bad_request" }, 400);
         const key = PERSONAL_KEY_PREFIX + newOpaqueToken();
+        const hash = hashSecret(key);
         const metadata = await keys.create(
             c.get("dashboardUserId"),
             body.data.name,
-            hashSecret(key),
+            hash,
             key.slice(-4),
         );
         if (!metadata)
             return c.json({ ok: false, error: "key_limit_reached" }, 409);
+        // So a new key's first request also works while lookups are throttled.
+        known.remember(hash);
         return c.json({ ok: true, key, metadata }, 201);
     });
     app.post(
