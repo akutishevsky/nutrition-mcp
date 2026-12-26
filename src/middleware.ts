@@ -1,4 +1,5 @@
 import { PERSONAL_KEY_PREFIX } from "./token-hash.js";
+import { isIP } from "node:net";
 import type { Context, Next } from "hono";
 import { getUserIdByToken } from "./supabase.js";
 import { maskIp } from "./net.js";
@@ -33,12 +34,17 @@ import {
     getBanState,
 } from "./rate-limit.js";
 
-// Best-effort client IP for rate limiting. Behind DigitalOcean's proxy the real
-// IP is the first entry of x-forwarded-for; fall back to x-real-ip. "unknown"
+// Client IP for rate limiting and for the masked address in log lines.
+// DigitalOcean App Platform, where production runs, puts it in do-connecting-ip:
+// https://docs.digitalocean.com/support/where-can-i-find-the-client-ip-address-of-a-request-connecting-to-my-app/
+// When that header is missing or is not a single valid IP (another proxy), this
+// is best effort: the first entry of x-forwarded-for, then x-real-ip. "unknown"
 // only applies when no proxy header is present (e.g. direct local requests), in
 // which case those callers share a single bucket — acceptable since production
 // always sits behind the proxy.
 export function getClientIp(c: Context): string {
+    const connectingIp = c.req.header("do-connecting-ip")?.trim();
+    if (connectingIp && isIP(connectingIp)) return connectingIp;
     const forwardedFor = c.req.header("x-forwarded-for");
     if (forwardedFor) {
         const first = forwardedFor.split(",")[0]?.trim();
@@ -51,13 +57,14 @@ export function getClientIp(c: Context): string {
 // bearer check and the Apple Health sync API (src/health-sync-routes.ts), so a
 // client failing on either is shed by the same ban.
 export function recordAuthFailure(c: Context): void {
-    const ban = noteAuthFailure(getClientIp(c));
+    const ip = getClientIp(c);
+    const ban = noteAuthFailure(ip);
     // Reaching here means the ban guard let the request through, so a banned
     // result is necessarily a *newly* tripped ban — log the transition once
     // rather than on every suppressed request that follows.
     if (ban.banned) {
         console.log(
-            `[ban] ${maskIp(c.req.header("x-forwarded-for"))} repeated auth failures on ${c.req.path} — shedding for ${ban.retryAfterSeconds}s`,
+            `[ban] ${maskIp(ip)} repeated auth failures on ${c.req.path} — shedding for ${ban.retryAfterSeconds}s`,
         );
     }
 }

@@ -24,7 +24,11 @@ test("maskIp handles compressed IPv6 without mangling", () => {
 test("maskIp never leaks a full address — malformed/loopback collapse to '-'", () => {
     expect(maskIp("::1")).toBe("-");
     expect(maskIp("garbage")).toBe("-");
+    // What getClientIp returns when no header names an address.
+    expect(maskIp("unknown")).toBe("-");
     expect(maskIp("203.0.113")).toBe("-");
+    expect(maskIp("203.0.113.7:443")).toBe("-");
+    expect(maskIp("[2001:db8::1]:443")).toBe("-");
     expect(maskIp("")).toBe("-");
     expect(maskIp(undefined)).toBe("-");
 });

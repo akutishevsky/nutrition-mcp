@@ -66,7 +66,7 @@ The environment file must set:
 - `SUPABASE_SECRET_KEY`: its service role key
 - `OFF_USER_AGENT`: your app name and email, such as `my-nutrition (you@example.com)`; barcode lookups fail without it
 
-The [self-hosting guide](docs/self-hosting.md) covers the database setup, all environment variables, Google sign-in, building from source and removing the maintainer's branding.
+The [self-hosting guide](docs/self-hosting.md) covers the database setup, all environment variables, Google sign-in, building from source and removing the maintainer's branding. If you run the server behind your own proxy, [set the client IP header](docs/self-hosting.md#behind-your-own-proxy), or the rate limits and bans can be bypassed or misdirected.
 
 ### Keeping the database on your own machine
 
