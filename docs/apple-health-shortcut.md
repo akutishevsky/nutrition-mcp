@@ -1,6 +1,6 @@
 # Building the Apple Health shortcut (iOS 27)
 
-This is the step-by-step build guide for the iOS Shortcut that copies daily totals from Nutrition MCP into Apple Health. It is the only client of the `/api/v1/health-sync/*` endpoints (`src/health-sync-routes.ts`); the server side is described under "Apple Health sync" in `CLAUDE.md`. The finished shortcut is shared from iCloud and linked from the site (`HEALTH_SYNC_SHORTCUT_URL` in `src/health-sync.ts`); only the maintainer builds it, but every step is written down so it can be rebuilt, reviewed and changed without guessing.
+This is the step-by-step build guide for the iOS Shortcut that copies daily totals from Nutrition MCP into Apple Health. It is the only client of the `/api/v1/health-sync/*` endpoints (`src/health-sync-routes.ts`); the server side is described in [architecture/health-sync.md](architecture/health-sync.md). The finished shortcut is shared from iCloud and linked from the site (`HEALTH_SYNC_SHORTCUT_URL` in `src/health-sync.ts`); only the maintainer builds it, but every step is written down so it can be rebuilt, reviewed and changed without guessing.
 
 > **Read this first.**
 >

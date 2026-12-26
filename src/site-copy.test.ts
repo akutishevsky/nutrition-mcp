@@ -699,8 +699,8 @@ test("every /tools param has prose in every locale", () => {
 // get_profile left stale counts behind that only a grep caught. So the set of
 // names in TOOLS must equal the `server.registerTool()` names in src/mcp.ts
 // (scraped from source rather than imported: building the server needs
-// Supabase credentials), and every count field must name that many. README's
-// table and the directory listing are still checked by hand.
+// Supabase credentials), and every count field must name that many. The
+// directory listing is still checked by hand.
 test("the registered tool set and every hand-typed tool count agree", async () => {
     const parts = [await Bun.file("./src/mcp.ts").text()];
     for await (const file of new Bun.Glob("*.ts").scan({
@@ -1680,7 +1680,7 @@ test("the English troubleshooting copy states the limits in the code", () => {
 test("the ban cap is still the hour every locale's prose names", () => {
     // PINNED_DIGITS can't pin the cap: every locale writes it as "an hour" in
     // words. A different last BAN_DURATIONS_MS entry means rewriting that
-    // phrase in all 10 tools*.ts files (and README), not just English.
+    // phrase in every translations/<locale>.json, not just English.
     expect(LAST_BAN, "update 'at most an hour' in every locale").toBe("60");
 });
 
@@ -2116,12 +2116,15 @@ const COPY_SOURCES = await (async () => {
             await Bun.file(`./src/copy/${file}`).text(),
         ]);
     out.push(["README.md", await Bun.file("./README.md").text()]);
+    // The user-facing docs that README's detail moved to.
+    for await (const file of new Bun.Glob("*.md").scan({ cwd: "./docs" }))
+        out.push([`docs/${file}`, await Bun.file(`./docs/${file}`).text()]);
     out.push(["public/llms.txt", await Bun.file("./public/llms.txt").text()]);
     out.push(["server.json", await Bun.file("./server.json").text()]);
     return out;
 })();
 
-test("no copy source, README, llms.txt or server.json says USDA verifies, certifies or endorses anything", () => {
+test("no copy source, README, docs page, llms.txt or server.json says USDA verifies, certifies or endorses anything", () => {
     const problems: string[] = [];
     for (const [file, text] of COPY_SOURCES)
         for (const m of text.matchAll(/USDA/g)) {
