@@ -14,6 +14,7 @@ export interface RebalanceState {
     limits: RebalanceLimits | null;
     days: Record<string, RebalanceDay>;
     dismissed?: string;
+    disabledWeekStart?: number;
     review?: { origin: string; reserved: number; inputs: string };
 }
 

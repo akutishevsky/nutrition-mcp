@@ -1,3 +1,4 @@
+import { zonedDayStartUtc, zonedNextDayStartUtc } from "../tz.js";
 import type { ActivityEntry } from "../activity.js";
 import type { RebalanceState } from "../rebalance.js";
 import { ToolError, newErrorRef } from "../errors.js";
@@ -324,6 +325,16 @@ export interface RebalanceInputs {
     history: NutritionGoalsHistoryRow[];
 }
 
+// An Intl offset such as +05:30 has the opposite sign in Postgres.
+// Use the same half-open UTC window as every other local day reader.
+function rebalanceBounds(start: string, today: string, tz: string) {
+    return {
+        p_start_utc: zonedDayStartUtc(start, tz).toISOString(),
+        p_day_start_utc: zonedDayStartUtc(today, tz).toISOString(),
+        p_end_utc: zonedNextDayStartUtc(today, tz).toISOString(),
+    };
+}
+
 export async function getRebalanceInputs(
     userId: string,
     revision: string,
@@ -339,9 +350,11 @@ export async function getRebalanceInputs(
             p_today: today,
             p_tz: tz,
             p_start: start,
+            ...rebalanceBounds(start, today, tz),
         },
     );
-    if (error) throw new Error("Failed to read calorie plan inputs.");
+    if (error)
+        throw new Error(`Failed to read calorie plan inputs: ${error.message}`);
     return data as RebalanceInputs | null;
 }
 
@@ -360,8 +373,10 @@ export async function saveCalorieRebalance(
         p_tz: tz,
         p_state: state,
         p_inputs: inputs,
+        ...rebalanceBounds(inputs?.start ?? today, today, tz),
     });
-    if (error) throw new Error("Failed to save the calorie plan.");
+    if (error)
+        throw new Error(`Failed to save the calorie plan: ${error.message}`);
     if (typeof data !== "string")
         throw new ToolError(
             "The day or records changed. A fresh daily summary has the current values.",

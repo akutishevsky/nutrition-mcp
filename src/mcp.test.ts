@@ -191,20 +191,21 @@ mock.module("./supabase.js", () => ({
         _date: string,
         _tz: string,
         start: string,
-    ) =>
-        structuredClone({
-            start,
-            meals: [...db.priorMeals, ...db.meals],
-            activity: db.activeEntries,
-            history: db.goalsHistory,
-        }),
+    ) => {
+        if (db.rebalanceReadError) throw db.rebalanceReadError;
+        return structuredClone(rebalanceInputs(start));
+    },
     saveCalorieRebalance: async (
         user: string,
         revision: string,
         _today: string,
         _tz: string,
         state: NonNullable<NutritionGoals["rebalance"]>,
+        inputs: actualSupabase.RebalanceInputs | null,
     ) => {
+        db.beforeRebalanceSave?.();
+        if (inputs && !Bun.deepEquals(inputs, rebalanceInputs(inputs.start)))
+            throw new ToolError("Stale inputs");
         if (
             !db.goals ||
             db.goals.user_id !== user ||
@@ -855,6 +856,8 @@ beforeEach(() => {
     db.foodCacheReads = [];
     db.meals = [];
     db.priorMeals = [];
+    db.rebalanceReadError = null;
+    db.beforeRebalanceSave = null;
     db.mealRangeArgs = [];
     db.goalsHistory = [];
     db.goalsHistoryReads = 0;
@@ -900,3 +903,12 @@ registerMetricSuites();
 registerInsightSuites();
 registerFoodSuites();
 registerProtocolSuites();
+
+function rebalanceInputs(start: string) {
+    return {
+        start,
+        meals: [...db.priorMeals, ...db.meals],
+        activity: db.activeEntries,
+        history: db.goalsHistory,
+    };
+}

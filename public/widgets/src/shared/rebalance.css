@@ -46,6 +46,7 @@
     min-height: 44px;
     border-radius: 24px;
     flex: 1 1 108px;
+    padding-inline: 8px;
     font-size: 14px;
 }
 .rb .actions .btn-primary {

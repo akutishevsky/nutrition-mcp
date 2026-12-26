@@ -2304,6 +2304,7 @@
         "rebalance": {
             "offer": "Riequilibrare la settimana?",
             "intro": "Puoi ridurre gli obiettivi fino a {n} kcal in totale questa settimana. I tuoi obiettivi abituali restano invariati.",
+            "newExcess": "Oggi superi l’obiettivo di {n} kcal dopo il credito. Puoi mantenere il piano o vederne un altro fino a {total} kcal in totale.",
             "keep": "Mantieni obiettivi",
             "preview": "Vedi piano",
             "edit": "Modifica piano",
@@ -2327,7 +2328,7 @@
             "saved": "Salvato",
             "split": "Dividi in parti uguali",
             "unused": "{n} kcal non assegnate. Nessun riporto.",
-            "invalid": "Scegli un totale positivo entro i limiti.",
+            "invalid": "Scegli un totale di {range} kcal.",
             "busy": "Salvataggio…",
             "replace": "La conferma sostituisce le modifiche future mostrate qui.",
             "incomplete": "Mancano alcuni dati. Distribuzione non disponibile.",

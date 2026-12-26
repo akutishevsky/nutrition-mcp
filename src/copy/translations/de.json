@@ -2307,6 +2307,7 @@
         "rebalance": {
             "offer": "Diese Woche ausgleichen?",
             "intro": "Du kannst deine Ziele diese Woche insgesamt um bis zu {n} kcal senken. Deine regulären Ziele bleiben gleich.",
+            "newExcess": "Heute liegst du nach Gutschrift {n} kcal über deinem Ziel. Du kannst den Plan behalten oder eine Alternative mit insgesamt bis zu {total} kcal ansehen.",
             "keep": "Ziele behalten",
             "preview": "Plan ansehen",
             "edit": "Plan ändern",
@@ -2330,7 +2331,7 @@
             "saved": "Aktuell",
             "split": "Gleich verteilen",
             "unused": "{n} kcal bleiben offen und werden nicht übertragen.",
-            "invalid": "Wähle eine positive Summe innerhalb der Grenzen.",
+            "invalid": "Wähle insgesamt {range} kcal.",
             "busy": "Speichern…",
             "replace": "Die Bestätigung ersetzt die hier gezeigten künftigen Anpassungen.",
             "incomplete": "Es fehlen Einträge. Eine Verteilung ist nicht möglich.",

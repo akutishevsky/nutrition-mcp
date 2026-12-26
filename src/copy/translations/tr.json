@@ -2313,6 +2313,7 @@
         "rebalance": {
             "offer": "Bu hafta dengelensin mi?",
             "intro": "Bu hafta hedeflerini toplamda en fazla {n} kcal azaltabilirsin. Normal hedeflerin değişmez.",
+            "newExcess": "Aktivite kredisiyle birlikte bugün hedefini {n} kcal aştın. Planını koruyabilir veya toplam {total} kcal değerine kadar bir alternatif görebilirsin.",
             "keep": "Hedefleri koru",
             "preview": "Planı göster",
             "edit": "Planı düzenle",
@@ -2336,7 +2337,7 @@
             "saved": "Kayıtlı",
             "split": "Eşit dağıt",
             "unused": "{n} kcal dağıtılmadı. Sonraya aktarılmaz.",
-            "invalid": "Sınırlar içinde pozitif bir toplam seç.",
+            "invalid": "Toplam {range} kcal seç.",
             "busy": "Kaydediliyor…",
             "replace": "Onayladığında burada gösterilen gelecek düzenlemeler değişir.",
             "incomplete": "Bazı kayıtlar eksik. Dağıtım yapılamıyor.",

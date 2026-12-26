@@ -6,8 +6,17 @@ const validRevision = (s) =>
     /^([a-f0-9]{8})-([a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(s);
 const validFingerprint = (s) =>
     typeof s === "string" && /^[a-f0-9]{64}$/.test(s);
-function validRebalance(p, date, intake, goal, credit) {
-    const integer = (n) => Number.isSafeInteger(n) && n >= 0;
+function currentPlanDay(p, now = Date.now()) {
+    return (
+        Number.isSafeInteger(p?.validFrom) &&
+        Number.isSafeInteger(p.expiresAt) &&
+        now >= p.validFrom &&
+        now < p.expiresAt &&
+        p.expiresAt - p.validFrom <= 48 * 3600000
+    );
+}
+
+function validPlanDates(p, date) {
     const iso = (s) =>
         typeof s === "string" &&
         /^\d{4}-\d\d-\d\d$/.test(s) &&
@@ -24,18 +33,29 @@ function validRebalance(p, date, intake, goal, credit) {
         Number(isoDate(p.end)) - Number(isoDate(p.start)) !== 6 * 86400000
     )
         return false;
-    if (!validRevision(p.revision) || !validFingerprint(p.fingerprint))
-        return false;
-    if (
-        !Array.isArray(p.skipped) ||
-        p.skipped.length > 6 ||
-        !p.skipped.every(
+    return (
+        Array.isArray(p.skipped) &&
+        p.skipped.length <= 6 &&
+        p.skipped.every(
             (d, i) =>
                 iso(d) &&
                 d >= p.start &&
                 d < date &&
                 (!i || d > p.skipped[i - 1]),
-        )
+        ) &&
+        Array.isArray(p.rows) &&
+        p.rows.every((r) => iso(r?.date))
+    );
+}
+function validRebalance(p, date, intake, goal, credit) {
+    const integer = (n) => Number.isSafeInteger(n) && n >= 0;
+    if (!currentPlanDay(p) || !validPlanDates(p, date)) return false;
+    if (!validRevision(p.revision) || !validFingerprint(p.fingerprint))
+        return false;
+    if (
+        typeof p.offer !== "boolean" ||
+        (p.offer && !p.available) ||
+        (!p.saved && !!p.available !== p.offer)
     )
         return false;
     if (
@@ -64,6 +84,10 @@ function validRebalance(p, date, intake, goal, credit) {
         )
     )
         return false;
+    return validPlanRows(p, date, integer);
+}
+
+function validPlanRows(p, date, integer) {
     const l = p.limits;
     if (
         !integer(l?.cap_kcal) ||
@@ -79,7 +103,6 @@ function validRebalance(p, date, intake, goal, credit) {
     for (const r of p.rows) {
         if (
             !r ||
-            !iso(r.date) ||
             r.date <= previous ||
             r.date > p.end ||
             !integer(r.base) ||
@@ -93,11 +116,22 @@ function validRebalance(p, date, intake, goal, credit) {
         saved += r.saved;
         room += r.cap;
     }
+    const possible = Math.min(p.total, room);
     return (
         saved === p.saved &&
-        p.available === Math.min(p.total, room) &&
+        p.available === (possible >= MIN_EXCESS ? possible : 0) &&
         !p.available === !!p.reason
     );
+}
+
+// A successful write is independent of whether the host accepts model context.
+async function reportPlanToModel(api, result) {
+    try {
+        const text = result.content?.find((item) => item.type === "text")?.text;
+        if (text && api.updateModelContext) await api.updateModelContext(text);
+    } catch {
+        /* Optional host capability. The receipt already confirmed the write. */
+    }
 }
 
 function mountRebalance(root, api, p, date, intake, goal, credit) {
@@ -107,6 +141,13 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
     block.className = "rb";
     root.appendChild(block);
     const hero = root.querySelector(".gcard");
+    function expire() {
+        hero.hidden = false;
+        block.remove();
+    }
+    // The day follows the account's UTC boundaries, even when the browser
+    // is in a different zone. Also guard clicks after a suspended tab wakes.
+    setTimeout(expire, Math.max(0, p.expiresAt - Date.now()));
     const fmt = (n) => nvFmt("kcal", n);
     const txt = (s, vars = {}) => esc(tpl(s, vars));
     const button = (key, primary = false) =>
@@ -139,26 +180,34 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
      })
      .join("")}</tbody></table>`;
 
+    function approved(focus, note) {
+        const title =
+            p.reason === "covered" ? S.kept : p.stale ? S.review : S.confirmed;
+        reflow(
+            heading(title) +
+                (p.stale ? `<p>${esc(S.stale)}</p>` : "") +
+                (p.offer
+                    ? `<p>${txt(S.newExcess, { n: fmt(p.difference), total: fmt(p.available) })}</p>`
+                    : "") +
+                note +
+                (p.reason === "changed" ? "" : table(false)) +
+                `<p>${esc(S.expires)}</p>` +
+                actions(
+                    button("undo"),
+                    p.offer ? button("keep") : "",
+                    p.available
+                        ? button(p.offer ? "preview" : "edit", true)
+                        : "",
+                ),
+            false,
+            focus,
+        );
+    }
     function summary(focus) {
         values = p.rows.map((r) => r.saved);
         selected = values.map((n) => n > 0);
         const note = p.reason ? `<p>${esc(S[p.reason])}</p>` : "";
-        if (p.saved) {
-            reflow(
-                heading(p.stale ? S.review : S.confirmed) +
-                    (p.stale ? `<p>${esc(S.stale)}</p>` : "") +
-                    note +
-                    (p.reason === "changed" ? "" : table(false)) +
-                    `<p>${esc(S.expires)}</p>` +
-                    actions(
-                        button("undo"),
-                        p.available ? button("edit", true) : "",
-                    ),
-                false,
-                focus,
-            );
-            return;
-        }
+        if (p.saved) return approved(focus, note);
         const days = p.rows
             .filter((r) => r.cap)
             .map(
@@ -202,6 +251,19 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
         );
         validate();
     }
+    function statusMessage(total, invalidDay) {
+        if (invalidDay) return invalidDay;
+        if (total < MIN_EXCESS || total > p.available) {
+            const range =
+                p.available === MIN_EXCESS
+                    ? fmt(MIN_EXCESS)
+                    : `${fmt(MIN_EXCESS)}–${fmt(p.available)}`;
+            return tpl(S.invalid, { range });
+        }
+        return p.total > total
+            ? tpl(S.unused, { n: fmt(p.total - total) })
+            : S.expires;
+    }
     function validate() {
         let invalidDay = "";
         let valid = true,
@@ -221,14 +283,13 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
                 ? fmt(r.base - cut)
                 : "—";
         }
-        valid &&= total > 0 && total <= p.available;
+        valid &&= total >= MIN_EXCESS && total <= p.available;
         block.querySelector("[data-total]").textContent =
             `${fmt(total)} / ${fmt(p.available)} kcal`;
-        block.querySelector('[role="status"]').textContent = !valid
-            ? invalidDay || S.invalid
-            : p.total > total
-              ? tpl(S.unused, { n: fmt(p.total - total) })
-              : S.expires;
+        block.querySelector('[role="status"]').textContent = statusMessage(
+            total,
+            invalidDay,
+        );
         const ready = valid && block.querySelector("[data-checked]").checked;
         block.querySelector('[data-rb="confirm"]').disabled = !ready;
         return ready;
@@ -238,18 +299,13 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
         const input = ev.target;
         if (input.hasAttribute("data-pick")) {
             const i = Number(input.dataset.pick);
-            if (p.available === 1 && input.checked) {
-                selected.fill(false);
-                block
-                    .querySelectorAll("[data-pick]")
-                    .forEach((field) => (field.checked = field === input));
-            }
             selected[i] = input.checked;
-            redistribute();
-            block.querySelectorAll("[data-cut]").forEach((field, j) => {
-                field.value = values[j];
-                field.disabled = !selected[j];
-            });
+            const field = block.querySelector(`[data-cut="${i}"]`);
+            if (!input.checked) {
+                field.dataset.previous = field.value;
+                field.value = 0;
+            } else field.value = field.dataset.previous ?? "0";
+            field.disabled = !selected[i];
         }
         validate();
     };
@@ -259,10 +315,18 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
     block.onclick = async (ev) => {
         const key = ev.target.closest("[data-rb]")?.dataset.rb;
         if (!key || busy) return;
+        if (!currentPlanDay(p)) return expire();
         if (key === "cancel") return summary(true);
         if (key === "preview" || key === "edit") {
             selected = p.rows.map((r) => r.cap > 0);
-            if (!p.saved || p.stale || p.saved > p.available) redistribute();
+            if (
+                !p.saved ||
+                p.offer ||
+                p.stale ||
+                p.saved > p.available ||
+                p.saved < MIN_EXCESS
+            )
+                redistribute();
             selected = values.map((n) => n > 0);
             editor();
             return;
@@ -288,11 +352,39 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
                     .filter(([, k]) => k > 0),
             );
         }
+        await save(args, ev.target);
+    };
+    function saved(action, receipt) {
+        if (action === "apply") {
+            p = {
+                ...p,
+                revision: receipt.revision,
+                fingerprint: receipt.fingerprint,
+                offer: false,
+                stale: false,
+                saved: values.reduce((a, b) => a + b, 0),
+                rows: p.rows.map((r, i) => ({ ...r, saved: values[i] })),
+            };
+            summary(true);
+        } else if (action === "dismiss" && p.saved) {
+            p = {
+                ...p,
+                revision: receipt.revision,
+                offer: false,
+                total: 0,
+                available: 0,
+                reason: "covered",
+            };
+            summary(true);
+        } else reflow(heading(action === "dismiss" ? S.kept : S.undone));
+    }
+    async function save(args, button) {
+        const { action } = args;
         busy = true;
         block
             .querySelectorAll("button,input")
             .forEach((el) => (el.disabled = true));
-        ev.target.textContent = S.busy;
+        button.textContent = S.busy;
         try {
             const result = await api.callTool("set_nutrition_goals", {
                 rebalance: args,
@@ -307,22 +399,13 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
                 receipt.revision === p.revision
             )
                 throw new Error();
-            if (action === "apply") {
-                p = {
-                    ...p,
-                    revision: receipt.revision,
-                    fingerprint: receipt.fingerprint,
-                    stale: false,
-                    saved: values.reduce((a, b) => a + b, 0),
-                    rows: p.rows.map((r, i) => ({ ...r, saved: values[i] })),
-                };
-                summary(true);
-            } else reflow(heading(action === "dismiss" ? S.kept : S.undone));
+            saved(action, receipt);
+            void reportPlanToModel(api, result);
         } catch {
             reflow(heading(S.failed));
         } finally {
             busy = false;
         }
-    };
+    }
     summary(false);
 }

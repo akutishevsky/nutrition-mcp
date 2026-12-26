@@ -31,7 +31,8 @@ create trigger calorie_goal_revision before insert or update on public.nutrition
 -- ordered and timestamps in UTC so a JSON round trip through PostgREST is
 -- stable. A single JSON value avoids separate pages of a changing window.
 create function public.calorie_rebalance_inputs(
-    p_user_id uuid, p_revision uuid, p_today date, p_tz text, p_start date
+    p_user_id uuid, p_revision uuid, p_today date, p_tz text, p_start date,
+    p_start_utc timestamptz, p_day_start_utc timestamptz, p_end_utc timestamptz
 ) returns jsonb language sql stable security invoker
 set search_path = '' set timezone = 'UTC' as $$
     select jsonb_build_object(
@@ -42,8 +43,8 @@ set search_path = '' set timezone = 'UTC' as $$
             ) order by m.logged_at, m.id)
             from public.meals m
             where m.user_id = p_user_id
-              and m.logged_at >= (p_start::timestamp at time zone p_tz)
-              and m.logged_at < ((p_today + 1)::timestamp at time zone p_tz)
+              and m.logged_at >= p_start_utc
+              and m.logged_at < p_end_utc
         ), '[]'::jsonb),
         'activity', coalesce((
             select jsonb_agg(jsonb_build_object(
@@ -52,8 +53,8 @@ set search_path = '' set timezone = 'UTC' as $$
             ) order by a.logged_at, a.id)
             from public.active_calories_log a
             where a.user_id = p_user_id
-              and a.logged_at >= (p_start::timestamp at time zone p_tz)
-              and a.logged_at < ((p_today + 1)::timestamp at time zone p_tz)
+              and a.logged_at >= p_start_utc
+              and a.logged_at < p_end_utc
         ), '[]'::jsonb),
         'history', coalesce((
             select jsonb_agg(to_jsonb(h) - 'user_id' - 'id' order by h.effective_at, h.id)
@@ -64,6 +65,8 @@ set search_path = '' set timezone = 'UTC' as $$
     from public.nutrition_goals g
     where g.user_id = p_user_id and g.rebalance_version = p_revision
       and p_today - p_start between 0 and 6
+      and p_start_utc <= p_day_start_utc
+      and statement_timestamp() >= p_day_start_utc and statement_timestamp() < p_end_utc
       and coalesce((select timezone from public.profiles where user_id = p_user_id),'UTC') = p_tz;
 $$;
 
@@ -72,7 +75,8 @@ $$;
 -- the exact input rows the server just checked, never a client-sent snapshot.
 -- A source write after that snapshot is a later change for review.
 create function public.save_calorie_rebalance(
-    p_user_id uuid, p_revision uuid, p_today date, p_tz text, p_state jsonb, p_inputs jsonb
+    p_user_id uuid, p_revision uuid, p_today date, p_tz text, p_state jsonb, p_inputs jsonb,
+    p_start_utc timestamptz, p_day_start_utc timestamptz, p_end_utc timestamptz
 ) returns uuid language plpgsql security invoker set search_path = '' as $$
 declare
     revision uuid;
@@ -80,16 +84,17 @@ begin
     perform 1 from public.nutrition_goals where user_id = p_user_id for update;
     update public.nutrition_goals set rebalance = p_state
     where user_id = p_user_id and rebalance_version = p_revision
-      and (clock_timestamp() at time zone p_tz)::date = p_today
+      and clock_timestamp() >= p_day_start_utc and clock_timestamp() < p_end_utc
       and coalesce((select timezone from public.profiles where user_id = p_user_id),'UTC') = p_tz
       and (p_inputs is null or p_inputs = public.calorie_rebalance_inputs(
-          p_user_id, p_revision, p_today, p_tz, (p_inputs->>'start')::date
+          p_user_id, p_revision, p_today, p_tz, (p_inputs->>'start')::date,
+          p_start_utc, p_day_start_utc, p_end_utc
       ))
     returning rebalance_version into revision;
     return revision;
 end;
 $$;
-revoke all on function public.calorie_rebalance_inputs(uuid,uuid,date,text,date) from public, anon, authenticated;
-grant execute on function public.calorie_rebalance_inputs(uuid,uuid,date,text,date) to service_role;
-revoke all on function public.save_calorie_rebalance(uuid,uuid,date,text,jsonb,jsonb) from public, anon, authenticated;
-grant execute on function public.save_calorie_rebalance(uuid,uuid,date,text,jsonb,jsonb) to service_role;
+revoke all on function public.calorie_rebalance_inputs(uuid,uuid,date,text,date,timestamptz,timestamptz,timestamptz) from public, anon, authenticated;
+grant execute on function public.calorie_rebalance_inputs(uuid,uuid,date,text,date,timestamptz,timestamptz,timestamptz) to service_role;
+revoke all on function public.save_calorie_rebalance(uuid,uuid,date,text,jsonb,jsonb,timestamptz,timestamptz,timestamptz) from public, anon, authenticated;
+grant execute on function public.save_calorie_rebalance(uuid,uuid,date,text,jsonb,jsonb,timestamptz,timestamptz,timestamptz) to service_role;

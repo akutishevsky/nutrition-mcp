@@ -182,6 +182,8 @@ export const db = {
     goals: null as NutritionGoals | null,
     meals: [] as Meal[],
     priorMeals: [] as Meal[],
+    rebalanceReadError: null as Error | null,
+    beforeRebalanceSave: null as (() => void) | null,
     // Other meals on the day getMealsByDate reads, kept apart from `meals`
     // because insertMeal/updateMeal replace that list with the written row.
     // Merged in logged_at order, like the real reader.

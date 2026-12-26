@@ -1,6 +1,7 @@
 import {
     REBALANCE_ACTION,
     rebalanceSummary,
+    formatRebalanceGoals,
     writeRebalance,
 } from "../rebalance.js";
 import { z } from "zod";
@@ -558,20 +559,15 @@ export function registerGoalsTools(ctx: ToolContext): void {
                               })}`
                             : "";
 
-                    const plan =
-                        start_date === end_date &&
-                        currentGoals?.rebalance?.limits
-                            ? await rebalanceSummary(
-                                  userId,
-                                  currentGoals,
-                                  tz,
-                                  start_date,
-                                  ctx.canSetGoals ?? true,
-                                  sumMeals(meals).calories,
-                                  activityByDay.get(start_date)
-                                      ?.credited_kcal ?? 0,
-                              )
-                            : { text: "", meta: {} };
+                    const plan = await rebalanceSummary(
+                        userId,
+                        currentGoals,
+                        tz,
+                        start_date,
+                        start_date === end_date && (ctx.canSetGoals ?? true),
+                        sumMeals(meals).calories,
+                        activityByDay.get(start_date)?.credited_kcal ?? 0,
+                    );
                     if (meals.length === 0 && water.length === 0) {
                         const activitySections = [...activityByDay.keys()]
                             .sort()
@@ -580,12 +576,13 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             content: [
                                 {
                                     type: "text",
-                                    text: emptySummaryText(
-                                        start_date,
-                                        end_date,
-                                        activitySections,
-                                        activityNote,
-                                    ) + plan.text,
+                                    text:
+                                        emptySummaryText(
+                                            start_date,
+                                            end_date,
+                                            activitySections,
+                                            activityNote,
+                                        ) + plan.text,
                                 },
                             ],
                             structuredContent: {
@@ -912,7 +909,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                 // Overwrites a stored record with no undo — "false" would mean
                 // "only additive updates", which this is not.
                 destructiveHint: true,
-                idempotentHint: true,
+                idempotentHint: false,
                 openWorldHint: false,
             },
             inputSchema: z.object({
@@ -1196,8 +1193,11 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 type: "text",
                                 text:
                                     formatGoals(goals, unit ?? "kg", alcohol) +
-                                    (goals?.rebalance?.limits
-                                        ? `\nOptional weekly previews enabled. Minimum ${goals.rebalance.limits.floor_kcal} kcal, maximum daily reduction ${goals.rebalance.limits.cap_kcal} kcal, week starts on ISO day ${goals.rebalance.limits.week_start}. Revision ${goals.rebalance_version}.`
+                                    (goals?.rebalance
+                                        ? formatRebalanceGoals(
+                                              goals,
+                                              await getUserTimezone(userId),
+                                          )
                                         : ""),
                             },
                         ],

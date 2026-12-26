@@ -2335,6 +2335,7 @@
         "rebalance": {
             "offer": "Wyrównać cele na ten tydzień?",
             "intro": "Możesz obniżyć cele w tym tygodniu łącznie o maksymalnie {n} kcal. Stałe cele pozostają bez zmian.",
+            "newExcess": "Po uwzględnieniu aktywności dzisiejszy wynik przekracza cel o {n} kcal. Możesz zachować plan lub sprawdzić inny, do {total} kcal łącznie.",
             "keep": "Zachowaj cele",
             "preview": "Zobacz plan",
             "edit": "Edytuj plan",
@@ -2358,7 +2359,7 @@
             "saved": "Zapisano",
             "split": "Podziel równo",
             "unused": "Pozostało {n} kcal bez przydziału. Nic nie przechodzi dalej.",
-            "invalid": "Wybierz dodatnią sumę w podanych granicach.",
+            "invalid": "Wybierz łącznie {range} kcal.",
             "busy": "Zapisywanie…",
             "replace": "Potwierdzenie zastąpi widoczne tu przyszłe korekty.",
             "incomplete": "Brakuje wpisów. Podział jest niedostępny.",

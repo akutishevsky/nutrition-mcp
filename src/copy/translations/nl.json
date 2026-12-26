@@ -2488,6 +2488,7 @@
         "rebalance": {
             "offer": "Deze week bijstellen?",
             "intro": "Je kunt je doelen deze week in totaal met maximaal {n} kcal verlagen. Je vaste doelen blijven gelijk.",
+            "newExcess": "Na het activiteitstegoed zit je vandaag {n} kcal boven je doel. Je kunt je plan houden of een alternatief van maximaal {total} kcal bekijken.",
             "keep": "Doelen behouden",
             "preview": "Plan bekijken",
             "edit": "Plan wijzigen",
@@ -2511,7 +2512,7 @@
             "saved": "Bewaard",
             "split": "Gelijk verdelen",
             "unused": "{n} kcal niet verdeeld. Er schuift niets door.",
-            "invalid": "Kies een positief totaal binnen de grenzen.",
+            "invalid": "Kies een totaal van {range} kcal.",
             "busy": "Opslaan…",
             "replace": "Bevestigen vervangt de resterende aanpassingen die hier staan.",
             "incomplete": "Er ontbreken gegevens. Verdelen is niet mogelijk.",

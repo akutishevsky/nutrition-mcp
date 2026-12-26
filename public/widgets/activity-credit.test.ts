@@ -907,6 +907,9 @@ describe("daily rebalance metadata", () => {
         const valid = new Function(`${head}\nreturn validRebalance;`)();
         const p = {
             v: 1,
+            validFrom: Date.now() - 60000,
+            expiresAt: Date.now() + 60000,
+            offer: true,
             date: DAY,
             start: "2026-07-25",
             end: "2026-07-31",
@@ -947,6 +950,7 @@ describe("daily rebalance metadata", () => {
             goal: 0,
             difference: 0,
             reason: "changed",
+            offer: false,
             stale: true,
             total: 0,
             available: 0,
@@ -971,6 +975,9 @@ describe("daily rebalance metadata", () => {
             { ...p, date: "2026-07-25" },
             { ...p, revision: "bad" },
             { ...p, fingerprint: "bad" },
+            { ...p, validFrom: Date.now() + 1000 },
+            { ...p, expiresAt: Date.now() },
+            { ...p, total: 99, available: 99 },
             { ...p, skipped: [DAY] },
             { ...p, skipped: [p.start, p.start] },
             { ...p, goal: 2000 },
@@ -979,4 +986,39 @@ describe("daily rebalance metadata", () => {
         ])
             expect(valid(bad, DAY, 2400, 1900, 400)).toBe(false);
     });
+});
+
+test("rebalance uses the account day and treats model context as best effort", async () => {
+    const head = await script("nutrition-summary");
+    const { currentPlanDay, reportPlanToModel } = new Function(
+        `${head}\nreturn {currentPlanDay,reportPlanToModel};`,
+    )();
+    const validFrom = Date.parse("2026-03-07T18:30:00Z"),
+        expiresAt = Date.parse("2026-03-08T18:30:00Z");
+    const p = { validFrom, expiresAt };
+    expect(currentPlanDay(p, validFrom - 1)).toBe(false);
+    expect(currentPlanDay(p, validFrom)).toBe(true);
+    expect(currentPlanDay(p, expiresAt - 1)).toBe(true);
+    expect(currentPlanDay(p, expiresAt)).toBe(false);
+    const seen: string[] = [];
+    const result = { content: [{ type: "text", text: "Active dated goals" }] };
+    await reportPlanToModel(
+        {
+            updateModelContext: (text: string) => {
+                seen.push(text);
+                throw Error("unsupported");
+            },
+        },
+        result,
+    );
+    await reportPlanToModel(
+        {
+            updateModelContext: async () => {
+                throw Error("refused");
+            },
+        },
+        result,
+    );
+    await reportPlanToModel({}, result);
+    expect(seen).toEqual(["Active dated goals"]);
 });

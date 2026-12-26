@@ -548,6 +548,8 @@ export type DigestStrings = Widen<typeof DIGEST_STRINGS_EN>;
 const REBALANCE_EN = {
     offer: "Rebalance this week?",
     intro: "You can lower your goals by up to {n} kcal in total this week. Your regular goals stay the same.",
+    newExcess:
+        "Today is {n} kcal above your goal after credit. You can keep the saved plan or preview a replacement of up to {total} kcal in total.",
     keep: "Keep goals",
     preview: "Preview plan",
     edit: "Edit plan",
@@ -571,7 +573,7 @@ const REBALANCE_EN = {
     saved: "Saved",
     split: "Split evenly",
     unused: "{n} kcal left unassigned. Nothing carries over.",
-    invalid: "Choose a positive total within the limits.",
+    invalid: "Choose a total of {range} kcal.",
     busy: "Saving…",
     replace: "Confirmation replaces the remaining adjustments shown here.",
     incomplete: "Some records are missing. No distribution is available.",

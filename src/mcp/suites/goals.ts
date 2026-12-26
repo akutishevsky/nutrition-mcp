@@ -126,9 +126,10 @@ export function registerGoalSuites(): void {
                     entries_complete: true,
                     revision: p.revision,
                     fingerprint: p.fingerprint,
-                    reductions: { [next]: 35 },
+                    reductions: { [next]: 100 },
                 };
                 for (const reductions of [
+                    { [next]: 99 },
                     { [next]: 101 },
                     { [date]: 1 },
                     { [shiftLocalDate(date, 7)]: 1 },
@@ -152,13 +153,22 @@ export function registerGoalSuites(): void {
                     ).isError,
                 ).toBe(true);
                 expect((await write(call, apply)).isError).toBeFalsy();
-                expect((await write(call, apply)).isError).toBe(true);
+                const retry = await write(call, apply);
+                expect(retry.isError).toBe(true);
+                expect(textOf(retry)).not.toContain("No changes made");
+                const read = await call("get_nutrition_goals");
+                expect(textOf(read)).toContain(
+                    `${next}: 2100 -> 2000 kcal (-100)`,
+                );
+                const same = await summary(call);
+                expect(meta(same)).toMatchObject({ offer: false, saved: 100 });
+                expect(textOf(same)).not.toContain("A preview replacing");
                 expect(db.goals?.daily_calories).toBe(1900);
                 const progress = await call("get_goal_progress", {
                     date: next,
                 });
                 expect(progress.structuredContent?.goals).toMatchObject({
-                    calories: 2065,
+                    calories: 2000,
                 });
                 const range = await call("get_nutrition_summary", {
                     start_date: date,
@@ -173,14 +183,14 @@ export function registerGoalSuites(): void {
                     meal({ logged_at: next + "T01:10:00Z", calories: null }),
                 );
                 expect(meta(await summary(call))).toMatchObject({
-                    saved: 35,
+                    saved: 100,
                     available: 0,
                     reason: "incomplete",
                     intake: 2400,
                 });
                 db.meals = [];
                 expect(meta(await summary(call))).toMatchObject({
-                    saved: 35,
+                    saved: 100,
                     available: 0,
                     reason: "incomplete",
                     intake: 0,
@@ -191,7 +201,7 @@ export function registerGoalSuites(): void {
                 expect(meta(under)).toMatchObject({
                     difference: 99,
                     available: 0,
-                    saved: 35,
+                    saved: 100,
                     stale: true,
                 });
                 expect(textOf(under)).toContain(
@@ -200,7 +210,7 @@ export function registerGoalSuites(): void {
                 db.activeEntries[0]!.kcal = 1000;
                 const review = meta(await summary(call));
                 expect(review.stale).toBe(true);
-                expect(review.saved).toBe(35);
+                expect(review.saved).toBe(100);
                 expect(review.available).toBe(0);
                 expect(
                     (
@@ -328,7 +338,7 @@ export function registerGoalSuites(): void {
                     entries_complete: true,
                     revision: meta(initial).revision,
                     fingerprint: meta(initial).fingerprint,
-                    reductions: { [next]: 1 },
+                    reductions: { [next]: 100 },
                 };
                 db.activeEntries[0]!.kcal = 602;
                 expect((await write(call, apply)).isError).toBe(true);
@@ -406,6 +416,7 @@ export function registerGoalSuites(): void {
                 ).toBeFalsy();
                 const reopened = meta(await summary(call));
                 expect(reopened.available).toBe(200);
+                expect(reopened).toMatchObject({ offer: false });
                 db.meals[0]!.calories = 2301;
                 expect(meta(await summary(call)).available).toBe(0);
                 db.goals!.weekday_goals = undefined;
@@ -483,6 +494,26 @@ export function registerGoalSuites(): void {
                 const receipt = await write(call, apply);
                 const current = meta(await summary(call));
                 expect(meta(receipt).fingerprint).toBe(current.fingerprint);
+                db.meals[0]!.calories = 2550;
+                const changed = await summary(call);
+                expect(meta(changed)).toMatchObject({
+                    saved: 100,
+                    offer: true,
+                    difference: 250,
+                    stale: true,
+                });
+                expect(textOf(changed)).toContain("Keep goals (dismiss)");
+                expect(textOf(changed)).toContain("250 kcal above");
+                expect(
+                    (
+                        await write(call, {
+                            ...apply,
+                            revision: current.revision,
+                            fingerprint: meta(changed).fingerprint,
+                            reductions: { [next]: 99 },
+                        })
+                    ).isError,
+                ).toBe(true);
                 expect((await write(call, dismiss)).isError).toBe(true);
                 expect(
                     (
@@ -516,10 +547,11 @@ export function registerGoalSuites(): void {
                     ...enable,
                     week_start: new Date(first + "T00:00:00Z").getUTCDay() || 7,
                 });
+                db.meals[0]!.calories = 2450;
                 const summaryResult = await summary(call);
                 const p = meta(summaryResult);
                 expect(p.skipped).toEqual([missing, prior]);
-                expect(p.available).toBe(80);
+                expect(p.available).toBe(130);
                 expect(textOf(summaryResult)).toContain(missing + ", " + prior);
                 expect(textOf(summaryResult)).toContain(p.fingerprint);
                 const apply = {
@@ -529,7 +561,7 @@ export function registerGoalSuites(): void {
                     date,
                     revision: p.revision,
                     fingerprint: p.fingerprint,
-                    reductions: { [next]: 25 },
+                    reductions: { [next]: 100 },
                 };
                 const refused = async () =>
                     expect((await write(call, apply)).isError).toBe(true);
@@ -561,6 +593,120 @@ export function registerGoalSuites(): void {
                     p.fingerprint,
                 );
                 expect((await write(call, apply)).isError).toBeFalsy();
+            });
+        });
+
+        test("summary survives preview failure but confirmation fails closed", async () => {
+            setup();
+            await withTools(null, async (call) => {
+                await write(call, enable);
+                const p = meta(await summary(call));
+                db.rebalanceReadError = new Error("synthetic RPC failure");
+                const log = spyOn(console, "warn").mockImplementation(() => {});
+                try {
+                    const base = await summary(call);
+                    expect(base.isError).toBeFalsy();
+                    expect(base.structuredContent?.goals).toMatchObject({
+                        calories: 1900,
+                    });
+                    expect(meta(base)).toBeUndefined();
+                    expect(JSON.stringify(base)).not.toContain(
+                        "synthetic RPC failure",
+                    );
+                    expect(log.mock.calls.flat().join(" ")).toMatch(
+                        /preview unavailable ref=[0-9a-f]+: "synthetic RPC failure"/,
+                    );
+                    const action = {
+                        action: "apply",
+                        date,
+                        revision: p.revision,
+                        fingerprint: p.fingerprint,
+                        confirmed: true,
+                        entries_complete: true,
+                        reductions: { [next]: 100 },
+                    };
+                    expect((await write(call, action)).isError).toBe(true);
+                    expect(db.goals!.rebalance_version).toBe(p.revision);
+                    expect(db.goals!.rebalance!.days).toEqual({});
+                } finally {
+                    log.mockRestore();
+                }
+            });
+        });
+        test("a meal edited after reading Apply inputs invalidates the conditional save", async () => {
+            setup();
+            await withTools(null, async (call) => {
+                await write(call, enable);
+                const p = meta(await summary(call));
+                db.beforeRebalanceSave = () => {
+                    db.meals[0]!.calories = 2401;
+                };
+                const r = await write(call, {
+                    action: "apply",
+                    date,
+                    revision: p.revision,
+                    fingerprint: p.fingerprint,
+                    confirmed: true,
+                    entries_complete: true,
+                    reductions: { [next]: 100 },
+                });
+                expect(db.meals[0]!.calories).toBe(2401);
+                expect(r.isError).toBe(true);
+                expect(textOf(r)).toContain("Stale inputs");
+                expect(db.goals!.rebalance_version).toBe(p.revision);
+                expect(db.goals!.rebalance!.days).toEqual({});
+            });
+        });
+        test("a total of at least 100 after balance and limits, even across smaller dates", async () => {
+            setup();
+            const prior = shiftLocalDate(date, -1);
+            db.goalsHistory = [
+                historyRow(prior + "T04:00:00Z", { daily_calories: 1900 }),
+            ];
+            db.meals[0]!.calories = 2600;
+            await withTools(null, async (call) => {
+                const week_start = iso === 1 ? 7 : iso - 1;
+                await write(call, { ...enable, week_start });
+                await write(call, {
+                    ...enable,
+                    week_start: undefined,
+                    cap_kcal: 60,
+                });
+                expect(db.goals!.rebalance!.limits!.week_start).toBe(
+                    week_start,
+                );
+                for (const balance of [1, 99, 100, 101]) {
+                    db.priorMeals = [
+                        meal({
+                            logged_at: prior + "T15:00:00Z",
+                            calories: 1600 + balance,
+                        }),
+                    ];
+                    const p = meta(await summary(call));
+                    if (balance < 100) expect(p).toBeUndefined();
+                    else expect(p.available).toBe(balance);
+                }
+                await write(call, { ...enable, week_start, cap_kcal: 19 });
+                expect(meta(await summary(call))).toBeUndefined();
+                await write(call, { ...enable, week_start, cap_kcal: 20 });
+                const p = meta(await summary(call));
+                expect(p.available).toBe(100);
+                const reductions = Object.fromEntries(
+                    [1, 2, 3, 4, 5].map((i) => [shiftLocalDate(date, i), 20]),
+                );
+                expect(
+                    (
+                        await write(call, {
+                            action: "apply",
+                            date,
+                            revision: p.revision,
+                            fingerprint: p.fingerprint,
+                            confirmed: true,
+                            entries_complete: true,
+                            reductions,
+                        })
+                    ).isError,
+                ).toBeFalsy();
             });
         });
     });
