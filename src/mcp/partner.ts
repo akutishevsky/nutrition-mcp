@@ -51,6 +51,7 @@ export function partnerPlanText(text: string): string {
 
 // With the joiners and emoji selectors oneLine keeps: at the start they join
 // nothing, and would hide the sign behind them.
+// eslint-disable-next-line no-misleading-character-class -- lone joiners are the target
 const LEADING_FORMULA = /^[=+\-@\s\u200C\u200D\uFE0E\uFE0F]+/;
 
 /** Items as they go onto the partner's plan. "user" labels become estimates:

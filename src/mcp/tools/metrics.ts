@@ -129,16 +129,7 @@ import {
 import { WEIGHT_SERIES_META_KEY, dayCountOf, sumWater } from "../totals.js";
 
 export function registerMetricsTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, analytics, uiMeta, withWidgetPrefs } = ctx;
     server.registerTool(
         "log_water",
         {

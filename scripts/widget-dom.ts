@@ -383,7 +383,7 @@ export class DomElement {
 // ---- parsing
 
 const TAG_OPEN = /<(\/?)([a-zA-Z][\w:-]*)/y;
-const ATTR_NAME = /[^\s"'>\/=]+/y;
+const ATTR_NAME = /[^\s"'>/=]+/y;
 
 /** Parse `html` into `container`'s children (appended in order). */
 function parseInto(html: string, container: DomElement): void {

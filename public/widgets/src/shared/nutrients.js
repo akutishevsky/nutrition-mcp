@@ -568,7 +568,7 @@ function nvBodyHtml(V, row, st, enter) {
                 : tpl(S["water" + dayKey], {
                       amount: nvWithUnit("L", row.t, V.drinkUnit),
                   });
-    let list = [];
+    let list;
     if (!msg) {
         const total =
             V.mode === "range"

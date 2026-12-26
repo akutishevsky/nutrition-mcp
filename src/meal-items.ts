@@ -279,7 +279,7 @@ export function validateItems(
         );
     }
 
-    const names = items.map((item, i) => cleanName(item.name));
+    const names = items.map((item) => cleanName(item.name));
     // Refusals naming item i: the name for the caller, the position alone for
     // the runtime log (invalidNaming).
     const refuseAt = (i: number, rest: (label: string) => string) =>

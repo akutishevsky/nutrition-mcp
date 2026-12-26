@@ -101,7 +101,6 @@ type Rpc = { name: string; args: Record<string, unknown> };
 let tables: Record<string, Row[]> = {};
 let rpcCalls: Rpc[] = [];
 let requests: { method: string; table: string; params: URLSearchParams }[] = [];
-let nextId = 1;
 let idSeq = 0;
 
 /** PostgREST caps one response at this many rows (db-max-rows). */
@@ -606,7 +605,6 @@ beforeEach(() => {
     tables = {};
     rpcCalls = [];
     requests = [];
-    nextId = 1;
 });
 
 function mealInput(overrides: Partial<MealInput> = {}): MealInput {

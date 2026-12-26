@@ -383,9 +383,6 @@
         shown.setAttribute("data-count", String(counters.length - 1));
         return p;
     }
-    function bigText(text, cls) {
-        return el("p", { class: "wr-big wr-anim " + (cls || ""), text: text });
-    }
     function runCounters(screen) {
         var nodes = screen.querySelectorAll("[data-count]");
         Array.prototype.forEach.call(nodes, function (node) {
