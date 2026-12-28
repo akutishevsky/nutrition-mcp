@@ -67,9 +67,17 @@ export const REBALANCE_ACTION = z
     );
 
 type Action = z.infer<typeof REBALANCE_ACTION>;
+// Named, because the texts carry words ("limits", "date") that the wording
+// rules in src/analytics.ts would count as rate limits or bad dates.
+const refusal = (message: string, logText?: string) =>
+    new ToolError(message, { category: "calorie_plan_refused", logText });
 const changed = () =>
-    new ToolError(
+    refusal(
         "The day or records changed. A fresh daily summary has the current values.",
+    );
+const noGoal = () =>
+    refusal(
+        "The weekly calorie plan works from a daily calorie goal, and none is set. Nothing was saved.",
     );
 
 // PostgREST objects can arrive in a different key order after saving a plan.
@@ -456,12 +464,13 @@ function enable(
         cap_kcal,
         week_start = state.limits?.week_start ?? state.disabledWeekStart ?? 1,
     } = action;
-    if (!current.daily_calories || floor_kcal > current.daily_calories)
-        throw new ToolError(
+    if (!current.daily_calories) throw noGoal();
+    if (floor_kcal > current.daily_calories)
+        throw refusal(
             "The personal minimum must be at or below the default daily calorie goal.",
         );
     if (future.length)
-        throw new ToolError(
+        throw refusal(
             "A plan is active. Its limits cannot change until it ends or is undone.",
         );
     state.limits = { floor_kcal, cap_kcal, week_start };
@@ -485,7 +494,7 @@ function applyPlan(
         total > available ||
         cuts.some(([d, k]) => k > (rows.find((r) => r.date === d)?.cap ?? 0))
     )
-        throw new ToolError(
+        throw refusal(
             "The plan must total at least 100 kcal and stay within the preview limits on eligible dates.",
         );
     for (const d of future) delete state.days[d];
@@ -522,9 +531,13 @@ export async function writeRebalance(
     current: NutritionGoals | null,
     action: Action,
 ) {
-    if (!current?.rebalance_version)
-        throw new ToolError(
-            "An existing calorie goal and the calorie plan migration are required.",
+    if (!current) throw noGoal();
+    // Every stored row has a revision, so a row without one means the column
+    // does not exist yet.
+    if (!current.rebalance_version)
+        throw refusal(
+            "The weekly calorie plan is not available on this server yet. Nothing was saved.",
+            "weekly calorie plan unavailable: 20261226130000_calorie_rebalance.sql is not applied",
         );
     const revision = current.rebalance_version;
     const tz = await getUserTimezone(userId),

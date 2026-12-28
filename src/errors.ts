@@ -62,7 +62,11 @@ export type ToolErrorCategory =
     // A food_ref that cannot be used: a malformed id or amount, a basis that
     // does not match the stored record (servings for a per-100 g record), or a
     // meal-level food_ref beside items (src/provenance.ts).
-    | "food_ref_invalid";
+    | "food_ref_invalid"
+    // A weekly calorie plan operation that was not applied
+    // (src/mcp/rebalance.ts): no calorie goal, limits outside the bounds, or a
+    // preview that no longer matches the records.
+    | "calorie_plan_refused";
 
 /** Short id tying a sanitized error the model sees to the server-side log line
  *  that carries the raw text. Eight hex characters: enough to find one line in

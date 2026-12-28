@@ -1102,6 +1102,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         )
                             throw new ToolError(
                                 "Calorie plans are separate from recurring goal edits. Nothing was saved.",
+                                { category: "calorie_plan_refused" },
                             );
                         return writeRebalance(userId, existing, args.rebalance);
                     }

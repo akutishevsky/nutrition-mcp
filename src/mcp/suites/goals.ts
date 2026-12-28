@@ -229,6 +229,73 @@ export function registerGoalSuites(): void {
                 ).toMatchObject({ calories: 2100 });
             });
         });
+        test("every refusal has its own category and says what is missing", async () => {
+            setup();
+            const logged: string[] = [];
+            const spy = spyOn(console, "warn").mockImplementation((...args) => {
+                logged.push(args.join(" "));
+            });
+            try {
+                await withTools(null, async (call) => {
+                    const refused = async (args: object) => {
+                        logged.length = 0;
+                        const r = await call("set_nutrition_goals", {
+                            ...args,
+                        });
+                        expect(r.isError).toBe(true);
+                        expect(logged.join("\n")).toContain(
+                            "error=calorie_plan_refused",
+                        );
+                        return textOf(r);
+                    };
+                    const stored = db.goals!;
+                    const noGoal = "none is set. Nothing was saved.";
+                    db.goals = null;
+                    expect(await refused({ rebalance: enable })).toContain(
+                        noGoal,
+                    );
+                    db.goals = { ...stored, daily_calories: null };
+                    expect(await refused({ rebalance: enable })).toContain(
+                        noGoal,
+                    );
+                    // The operator's cause goes to the log, not to the user.
+                    db.goals = { ...stored, rebalance_version: undefined };
+                    const text = await refused({ rebalance: enable });
+                    expect(text).toContain("not available on this server yet");
+                    expect(text).not.toMatch(/migration|\.sql/);
+                    expect(logged.join("\n")).toContain(
+                        "20261226130000_calorie_rebalance.sql",
+                    );
+
+                    db.goals = stored;
+                    await refused({ rebalance: enable, daily_calories: 2000 });
+                    await refused({
+                        rebalance: { ...enable, floor_kcal: 1901 },
+                    });
+                    await write(call, enable);
+                    const p = meta(await summary(call));
+                    const apply = {
+                        action: "apply",
+                        date,
+                        confirmed: true,
+                        entries_complete: true,
+                        revision: p.revision,
+                        fingerprint: p.fingerprint,
+                        reductions: { [next]: 100 },
+                    };
+                    await refused({
+                        rebalance: { ...apply, reductions: { [next]: 99 } },
+                    });
+                    await refused({
+                        rebalance: { ...apply, revision: crypto.randomUUID() },
+                    });
+                    expect((await write(call, apply)).isError).toBeFalsy();
+                    await refused({ rebalance: enable });
+                });
+            } finally {
+                spy.mockRestore();
+            }
+        });
         test("a dated cut needs no weekday schedule and disable preserves history", async () => {
             setup();
             const prior = shiftLocalDate(date, -1);
