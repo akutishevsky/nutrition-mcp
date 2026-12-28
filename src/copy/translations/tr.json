@@ -208,6 +208,60 @@
             "goals": "Hedef durumu",
             "weight": "Kilo trendi",
             "trends": "Trendler"
+        },
+        "keys": {
+            "title": "API anahtarları",
+            "close": "Kapat",
+            "loading": "Yükleniyor…",
+            "active": "Etkin · {n}/5",
+            "name": "Anahtar adı",
+            "create": "Oluştur",
+            "created": "Oluşturulma",
+            "used": "Son kullanım",
+            "never": "Hiç kullanılmadı",
+            "expires": "Bitiş",
+            "expired": "Süresi doldu",
+            "revoke": "İptal et",
+            "confirm": "“{name}” iptal edilsin mi? Uygulamalar erişimi hemen kaybeder. Bu işlem geri alınamaz.",
+            "cancel": "Vazgeç",
+            "once": "Anahtarı şimdi kopyala. Tekrar gösterilmeyecek. Gizli tut.",
+            "copy": "Kopyala",
+            "copied": "Kopyalandı",
+            "manual": "Anahtarı elle seçip kopyala.",
+            "done": "Bitti",
+            "limit": "Önce etkin bir anahtarı iptal et.",
+            "wait": "Çok fazla istek. Daha sonra tekrar dene.",
+            "error": "İstek başarısız. Listeyi yenileyip anahtarlarını kontrol et.",
+            "info": "Anahtarı olan herkes tüm günlük özetlerini istek başına 31 güne kadar okuyabilir. 7 gün boyunca başarılı okuma olmazsa anahtarın süresi dolar.",
+            "days": "Günlük özetler",
+            "params": "İstek",
+            "dates": "Anahtarı API_KEY değişkenine kaydet. start ve end zorunludur (YYYY-MM-DD). Hesabın saat diliminde iki tarih dahil en fazla 31 gün seçebilirsin.",
+            "response": "Yanıt alanları · 200",
+            "fields": "Tarihler artan sıradadır. Eksik değerler null olur, 0 korunur.",
+            "catalog": "Desteklenen API’ler",
+            "field": "Alan",
+            "type": "Tür",
+            "required": "Zorunlu",
+            "returned": "Döner",
+            "meaning": "Anlamı",
+            "yes": "Evet",
+            "always": "Her zaman",
+            "enabled": "Alkol takibi açıksa",
+            "start": "Başlangıç tarihi",
+            "end": "Bitiş tarihi",
+            "zone": "Hesap saat dilimi, varsayılan",
+            "day": "Yerel tarih",
+            "energy": "Kalori",
+            "protein": "Protein",
+            "carbs": "Karbonhidrat",
+            "fat": "Yağ",
+            "water": "Su",
+            "alcohol": "Alkol",
+            "weight": "Günün son tartımı",
+            "activity": "Düzeltme öncesi aktif kalori",
+            "goals": "Aktivite eklenmeden günlük hedefler",
+            "errorCode": "Hata kodu",
+            "message": "Hata açıklaması"
         }
     },
     "healthSync": {
@@ -3677,7 +3731,7 @@
         "lead": "Nutrition MCP verilerini nasıl işliyor: neleri saklıyoruz, nasıl kullanılıyor, nerede tutuluyor ve hesabını içindeki her şeyle birlikte dilediğin an nasıl silersin.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "26 Aralık 2026",
+        "lastUpdated": "28 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3709,7 +3763,8 @@
                             "<strong>Apple Health etkinlik eşitlemesi</strong> — yalnızca isteğe bağlı Nutrition MCP Activity kısayolunu iPhone cihazında bağlarsan: bugünün ve önceki 2 günün, Apple Health içinden okunan günlük Aktif Enerji toplamları; bunlar aktif kalori olarak saklanır (gün başına bir kayıt, her eşitlemenin yerini aldığı ve Apple Health kaynaklı olarak işaretlendiği); bağlantı (telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Apple Health içinden başka hiçbir şey okunmaz.",
                             "<strong>Kontrol paneli oturumları</strong> — yalnızca nutrition-mcp.com/dashboard adresindeki web kontrol paneline giriş yaparsan: giriş yaptığın her tarayıcı için oturumun ne zaman başladığı, en son ne zaman kullanıldığı ve ne zaman sona ereceği. Tarayıcın oturumu yalnızca rastgele bir değer taşıyan, kesinlikle gerekli bir çerezde (<code>__Host-nm_dash</code>) tutar; biz bu değeri yalnızca tek yönlü hash olarak saklarız. Orada bir giriş başlatmak, en fazla 10 dakika geçerli olan ve yalnızca rastgele bir değer, sayfanın dili, sonrasında hangi sayfaya dönüleceği (kontrol paneli, yıllık özet ya da yemek partneri sayfası) ve çerezin sona erme zamanını taşıyan kesinlikle gerekli bir çerez daha ayarlar; giriş tamamlanınca silinir.",
                             "<strong>Araç kullanım telemetrisi</strong> — her MCP araç çağrısı için: hangi aracın çalıştığı, başarılı olup olmadığı, ne kadar sürdüğü, başarısız olduğunda kaba bir hata kategorisi, sorduğun tarih aralığının gün cinsinden uzunluğu, MCP oturum kimliği, yapay zekâ uygulamanın hangi MCP protokol revizyonuyla bağlandığı ve bu uygulamanın kendisi için bildirdiği ad ile sürüm (örneğin &ldquo;claude-ai/1.0&rdquo;), bunları gönderdiğinde. Hesap kimliğinle ilişkilendirilir. Kayıtlarının içeriğini asla içermez.",
-                            "<strong>Sunucu çalışma kaydı</strong> — sunucuya gelen her istek için: yöntem, yol, yanıt durumu ve yanıt süresi, son bölümü çıkarılmış IP adresin ve MCP istekleri için protokol revizyonu ile yapay zekâ uygulamanın bildirdiği ad ve sürüm. Her araç çağrısı için ayrıca aracın adını, başarılı olup olmadığını, ne kadar sürdüğünü ve başarısız olduğunda kısa bir referans kodunu ve hata mesajını tutar — bu mesaj, yapay zekâ uygulamanın gönderdiği bir değeri, örneğin geçersiz bir tarihi, geri yansıtabilir. Yapay zekâ uygulaman giriş yaptığında ya da bağlantısını yenilediğinde sonucu, uygulamanın giriş servisimize kaydolurken aldığı rastgele tanımlayıcıyı ve geri gönderilmek istediği siteyi (örneğin claude.ai) kaydeder. Barındırma sağlayıcımızın çalışma kaydına yazılır, hesap kimliğini ya da e-posta adresini içermez ve yalnızca kısa süre tutulur: bu kayıt, yeni trafik geldikçe eski satırların üzerine yazan dönen bir tampondur."
+                            "<strong>Sunucu çalışma kaydı</strong> — sunucuya gelen her istek için: yöntem, yol, yanıt durumu ve yanıt süresi, son bölümü çıkarılmış IP adresin ve MCP istekleri için protokol revizyonu ile yapay zekâ uygulamanın bildirdiği ad ve sürüm. Her araç çağrısı için ayrıca aracın adını, başarılı olup olmadığını, ne kadar sürdüğünü ve başarısız olduğunda kısa bir referans kodunu ve hata mesajını tutar — bu mesaj, yapay zekâ uygulamanın gönderdiği bir değeri, örneğin geçersiz bir tarihi, geri yansıtabilir. Yapay zekâ uygulaman giriş yaptığında ya da bağlantısını yenilediğinde sonucu, uygulamanın giriş servisimize kaydolurken aldığı rastgele tanımlayıcıyı ve geri gönderilmek istediği siteyi (örneğin claude.ai) kaydeder. Barındırma sağlayıcımızın çalışma kaydına yazılır, hesap kimliğini ya da e-posta adresini içermez ve yalnızca kısa süre tutulur: bu kayıt, yeni trafik geldikçe eski satırların üzerine yazan dönen bir tampondur.",
+                            "<strong>API anahtarları</strong> Anahtarı olan herkes tüm günlük özetlerini istek başına 31 güne kadar okuyabilir. 7 gün boyunca başarılı okuma olmazsa anahtarın süresi dolar. Anahtarı iptal edene veya hesabını silene kadar anahtarın kendisi yerine özetini, adını, son dört karakterini, izinlerini ve oluşturma, son kullanım ve bitiş tarihlerini saklarız. personal_api_keys.csv dosyasında adlar, izinler ve tarihler yer alır. Uygulamalar indirdikleri verileri saklayabilir."
                         ]
                     },
                     {
@@ -3755,7 +3810,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "nutrition-mcp.com/dashboard adresindeki kontrol paneli, yapay zekâ asistanının kullandığı hesapla giriş yaptığında kendi kayıtlarını, hedeflerini ve eğilimlerini tarayıcında gösterir. Yalnızca okur: oradan hiçbir şey kaydedilemez, değiştirilemez ya da silinemez, bu yüzden her değişiklik yine yapay zekâ asistanın üzerinden yapılır. nutrition-mcp.com/wrapped adresindeki yıllık özet aynı girişi kullanır ve o da yalnızca okur: rakamları her açtığında kayıtlarından yeniden hesaplanır ve saklanmaz; sunduğu paylaşılabilir görsel tarayıcında çizilir ve bize hiçbir zaman yüklenmez. Bu görseli paylaşmak ya da kaydetmek senin seçimindir ve cihazının kendi paylaşım penceresiyle ya da bir indirmeyle yapılır; paylaşıldıktan sonra bizim değil, paylaştığın uygulamanın koşullarına tabidir. Kontrol panelinin ve yıllık özetin gösterdikleri yalnızca sunucumuzla tarayıcın arasında taşınır; ikisi de Google Analytics ya da Microsoft Clarity yüklemez ve verilerini orada görüntülemek araç kullanım telemetrisi yazmaz."
+                        "html": "nutrition-mcp.com/dashboard adresindeki kontrol paneli, yapay zekâ asistanının kullandığı hesapla giriş yaptığında kendi kayıtlarını, hedeflerini ve eğilimlerini tarayıcında gösterir. Sağlık verilerini yalnızca okuyabilirsin. Kişisel API anahtarları oluşturabilir ve iptal edebilirsin. nutrition-mcp.com/wrapped adresindeki yıllık özet aynı girişi kullanır ve o da yalnızca okur: rakamları her açtığında kayıtlarından yeniden hesaplanır ve saklanmaz; sunduğu paylaşılabilir görsel tarayıcında çizilir ve bize hiçbir zaman yüklenmez. Bu görseli paylaşmak ya da kaydetmek senin seçimindir ve cihazının kendi paylaşım penceresiyle ya da bir indirmeyle yapılır; paylaşıldıktan sonra bizim değil, paylaştığın uygulamanın koşullarına tabidir. Kontrol panelinin ve yıllık özetin gösterdikleri yalnızca sunucumuzla tarayıcın arasında taşınır; ikisi de Google Analytics ya da Microsoft Clarity yüklemez ve verilerini orada görüntülemek araç kullanım telemetrisi yazmaz."
                     },
                     {
                         "type": "p",

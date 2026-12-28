@@ -205,6 +205,60 @@
             "goals": "Progression des objectifs",
             "weight": "Évolution du poids",
             "trends": "Tendances"
+        },
+        "keys": {
+            "title": "Clés API",
+            "close": "Fermer",
+            "loading": "Chargement…",
+            "active": "Actives · {n}/5",
+            "name": "Nom de la clé",
+            "create": "Créer une clé",
+            "created": "Création",
+            "used": "Dernière utilisation",
+            "never": "Jamais",
+            "expires": "Expiration",
+            "expired": "Expirée le",
+            "revoke": "Révoquer",
+            "confirm": "Révoquer « {name} » ? Les applications perdront immédiatement l’accès. Cette action est définitive.",
+            "cancel": "Annuler",
+            "once": "Copie la clé maintenant. Elle ne s’affichera qu’une fois. Garde-la secrète.",
+            "copy": "Copier la clé",
+            "copied": "Copiée",
+            "manual": "Sélectionne et copie la clé manuellement.",
+            "done": "Terminé",
+            "limit": "Révoque une clé active pour en créer une autre.",
+            "wait": "Trop de demandes. Réessaie plus tard.",
+            "error": "Échec de la demande. Actualise la liste et vérifie tes clés.",
+            "info": "Toute personne ayant la clé peut lire tous tes bilans quotidiens, jusqu’à 31 jours par requête. Elle expire après 7 jours sans lecture réussie.",
+            "days": "Bilans quotidiens",
+            "params": "Requête",
+            "dates": "Place ta clé dans API_KEY. start et end sont obligatoires (YYYY-MM-DD). Maximum 31 jours, dates comprises, selon le fuseau du compte.",
+            "response": "Champs de réponse · 200",
+            "fields": "Dates par ordre croissant. Les valeurs absentes valent null et 0 reste 0.",
+            "catalog": "API disponibles",
+            "field": "Champ",
+            "type": "Type",
+            "required": "Requis",
+            "returned": "Renvoyé",
+            "meaning": "Description",
+            "yes": "Oui",
+            "always": "Toujours",
+            "enabled": "Si le suivi de l’alcool est actif",
+            "start": "Date de début",
+            "end": "Date de fin",
+            "zone": "Fuseau du compte, par défaut",
+            "day": "Date locale",
+            "energy": "Calories",
+            "protein": "Protéines",
+            "carbs": "Glucides",
+            "fat": "Lipides",
+            "water": "Eau",
+            "alcohol": "Alcool",
+            "weight": "Dernière pesée du jour",
+            "activity": "Calories actives avant ajustement",
+            "goals": "Objectifs sans ajustement d’activité",
+            "errorCode": "Code d’erreur",
+            "message": "Description de l’erreur"
         }
     },
     "healthSync": {
@@ -3668,7 +3722,7 @@
         "lead": "Comment Nutrition MCP traite tes données : ce que nous stockons, à quoi ça sert, où c'est hébergé et comment supprimer ton compte et tout son contenu à tout moment.",
         "documentsLabel": "Documents juridiques",
         "tocLabel": "Sur cette page",
-        "lastUpdated": "26 décembre 2026",
+        "lastUpdated": "28 décembre 2026",
         "backToHome": "Retour à l'accueil",
         "sections": [
             {
@@ -3700,7 +3754,8 @@
                             "<strong>Synchronisation de l'activité avec Apple Health</strong> : uniquement si tu connectes le raccourci facultatif Nutrition MCP Activity sur ton iPhone : les totaux quotidiens d'Énergie active qu'il lit dans Apple Health pour aujourd'hui et les 2 jours précédents, enregistrés comme tes calories actives (une entrée par jour, que chaque synchronisation remplace, et marquée comme provenant d'Apple Health) ; la connexion (le fuseau horaire indiqué par ton iPhone, utilisé seulement tant que ton profil n'en a pas, et les dates de création, de dernière utilisation et de dernière synchronisation) ; et, pendant que tu te connectes, une demande de connexion en attente pendant 30 minutes au maximum. Rien d'autre n'est lu dans Apple Health.",
                             "<strong>Sessions du tableau de bord</strong> : uniquement si tu te connectes au tableau de bord web sur nutrition-mcp.com/dashboard ; pour chaque navigateur où tu es connecté, la date de début de la session, celle de sa dernière utilisation et celle de son expiration. Ton navigateur conserve la session dans un cookie strictement nécessaire (<code>__Host-nm_dash</code>) qui ne contient qu'une valeur aléatoire, que nous ne conservons que sous forme d'empreinte irréversible. Lancer une connexion depuis le tableau de bord dépose, pour 10 minutes au maximum, un autre cookie strictement nécessaire qui ne contient qu'une valeur aléatoire, la langue de la page, la page vers laquelle revenir ensuite (le tableau de bord, le bilan annuel ou la page du partenaire de repas) et son heure d'expiration ; il est supprimé une fois la connexion terminée.",
                             "<strong>Télémétrie d'utilisation des outils</strong> : pour chaque appel d'outil MCP, l'outil exécuté, s'il a réussi, sa durée, une catégorie d'erreur générale en cas d'échec, le nombre de jours couverts par toute plage de dates que tu as demandée, l'identifiant de session MCP, la révision du protocole MCP avec laquelle ton application d'IA s'est connectée, ainsi que le nom et la version sous lesquels cette application se présente (par exemple &laquo; claude-ai/1.0 &raquo;), lorsqu'elle les envoie. Elle est liée à l'identifiant de ton compte. Elle n'inclut jamais le contenu de tes journaux.",
-                            "<strong>Journal d'exécution du serveur</strong> : pour chaque requête adressée au serveur, la méthode, le chemin, le code de statut et le temps de réponse, ton adresse IP tronquée de sa dernière partie et, pour les requêtes MCP, la révision du protocole ainsi que le nom et la version qu'indique ton application d'IA. Pour chaque appel d'outil, il enregistre aussi le nom de l'outil, s'il a réussi, sa durée et, en cas d'échec, un court code de référence et le message d'erreur, qui peut reprendre une valeur envoyée par ton application d'IA, comme une date invalide. Lorsque ton application d'IA se connecte ou renouvelle sa connexion, il enregistre le résultat, l'identifiant aléatoire attribué à ton application d'IA lors de son enregistrement auprès de notre service de connexion, et le site vers lequel elle a demandé à être redirigée (par exemple claude.ai). Ce journal est écrit dans le journal d'exécution de notre hébergeur, ne contient ni l'identifiant de ton compte ni ton adresse e-mail, et n'est conservé que brièvement : il s'agit d'un tampon circulaire dont les lignes les plus anciennes sont écrasées à mesure que du nouveau trafic arrive."
+                            "<strong>Journal d'exécution du serveur</strong> : pour chaque requête adressée au serveur, la méthode, le chemin, le code de statut et le temps de réponse, ton adresse IP tronquée de sa dernière partie et, pour les requêtes MCP, la révision du protocole ainsi que le nom et la version qu'indique ton application d'IA. Pour chaque appel d'outil, il enregistre aussi le nom de l'outil, s'il a réussi, sa durée et, en cas d'échec, un court code de référence et le message d'erreur, qui peut reprendre une valeur envoyée par ton application d'IA, comme une date invalide. Lorsque ton application d'IA se connecte ou renouvelle sa connexion, il enregistre le résultat, l'identifiant aléatoire attribué à ton application d'IA lors de son enregistrement auprès de notre service de connexion, et le site vers lequel elle a demandé à être redirigée (par exemple claude.ai). Ce journal est écrit dans le journal d'exécution de notre hébergeur, ne contient ni l'identifiant de ton compte ni ton adresse e-mail, et n'est conservé que brièvement : il s'agit d'un tampon circulaire dont les lignes les plus anciennes sont écrasées à mesure que du nouveau trafic arrive.",
+                            "<strong>Clés API</strong> Toute personne ayant la clé peut lire tous tes bilans quotidiens, jusqu’à 31 jours par requête. Elle expire après 7 jours sans lecture réussie. Nous conservons l’empreinte de la clé plutôt que la clé entière, son nom, ses quatre derniers caractères, ses droits et les dates de création, de dernière utilisation et d’expiration jusqu’à la révocation ou la suppression du compte. personal_api_keys.csv contient les noms, droits et dates. Les applications peuvent garder les données téléchargées."
                         ]
                     },
                     {
@@ -3746,7 +3801,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Le tableau de bord sur nutrition-mcp.com/dashboard t'affiche tes propres journaux, objectifs et tendances dans ton navigateur une fois que tu t'es connecté avec le même compte que ton assistant IA. Il ne fait que lire : on ne peut rien y enregistrer, modifier ni supprimer, et toute modification passe toujours par ton assistant IA. Le bilan annuel sur nutrition-mcp.com/wrapped utilise la même connexion et ne fait, lui aussi, que lire : ses chiffres sont calculés à partir de tes journaux à chaque fois que tu l'ouvres et ne sont pas stockés, et l'image à partager qu'il propose est dessinée dans ton navigateur et ne nous est jamais envoyée. Partager ou enregistrer cette image relève de ton choix, via la fenêtre de partage de ton appareil ou un téléchargement ; une fois partagée, elle est soumise aux conditions de l'app avec laquelle tu la partages, et non aux nôtres. Ce qu'affichent le tableau de bord et le bilan ne circule qu'entre notre serveur et ton navigateur ; aucun des deux ne charge Google Analytics ni Microsoft Clarity, et consulter tes données à ces endroits n'écrit aucune télémétrie d'utilisation des outils."
+                        "html": "Le tableau de bord sur nutrition-mcp.com/dashboard t'affiche tes propres journaux, objectifs et tendances dans ton navigateur une fois que tu t'es connecté avec le même compte que ton assistant IA. Les données de santé sont en lecture seule. Tu peux créer et révoquer des clés API personnelles. Le bilan annuel sur nutrition-mcp.com/wrapped utilise la même connexion et ne fait, lui aussi, que lire : ses chiffres sont calculés à partir de tes journaux à chaque fois que tu l'ouvres et ne sont pas stockés, et l'image à partager qu'il propose est dessinée dans ton navigateur et ne nous est jamais envoyée. Partager ou enregistrer cette image relève de ton choix, via la fenêtre de partage de ton appareil ou un téléchargement ; une fois partagée, elle est soumise aux conditions de l'app avec laquelle tu la partages, et non aux nôtres. Ce qu'affichent le tableau de bord et le bilan ne circule qu'entre notre serveur et ton navigateur ; aucun des deux ne charge Google Analytics ni Microsoft Clarity, et consulter tes données à ces endroits n'écrit aucune télémétrie d'utilisation des outils."
                     },
                     {
                         "type": "p",

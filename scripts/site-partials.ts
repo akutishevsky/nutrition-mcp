@@ -849,6 +849,7 @@ ${tabs}
                     </button>
                 </div>
                 <div class="head-tools">
+                    ${onDashboard ? '<button type="button" class="icon-btn dash-api" data-dash-api aria-haspopup="dialog">API</button>' : ""}
                     <a
                         class="icon-btn head-gh"
                         href="${REPO_URL}"
@@ -869,6 +870,7 @@ ${signOutForm("head-cta", d.signOut, "                    ", locale, !onDashboar
         <div class="site-menu" id="site-menu" hidden>
             <nav aria-label="${esc(c.landmarks.menu)}" class="menu-nav">
 ${menuTabs}
+                ${onDashboard ? '<a href="/api/v1/openapi.json" data-dash-api aria-haspopup="dialog"><span>API</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>' : ""}
                 <a href="${wrappedHref}"><span class="menu-label">${wrappedLabel}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 <a ${partnerAttrs}><span>${esc(d.partner.label)}</span><span class="dash-menu-end"><span class="dash-menu-dot" aria-hidden="true"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></a>
             </nav>${noHreflang(parts.menuLangGroup)}

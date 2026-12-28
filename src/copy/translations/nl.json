@@ -198,6 +198,60 @@
             "digest": "Voedingsrapport",
             "goals": "Voortgang van je doelen",
             "weight": "Gewichtstrends"
+        },
+        "keys": {
+            "title": "API-sleutels",
+            "close": "Sluiten",
+            "loading": "Laden…",
+            "active": "Actief · {n}/5",
+            "name": "Sleutelnaam",
+            "create": "Aanmaken",
+            "created": "Aangemaakt op",
+            "used": "Laatst gebruikt",
+            "never": "Nooit",
+            "expires": "Verloopt op",
+            "expired": "Verlopen op",
+            "revoke": "Intrekken",
+            "confirm": "‘{name}’ intrekken? Apps verliezen meteen toegang. Dit kan niet ongedaan worden gemaakt.",
+            "cancel": "Annuleren",
+            "once": "Kopieer de sleutel nu. Je ziet hem maar één keer. Houd hem geheim.",
+            "copy": "Kopiëren",
+            "copied": "Gekopieerd",
+            "manual": "Selecteer en kopieer de sleutel handmatig.",
+            "done": "Klaar",
+            "limit": "Trek eerst een actieve sleutel in.",
+            "wait": "Te veel verzoeken. Probeer het later opnieuw.",
+            "error": "Verzoek mislukt. Vernieuw de lijst en controleer je sleutels.",
+            "info": "Iedereen met de sleutel kan al je dagoverzichten lezen, tot 31 dagen per verzoek. Na 7 dagen zonder geslaagde uitlezing verloopt de sleutel.",
+            "days": "Dagoverzichten",
+            "params": "Verzoek",
+            "dates": "Zet je sleutel in API_KEY. start en end zijn verplicht (YYYY-MM-DD). Maximaal 31 dagen inclusief beide datums in de tijdzone van je account.",
+            "response": "Antwoordvelden · 200",
+            "fields": "Datums oplopend. Ontbrekende waarden zijn null, 0 blijft 0.",
+            "catalog": "Ondersteunde API’s",
+            "field": "Veld",
+            "type": "Type",
+            "required": "Verplicht",
+            "returned": "Aanwezig",
+            "meaning": "Betekenis",
+            "yes": "Ja",
+            "always": "Altijd",
+            "enabled": "Bij alcoholregistratie",
+            "start": "Begindatum",
+            "end": "Einddatum",
+            "zone": "Tijdzone van account, standaard",
+            "day": "Lokale datum",
+            "energy": "Calorieën",
+            "protein": "Eiwit",
+            "carbs": "Koolhydraten",
+            "fat": "Vet",
+            "water": "Water",
+            "alcohol": "Alcohol",
+            "weight": "Laatste weging van de dag",
+            "activity": "Actieve calorieën vóór verrekening",
+            "goals": "Dagdoelen zonder activiteitsbonus",
+            "errorCode": "Foutcode",
+            "message": "Foutomschrijving"
         }
     },
     "wrapped": {
@@ -3819,7 +3873,7 @@
         "lead": "Hoe Nutrition MCP met je gegevens omgaat: wat we opslaan, waarvoor we het gebruiken, waar het staat en hoe je je account met alles erin op elk moment verwijdert.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "26 december 2026",
+        "lastUpdated": "28 december 2026",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3851,7 +3905,8 @@
                             "<strong>Synchronisatie van activiteit met Apple Health</strong> — alleen als je de optionele opdracht Nutrition MCP Activity op je iPhone koppelt: de dagelijkse totalen Actieve energie die ze voor vandaag en de 2 dagen ervoor uit Apple Health leest, opgeslagen als je actieve calorieën (één invoer per dag, die elke synchronisatie vervangt en die als afkomstig van Apple Health wordt gemarkeerd); de koppeling (de tijdzone die je iPhone doorgaf en die alleen wordt gebruikt zolang je profiel er geen heeft, en wanneer ze is aangemaakt, voor het laatst gebruikt en voor het laatst gesynchroniseerd); en, terwijl je koppelt, een openstaand koppelverzoek van maximaal 30 minuten. Er wordt niets anders uit Apple Health gelezen.",
                             "<strong>Dashboardsessies</strong> — alleen als je inlogt op het webdashboard op nutrition-mcp.com/dashboard: per browser waarin je bent ingelogd, wanneer de sessie begon, wanneer ze voor het laatst werd gebruikt en wanneer ze verloopt. Je browser bewaart de sessie in een strikt noodzakelijke cookie (<code>__Host-nm_dash</code>) die alleen een willekeurige waarde bevat; die waarde bewaren wij alleen als eenrichtingshash. Als je daar begint met inloggen, wordt voor hoogstens 10 minuten nog een strikt noodzakelijke cookie geplaatst, die alleen een willekeurige waarde, de taal van de pagina, de pagina waarnaar je daarna wordt teruggestuurd (het dashboard, het jaaroverzicht of de maaltijdpartnerpagina) en het verlooptijdstip bevat; hij wordt verwijderd zodra het inloggen klaar is.",
                             "<strong>Gebruikstelemetrie van tools</strong> — per aanroep van een MCP-tool: welke tool werd uitgevoerd, of de aanroep slaagde, hoe lang die duurde, een globale foutcategorie als die mislukte, het aantal dagen van een opgevraagde datumperiode, de MCP-sessie-ID, met welke revisie van het MCP-protocol je AI-app verbinding maakte, en de naam en versie die die app over zichzelf opgeeft (bijvoorbeeld &ldquo;claude-ai/1.0&rdquo;), als de app die meestuurt. Dit is gekoppeld aan je account-ID en bevat nooit de inhoud van je registraties.",
-                            "<strong>Runtimelog van de server</strong> — per verzoek aan de server: de methode, het pad, de antwoordstatus en de responstijd, je IP-adres zonder het laatste deel, en bij MCP-verzoeken de protocolrevisie en de naam en versie die je AI-app opgeeft. Bij elke toolaanroep legt het log ook de naam van de tool vast, of de aanroep slaagde, hoe lang die duurde en, als die mislukte, een korte referentiecode en de foutmelding. Die foutmelding kan een waarde herhalen die je AI-app heeft gestuurd, zoals een ongeldige datum. Wanneer je AI-app inlogt of de verbinding vernieuwt, legt het log de uitkomst vast, de willekeurige identificatiecode die je AI-app kreeg toen die zich bij onze inlogdienst registreerde, en de site waarnaar de app wilde worden teruggestuurd (bijvoorbeeld claude.ai). Dit wordt weggeschreven naar het runtimelog van onze hostingprovider, bevat je account-ID en e-mailadres niet en wordt maar kort bewaard: dat log is een doorlopende buffer die oudere regels overschrijft zodra er nieuw verkeer binnenkomt."
+                            "<strong>Runtimelog van de server</strong> — per verzoek aan de server: de methode, het pad, de antwoordstatus en de responstijd, je IP-adres zonder het laatste deel, en bij MCP-verzoeken de protocolrevisie en de naam en versie die je AI-app opgeeft. Bij elke toolaanroep legt het log ook de naam van de tool vast, of de aanroep slaagde, hoe lang die duurde en, als die mislukte, een korte referentiecode en de foutmelding. Die foutmelding kan een waarde herhalen die je AI-app heeft gestuurd, zoals een ongeldige datum. Wanneer je AI-app inlogt of de verbinding vernieuwt, legt het log de uitkomst vast, de willekeurige identificatiecode die je AI-app kreeg toen die zich bij onze inlogdienst registreerde, en de site waarnaar de app wilde worden teruggestuurd (bijvoorbeeld claude.ai). Dit wordt weggeschreven naar het runtimelog van onze hostingprovider, bevat je account-ID en e-mailadres niet en wordt maar kort bewaard: dat log is een doorlopende buffer die oudere regels overschrijft zodra er nieuw verkeer binnenkomt.",
+                            "<strong>API-sleutels</strong> Iedereen met de sleutel kan al je dagoverzichten lezen, tot 31 dagen per verzoek. Na 7 dagen zonder geslaagde uitlezing verloopt de sleutel. We bewaren een hash in plaats van de sleutel, de naam, de laatste vier tekens, de rechten en de tijdstippen van aanmaak, laatste gebruik en verloop tot je de sleutel intrekt of je account verwijdert. personal_api_keys.csv bevat namen, rechten en tijdstippen. Apps kunnen gedownloade gegevens bewaren."
                         ]
                     },
                     {
@@ -3897,7 +3952,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Het dashboard op nutrition-mcp.com/dashboard laat je je eigen registraties, doelen en trends in je browser zien zodra je inlogt met hetzelfde account dat je AI-assistent gebruikt. Het leest alleen: er kan niets worden gelogd, gewijzigd of verwijderd, dus elke wijziging loopt nog steeds via je AI-assistent. Het jaaroverzicht op nutrition-mcp.com/wrapped gebruikt dezelfde inlog en leest ook alleen: de cijfers worden elke keer dat je het opent uit je registraties berekend en niet opgeslagen, en de afbeelding die je kunt delen wordt in je browser gemaakt en nooit naar ons geüpload. Of je die afbeelding deelt of bewaart, kies je zelf, via het deelvenster van je eigen apparaat of een download; eenmaal gedeeld valt ze onder de voorwaarden van de app waarmee je haar deelt, niet onder de onze. Wat het dashboard en het jaaroverzicht tonen, gaat alleen tussen onze server en je browser heen en weer; geen van beide laadt Google Analytics of Microsoft Clarity, en het bekijken van je gegevens daar schrijft geen gebruikstelemetrie van tools."
+                        "html": "Het dashboard op nutrition-mcp.com/dashboard laat je je eigen registraties, doelen en trends in je browser zien zodra je inlogt met hetzelfde account dat je AI-assistent gebruikt. Je kunt gezondheidsgegevens alleen lezen en persoonlijke API-sleutels aanmaken en intrekken. Het jaaroverzicht op nutrition-mcp.com/wrapped gebruikt dezelfde inlog en leest ook alleen: de cijfers worden elke keer dat je het opent uit je registraties berekend en niet opgeslagen, en de afbeelding die je kunt delen wordt in je browser gemaakt en nooit naar ons geüpload. Of je die afbeelding deelt of bewaart, kies je zelf, via het deelvenster van je eigen apparaat of een download; eenmaal gedeeld valt ze onder de voorwaarden van de app waarmee je haar deelt, niet onder de onze. Wat het dashboard en het jaaroverzicht tonen, gaat alleen tussen onze server en je browser heen en weer; geen van beide laadt Google Analytics of Microsoft Clarity, en het bekijken van je gegevens daar schrijft geen gebruikstelemetrie van tools."
                     },
                     {
                         "type": "p",

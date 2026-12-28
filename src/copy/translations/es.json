@@ -207,6 +207,60 @@
             "goals": "Progreso de objetivos",
             "weight": "Evolución del peso",
             "trends": "Tendencias"
+        },
+        "keys": {
+            "title": "Claves de API",
+            "close": "Cerrar",
+            "loading": "Cargando…",
+            "active": "Activas · {n}/5",
+            "name": "Nombre de la clave",
+            "create": "Crear clave",
+            "created": "Creada el",
+            "used": "Último uso",
+            "never": "Nunca",
+            "expires": "Caduca el",
+            "expired": "Caducó el",
+            "revoke": "Revocar",
+            "confirm": "¿Revocar «{name}»? Las aplicaciones perderán el acceso de inmediato. No se puede deshacer.",
+            "cancel": "Cancelar",
+            "once": "Copia la clave ahora. Solo se muestra una vez. Guárdala en secreto.",
+            "copy": "Copiar clave",
+            "copied": "Copiada",
+            "manual": "Selecciona y copia la clave manualmente.",
+            "done": "Listo",
+            "limit": "Revoca una clave activa para crear otra.",
+            "wait": "Demasiadas solicitudes. Inténtalo más tarde.",
+            "error": "La solicitud falló. Actualiza la lista y revisa tus claves.",
+            "info": "Quien tenga la clave puede leer todo tu historial de resúmenes diarios, hasta 31 días por consulta. Caduca tras 7 días sin consultas exitosas.",
+            "days": "Resúmenes diarios",
+            "params": "Solicitud",
+            "dates": "Guarda tu clave en API_KEY. start y end son obligatorios (YYYY-MM-DD). Hasta 31 días en la zona horaria de tu cuenta, ambas fechas incluidas.",
+            "response": "Campos de respuesta · 200",
+            "fields": "Fechas en orden ascendente. Los valores ausentes son null y se conserva el 0.",
+            "catalog": "API compatibles",
+            "field": "Campo",
+            "type": "Tipo",
+            "required": "Obligatorio",
+            "returned": "Se devuelve",
+            "meaning": "Descripción",
+            "yes": "Sí",
+            "always": "Siempre",
+            "enabled": "Con registro de alcohol",
+            "start": "Fecha inicial",
+            "end": "Fecha final",
+            "zone": "Zona horaria de la cuenta, por defecto",
+            "day": "Fecha local",
+            "energy": "Calorías",
+            "protein": "Proteína",
+            "carbs": "Carbohidratos",
+            "fat": "Grasa",
+            "water": "Agua",
+            "alcohol": "Alcohol",
+            "weight": "Último peso del día",
+            "activity": "Calorías activas antes del ajuste",
+            "goals": "Objetivos diarios sin ajuste por actividad",
+            "errorCode": "Código de error",
+            "message": "Descripción del error"
         }
     },
     "healthSync": {
@@ -3669,7 +3723,7 @@
         "title": "Política de privacidad",
         "metaDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "ogDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
-        "lastUpdated": "26 de diciembre de 2026",
+        "lastUpdated": "28 de diciembre de 2026",
         "backToHome": "Volver al inicio",
         "lead": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "documentsLabel": "Documentos legales",
@@ -3704,7 +3758,8 @@
                             "<strong>Sincronización de actividad con Apple Health</strong>: solo si conectas el atajo opcional Nutrition MCP Activity en tu iPhone: los totales diarios de Energía activa que lee de Apple Health de hoy y de los 2 días anteriores, que se guardan como tus calorías activas (una entrada por día, que cada sincronización sustituye, marcada como procedente de Apple Health); la conexión (la zona horaria que indicó tu iPhone, que solo se usa mientras tu perfil no tenga una, y cuándo se creó, se usó por última vez y se sincronizó por última vez); y, mientras te conectas, una solicitud de conexión pendiente durante un máximo de 30 minutos. No se lee nada más de Apple Health.",
                             "<strong>Sesiones del panel</strong>: solo si inicias sesión en el panel web de nutrition-mcp.com/dashboard; para cada navegador en el que tengas la sesión iniciada, cuándo empezó la sesión, cuándo se usó por última vez y cuándo caduca. Tu navegador guarda la sesión en una cookie estrictamente necesaria (<code>__Host-nm_dash</code>) que solo contiene un valor aleatorio, y nosotros guardamos ese valor solo como hash unidireccional. Al empezar allí un inicio de sesión se instala, durante 10 minutos como máximo, otra cookie estrictamente necesaria que contiene solo un valor aleatorio, el idioma de la página, a qué página volver después (el panel, el resumen anual o la página del compañero de comidas) y el momento en que caduca; se borra al terminar el inicio de sesión.",
                             "<strong>Telemetría de uso de herramientas</strong>: para cada llamada a una herramienta MCP, qué herramienta se ejecutó, si tuvo éxito, cuánto tardó, una categoría de error genérica si falló, la duración en días de cualquier rango de fechas que hayas pedido, el id de sesión MCP, la revisión del protocolo MCP con la que se conectó tu app de IA y el nombre y la versión con los que esa app se identifica (por ejemplo, &laquo;claude-ai/1.0&raquo;), cuando los envía. Está vinculada al id de tu cuenta y nunca incluye el contenido de tus registros.",
-                            "<strong>Registro de ejecución del servidor</strong>: para cada solicitud al servidor, el método, la ruta, el código de estado y el tiempo de respuesta, tu dirección IP sin su última parte y, en las solicitudes MCP, la revisión del protocolo y el nombre y la versión que indica tu app de IA. En cada llamada a una herramienta registra además el nombre de la herramienta, si tuvo éxito, cuánto tardó y, si falló, un código de referencia breve y el mensaje de error, que puede repetir un valor enviado por tu app de IA, como una fecha no válida. Cuando tu app de IA inicia sesión o renueva su conexión, registra el resultado, el identificador aleatorio que se le asignó al darse de alta en nuestro servicio de inicio de sesión y el sitio al que pidió volver (por ejemplo, claude.ai). Se escribe en el registro de ejecución de nuestro proveedor de alojamiento, no contiene el id de tu cuenta ni tu dirección de correo electrónico y solo se conserva durante poco tiempo: ese registro es un búfer rotativo que sobrescribe las líneas más antiguas a medida que llega tráfico nuevo."
+                            "<strong>Registro de ejecución del servidor</strong>: para cada solicitud al servidor, el método, la ruta, el código de estado y el tiempo de respuesta, tu dirección IP sin su última parte y, en las solicitudes MCP, la revisión del protocolo y el nombre y la versión que indica tu app de IA. En cada llamada a una herramienta registra además el nombre de la herramienta, si tuvo éxito, cuánto tardó y, si falló, un código de referencia breve y el mensaje de error, que puede repetir un valor enviado por tu app de IA, como una fecha no válida. Cuando tu app de IA inicia sesión o renueva su conexión, registra el resultado, el identificador aleatorio que se le asignó al darse de alta en nuestro servicio de inicio de sesión y el sitio al que pidió volver (por ejemplo, claude.ai). Se escribe en el registro de ejecución de nuestro proveedor de alojamiento, no contiene el id de tu cuenta ni tu dirección de correo electrónico y solo se conserva durante poco tiempo: ese registro es un búfer rotativo que sobrescribe las líneas más antiguas a medida que llega tráfico nuevo.",
+                            "<strong>Claves de API</strong> Quien tenga la clave puede leer todo tu historial de resúmenes diarios, hasta 31 días por consulta. Caduca tras 7 días sin consultas exitosas. Guardamos el hash en lugar de la clave, su nombre, últimos cuatro caracteres, permisos y fechas de creación, último uso y caducidad hasta que revoques la clave o elimines tu cuenta. personal_api_keys.csv incluye nombres, permisos y fechas. Las apps pueden conservar los datos descargados."
                         ]
                     },
                     {
@@ -3750,7 +3805,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "El panel de nutrition-mcp.com/dashboard te muestra tus propios registros, objetivos y tendencias en el navegador cuando inicias sesión con la misma cuenta que usa tu asistente de IA. Solo lee: desde él no se puede registrar, cambiar ni eliminar nada, así que todo cambio sigue haciéndose a través de tu asistente de IA. El resumen anual de nutrition-mcp.com/wrapped usa el mismo inicio de sesión y también solo lee: sus cifras se calculan a partir de tus registros cada vez que lo abres y no se guardan, y la imagen para compartir que ofrece se genera en tu navegador y nunca se nos envía. Compartir o guardar esa imagen es decisión tuya, y se hace con el menú para compartir de tu propio dispositivo o con una descarga; una vez compartida, queda sujeta a las condiciones de la app con la que la compartas, no a las nuestras. Lo que muestran el panel y el resumen viaja solo entre nuestro servidor y tu navegador; ninguno de los dos carga Google Analytics ni Microsoft Clarity, y consultar tus datos allí no escribe telemetría de uso de herramientas."
+                        "html": "El panel de nutrition-mcp.com/dashboard te muestra tus propios registros, objetivos y tendencias en el navegador cuando inicias sesión con la misma cuenta que usa tu asistente de IA. Los datos de salud son de solo lectura. Puedes crear y revocar claves de API personales. El resumen anual de nutrition-mcp.com/wrapped usa el mismo inicio de sesión y también solo lee: sus cifras se calculan a partir de tus registros cada vez que lo abres y no se guardan, y la imagen para compartir que ofrece se genera en tu navegador y nunca se nos envía. Compartir o guardar esa imagen es decisión tuya, y se hace con el menú para compartir de tu propio dispositivo o con una descarga; una vez compartida, queda sujeta a las condiciones de la app con la que la compartas, no a las nuestras. Lo que muestran el panel y el resumen viaja solo entre nuestro servidor y tu navegador; ninguno de los dos carga Google Analytics ni Microsoft Clarity, y consultar tus datos allí no escribe telemetría de uso de herramientas."
                     },
                     {
                         "type": "p",

@@ -364,11 +364,15 @@
         );
     }
 
-    function api(path) {
+    function api(path, body) {
         return fetch(path, {
             credentials: "same-origin",
             cache: "no-store",
-            headers: { accept: "application/json" },
+            method: body ? "POST" : "GET",
+            body: body ? JSON.stringify(body) : undefined,
+            headers: body
+                ? { "Content-Type": "application/json" }
+                : { accept: "application/json" },
         }).then(function (r) {
             if (r.status === 401) {
                 signIn();
@@ -638,6 +642,446 @@
     /* shared page parts                                                    */
     /* ------------------------------------------------------------------ */
 
+    function openApi() {
+        var t = S.keys,
+            base = "/api/dashboard/api-keys",
+            timezone,
+            csrf;
+        var modal = el("dialog", {
+            class: "dash-keys",
+            "aria-labelledby": "keys-title",
+        });
+        var content = el("div", { class: "keys-body" });
+        function button(label, click, style) {
+            return el("button", {
+                type: "button",
+                class: style || "dash-btn-line",
+                text: label,
+                on: { click: click },
+            });
+        }
+        function row(kids) {
+            return el("div", { class: "keys-row" }, kids);
+        }
+        function note(text) {
+            return el("p", { text: text });
+        }
+        function close() {
+            modal.close();
+        }
+        var dismiss = button("×", close, "dash-btn-line keys-close");
+        dismiss.setAttribute("aria-label", t.close);
+        var title = el("h2", { id: "keys-title" });
+        var parentPage = overview;
+        var back = button(
+            "‹",
+            function () {
+                parentPage();
+            },
+            "dash-btn-line keys-close",
+        );
+        add(modal, [row([back, title, dismiss]), content]);
+        function dispose() {
+            window.removeEventListener("pagehide", dispose);
+            window.removeEventListener("hashchange", dispose);
+            clear(modal);
+            modal.remove();
+        }
+        modal.addEventListener("close", dispose);
+        window.addEventListener("pagehide", dispose);
+        window.addEventListener("hashchange", dispose);
+        document.body.appendChild(modal);
+        modal.showModal();
+        function show(kids, focus) {
+            clear(content);
+            add(content, kids);
+            modal.scrollTop = 0;
+            (focus || dismiss).focus();
+        }
+        function failed(err) {
+            if (!modal.isConnected || err.auth) return;
+            back.hidden = false;
+            var retry = button(S.error.retry, load);
+            show(
+                [
+                    el("p", {
+                        role: "alert",
+                        text:
+                            err.status === 409
+                                ? t.limit
+                                : err.status === 429
+                                  ? t.wait
+                                  : t.error,
+                    }),
+                    retry,
+                ],
+                retry,
+            );
+        }
+        function load() {
+            page(t.title);
+            back.hidden = true;
+            show(el("p", { role: "status", text: t.loading }));
+            Promise.all([api("/api/dashboard/session"), api(base)])
+                .then(function (results) {
+                    if (!modal.isConnected) return;
+                    csrf = results[0].csrf;
+                    timezone = results[0].timezone || app.tz;
+                    list(results[1].keys);
+                })
+                .catch(failed);
+        }
+        function save(path, data, done) {
+            back.hidden = true;
+            show(el("p", { role: "status", text: t.loading }));
+            api(base + path, Object.assign({ csrf: csrf }, data))
+                .then(function (result) {
+                    if (modal.isConnected) done(result);
+                })
+                .catch(failed);
+        }
+        function reveal(result) {
+            var field = el("input", {
+                readonly: true,
+                autocomplete: "off",
+                "aria-label": t.title,
+            });
+            field.value = result.key;
+            var status = el("p", { role: "status" });
+            var copy = button(
+                t.copy,
+                async function () {
+                    try {
+                        await navigator.clipboard.writeText(field.value);
+                        status.textContent = t.copied;
+                    } catch {
+                        field.select();
+                        status.textContent = t.manual;
+                    }
+                },
+                "nm-btn nm-btn-acc",
+            );
+            show(
+                [
+                    el("strong", { text: result.metadata.name }),
+                    note(t.once),
+                    field,
+                    row([copy, button(t.done, load)]),
+                    status,
+                ],
+                copy,
+            );
+        }
+        function confirmRevoke(key) {
+            var cancel = button(t.cancel, load);
+            var revoke = button(
+                t.revoke,
+                function () {
+                    save(
+                        "/" + encodeURIComponent(key.id) + "/revoke",
+                        {},
+                        load,
+                    );
+                },
+                "dash-btn-line keys-danger",
+            );
+            show(
+                [
+                    note(
+                        fill(t.confirm, {
+                            name: key.name + " · …" + key.last_four,
+                        }),
+                    ),
+                    row([cancel, revoke]),
+                ],
+                cancel,
+            );
+        }
+        function date(value) {
+            return new Date(value).toLocaleString(FMT_LOCALE, {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: timezone || undefined,
+            });
+        }
+        function list(keys) {
+            back.hidden = false;
+            var count = keys.filter(function (k) {
+                return !k.expired;
+            }).length;
+            var name = el("input", {
+                id: "key-name",
+                required: true,
+                maxlength: 60,
+                autocomplete: "off",
+                pattern: ".*\\S.*",
+            });
+            var create = el("button", {
+                type: "submit",
+                class: "nm-btn nm-btn-acc",
+                text: t.create,
+            });
+            var form = el(
+                "form",
+                {
+                    on: {
+                        submit: function (e) {
+                            e.preventDefault();
+                            if (name.value.trim())
+                                save("", { name: name.value.trim() }, reveal);
+                        },
+                    },
+                },
+                [
+                    el("label", { for: "key-name", text: t.name }),
+                    row([name, create]),
+                ],
+            );
+            show([
+                note(t.info),
+                el("strong", { text: fill(t.active, { n: count }) }),
+                count >= 5 ? note(t.limit) : form,
+                keys.map(function (k) {
+                    return el("section", {}, [
+                        row([
+                            el("strong", {
+                                text: k.name + " · …" + k.last_four,
+                            }),
+                            button(
+                                t.revoke,
+                                function () {
+                                    confirmRevoke(k);
+                                },
+                                "dash-btn-line keys-danger",
+                            ),
+                        ]),
+                        note(t.created + " " + date(k.created_at)),
+                        note(
+                            k.last_used_at
+                                ? t.used + " " + date(k.last_used_at)
+                                : t.never,
+                        ),
+                        note(
+                            (k.expired ? t.expired : t.expires) +
+                                " " +
+                                date(k.expires_at),
+                        ),
+                    ]);
+                }),
+            ]);
+        }
+        function menuItem(label, hint, click) {
+            return el(
+                "button",
+                { type: "button", class: "api-item", on: { click: click } },
+                [
+                    el("span", {}, [
+                        el("strong", { text: label }),
+                        hint ? el("code", { text: hint }) : null,
+                    ]),
+                    el("span", { "aria-hidden": "true", text: "›" }),
+                ],
+            );
+        }
+        function overview() {
+            title.textContent = "API";
+            back.hidden = true;
+            var catalog = menuItem(t.catalog, null, endpoints);
+            show([catalog, menuItem(t.title, null, load)], catalog);
+        }
+        function endpoints() {
+            page(t.catalog);
+            var days = menuItem(t.days, "GET /api/v1/days", details);
+            show([days], days);
+        }
+        function page(label, parent, parentLabel) {
+            modal.classList.remove("api-doc");
+            parentPage = parent || overview;
+            back.setAttribute("aria-label", parentLabel || "API");
+            title.textContent = label;
+            back.hidden = false;
+        }
+        function details() {
+            page(t.days, endpoints, t.catalog);
+            var example = {
+                timezone: "Asia/Shanghai",
+                days: [
+                    {
+                        date: "2026-12-25",
+                        calories_kcal: 1850,
+                        protein_g: 105,
+                        carbs_g: 200,
+                        fat_g: 70,
+                        water_ml: 1600,
+                        weight_kg: null,
+                        active_calories_kcal: 320,
+                        goals: {
+                            calories_kcal: 2000,
+                            protein_g: 120,
+                            carbs_g: 230,
+                            fat_g: 65,
+                            water_ml: 2000,
+                        },
+                    },
+                ],
+            };
+            function code(text) {
+                return el("pre", {}, el("code", { text: text }));
+            }
+            function group(label, children, open) {
+                return el("details", { open: open }, [
+                    el("summary", { text: label }),
+                    children,
+                ]);
+            }
+            function table(rows, request) {
+                var labels = [
+                    t.field,
+                    t.type,
+                    request ? t.required : t.returned,
+                    t.meaning,
+                ];
+                return el("table", {}, [
+                    el(
+                        "thead",
+                        {},
+                        el(
+                            "tr",
+                            {},
+                            labels.map(function (label) {
+                                return el("th", { scope: "col", text: label });
+                            }),
+                        ),
+                    ),
+                    el(
+                        "tbody",
+                        {},
+                        rows.map(function (entry) {
+                            return el("tr", {}, [
+                                el(
+                                    "th",
+                                    { scope: "row" },
+                                    el("code", { text: entry[0] }),
+                                ),
+                                el("td", {
+                                    "data-label": t.type,
+                                    text: entry[1],
+                                }),
+                                el("td", {
+                                    "data-label": labels[2],
+                                    text:
+                                        entry[3] ||
+                                        (request ? t.yes : t.always),
+                                }),
+                                el("td", { text: entry[2] }),
+                            ]);
+                        }),
+                    ),
+                ]);
+            }
+            var amount = "number | null";
+            var nutrients = [
+                ["calories_kcal", amount, t.energy + " (kcal)"],
+                ["protein_g", amount, t.protein + " (g)"],
+                ["carbs_g", amount, t.carbs + " (g)"],
+                ["fat_g", amount, t.fat + " (g)"],
+                ["water_ml", amount, t.water + " (ml)"],
+                ["alcohol_g", amount, t.alcohol + " (g)", t.enabled],
+            ];
+            modal.classList.add("api-doc");
+            show(
+                [
+                    el("code", { class: "api-path", text: "GET /api/v1/days" }),
+                    group(
+                        t.params,
+                        [
+                            table(
+                                [
+                                    [
+                                        "Authorization",
+                                        "string",
+                                        "Header · Bearer <API_KEY> · days:read",
+                                    ],
+                                    [
+                                        "start",
+                                        "string",
+                                        t.start + " · YYYY-MM-DD",
+                                    ],
+                                    ["end", "string", t.end + " · YYYY-MM-DD"],
+                                ],
+                                true,
+                            ),
+                            note(t.dates),
+                        ],
+                        true,
+                    ),
+                    group(
+                        "cURL",
+                        code(
+                            'curl -H "Authorization: Bearer $API_KEY" "' +
+                                location.origin +
+                                '/api/v1/days?start=2026-12-25&end=2026-12-25"',
+                        ),
+                    ),
+                    group(
+                        t.response,
+                        [
+                            table([
+                                ["timezone", "string", t.zone + " (UTC)"],
+                                ["days", "object[]", t.days + " · 1–31"],
+                            ]),
+                            note(t.fields),
+                            el("h3", { text: "days[] · " + t.days }),
+                            table(
+                                [
+                                    ["date", "string", t.day + " · YYYY-MM-DD"],
+                                ].concat(nutrients, [
+                                    ["weight_kg", amount, t.weight + " (kg)"],
+                                    [
+                                        "active_calories_kcal",
+                                        amount,
+                                        t.activity + " (kcal)",
+                                    ],
+                                    ["goals", "object", t.goals],
+                                ]),
+                            ),
+                            el("h3", { text: "days[].goals · " + t.goals }),
+                            table(nutrients),
+                        ],
+                        true,
+                    ),
+                    group("JSON · 200", code(JSON.stringify(example, null, 2))),
+                    group(
+                        "HTTP · 400 / 401 / 403 / 429 / 503",
+                        table([
+                            ["ok", "boolean", "false"],
+                            ["error", "string", t.errorCode],
+                            ["message", "string", t.message],
+                        ]),
+                    ),
+                    row([
+                        button(t.title, load),
+                        el("a", {
+                            href: "/api/v1/openapi.json",
+                            target: "_blank",
+                            rel: "noopener",
+                            text: "OpenAPI JSON ↗",
+                        }),
+                    ]),
+                ],
+                back,
+            );
+        }
+        overview();
+    }
+    document.querySelectorAll("[data-dash-api]").forEach(function (trigger) {
+        trigger.addEventListener("click", function (event) {
+            event.preventDefault();
+            if (trigger.closest("#site-menu"))
+                document.getElementById("menu-btn").focus();
+            openApi();
+        });
+    });
     function pageHead(opts) {
         var attrs = { class: "dash-head" };
         if (opts.aria) attrs["aria-label"] = opts.aria;
