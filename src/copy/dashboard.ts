@@ -74,6 +74,7 @@ const KEY_COPY = {
     response: "Response fields · 200",
     fields: "Days are ordered earliest first. Missing amounts are null. Zero stays 0.",
     title: "API keys",
+    back: "Back",
     close: "Close",
     loading: "Loading…",
     active: "Active · {n}/5",
@@ -81,7 +82,7 @@ const KEY_COPY = {
     create: "Create key",
     created: "Created",
     used: "Last used",
-    never: "Never",
+    never: "Never used",
     expires: "Expires",
     expired: "Expired",
     revoke: "Revoke",
@@ -96,7 +97,7 @@ const KEY_COPY = {
     limit: "Revoke an active key to create another.",
     wait: "Too many requests. Try again later.",
     error: "Couldn’t complete the request. Refresh the list and check your keys.",
-    info: "Anyone with a key can read your entire daily summary history, up to 31 days per request. Keys expire after 7 days without a successful read.",
+    info: "Anyone with a key can read your entire daily summary history, including weight and, if tracked, alcohol, up to 31 days per request. Keys expire after 7 days without a successful read.",
 };
 export interface DashboardDoc {
     keys: typeof KEY_COPY;

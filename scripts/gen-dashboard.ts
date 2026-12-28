@@ -440,8 +440,12 @@ ${APP_FRAME_CSS}
         font-size: 16px;
         color: var(--ink);
         background: var(--bg);
-        border: 1px solid var(--line2);
+        border: 1px solid var(--field-line);
     }
+    .dash-keys [tabindex="-1"]:focus { outline: none; }
+    .dash-keys .keys-status { margin-top: 12px; color: var(--ink); font-weight: 650; }
+    .dash-keys .keys-status:empty { margin: 0; }
+    .dash-keys .keys-close:disabled { opacity: .4; cursor: default; }
     .dash-keys input[readonly] { font-family: var(--mono); }
     .dash-keys button, .dash-keys input { min-height: 44px; }
     .dash-keys .nm-btn { height: 44px; padding: 0 16px; font-size: 14px; box-shadow: none; }
