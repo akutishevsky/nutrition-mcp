@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // icon-color: green; icon-glyph: leaf;
 // NutriBar for Scriptable · Run once in the app to connect. Never paste a key into the source.
-/* global Device, config, Keychain, Alert, Safari, Color, Font, Size, ListWidget, URLScheme, Script */
+/* global SFSymbol, DrawContext, Point, Path, Rect, Device, config, Keychain, Alert, Safari, Color, Font, Size, ListWidget, URLScheme, Script */
 const BASE = "https://nutrition-mcp.com";
 // The Mac build also reads this catalog. Keep the widget self-contained.
 const catalog = JSON.parse(`
@@ -761,8 +761,8 @@ async function setup() {
     }
 }
 const color = (light, dark) => Color.dynamic(new Color(light), new Color(dark));
-const ink = color("152F27", "F1F6F4"),
-    dim = color("576C65", "ACBEB8");
+const ink = color("141416", "FAFAFC"),
+    dim = color("66666C", "ADADB5");
 const green = color("007A56", "49DB9E"),
     blue = color("246DD2", "77B6FF");
 const orange = color("B65A08", "FFB360"),
@@ -799,7 +799,7 @@ function bar(s, value, goal, width, tint) {
     const track = row(s);
     track.size = new Size(width, 5);
     track.cornerRadius = 2.5;
-    track.backgroundColor = color("DDE9E3", "35433F");
+    track.backgroundColor = color("E9E9ED", "38383C");
     const n = width * Math.min(1, Math.max(0, value / goal));
     if (n > 0) {
         const fill = row(track);
@@ -877,41 +877,162 @@ function header(w, small, data, notice) {
             10,
             dim,
         );
-    // The system reruns this script in place, including the API request.
-    // Older Scriptable versions still use the tap URL set above.
+    if (data || notice) refreshButton(h);
+}
+function symbol(parent, name, points, tint) {
+    const icon = SFSymbol.named(name);
+    if (!icon) return;
+    icon.applyFont(Font.mediumSystemFont(points));
+    const view = parent.addImage(icon.image);
+    view.imageSize = new Size(points, points);
+    view.tintColor = tint;
+}
+
+function energyRing(value, goal, over) {
+    const ctx = new DrawContext();
+    ctx.size = new Size(48, 48);
+    ctx.opaque = false;
+    ctx.respectScreenScale = true;
+    const paint = new Color(over ? "FF9F0A" : "29CA83");
+    ctx.setStrokeColor(new Color(over ? "FF9F0A" : "29CA83", 0.2));
+    ctx.setLineWidth(5);
+    ctx.strokeEllipse(new Rect(3, 3, 42, 42));
+    const part =
+        goal > 0 && value != null ? Math.min(1, Math.max(0, value / goal)) : 0;
+    if (part > 0) {
+        const line = new Path();
+        const points = [];
+        const steps = Math.ceil(120 * part);
+        for (let i = 0; i <= steps; i++) {
+            const a = 2 * Math.PI * ((part * i) / steps - 0.25);
+            points.push(
+                new Point(24 + 21 * Math.cos(a), 24 + 21 * Math.sin(a)),
+            );
+        }
+        line.addLines(points);
+        ctx.addPath(line);
+        ctx.setStrokeColor(paint);
+        ctx.strokePath();
+        ctx.setFillColor(paint);
+        for (const p of [points[0], points[steps]])
+            ctx.fillEllipse(new Rect(p.x - 2.5, p.y - 2.5, 5, 5));
+    }
+    return ctx.getImage();
+}
+
+function refreshButton(h) {
     if (
         widget &&
-        (data || notice) &&
         typeof h.addRefreshButton === "function" &&
         parseInt(Device.systemVersion(), 10) >= 17
     ) {
-        h.addSpacer(5);
+        h.addSpacer(6);
         h.addRefreshButton("↻");
     }
 }
-function energy(w, d, small) {
-    const g = d.g;
-    const remain = d.c != null && g.c > 0 ? g.c - d.c : null;
-    const body = row(w),
-        left = col(body);
-    if (!small) left.size = new Size(126, 0);
+function overview(w, d, at, notice) {
+    const g = d.g.c;
+    const remaining = g > 0 && d.c != null ? g - d.c : null;
+    const accent = remaining < 0 ? orange : green;
+    const top = row(w);
+    const badge = row(top);
+    badge.size = new Size(48, 48);
+    if (g > 0 && d.c != null)
+        badge.backgroundImage = energyRing(d.c, g, remaining < 0);
+    badge.addSpacer();
+    symbol(badge, "flame.fill", 22, accent);
+    badge.addSpacer();
+    top.addSpacer(10);
+    const main = col(top);
+    label(main, t.title + " · " + time(at), 11, dim);
+    main.addSpacer(1);
+    const total = row(main);
+    label(total, fmt(d.c), 26, ink, true);
+    total.addSpacer(4);
+    label(total, t.kcal, 12, dim);
+    top.addSpacer();
+    const right = col(top);
     label(
-        left,
-        d.c == null ? t.empty : fmt(d.c) + " " + t.kcal,
-        small ? 21 : 23,
-        ink,
+        right,
+        remaining == null ? t.goal : remaining < 0 ? t.over : t.left,
+        11,
+        dim,
+    );
+    right.addSpacer(3);
+    label(
+        right,
+        remaining == null
+            ? g > 0
+                ? fmt(g) + " " + t.kcal
+                : t.noGoal
+            : fmt(Math.abs(remaining)) + " " + t.kcal,
+        17,
+        accent,
         true,
     );
-    left.addSpacer(5);
-    bar(left, d.c, g.c, 112, remain < 0 ? orange : green);
-    left.addSpacer(5);
+    refreshButton(top);
+    if (notice) {
+        w.addSpacer(3);
+        label(w, t.cached + " · " + notice, 10, orange);
+    }
+}
+function nutrition(w, d) {
+    const items = row(w);
+    for (const [key, name, tint] of [
+        ["p", t.protein, blue],
+        ["b", t.carbs, orange],
+        ["f", t.fat, purple],
+    ]) {
+        if (key !== "p") items.addSpacer();
+        const item = col(items);
+        item.size = new Size(85, 0);
+        label(item, name, 11, dim);
+        item.addSpacer(2);
+        const value = row(item);
+        label(value, fmt(d[key], 1), 15, ink, true);
+        value.addSpacer(2);
+        const target = d.g[key];
+        label(value, target > 0 ? "/ " + fmt(target, 1) + " g" : "g", 11, dim);
+        item.addSpacer(5);
+        bar(item, d[key], target, 85, tint);
+    }
+}
+function readings(w, d) {
+    const foot = row(w);
+    for (const [key, icon, unit] of [
+        ["w", "drop.fill", "ml"],
+        ["a", "figure.run", t.kcal],
+        ["k", "scalemass.fill", "kg"],
+    ]) {
+        if (key !== "w") foot.addSpacer();
+        symbol(foot, icon, 13, dim);
+        foot.addSpacer(4);
+        label(
+            foot,
+            d[key] == null
+                ? t.empty
+                : fmt(d[key], key === "k" ? 1 : 0) + " " + unit,
+            11,
+            dim,
+        );
+    }
+}
+
+function compact(w, d, notice) {
+    const g = d.g.c;
+    const remain = d.c != null && g > 0 ? g - d.c : null;
+    label(w, d.c == null ? t.empty : fmt(d.c) + " " + t.kcal, 21, ink, true);
+    w.addSpacer(5);
+    bar(w, d.c, g, 110, remain < 0 ? orange : green);
+    w.addSpacer(5);
     label(
-        left,
+        w,
         remain == null
-            ? g.c > 0
-                ? t.goal + " " + fmt(g.c) + " " + t.kcal
+            ? g > 0
+                ? t.goal + " " + fmt(g) + " " + t.kcal
                 : t.noGoal
-            : (remain < 0 ? t.over + " " : t.left + " ") +
+            : (remain < 0 ? t.over : t.left) +
+                  " " +
                   fmt(Math.abs(remain)) +
                   " " +
                   t.kcal,
@@ -919,69 +1040,26 @@ function energy(w, d, small) {
         remain < 0 ? orange : green,
         true,
     );
-    if (!small) {
-        left.addSpacer(3);
-        label(left, t.credit, 10, dim);
-        body.addSpacer();
-        macros(body, d);
-    }
-}
-function macros(body, d) {
-    const g = d.g;
-    const right = col(body);
-    for (const [i, k, name, tint] of [
-        [0, "p", t.protein, blue],
-        [1, "b", t.carbs, orange],
-        [2, "f", t.fat, purple],
-    ]) {
-        if (i) right.addSpacer(8);
-        const r = row(right);
-        label(r, name, 11, tint, true);
-        r.addSpacer(6);
-        label(
-            r,
-            fmt(d[k], 1) + (g[k] > 0 ? " / " + fmt(g[k], 1) : "") + " g",
-            11,
-            ink,
-            true,
-        );
-    }
-}
-function footer(w, d, notice, small) {
     w.addSpacer();
-    if (notice) label(w, notice, 11, orange);
-    else if (small) label(w, t.protein + " " + fmt(d.p, 1) + " g", 11, dim);
-    else {
-        const foot = row(w);
-        for (const [k, name, u] of [
-            ["w", t.water, "ml"],
-            ["a", t.activity, t.kcal],
-            ["k", t.weight, "kg"],
-        ]) {
-            if (k !== "w") foot.addSpacer();
-            label(
-                foot,
-                name +
-                    " " +
-                    (d[k] == null
-                        ? t.empty
-                        : fmt(d[k], k === "k" ? 1 : 0) + " " + u),
-                10,
-                dim,
-            );
-        }
-    }
+    label(
+        w,
+        notice || t.protein + " " + fmt(d.p, 1) + " g",
+        11,
+        notice ? orange : dim,
+    );
 }
 function board(data, family, notice = "") {
     const w = new ListWidget();
-    w.backgroundColor = color("F5FAF7", "14221E");
-    w.setPadding(12, 14, 12, 14);
+    w.backgroundColor = color("FFFFFF", "1C1C1E");
+    w.setPadding(13, 16, 13, 16);
     w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
     w.url = URLScheme.forRunningScript();
     const small = family === "small",
         large = family === "large";
-    header(w, small, data, notice);
-    w.addSpacer();
+    if (small || !data) {
+        header(w, small, data, notice);
+        w.addSpacer();
+    }
     if (!data) {
         label(w, notice || t.disconnected, 15, ink, true);
         w.addSpacer(5);
@@ -990,8 +1068,15 @@ function board(data, family, notice = "") {
         return w;
     }
     const d = data.days[6];
-    energy(w, d, small);
-    footer(w, d, notice, small);
+    if (small) {
+        compact(w, d, notice);
+        return w;
+    }
+    overview(w, d, data.at, notice);
+    w.addSpacer();
+    nutrition(w, d);
+    w.addSpacer();
+    readings(w, d);
     if (large) {
         w.addSpacer();
         chart(w, data.days, "c", t.caloriesWeek, t.kcal, green);
