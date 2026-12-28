@@ -2605,7 +2605,7 @@
             "counters": {
                 "over": "超出",
                 "near": "接近上限",
-                "togo": "待完成",
+                "togo": "尚未达标",
                 "ok": "按计划进行"
             },
             "countersPast": {
@@ -2829,7 +2829,7 @@
             "soFar": "截至目前",
             "lastNDays": "过去 {n} 天",
             "nDays": "{n} 天",
-            "titleMetric": "{n} 天 {metric} 趋势",
+            "titleMetric": "{n} 天{metric}趋势",
             "metricLabel": {
                 "calories": "热量",
                 "protein": "蛋白质",
@@ -2864,6 +2864,7 @@
                 "burned": "活动消耗",
                 "net": "净摄入量"
             },
+            "pill": "{n} 天",
             "pillAria": "显示 {n} 天",
             "metricsAria": "选择一种营养素",
             "scrollLeft": "向左滚动",
@@ -3508,7 +3509,7 @@
                 "over": "超出",
                 "near": "接近上限",
                 "short": "未达标",
-                "togo": "待完成",
+                "togo": "尚未达标",
                 "met": "已达标",
                 "onTrack": "按计划进行",
                 "mostlyMet": "多数天达标",
@@ -3703,7 +3704,7 @@
                 "over": "{n} 项超标",
                 "near": "{n} 项接近上限",
                 "short": "{n} 项未达标",
-                "togo": "{n} 项待完成",
+                "togo": "{n} 项尚未达标",
                 "met": "{n} 项已达标",
                 "onTrack": "{n} 项按计划进行",
                 "mostlyMet": "{n} 项多数天达标",
