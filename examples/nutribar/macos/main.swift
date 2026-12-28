@@ -199,27 +199,167 @@ let green = Color(red: 0.16, green: 0.78, blue: 0.51)
 let blue = Color(red: 0.31, green: 0.63, blue: 0.97)
 let gold = Color(red: 0.97, green: 0.63, blue: 0.22)
 let violet = Color(red: 0.66, green: 0.52, blue: 0.94)
-let boardBg = Color(nsColor: .windowBackgroundColor)
+// Short strings used only inside the narrow menu bar panel.
+private typealias PanelLabels = (met: String, glass: String, automatic: String, carbs: String)
+private let panelLabels: [String: PanelLabels] = [
+  "en": ("On target", "Transparency", "Auto", "Carbs"),
+  "de": ("Im Ziel", "Transparenz", "Auto", "KH"),
+  "es": ("En meta", "Transparencia", "Auto", "Carb."),
+  "fr": ("Atteint", "Transparence", "Auto", "Gluc."),
+  "nl": ("Op doel", "Transparantie", "Auto", "Koolh."),
+  "pl": ("W normie", "Przezroczystość", "Auto", "Węgl."),
+  "it": ("In linea", "Trasparenza", "Auto", "Carb."),
+  "uk": ("У межах", "Прозорість", "Авто", "Вугл."),
+  "ja": ("適正", "透明度", "自動", "炭水化物"),
+  "tr": ("Hedefte", "Saydamlık", "Otomatik", "Karb."),
+  "zh": ("刚好", "透光度", "自动", "碳水"),
+]
+private let labels = panelLabels[locale] ?? panelLabels["en"]!
+
+// The unbounded ratio determines state. Only the progress indicator stops at 100%.
+enum TargetState: Equatable {
+  case below, met, above, high
+
+  init?(_ value: Double?, goal: Double?) {
+    guard let value, value.isFinite, let goal, goal.isFinite, goal > 0 else { return nil }
+    let r = max(0, value / goal)
+    guard r.isFinite else { return nil }
+    let epsilon = 1e-12
+    if r < 0.95 - epsilon { self = .below }
+    else if r <= 1.05 + epsilon { self = .met }
+    else if r < 1.2 - epsilon { self = .above }
+    else { self = .high }
+  }
+
+  var icon: String {
+    switch self {
+    case .below: return "arrow.down"
+    case .met: return "checkmark"
+    case .above: return "arrow.up"
+    case .high: return "chevron.up.2"
+    }
+  }
+  var tint: Color {
+    switch self {
+    case .below: return Color(red: 0.48, green: 0.75, blue: 1)
+    case .met: return Color(red: 0.34, green: 0.86, blue: 0.62)
+    case .above: return Color(red: 1, green: 0.82, blue: 0.36)
+    case .high: return Color(red: 1, green: 0.45, blue: 0.48)
+    }
+  }
+}
+
+func percentage(_ value: Double?, _ goal: Double?) -> String {
+  guard let value, let goal, let state = TargetState(value, goal: goal) else { return "" }
+  let r = max(0, value / goal)
+  func label(_ v: Double, digits: Int = 0) -> String {
+    v.formatted(.percent.precision(.fractionLength(0...digits)).grouping(.never))
+  }
+  if r > 0 && r < 0.005 { return "<" + label(0.01) }
+  let rounded = label(r)
+  // Keep a rounded label from contradicting the indicator at a threshold.
+  let edges: [Double]
+  switch state {
+  case .below: edges = [0.95]
+  case .met: edges = [1]
+  case .above: edges = [1.05, 1.2]
+  case .high: return rounded
+  }
+  for edge in edges where abs(r - edge) > 1e-12 && rounded == label(edge) {
+    for digits in [1, 2] {
+      let fine = label(r, digits: digits)
+      if fine != rounded { return fine }
+    }
+    return (r < edge ? "<" : ">") + rounded
+  }
+  return rounded
+}
+
+private struct PanelMaterial: NSViewRepresentable {
+  func makeNSView(context: Context) -> NSView {
+    #if compiler(>=6.2)
+      if #available(macOS 26, *) {
+        let glass = NSGlassEffectView()
+        glass.style = .clear
+        glass.cornerRadius = 19
+        return glass
+      }
+    #endif
+    let blur = NSVisualEffectView()
+    blur.material = .popover
+    blur.blendingMode = .behindWindow
+    blur.state = .active
+    return blur
+  }
+  func updateNSView(_ view: NSView, context: Context) {}
+}
+
 struct Macro: View {
-  let name: String, value: Double?, goal: Double?, tint: Color
+  let name: String, value: Double?, goal: Double?
   var body: some View {
+    let state = TargetState(value, goal: goal)
     VStack(alignment: .leading, spacing: 7) {
-      Text(name).foregroundStyle(.secondary)
-      HStack(alignment: .lastTextBaseline, spacing: 2) {
-        Text(num(value, 1)).font(.system(size: 18, weight: .semibold, design: .rounded))
-        Text(goal == nil ? "g" : "/ \(num(goal,1)) g").font(.caption).foregroundStyle(.secondary)
-      }.lineLimit(1).minimumScaleFactor(0.65)
-      GeometryReader { g in
-        Capsule().fill(tint.opacity(0.15)).overlay(alignment: .leading) {
-          Capsule().fill(tint).frame(width: g.size.width * ratio(value, goal))
+      HStack(spacing: 2) {
+        Text(name).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+        Spacer(minLength: 1)
+        if let state {
+          HStack(spacing: 1) {
+            Image(systemName: state.icon).foregroundStyle(state.tint)
+            Text(percentage(value, goal)).monospacedDigit()
+          }.font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
         }
-      }.frame(height: 5)
+      }.font(.system(size: 12, weight: .medium))
+      HStack(alignment: .lastTextBaseline, spacing: 3) {
+        Text(num(value, 1)).font(.system(size: 17, weight: .semibold, design: .rounded))
+        if let goal, goal > 0 {
+          Text("/ " + num(goal, 1) + " g").font(.caption).foregroundStyle(.secondary)
+        } else if value != nil {
+          Text("g").font(.caption).foregroundStyle(.secondary)
+        }
+      }.lineLimit(1).minimumScaleFactor(0.75)
+      GeometryReader { g in
+        if state != nil {
+          Capsule().fill(.white.opacity(0.17)).overlay(alignment: .leading) {
+            Capsule().fill(.white.opacity(0.82)).frame(width: g.size.width * ratio(value, goal))
+          }
+        }
+      }.frame(height: 4)
     }.frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 struct Board: View {
   @ObservedObject var m: Model
   @State var input = ""
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage("NutriBar.glassVisibility") private var customVisibility = -1.0
+
+  private var visibility: Double {
+    if reduceTransparency { return 0 }
+    if (0...80).contains(customVisibility) { return customVisibility }
+    return scheme == .dark ? 38 : 56
+  }
+
+  private var glassControls: some View {
+    HStack(spacing: 9) {
+      Text(labels.glass).lineLimit(1)
+      Slider(value: Binding(get: { visibility }, set: { customVisibility = $0.rounded() }),
+             in: 0...80)
+        .controlSize(.small).accessibilityLabel(labels.glass)
+      Text("\(Int(visibility))%").monospacedDigit().frame(width: 34, alignment: .trailing)
+      Button(labels.automatic) { customVisibility = -1 }
+        .disabled(customVisibility < 0).controlSize(.small)
+    }.font(.callout).disabled(reduceTransparency)
+  }
+
+  private var surface: some View {
+    ZStack {
+      if !reduceTransparency { PanelMaterial() }
+      Color.black.opacity(1 - visibility / 100)
+    }.allowsHitTesting(false)
+  }
+
   func link(_ label: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Image(systemName: icon).font(.system(size: 15, weight: .medium)).frame(width: 28, height: 28)
@@ -248,6 +388,7 @@ struct Board: View {
         }.disabled(m.busy)
       }
       if m.settings {
+        glassControls
         VStack(alignment: .leading, spacing: 13) {
           Text(tr("connect")).font(.title3.bold())
           Text(tr("setup")).fixedSize(
@@ -299,47 +440,71 @@ struct Board: View {
         Divider().frame(height: 11)
         Button(tr("quit")) { NSApp.terminate(nil) }.buttonStyle(.plain)
       }.font(.caption)
-    }.padding(19).frame(width: 360).background(boardBg).onChange(of: m.settings) { _, _ in
-      input = ""
-    }
+    }.padding(19).frame(width: 360)
+      .environment(\.colorScheme, .dark)
+      .shadow(color: .black.opacity(visibility > 52 ? 0.32 : 0), radius: 1, y: 1)
+      .background(surface)
+      .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+      .onChange(of: m.settings) { _, _ in
+        input = ""
+      }
   }
   func connect() { m.refresh(input.trimmingCharacters(in: .whitespacesAndNewlines)) }
   func content(_ d: Day) -> some View {
     let c = d.calories_kcal
     let g = d.goals.calories_kcal
-    let left = g.flatMap { target in c.map { target - $0 } }
-    let color = (left ?? 0) < 0 ? gold : green
+    let state = TargetState(c, goal: g)
+    let tint = state?.tint ?? Color.secondary
+    let status: String
+    let amount: String
+    switch state {
+    case .met:
+      status = labels.met
+      amount = percentage(c, g)
+    case .below, .above, .high:
+      status = state == .below ? tr("left") : tr("over")
+      let distance = abs((g ?? 0) - (c ?? 0))
+      amount = (distance < 0.5 ? "<1" : num(distance)) + " " + tr("kcal")
+    case nil:
+      status = (g ?? 0) > 0 ? tr("empty") : tr("noGoal")
+      amount = "—"
+    }
     return VStack(spacing: 16) {
       HStack(spacing: 22) {
         ZStack {
-          Circle().stroke(color.opacity(0.16), lineWidth: 11)
-          Circle().trim(from: 0, to: ratio(c, g)).stroke(
-            color, style: StrokeStyle(lineWidth: 11, lineCap: .round)
-          ).rotationEffect(.degrees(-90))
+          Circle().stroke(tint.opacity(0.19), lineWidth: 10)
+          if ratio(c, g) >= 1 {
+            Circle().stroke(tint, lineWidth: 10)
+          } else if ratio(c, g) > 0 {
+            // Compensate for round caps so values just below 100% leave a gap.
+            let arc = min(0.995, ratio(c, g))
+            let inset = min(arc * 0.49, asin(5.0 / 62) / (2 * .pi))
+            Circle().trim(from: inset, to: arc - inset)
+              .stroke(tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+              .rotationEffect(.degrees(-90))
+          }
           VStack(spacing: 3) {
-            Image(systemName: "flame.fill").foregroundStyle(color)
+            Image(systemName: state?.icon ?? "flame.fill").foregroundStyle(tint)
+              .font(.system(size: 15, weight: .semibold))
             Text(num(c)).font(.system(size: 29, weight: .bold, design: .rounded))
               .minimumScaleFactor(0.55).lineLimit(1)
             Text(tr("consumed")).font(.caption).foregroundStyle(.secondary)
           }.frame(width: 98)
         }.frame(width: 124, height: 124).padding(7)
         VStack(alignment: .leading, spacing: 6) {
-          Text(
-            left == nil
-              ? (g == nil ? tr("noGoal") : tr("empty")) : (left! < 0 ? tr("over") : tr("left"))
-          )
-          .foregroundStyle(.secondary)
-          Text(num(left.map { abs($0) }) + " " + tr("kcal")).font(
-            .system(size: 21, weight: .bold, design: .rounded)
-          ).lineLimit(1).minimumScaleFactor(0.6)
-          Text(tr("goal") + " " + num(g) + " " + tr("kcal")).font(.callout)
+          Text(status).foregroundStyle(.secondary)
+          Text(amount).font(.system(size: 21, weight: .bold, design: .rounded))
+            .lineLimit(1).minimumScaleFactor(0.6)
+          if let g, g > 0 {
+            Text(tr("goal") + " " + num(g) + " " + tr("kcal")).font(.callout)
+          }
           Text(tr("credit")).foregroundStyle(.secondary).font(.caption)
         }.frame(maxWidth: .infinity, alignment: .leading)
       }
       HStack(spacing: 14) {
-        Macro(name: tr("protein"), value: d.protein_g, goal: d.goals.protein_g, tint: blue)
-        Macro(name: tr("carbs"), value: d.carbs_g, goal: d.goals.carbs_g, tint: gold)
-        Macro(name: tr("fat"), value: d.fat_g, goal: d.goals.fat_g, tint: violet)
+        Macro(name: tr("protein"), value: d.protein_g, goal: d.goals.protein_g)
+        Macro(name: labels.carbs, value: d.carbs_g, goal: d.goals.carbs_g)
+        Macro(name: tr("fat"), value: d.fat_g, goal: d.goals.fat_g)
       }
       Divider()
       VStack(spacing: 12) {
@@ -400,6 +565,7 @@ final class MenuPanel: NSPanel {
     host.sizingOptions = [.intrinsicContentSize]
     host.wantsLayer = true
     host.layer?.cornerRadius = 19
+    host.layer?.cornerCurve = .continuous
     host.layer?.masksToBounds = true
     panel.contentView = host
     observer = m.objectWillChange.sink { [weak self] _ in
