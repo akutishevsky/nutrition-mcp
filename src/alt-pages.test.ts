@@ -680,6 +680,7 @@ test("the dashboard header carries its tabs, a sign-out form per menu and the lo
         const path = await fileFor(locale, "dashboard.html");
         const html = await Bun.file(path).text();
         const d = DASHBOARD[locale];
+        expect(html.match(/data-dash-api/g)?.length, path).toBe(2);
         for (const view of DASHBOARD_VIEWS) {
             expect(html, `${path} #${view}`).toContain(
                 `href="#${view}" data-dash-tab="${view}"`,

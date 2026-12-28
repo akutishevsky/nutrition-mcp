@@ -782,7 +782,9 @@ ${indent}</form>`;
  * place of the marketing links and a Sign out form in place of Connect. The
  * tabs are same-page hash links (#today …): public/dashboard.js routes on
  * location.hash and marks the active one aria-current="page", which is what
- * site.js's sliding .nav-ind follows. On the meal partner page
+ * site.js's sliding .nav-ind follows. An API entry (a button here, a menu link
+ * on phones, both [data-dash-api]) opens dashboard.js's API dialog. On the meal
+ * partner page
  * (`app: "partner"`) they are plain links to /{locale}/dashboard#today …, and
  * that page's own link is the current one. No live-stats badge and no GitHub star
  * count — the signed-in page makes no calls it does not need.
@@ -849,6 +851,7 @@ ${tabs}
                     </button>
                 </div>
                 <div class="head-tools">
+                    ${onDashboard ? '<button type="button" class="icon-btn dash-api" data-dash-api aria-haspopup="dialog">API</button>' : ""}
                     <a
                         class="icon-btn head-gh"
                         href="${REPO_URL}"
@@ -869,6 +872,7 @@ ${signOutForm("head-cta", d.signOut, "                    ", locale, !onDashboar
         <div class="site-menu" id="site-menu" hidden>
             <nav aria-label="${esc(c.landmarks.menu)}" class="menu-nav">
 ${menuTabs}
+                ${onDashboard ? '<a href="/api/v1/openapi.json" data-dash-api aria-haspopup="dialog"><span>API</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>' : ""}
                 <a href="${wrappedHref}"><span class="menu-label">${wrappedLabel}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 <a ${partnerAttrs}><span>${esc(d.partner.label)}</span><span class="dash-menu-end"><span class="dash-menu-dot" aria-hidden="true"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></a>
             </nav>${noHreflang(parts.menuLangGroup)}

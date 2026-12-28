@@ -354,6 +354,103 @@ ${APP_FRAME_CSS}
         justify-content: space-between;
         gap: 18px 24px;
     }
+    .dash-app .dash-api { font-size: 12px; font-weight: 750; }
+    .dash-keys .api-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: start;
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        cursor: pointer;
+    }
+    .dash-keys .api-item:hover { border-color: var(--ink3); }
+    .dash-keys .api-item > span:last-child { font-size: 22px; color: var(--ink2); }
+    .dash-keys .api-item code { display: block; margin-top: 5px; }
+    .dash-keys code { font: 13px/1.55 var(--mono); }
+    .dash-keys .api-item code, .dash-keys .api-path, .dash-keys a { color: var(--acc); }
+    .dash-keys pre {
+        white-space: pre-wrap;
+        margin: 0;
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 12px;
+    }
+    .keys-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .dash-keys {
+        width: min(500px, 94vw);
+        max-height: 88dvh;
+        padding: clamp(16px, 4vw, 26px);
+        background: var(--panel);
+        color: var(--ink);
+        border: 1px solid var(--line2);
+        border-radius: 24px;
+        overflow-wrap: anywhere;
+        overscroll-behavior: contain;
+    }
+    .dash-keys.api-doc { width: min(780px, 94vw); }
+    .api-doc .keys-body { gap: 0; }
+    .api-doc .api-path { padding-bottom: 14px; }
+    .api-doc details { border-top: 1px solid var(--line); }
+    .api-doc summary { cursor: pointer; padding: 14px 0; font-weight: 650; }
+    .api-doc summary::marker { color: var(--ink3); }
+    .api-doc h3 { font-size: 15px; margin: 20px 0 8px; }
+    .api-doc details > :last-child { margin-bottom: 16px; }
+    .api-doc table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 14px; }
+    .api-doc th, .api-doc td { text-align: start; padding: 9px 8px; vertical-align: top; }
+    .api-doc thead { background: var(--bg); color: var(--ink2); }
+    .api-doc tbody tr { border-bottom: 1px solid var(--line); }
+    .api-doc tbody td { color: var(--ink2); }
+    .api-doc tbody td:nth-child(2) { font: 13px/1.55 var(--mono); }
+    .api-doc .keys-body > .keys-row { padding-top: 12px; }
+    @media (max-width: 760px) {
+        .api-doc thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+        .api-doc table, .api-doc tbody { display: block; }
+        .api-doc tbody tr { display: flex; gap: 4px 14px; flex-wrap: wrap; padding: 10px 0; }
+        .api-doc tbody th, .api-doc tbody td { padding: 0; }
+        .api-doc tbody th, .api-doc tbody td:last-child { width: 100%; }
+        .api-doc tbody td:nth-child(2)::before, .api-doc tbody td:nth-child(3)::before {
+            content: attr(data-label) " · ";
+            font: 13px/1.55 system-ui;
+        }
+    }
+    .dash-keys::backdrop { background: rgb(0 0 0 / 48%); }
+    .dash-keys .keys-row { justify-content: space-between; }
+    .dash-keys h2 { margin: 0; font-size: 18px; flex: 1; min-width: 0; }
+    .dash-keys p { color: var(--ink2); font-size: 14px; line-height: 1.55; margin: 0; }
+    .dash-keys .keys-body { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 12px; }
+    .dash-keys section { border-top: 1px solid var(--line); padding-top: 12px; }
+    .dash-keys form label { display: block; margin-bottom: 6px; font-weight: 600; }
+    .dash-keys input {
+        flex: 1 1 150px;
+        min-width: 0;
+        width: 100%;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--field-line);
+    }
+    .dash-keys [tabindex="-1"]:focus { outline: none; }
+    .dash-keys .keys-status { margin-top: 12px; color: var(--ink); font-weight: 650; }
+    .dash-keys .keys-status:empty { margin: 0; }
+    .dash-keys .keys-close:disabled { opacity: .4; cursor: default; }
+    .dash-keys input[readonly] { font-family: var(--mono); }
+    .dash-keys button, .dash-keys input { min-height: 44px; }
+    .dash-keys .nm-btn { height: 44px; padding: 0 16px; font-size: 14px; box-shadow: none; }
+    .dash-keys .keys-close { font-size: 22px; width: 44px; padding: 0; }
+    .dash-keys .keys-danger { color: var(--fat-icon); }
     .dash-head-l {
         display: flex;
         flex-direction: column;

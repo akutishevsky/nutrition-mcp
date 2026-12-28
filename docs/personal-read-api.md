@@ -4,6 +4,17 @@ Use a personal key with the `days:read` permission from a native app or a backen
 Keep each key in secure storage. Send it only in the Authorization header over
 HTTPS. The service does not enable cross-origin browser access.
 
+## Create a key
+
+Sign in to the dashboard, open **API → API keys**, enter a name and choose **Create key**.
+Copy the key before closing the dialog. Only its last four characters are shown
+afterwards. Use a separate key for each app so you can revoke access individually.
+
+Anyone with a key can read daily totals across your entire history, including
+weight and, if enabled, alcohol. The 31-day limit applies to each request.
+To disconnect an app, open **API → API keys** and confirm **Revoke** for its key.
+Revocation cannot remove data the app has already saved.
+
 ## Read daily totals
 
 ```http

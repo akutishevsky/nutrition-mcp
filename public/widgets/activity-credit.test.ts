@@ -988,37 +988,70 @@ describe("daily rebalance metadata", () => {
     });
 });
 
-test("a saved plan is never titled as unchanged goals", async () => {
-    const head = await script("nutrition-summary");
-    const { mountRebalance, T } = new Function(
-        `${head}\nsetLocale("en");\nreturn {mountRebalance,T};`,
-    )();
-    const S = T.rebalance;
-    const revision = "00000000-0000-4000-8000-000000000001";
-    const base = {
-        v: 1,
-        validFrom: Date.now() - 60000,
-        expiresAt: Date.now() + 60000,
-        offer: false,
-        date: DAY,
-        start: "2026-07-25",
-        end: "2026-07-31",
-        revision,
-        fingerprint: "a".repeat(64),
-        intake: 1500,
-        credit: 0,
-        goal: 1900,
-        difference: -400,
-        skipped: [],
-        saved: 100,
-        stale: false,
-        reason: "covered",
-        limits: { cap_kcal: 125, floor_kcal: 1750 },
-        total: 0,
-        available: 0,
-        rows: [{ date: "2026-07-27", base: 1900, cap: 125, saved: 100 }],
-    };
-    const mount = (p: typeof base | Record<string, unknown>, api = {}) => {
+// A saved plan for DAY, as the summary's `_meta` carries it.
+const REBALANCE = "nutrition-mcp.com/calorie-rebalance";
+const REVISION = "00000000-0000-4000-8000-000000000001";
+const savedPlan = () => ({
+    v: 1,
+    validFrom: Date.now() - 60000,
+    expiresAt: Date.now() + 60000,
+    offer: false,
+    date: DAY,
+    start: "2026-07-25",
+    end: "2026-07-31",
+    revision: REVISION,
+    fingerprint: "a".repeat(64),
+    intake: 1500,
+    credit: 0,
+    goal: 1900,
+    difference: -400,
+    skipped: [],
+    saved: 100,
+    stale: false,
+    reason: "covered",
+    limits: { cap_kcal: 125, floor_kcal: 1750 },
+    total: 0,
+    available: 0,
+    rows: [{ date: "2026-07-27", base: 1900, cap: 125, saved: 100 }],
+});
+/** An offer on 100 kcal over, with nothing saved yet. */
+const offeredPlan = () => ({
+    ...savedPlan(),
+    intake: 2000,
+    difference: 100,
+    offer: true,
+    reason: null,
+    saved: 0,
+    total: 100,
+    available: 100,
+    rows: [{ date: "2026-07-27", base: 1900, cap: 125, saved: 0 }],
+});
+type PlanBlock = {
+    innerHTML: string;
+    onclick: (e: unknown) => Promise<void>;
+};
+const press = (block: PlanBlock, rb: string) =>
+    block.onclick({ target: { closest: () => ({ dataset: { rb } }) } });
+/** A tools/call host whose every change succeeds with a new revision. */
+const receipts = (action: string) => ({
+    callTool: async () => ({
+        _meta: {
+            [REBALANCE]: {
+                v: 1,
+                action,
+                revision: REVISION.replace(/1$/, "2"),
+            },
+        },
+    }),
+});
+
+/** Runs `paint` with a DOM for the plan panel; returns the panels it made. */
+function withPlanDom(paint: () => void): PlanBlock[] {
+    const made: PlanBlock[] = [];
+    const doc = g.document as { createElement?: unknown };
+    const { createElement } = doc;
+    const realTimeout = globalThis.setTimeout;
+    doc.createElement = () => {
         const block = {
             innerHTML: "",
             classList: { toggle() {} },
@@ -1027,20 +1060,47 @@ test("a saved plan is never titled as unchanged goals", async () => {
             querySelectorAll: () => [],
             onclick: async (_: unknown) => {},
         };
-        const { createElement } = g.document;
-        const realTimeout = globalThis.setTimeout;
-        g.document.createElement = () => block;
-        // The midnight expiry timer would outlive the test.
-        globalThis.setTimeout = (() => 0) as unknown as typeof setTimeout;
-        try {
-            const root = { appendChild() {}, querySelector: () => ({}) };
-            const q = { ...base, ...p };
-            mountRebalance(root, api, q, DAY, q.intake, q.goal, q.credit);
-        } finally {
-            g.document.createElement = createElement;
-            globalThis.setTimeout = realTimeout;
-        }
+        made.push(block);
         return block;
+    };
+    // The midnight expiry timer would outlive the test.
+    globalThis.setTimeout = (() => 0) as unknown as typeof setTimeout;
+    try {
+        paint();
+    } finally {
+        doc.createElement = createElement;
+        globalThis.setTimeout = realTimeout;
+    }
+    return made;
+}
+/** A painted card: which panel it holds, and whether its hero is hidden. */
+function planRoot() {
+    const hero = { hidden: false };
+    const root = {
+        hero,
+        panel: null as PlanBlock | null,
+        insertBefore(block: PlanBlock) {
+            root.panel = block;
+        },
+        querySelector: (sel: string) => (sel === ".gcard" ? hero : null),
+    };
+    return root;
+}
+
+test("a saved plan is never titled as unchanged goals", async () => {
+    const head = await script("nutrition-summary");
+    const { mountRebalance, T } = new Function(
+        `${head}\nsetLocale("en");\nreturn {mountRebalance,T};`,
+    )();
+    const S = T.rebalance;
+    const revision = REVISION;
+    const base = savedPlan();
+    const mount = (p: Record<string, unknown>, api = {}) => {
+        const q = { ...base, ...p };
+        const [block] = withPlanDom(() =>
+            mountRebalance(planRoot(), api, q, DAY, q.intake, q.goal, q.credit),
+        );
+        return block!;
     };
     const title = (b: { innerHTML: string }) =>
         /<h2[^>]*>([^<]*)</.exec(b.innerHTML)?.[1];
@@ -1073,6 +1133,114 @@ test("a saved plan is never titled as unchanged goals", async () => {
     });
     expect(title(card)).toBe(S.confirmed);
     expect(card.innerHTML).not.toContain('data-rb="keep"');
+});
+
+test("painting the same result again keeps what the plan panel saved", async () => {
+    const head = await script("nutrition-summary");
+    const { mountRebalance, T } = new Function(
+        `${head}\nsetLocale("en");\nreturn {mountRebalance,T};`,
+    )();
+    const S = T.rebalance;
+    const plan = offeredPlan();
+    // Each paint gets its own copy, as a host's event carries one.
+    const paint = (p: typeof plan, api: unknown) => {
+        const root = planRoot();
+        const made = withPlanDom(() =>
+            mountRebalance(
+                root,
+                api,
+                structuredClone(p),
+                DAY,
+                p.intake,
+                p.goal,
+                p.credit,
+            ),
+        );
+        return { root, made };
+    };
+    const api = receipts("dismiss");
+    const first = paint(plan, api);
+    const panel = first.made[0]!;
+    expect(first.root.panel).toBe(panel);
+    expect(panel.innerHTML).toContain('data-rb="keep"');
+    await press(panel, "keep");
+    expect(panel.innerHTML).toContain(S.kept);
+    expect(panel.innerHTML).not.toContain("data-rb");
+
+    const again = paint(plan, api);
+    expect(again.made).toEqual([]);
+    expect(again.root.panel).toBe(panel);
+    expect(again.root.hero.hidden).toBe(false);
+    expect(panel.innerHTML).toContain(S.kept);
+
+    // A new summary has a new revision, and starts from its own `_meta`.
+    const next = paint({ ...plan, revision: REVISION.replace(/1$/, "3") }, api);
+    expect(next.made).toHaveLength(1);
+    expect(next.root.panel!.innerHTML).toContain('data-rb="keep"');
+
+    // Past the account's midnight nothing goes back in.
+    expect(paint({ ...plan, expiresAt: Date.now() }, api).root.panel).toBe(
+        null,
+    );
+});
+
+test("the plan panel appears when the result was painted before the host answered", async () => {
+    const { getWidgetHtml } = await import("../../src/widgets");
+    const html = await getWidgetHtml("nutrition-summary");
+    const js = html.slice(
+        html.lastIndexOf("<script>") + "<script>".length,
+        html.lastIndexOf("</script>"),
+    );
+    const boot = js.indexOf("initWidget({");
+    // The template's own bootstrap, with the bridge swapped for a capture.
+    const start = () =>
+        new Function(`${js.slice(0, boot)}
+            let __config;
+            nvMount = () => {};
+            initWidget = (c) => { __config = c; };
+            ${js.slice(boot)}
+            return { config: __config, SAMPLE };`)() as {
+            config: {
+                render(data: unknown, meta: unknown): void;
+                onReady(api: unknown): void;
+            };
+            SAMPLE: { days: Record<string, unknown>[] };
+        };
+    const plan = offeredPlan();
+    const doc = g.document as { getElementById: unknown };
+    const { getElementById } = doc;
+    const run = (canCallTools: boolean, end = DAY) => {
+        const { config, SAMPLE } = start();
+        const root = Object.assign(planRoot(), {
+            innerHTML: "",
+            classList: fakeRoot.classList,
+        });
+        doc.getElementById = () => root;
+        const data = {
+            ...SAMPLE,
+            locale: "en",
+            start_date: DAY,
+            end_date: end,
+            days: [{ ...SAMPLE.days[0], date: DAY, calories: plan.intake }],
+            goals: { calories: plan.goal },
+            averages: { calories: plan.intake },
+            days_in_range: 1,
+        };
+        try {
+            withPlanDom(() => config.render(data, { [REBALANCE]: plan }));
+            const early = root.panel;
+            withPlanDom(() => config.onReady({ canCallTools }));
+            return { early, late: root.panel };
+        } finally {
+            doc.getElementById = getElementById;
+        }
+    };
+    const ready = run(true);
+    expect(ready.early).toBeNull();
+    expect(ready.late?.innerHTML).toContain('data-rb="preview"');
+    // A host that cannot save, or a range, never gets it.
+    expect(run(false).late).toBeNull();
+    expect(run(true, "2026-07-27").late).toBeNull();
 });
 
 test("rebalance uses the account day and treats model context as best effort", async () => {

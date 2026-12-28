@@ -364,11 +364,21 @@
         );
     }
 
-    function api(path) {
+    function api(path, body) {
         return fetch(path, {
             credentials: "same-origin",
             cache: "no-store",
-            headers: { accept: "application/json" },
+            method: body ? "POST" : "GET",
+            body: body ? JSON.stringify(body) : undefined,
+            // The API dialog cannot be closed while a change is pending, so
+            // one that never answers has to fail.
+            signal:
+                body && AbortSignal.timeout
+                    ? AbortSignal.timeout(20000)
+                    : undefined,
+            headers: body
+                ? { "Content-Type": "application/json" }
+                : { accept: "application/json" },
         }).then(function (r) {
             if (r.status === 401) {
                 signIn();
@@ -644,6 +654,480 @@
     /* shared page parts                                                    */
     /* ------------------------------------------------------------------ */
 
+    function openApi() {
+        var t = S.keys,
+            base = "/api/dashboard/api-keys",
+            timezone,
+            csrf,
+            // A create or revoke is on its way: the dialog stays open for the
+            // answer, which may hold the only copy of a new key.
+            pending = false,
+            // A new key is on screen: only × and Done put it away.
+            revealed = false;
+        var modal = el("dialog", {
+            class: "dash-keys",
+            "aria-labelledby": "keys-title",
+        });
+        var content = el("div", { class: "keys-body" });
+        function button(label, click, style) {
+            return el("button", {
+                type: "button",
+                class: style || "dash-btn-line",
+                text: label,
+                on: { click: click },
+            });
+        }
+        function row(kids) {
+            return el("div", { class: "keys-row" }, kids);
+        }
+        function note(text) {
+            return el("p", { text: text });
+        }
+        // For the buttons that cannot be taken back: the second click of a
+        // double-click may land on one that has just appeared.
+        function deliberate(click) {
+            return function (e) {
+                if (e.detail < 2) click();
+            };
+        }
+        // What a screen reader hears when the view changes: the title, or the
+        // sentence the buttons after it depend on.
+        function focusable(text) {
+            return el("p", { tabindex: "-1", text: text });
+        }
+        function close() {
+            modal.close();
+        }
+        var dismiss = button("×", close, "dash-btn-line keys-close");
+        dismiss.setAttribute("aria-label", t.close);
+        var title = el("h2", { id: "keys-title", tabindex: "-1" });
+        // Stays in place while the views change, so its text is announced.
+        var status = el("p", { class: "keys-status", role: "status" });
+        var parentPage = overview;
+        var back = button(
+            "‹",
+            function () {
+                parentPage();
+            },
+            "dash-btn-line keys-close",
+        );
+        back.setAttribute("aria-label", t.back);
+        add(modal, [row([back, title, dismiss]), status, content]);
+        function dispose() {
+            window.removeEventListener("pagehide", dispose);
+            window.removeEventListener("hashchange", navigated);
+            clear(modal);
+            modal.remove();
+        }
+        function navigated() {
+            if (!pending && !revealed) dispose();
+        }
+        function hold(e) {
+            if (pending || revealed) e.preventDefault();
+        }
+        modal.addEventListener("close", dispose);
+        // Both: Chrome lets a second Escape past a prevented "cancel".
+        modal.addEventListener("cancel", hold);
+        modal.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") hold(e);
+        });
+        window.addEventListener("pagehide", dispose);
+        window.addEventListener("hashchange", navigated);
+        document.body.appendChild(modal);
+        modal.showModal();
+        function show(kids, focus, message) {
+            clear(content);
+            add(content, kids);
+            status.textContent = message || "";
+            modal.scrollTop = 0;
+            (focus || title).focus();
+        }
+        function settle() {
+            pending = false;
+            dismiss.disabled = false;
+        }
+        function failed(err) {
+            settle();
+            if (!modal.isConnected || err.auth) return;
+            back.hidden = false;
+            var retry = button(S.error.retry, load);
+            show(
+                [
+                    el("p", {
+                        role: "alert",
+                        text:
+                            err.status === 409
+                                ? t.limit
+                                : err.status === 429
+                                  ? t.wait
+                                  : t.error,
+                    }),
+                    retry,
+                ],
+                retry,
+            );
+        }
+        function load() {
+            revealed = false;
+            page(t.title);
+            back.hidden = true;
+            show(null, null, t.loading);
+            Promise.all([api("/api/dashboard/session"), api(base)])
+                .then(function (results) {
+                    if (!modal.isConnected) return;
+                    csrf = results[0].csrf;
+                    timezone = results[0].timezone || app.tz;
+                    list(results[1].keys);
+                })
+                .catch(failed);
+        }
+        function save(path, data, done) {
+            back.hidden = true;
+            pending = true;
+            dismiss.disabled = true;
+            show(null, null, t.loading);
+            api(base + path, Object.assign({ csrf: csrf }, data))
+                .then(function (result) {
+                    settle();
+                    if (modal.isConnected) done(result);
+                })
+                .catch(failed);
+        }
+        function reveal(result) {
+            revealed = true;
+            var once = focusable(t.once);
+            var field = el("input", {
+                readonly: true,
+                autocomplete: "off",
+                "aria-label": result.metadata.name,
+            });
+            field.value = result.key;
+            var copyStatus = el("p", { role: "status" });
+            var copy = button(
+                t.copy,
+                async function () {
+                    try {
+                        await navigator.clipboard.writeText(field.value);
+                        copyStatus.textContent = t.copied;
+                    } catch {
+                        field.select();
+                        copyStatus.textContent = t.manual;
+                    }
+                },
+                "nm-btn nm-btn-acc",
+            );
+            show(
+                [
+                    el("strong", { text: result.metadata.name }),
+                    once,
+                    field,
+                    row([copy, button(t.done, deliberate(load))]),
+                    copyStatus,
+                ],
+                once,
+            );
+        }
+        function keyLabel(key) {
+            return key.name + " · …" + key.last_four;
+        }
+        function confirmRevoke(key) {
+            var question = focusable(fill(t.confirm, { name: keyLabel(key) }));
+            var revoke = button(
+                t.revoke,
+                deliberate(function () {
+                    save(
+                        "/" + encodeURIComponent(key.id) + "/revoke",
+                        {},
+                        load,
+                    );
+                }),
+                "dash-btn-line keys-danger",
+            );
+            show([question, row([button(t.cancel, load), revoke])], question);
+        }
+        function date(value) {
+            var opts = { dateStyle: "medium", timeStyle: "short" };
+            try {
+                return new Date(value).toLocaleString(
+                    FMT_LOCALE,
+                    Object.assign({ timeZone: timezone || undefined }, opts),
+                );
+            } catch (e) {
+                // A zone this browser does not know, as in clock().
+                return new Date(value).toLocaleString(FMT_LOCALE, opts);
+            }
+        }
+        function keyCard(k) {
+            var revoke = button(
+                t.revoke,
+                function () {
+                    confirmRevoke(k);
+                },
+                "dash-btn-line keys-danger",
+            );
+            revoke.setAttribute("aria-label", t.revoke + ": " + keyLabel(k));
+            return el("section", {}, [
+                row([el("strong", { text: keyLabel(k) }), revoke]),
+                note(t.created + " " + date(k.created_at)),
+                note(
+                    k.last_used_at
+                        ? t.used + " " + date(k.last_used_at)
+                        : t.never,
+                ),
+                note(
+                    (k.expired ? t.expired : t.expires) +
+                        " " +
+                        date(k.expires_at),
+                ),
+            ]);
+        }
+        function list(keys) {
+            back.hidden = false;
+            var count = keys.filter(function (k) {
+                return !k.expired;
+            }).length;
+            var name = el("input", {
+                id: "key-name",
+                required: true,
+                maxlength: 60,
+                autocomplete: "off",
+                pattern: ".*\\S.*",
+            });
+            var create = el("button", {
+                type: "submit",
+                class: "nm-btn nm-btn-acc",
+                text: t.create,
+            });
+            var form = el(
+                "form",
+                {
+                    on: {
+                        submit: function (e) {
+                            e.preventDefault();
+                            if (name.value.trim())
+                                save("", { name: name.value.trim() }, reveal);
+                        },
+                    },
+                },
+                [
+                    el("label", { for: "key-name", text: t.name }),
+                    row([name, create]),
+                ],
+            );
+            show(
+                [
+                    note(t.info),
+                    count >= 5 ? note(t.limit) : form,
+                    keys.map(keyCard),
+                ],
+                null,
+                fill(t.active, { n: count }),
+            );
+        }
+        function menuItem(label, hint, click) {
+            return el(
+                "button",
+                { type: "button", class: "api-item", on: { click: click } },
+                [
+                    el("span", {}, [
+                        el("strong", { text: label }),
+                        hint ? el("code", { text: hint }) : null,
+                    ]),
+                    el("span", { "aria-hidden": "true", text: "›" }),
+                ],
+            );
+        }
+        function overview() {
+            title.textContent = "API";
+            back.hidden = true;
+            var catalog = menuItem(t.catalog, null, endpoints);
+            show([catalog, menuItem(t.title, null, load)], catalog);
+        }
+        function endpoints() {
+            page(t.catalog);
+            var days = menuItem(t.days, "GET /api/v1/days", details);
+            show([days], days);
+        }
+        function page(label, parent) {
+            modal.classList.remove("api-doc");
+            parentPage = parent || overview;
+            title.textContent = label;
+            back.hidden = false;
+        }
+        function details() {
+            page(t.days, endpoints);
+            var example = {
+                timezone: "Asia/Shanghai",
+                days: [
+                    {
+                        date: "2026-12-25",
+                        calories_kcal: 1850,
+                        protein_g: 105,
+                        carbs_g: 200,
+                        fat_g: 70,
+                        water_ml: 1600,
+                        weight_kg: null,
+                        active_calories_kcal: 320,
+                        goals: {
+                            calories_kcal: 2000,
+                            protein_g: 120,
+                            carbs_g: 230,
+                            fat_g: 65,
+                            water_ml: 2000,
+                        },
+                    },
+                ],
+            };
+            function code(text) {
+                return el("pre", {}, el("code", { text: text }));
+            }
+            function group(label, children, open) {
+                return el("details", { open: open }, [
+                    el("summary", { text: label }),
+                    children,
+                ]);
+            }
+            function table(rows, request) {
+                var labels = [
+                    t.field,
+                    t.type,
+                    request ? t.required : t.returned,
+                    t.meaning,
+                ];
+                return el("table", {}, [
+                    el(
+                        "thead",
+                        {},
+                        el(
+                            "tr",
+                            {},
+                            labels.map(function (label) {
+                                return el("th", { scope: "col", text: label });
+                            }),
+                        ),
+                    ),
+                    el(
+                        "tbody",
+                        {},
+                        rows.map(function (entry) {
+                            return el("tr", {}, [
+                                el(
+                                    "th",
+                                    { scope: "row" },
+                                    el("code", { text: entry[0] }),
+                                ),
+                                el("td", {
+                                    "data-label": t.type,
+                                    text: entry[1],
+                                }),
+                                el("td", {
+                                    "data-label": labels[2],
+                                    text:
+                                        entry[3] ||
+                                        (request ? t.yes : t.always),
+                                }),
+                                el("td", { text: entry[2] }),
+                            ]);
+                        }),
+                    ),
+                ]);
+            }
+            var amount = "number | null";
+            var nutrients = [
+                ["calories_kcal", amount, t.energy + " (kcal)"],
+                ["protein_g", amount, t.protein + " (g)"],
+                ["carbs_g", amount, t.carbs + " (g)"],
+                ["fat_g", amount, t.fat + " (g)"],
+                ["water_ml", amount, t.water + " (ml)"],
+                ["alcohol_g", amount, t.alcohol + " (g)", t.enabled],
+            ];
+            modal.classList.add("api-doc");
+            show([
+                el("code", { class: "api-path", text: "GET /api/v1/days" }),
+                group(
+                    t.params,
+                    [
+                        table(
+                            [
+                                [
+                                    "Authorization",
+                                    "string",
+                                    "Header · Bearer <API_KEY> · days:read",
+                                ],
+                                ["start", "string", t.start + " · YYYY-MM-DD"],
+                                ["end", "string", t.end + " · YYYY-MM-DD"],
+                            ],
+                            true,
+                        ),
+                        note(t.dates),
+                    ],
+                    true,
+                ),
+                group(
+                    "cURL",
+                    code(
+                        'curl -H "Authorization: Bearer $API_KEY" "' +
+                            location.origin +
+                            '/api/v1/days?start=2026-12-25&end=2026-12-25"',
+                    ),
+                ),
+                group(
+                    t.response,
+                    [
+                        table([
+                            ["timezone", "string", t.zone + " (UTC)"],
+                            ["days", "object[]", t.days + " · 1–31"],
+                        ]),
+                        note(t.fields),
+                        el("h3", { text: "days[] · " + t.days }),
+                        table(
+                            [
+                                ["date", "string", t.day + " · YYYY-MM-DD"],
+                            ].concat(nutrients, [
+                                ["weight_kg", amount, t.weight + " (kg)"],
+                                [
+                                    "active_calories_kcal",
+                                    amount,
+                                    t.activity + " (kcal)",
+                                ],
+                                ["goals", "object", t.goals],
+                            ]),
+                        ),
+                        el("h3", { text: "days[].goals · " + t.goals }),
+                        table(nutrients),
+                    ],
+                    true,
+                ),
+                group("JSON · 200", code(JSON.stringify(example, null, 2))),
+                group(
+                    "HTTP · 400 / 401 / 403 / 429 / 503",
+                    table([
+                        ["ok", "boolean", "false"],
+                        ["error", "string", t.errorCode],
+                        ["message", "string", t.message],
+                    ]),
+                ),
+                row([
+                    button(t.title, load),
+                    el("a", {
+                        href: "/api/v1/openapi.json",
+                        target: "_blank",
+                        rel: "noopener",
+                        text: "OpenAPI JSON ↗",
+                    }),
+                ]),
+            ]);
+        }
+        overview();
+    }
+    document.querySelectorAll("[data-dash-api]").forEach(function (trigger) {
+        trigger.addEventListener("click", function (event) {
+            event.preventDefault();
+            if (trigger.closest("#site-menu"))
+                document.getElementById("menu-btn").focus();
+            openApi();
+        });
+    });
     function pageHead(opts) {
         var attrs = { class: "dash-head" };
         if (opts.aria) attrs["aria-label"] = opts.aria;
