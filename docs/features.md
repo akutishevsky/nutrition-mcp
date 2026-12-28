@@ -37,7 +37,8 @@ Today's summary can offer a plan when you are **at least 100 kcal over** after a
 
 The same data is also on a web dashboard at [nutrition-mcp.com/dashboard](https://nutrition-mcp.com/dashboard) (and `/{locale}/dashboard` in the other site languages). Sign in with the account your AI app uses, through the same sign-in page; there is no separate account. It has four tabs — **Today**, **History** (a calendar and search over meals and saved meals), **Trends** and **Body** (weight and measurements) — and the cards are the in-chat widgets, fed by the same tools. It refreshes itself every minute while the tab is visible. Every other page of the site links to it from the header (next to **Connect**) and the phone menu, and the landing page points to it from the examples section.
 
-- **Read-only:** nothing is logged, changed or deleted from the dashboard; changes still go through your AI app. Reading data there does not count as a tool call, so it adds no telemetry rows.
+- **Logs are read-only:** no log or goal can be added, changed or deleted from the dashboard; those changes still go through your AI app. Reading data there does not count as a tool call, so it adds no telemetry rows.
+- **API keys:** the **API** button in the header (or the phone menu) opens a reference for the personal read API and lets you create and revoke up to five personal keys, so an app of your own can read your daily totals. See [personal-read-api.md](personal-read-api.md).
 - **Session:** a strictly necessary `__Host-nm_dash` cookie holding a random value, stored on the server only as a hash. A session ends after 7 days without use, 30 days after sign-in at the latest, or at once on **Sign out**; deleting your account ends it too. Each session is a `dashboard_session` row in `connections.csv`.
 - **No analytics:** the dashboard pages load no analytics and show no cookie banner, and they are not indexed by search engines.
 

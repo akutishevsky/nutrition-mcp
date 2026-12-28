@@ -139,13 +139,25 @@ async function reportPlanToModel(api, result) {
     }
 }
 
+// The panel on screen and the `_meta` it was built from. A host may paint the
+// same result again (ChatGPT's openai:set_globals). That `_meta` is older than
+// anything the user has saved or typed since, so the same panel goes back in.
+let mountedPlan = null;
+
 function mountRebalance(root, api, p, date, intake, goal, credit) {
     if (!validRebalance(p, date, intake, goal, credit)) return;
+    const source = JSON.stringify(p);
+    if (mountedPlan?.source !== source)
+        mountedPlan = { source, attach: rebalancePanel(api, p, date) };
+    mountedPlan.attach(root);
+}
+
+function rebalancePanel(api, p, date) {
     const S = T.rebalance;
     const block = document.createElement("section");
     block.className = "rb";
-    root.appendChild(block);
-    const hero = root.querySelector(".gcard");
+    let hero,
+        open = false;
     function expire() {
         hero.hidden = false;
         block.remove();
@@ -165,6 +177,7 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
         values,
         busy = false;
     const reflow = (html, editing = false, focus = true) => {
+        open = editing;
         hero.hidden = editing;
         block.classList.toggle("editing", editing);
         block.innerHTML = html;
@@ -411,5 +424,13 @@ function mountRebalance(root, api, p, date, intake, goal, credit) {
             busy = false;
         }
     }
-    summary(false);
+    let drawn = false;
+    return (root) => {
+        hero = root.querySelector(".gcard");
+        // Above the bridge's footer, which is already there on a late mount.
+        root.insertBefore(block, root.querySelector("[data-widget-footer]"));
+        if (!drawn) summary(false);
+        drawn = true;
+        hero.hidden = open;
+    };
 }

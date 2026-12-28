@@ -19,7 +19,7 @@
 // src/copy/dashboard.<locale>.ts per locale, so typecheck refuses a locale
 // that forgot the copy. dashboardFor() still falls back to English.
 //
-// Do not promise anything the server does not do: the dashboard only reads.
+// Health records are read-only. Users can manage their personal API keys.
 // (Pairing with a meal partner is a page of its own, src/copy/partner.ts.)
 
 import type { SiteLocale } from "../routes.js";
@@ -43,7 +43,64 @@ export type DashboardMeasurementKind =
     | "thigh"
     | "calf";
 
+const KEY_COPY = {
+    catalog: "Supported APIs",
+    days: "Daily summaries",
+    params: "Request",
+    dates: "Set API_KEY to your personal key. Both start and end are required (YYYY-MM-DD). Include up to 31 days in your account time zone, counting both dates.",
+    field: "Field",
+    type: "Type",
+    required: "Required",
+    returned: "Returned",
+    meaning: "Meaning",
+    yes: "Yes",
+    always: "Always",
+    enabled: "When alcohol tracking is on",
+    start: "Start date",
+    end: "End date",
+    zone: "Account time zone, default",
+    day: "Local date",
+    energy: "Calories",
+    protein: "Protein",
+    carbs: "Carbohydrates",
+    fat: "Fat",
+    water: "Water",
+    alcohol: "Alcohol",
+    weight: "Last weigh-in of the day",
+    activity: "Active calories before credit",
+    goals: "Daily targets before activity credit",
+    errorCode: "Error code",
+    message: "Error description",
+    response: "Response fields · 200",
+    fields: "Days are ordered earliest first. Missing amounts are null. Zero stays 0.",
+    title: "API keys",
+    back: "Back",
+    close: "Close",
+    loading: "Loading…",
+    active: "Active · {n}/5",
+    name: "Key name",
+    create: "Create key",
+    created: "Created",
+    used: "Last used",
+    never: "Never used",
+    expires: "Expires",
+    expired: "Expired",
+    revoke: "Revoke",
+    confirm:
+        "Revoke “{name}”? Apps using it will lose access immediately. This cannot be undone.",
+    cancel: "Cancel",
+    once: "Copy this key now. You won’t see it again. Keep it private.",
+    copy: "Copy key",
+    copied: "Copied",
+    manual: "Select and copy the key manually.",
+    done: "Done",
+    limit: "Revoke an active key to create another.",
+    wait: "Too many requests. Try again later.",
+    error: "Couldn’t complete the request. Refresh the list and check your keys.",
+    info: "Anyone with a key can read your entire daily summary history, including weight and, if tracked, alcohol, up to 31 days per request. Keys expire after 7 days without a successful read.",
+};
 export interface DashboardDoc {
+    keys: typeof KEY_COPY;
     meta: {
         /** `<title>`. */
         title: string;
@@ -203,6 +260,7 @@ export interface DashboardDoc {
 }
 
 export const DASHBOARD_EN: DashboardDoc = {
+    keys: KEY_COPY,
     meta: {
         title: "Nutrition MCP — Dashboard",
         description:
