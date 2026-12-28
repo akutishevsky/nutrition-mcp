@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { DASHBOARD_EN } from "./copy/dashboard.js";
 import { createPersonalApi } from "./personal-api.js";
+import { HTML_LANG, SITE_LOCALES, type SiteLocale } from "./routes.js";
 
-// Runs public/dashboard.js itself against a fake DOM and a fake API, and
-// drives its API dialog: the endpoint reference and the personal keys. The
-// dashboard behind it is an account with nothing logged. Only the DOM the
-// script uses is here.
+// Runs public/dashboard.js itself against a fake DOM and a fake API. Most tests
+// drive its API dialog: the endpoint reference and the personal keys, over an
+// account with nothing logged. The last ones play the framed widgets, to see
+// what the page sends them. Only the DOM the script uses is here.
 
 const SCRIPT = readFileSync(
     new URL("../public/dashboard.js", import.meta.url),
@@ -15,6 +16,7 @@ const SCRIPT = readFileSync(
 const T = DASHBOARD_EN.keys;
 const RETRY = DASHBOARD_EN.error.retry;
 const KEYS = "/api/dashboard/api-keys";
+const TOOL = "/api/dashboard/tool/";
 
 /* ---------------- the DOM ---------------- */
 
@@ -55,6 +57,13 @@ class El extends Target {
     disabled = false;
     open = false;
     classList = { add() {}, remove() {} };
+    /** An iframe's window: what the page posts to it. */
+    contentWindow = {
+        got: [] as any[],
+        postMessage(message: any) {
+            this.got.push(message);
+        },
+    };
     constructor(
         public tag: string,
         private doc: { active: El | null },
@@ -153,6 +162,9 @@ let server: {
     refuse: number | null;
     /** Key changes wait for this before they are answered. */
     gate: Promise<void> | null;
+    /** The language saved in chat, sent with every tool result. Null is an
+     *  account with nothing logged, which runs no tools. */
+    savedLocale: string | null;
     calls: { method: string; path: string; body: any }[];
 };
 beforeEach(() => {
@@ -161,6 +173,7 @@ beforeEach(() => {
         timezone: "Europe/Kyiv",
         refuse: null,
         gate: null,
+        savedLocale: null,
         calls: [],
     };
 });
@@ -203,7 +216,18 @@ async function api(path: string, init: { method?: string; body?: string }) {
     if (path === "/api/dashboard/session")
         return json({ csrf: "csrf-1", timezone: server.timezone });
     if (path === "/api/dashboard/status")
-        return json({ today: "2026-12-28", hasData: false });
+        return json({
+            today: "2026-12-28",
+            hasData: server.savedLocale !== null,
+        });
+    if (path.startsWith(TOOL))
+        return json({
+            structuredContent: {
+                tool: path.slice(TOOL.length).split("?")[0],
+                locale: server.savedLocale,
+            },
+            _meta: { note: "kept" },
+        });
     return json({});
 }
 
@@ -215,7 +239,7 @@ async function settle() {
     for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
 }
 
-function buildDocument() {
+function buildDocument(locale: SiteLocale = "en") {
     const focus = { active: null as El | null };
     const body = new El("body", focus);
     const place = (tag: string, attrs: Record<string, string>) => {
@@ -225,8 +249,8 @@ function buildDocument() {
         return n;
     };
     place("script", { id: "dash-strings" }).textContent = JSON.stringify({
-        locale: "en",
-        lang: "en",
+        locale,
+        lang: HTML_LANG[locale],
         strings: DASHBOARD_EN,
     });
     place("main", { id: "main" });
@@ -534,4 +558,80 @@ describe("the endpoint reference", () => {
                 ),
             );
     });
+});
+
+describe("the framed widgets", () => {
+    /** The Today view, with every widget frame past its handshake. */
+    async function openWidgets(locale: SiteLocale) {
+        const { document, body } = buildDocument(locale);
+        const window = new Target();
+        runScript(document, window);
+        await settle();
+        const frames = body.byTag("iframe").map((n) => n.contentWindow);
+        const say = (source: object, data: object) =>
+            void window.fire("message", { source, data });
+        for (const frame of frames) {
+            say(frame, {
+                id: 1,
+                method: "ui/initialize",
+                params: { appInfo: {}, protocolVersion: "2026-01-26" },
+            });
+            say(frame, { method: "ui/notifications/initialized" });
+        }
+        return { frames, say };
+    }
+    const TOOLS = [
+        "get_digest",
+        "get_goal_progress",
+        "get_nutrition_summary",
+        "get_trends",
+        "get_weight_trends",
+    ];
+
+    // Widgets prefer the result's locale to the host's, and the server fills it
+    // with the language saved in chat.
+    test.each([...SITE_LOCALES])(
+        "speak the page's language, not the one saved in chat: %s",
+        async (locale) => {
+            server.savedLocale = locale === "de" ? "en" : "de";
+            const { frames, say } = await openWidgets(locale);
+
+            const results = frames.map(
+                (f) =>
+                    f.got.find(
+                        (m) => m.method === "ui/notifications/tool-result",
+                    )?.params,
+            );
+            expect(
+                results.map((r) => r?.structuredContent.tool).sort(),
+            ).toEqual(TOOLS);
+            for (const r of results) {
+                expect(r.structuredContent.locale).toBe(locale);
+                expect(r._meta).toEqual({ note: "kept" });
+            }
+
+            // For a user who saved no language, the bridge takes the host's.
+            for (const f of frames)
+                expect(
+                    f.got.find((m) => m.id === 1).result.hostContext.locale,
+                ).toBe(HTML_LANG[locale]);
+
+            // A tool a widget runs itself answers in the page's language too.
+            for (const [i, name] of TOOLS.entries())
+                say(frames[0]!, {
+                    id: `call-${i}`,
+                    method: "tools/call",
+                    params: { name },
+                });
+            await settle();
+            for (const [i, tool] of TOOLS.entries())
+                expect(
+                    frames[0]!.got.find((m) => m.id === `call-${i}`)?.result,
+                ).toEqual({
+                    structuredContent: { tool, locale },
+                    _meta: { note: "kept" },
+                    content: [],
+                });
+        },
+    );
 });
