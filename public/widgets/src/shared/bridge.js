@@ -116,6 +116,7 @@ function initWidget(config) {
         // The dashboard has no chat to "ask" in, and its own card frames this.
         if (isDashboardHost()) return;
         const foot = document.createElement("div");
+        foot.setAttribute("data-widget-footer", "");
         // render() has just called setLocale(), so T is this payload's locale.
         foot.textContent = T.bridge.settingsFooter;
         foot.style.cssText =
