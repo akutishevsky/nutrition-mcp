@@ -380,6 +380,7 @@ export async function saveCalorieRebalance(
     if (typeof data !== "string")
         throw new ToolError(
             "The day or records changed. A fresh daily summary has the current values.",
+            { category: "calorie_plan_refused" },
         );
     return data;
 }
