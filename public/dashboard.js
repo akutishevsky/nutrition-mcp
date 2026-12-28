@@ -508,7 +508,13 @@
             meta = Object.assign({}, meta);
             delete meta[MEASUREMENTS_META_KEY];
         }
-        var p = { structuredContent: r.structuredContent };
+        // Widgets prefer the tool result's locale over the host context.
+        // Follow the selected page language without changing the chat preference.
+        var p = {
+            structuredContent: Object.assign({}, r.structuredContent, {
+                locale: LOCALE,
+            }),
+        };
         if (meta) p._meta = meta;
         return p;
     }
