@@ -1,0 +1,3 @@
+# GitHub reads this file from the pull request's base branch, so it must be on
+# both dev and main to request reviews on PRs to either.
+* @akutishevsky

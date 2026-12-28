@@ -1,3 +1,5 @@
+import { DASHBOARD } from "./copy/dashboard.js";
+import { translationOverlays } from "./copy/translations.js";
 import { test, expect } from "bun:test";
 import { INDEX } from "./copy/index.js";
 import {
@@ -10,6 +12,7 @@ import {
 } from "./copy/tools.js";
 import { chromeFor } from "./copy/chrome.js";
 import { altUiFor } from "./copy/alt-ui.js";
+import { ALTERNATIVES_COPY } from "./copy/alternatives.js";
 import {
     PRIVACY,
     TERMS,
@@ -51,8 +54,9 @@ import { esc } from "../scripts/site-partials.js";
 const normalize = (s: string) =>
     s
         .replace(/\s+/g, " ")
-        .replace(/&amp;/g, "&")
         .replace(/&#39;|&rsquo;/g, "'")
+        // Last, so a double-escaped "&amp;#39;" stays visible as a mismatch.
+        .replace(/&amp;/g, "&")
         .trim();
 
 const index = await Bun.file("./public/index.html").text();
@@ -191,6 +195,45 @@ test("the Cronometer page says its caffeine column crosses over", async () => {
     expect(html).not.toContain("caffeine from Open Food Facts");
 });
 
+// Cronometer has an official (read-only) MCP server and MyFitnessPal an
+// official ChatGPT app, so the shared "no official MCP server" template is
+// wrong for the first and incomplete for the second. A locale missing the
+// override would quietly fall back to English.
+test("Cronometer and MyFitnessPal pages describe their official AI offering in every locale", async () => {
+    const en = ALTERNATIVES_COPY.en!;
+    for (const locale of SITE_LOCALES) {
+        const copy = ALTERNATIVES_COPY[locale]!;
+        const ui = altUiFor(locale);
+        const dir = locale === "en" ? "./public" : `./public/${locale}`;
+        for (const [slug, file, name] of [
+            ["cronometer-mcp", "cronometer", "Cronometer"],
+            ["myfitnesspal-mcp", "myfitnesspal", "MyFitnessPal"],
+        ] as const) {
+            const status = copy[slug].mcpStatus!;
+            for (const [key, value] of Object.entries(en[slug].mcpStatus!)) {
+                const own = status[key as keyof typeof status];
+                expect(own, `${locale} ${slug} ${key}`).toBeTruthy();
+                if (locale !== "en") {
+                    expect(own, `${locale} ${slug} ${key}`).not.toBe(value);
+                }
+            }
+            const html = await Bun.file(
+                `${dir}/alternatives/${file}.html`,
+            ).text();
+            expect(html).toContain(status.answerBodyHtml!);
+            expect(html).not.toContain(
+                ui.app.answerBodyHtml.replaceAll("{app}", name),
+            );
+        }
+        const cronometer = await Bun.file(
+            `${dir}/alternatives/cronometer.html`,
+        ).text();
+        expect(cronometer).not.toContain(
+            ui.app.answerTitle.replaceAll("{app}", "Cronometer"),
+        );
+    }
+});
+
 // What `export_all_data` puts in the ZIP. Every page now makes some version of
 // an "everything" claim — the landing page's export card, its trust badge,
 // llms.txt, the tool card, and the switching-cost card on all six comparison
@@ -216,6 +259,7 @@ const ARCHIVE_FILES = [
     "account.csv",
     "telemetry.csv",
     "connections.csv",
+    "personal_api_keys.csv",
     "health_sync.csv",
     "partner.csv",
     "README.txt",
@@ -654,6 +698,25 @@ test("every landing page carries the /wrapped sticker and its season script", as
     );
 });
 
+/** The params of one tool that a locale leaves without prose. */
+function missingParamProse(
+    locale: string,
+    tool: (typeof TOOLS)[number],
+    params: Record<string, string>,
+): string[] {
+    const missing: string[] = [];
+    for (const param of tool.params) {
+        const text = params[param.name];
+        const english = TOOLS_COPY.en!.tools[tool.name]!.params[param.name];
+        if (typeof text !== "string") {
+            missing.push(`${locale}: ${tool.name}.${param.name}`);
+        } else if (english && text.trim() === "") {
+            missing.push(`${locale}: ${tool.name}.${param.name} (empty)`);
+        }
+    }
+    return missing;
+}
+
 // scripts/gen-tools.ts renders `prose.params[p.name] ?? ""`, so a param added
 // to TOOLS but forgotten in one locale file renders as a bare name with no
 // description — silently, since ToolProse.params is a plain Record and no
@@ -674,18 +737,7 @@ test("every /tools param has prose in every locale", () => {
                 missing.push(`${locale}: ${tool.name}`);
                 continue;
             }
-            for (const param of tool.params) {
-                const text = prose.params[param.name];
-                const english =
-                    TOOLS_COPY.en!.tools[tool.name]!.params[param.name];
-                if (typeof text !== "string") {
-                    missing.push(`${locale}: ${tool.name}.${param.name}`);
-                } else if (english && text.trim() === "") {
-                    missing.push(
-                        `${locale}: ${tool.name}.${param.name} (empty)`,
-                    );
-                }
-            }
+            missing.push(...missingParamProse(locale, tool, prose.params));
         }
     }
     expect(missing).toEqual([]);
@@ -698,8 +750,8 @@ test("every /tools param has prose in every locale", () => {
 // get_profile left stale counts behind that only a grep caught. So the set of
 // names in TOOLS must equal the `server.registerTool()` names in src/mcp.ts
 // (scraped from source rather than imported: building the server needs
-// Supabase credentials), and every count field must name that many. README's
-// table and the directory listing are still checked by hand.
+// Supabase credentials), and every count field must name that many. The
+// directory listing is still checked by hand.
 test("the registered tool set and every hand-typed tool count agree", async () => {
     const parts = [await Bun.file("./src/mcp.ts").text()];
     for await (const file of new Bun.Glob("*.ts").scan({
@@ -876,6 +928,19 @@ test("every locale's privacy policy names the contact, region and terms; its ter
     expect(missing).toEqual([]);
 });
 
+test("each dashboard translates key management and explains key retention in its privacy policy", () => {
+    for (const locale of SITE_LOCALES) {
+        const copy = DASHBOARD[locale].keys;
+        if (locale !== "en")
+            expect(translationOverlays("dashboard")[locale]?.keys).toEqual(
+                copy,
+            );
+        expect(copy.active).toContain("{n}");
+        expect(copy.confirm).toContain("{name}");
+        expect(allText(PRIVACY[locale]!)).toContain("personal_api_keys.csv");
+    }
+});
+
 // The web dashboard's session cookie is the one persistent first-party cookie
 // the site sets for a signed-in user, so the policy must name it in every
 // locale, along with the dashboard itself; the terms must say it exists.
@@ -907,16 +972,17 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["December 20, 2026", "December 20, 2026"],
-        de: ["20. Dezember 2026", "20. Dezember 2026"],
-        es: ["20 de diciembre de 2026", "20 de diciembre de 2026"],
-        fr: ["20 décembre 2026", "20 décembre 2026"],
-        nl: ["20 december 2026", "20 december 2026"],
-        pl: ["20 grudnia 2026", "20 grudnia 2026"],
-        it: ["20 dicembre 2026", "20 dicembre 2026"],
-        uk: ["20 грудня 2026 року", "20 грудня 2026 року"],
-        ja: ["2026年12月20日", "2026年12月20日"],
-        tr: ["20 Aralık 2026", "20 Aralık 2026"],
+        en: ["December 28, 2026", "December 28, 2026"],
+        de: ["28. Dezember 2026", "28. Dezember 2026"],
+        es: ["28 de diciembre de 2026", "28 de diciembre de 2026"],
+        fr: ["28 décembre 2026", "28 décembre 2026"],
+        nl: ["28 december 2026", "28 december 2026"],
+        pl: ["28 grudnia 2026", "28 grudnia 2026"],
+        it: ["28 dicembre 2026", "28 dicembre 2026"],
+        uk: ["28 грудня 2026 року", "28 грудня 2026 року"],
+        zh: ["2026年12月28日", "2026年12月28日"],
+        ja: ["2026年12月28日", "2026年12月28日"],
+        tr: ["28 Aralık 2026", "28 Aralık 2026"],
     };
     expect(dates).toEqual(expected);
 });
@@ -1012,6 +1078,12 @@ const BRIEF13: Record<
         aggregateStats: "щонайменше три профілі",
         oldCarveOut: "зберігає строк дії, з яким його видали",
     },
+    zh: {
+        healthConsent: "饮酒记录等健康数据",
+        regions: "制裁和出口管制法律",
+        aggregateStats: "至少三个用户",
+        oldCarveOut: "保留签发时的有效期",
+    },
     ja: {
         healthConsent: "健康データにあたります",
         regions: "制裁および輸出管理",
@@ -1105,6 +1177,12 @@ const GOALS_HISTORY: Record<
         access: "цілі та історія їхніх змін",
         terms: "історії цілей",
     },
+    zh: {
+        dated: "保留一份注明日期的副本",
+        stored: "目标及其更改历史记录",
+        access: "目标和目标更改历史记录",
+        terms: "目标历史记录",
+    },
     ja: {
         dated: "目標が変わるたびに日付付きの控えも保存し",
         stored: "目標とその変更履歴、プロフィール設定",
@@ -1137,6 +1215,67 @@ test("every locale's privacy policy and terms name the goals history", () => {
     expect(problems).toEqual([]);
 });
 
+// Weekly calorie plan (nutrition_goals.rebalance): the Goals bullet says what is
+// stored once it is switched on, and the partner paragraph says a partner does
+// not see the reductions, in every locale.
+const CALORIE_PLAN: Record<SiteLocale, { plan: string; notShared: string }> = {
+    en: {
+        plan: "If you switch on the optional weekly calorie plan",
+        notShared: "any temporary calorie reductions",
+    },
+    de: {
+        plan: "Wenn du den optionalen wöchentlichen Kalorienplan einschaltest",
+        notShared: "etwaige vorübergehende Kalorienabzüge",
+    },
+    es: {
+        plan: "Si activas el plan semanal de calorías opcional",
+        notShared: "cualquier reducción temporal de calorías",
+    },
+    fr: {
+        plan: "Si tu actives le plan calorique hebdomadaire facultatif",
+        notShared: "tes éventuelles réductions temporaires de calories",
+    },
+    it: {
+        plan: "Se attivi il piano calorico settimanale facoltativo",
+        notShared: "le eventuali riduzioni temporanee delle calorie",
+    },
+    ja: {
+        plan: "任意の週間カロリープランをオンにした場合は",
+        notShared: "一時的なカロリー目標の引き下げ",
+    },
+    nl: {
+        plan: "Als je het optionele wekelijkse calorieplan inschakelt",
+        notShared: "eventuele tijdelijke calorieverlagingen",
+    },
+    pl: {
+        plan: "Jeśli włączysz opcjonalny tygodniowy plan kalorii",
+        notShared: "ewentualnych tymczasowych obniżek kalorii",
+    },
+    tr: {
+        plan: "İsteğe bağlı haftalık kalori planını açarsan",
+        notShared: "varsa geçici kalori azalmalarını",
+    },
+    uk: {
+        plan: "Якщо ти ввімкнеш необов’язковий тижневий план калорій",
+        notShared: "будь-яких тимчасових зменшень калорій",
+    },
+    zh: {
+        plan: "如果你开启可选的每周热量计划",
+        notShared: "任何临时热量下调",
+    },
+};
+
+test("every locale's privacy policy names the weekly calorie plan and keeps it from a partner", () => {
+    const missing: string[] = [];
+    for (const locale of SITE_LOCALES) {
+        const { plan, notShared } = CALORIE_PLAN[locale];
+        const privacy = allText(PRIVACY[locale]!);
+        if (!privacy.includes(plan)) missing.push(`${locale}: stored plan`);
+        if (!privacy.includes(notShared)) missing.push(`${locale}: partner`);
+    }
+    expect(missing).toEqual([]);
+});
+
 // Nutrient sources (nutrient_sources, source_detail on meals, meal_items,
 // saved_meals and saved_meal_items): each nutrient value records where it came
 // from, and the export carries that, so the Access and portability bullet must
@@ -1151,6 +1290,7 @@ const NUTRIENT_SOURCES_ACCESS: Record<SiteLocale, string> = {
     nl: "de herkomst van elke voedingswaarde",
     pl: "pochodzenie każdej wartości odżywczej",
     uk: "походження кожного поживного значення",
+    zh: "每个营养值的来源",
     ja: "各栄養値の出典",
     tr: "her besin değerinin kaynağıyla",
 };
@@ -1269,6 +1409,14 @@ const SAVED_MEALS: Record<
         deleteAccount: "твої прийоми їжі, збережені страви, воду",
         altCard: "прийоми їжі, збережені страви, вода",
     },
+    zh: {
+        stored: "名称、描述、默认膳食类型",
+        access: "常用餐食 (saved_meals.csv)",
+        terms: "常用餐食及食材",
+        rectification: "常用餐食或计划餐食",
+        deleteAccount: "饮食记录、常用餐食、水",
+        altCard: "饮食记录、常用餐食",
+    },
     ja: {
         stored: "名前を付けて保存した食事の、名前、説明、既定の食事の種類、1食分あたりの数値",
         access: "保存した食事（saved_meals.csv）",
@@ -1339,6 +1487,7 @@ const SEARCH_MEALS_SAVED: Record<SiteLocale, string> = {
     nl: "opgeslagen maaltijden waarvan de naam, beschrijving of ingrediënten overeenkomen",
     pl: "zapisane posiłki, których nazwa, opis lub składniki pasują",
     uk: "збережені страви, чия назва, опис чи інгредієнти збігаються",
+    zh: "名称、描述或成分相匹配的餐食",
     ja: "名前・説明・材料が一致する保存した食事",
     tr: "adı, açıklaması ya da malzemeleri eşleşen kayıtlı yemeklerini",
 };
@@ -1656,7 +1805,7 @@ test("the English troubleshooting copy states the limits in the code", () => {
 test("the ban cap is still the hour every locale's prose names", () => {
     // PINNED_DIGITS can't pin the cap: every locale writes it as "an hour" in
     // words. A different last BAN_DURATIONS_MS entry means rewriting that
-    // phrase in all 10 tools*.ts files (and README), not just English.
+    // phrase in every translations/<locale>.json, not just English.
     expect(LAST_BAN, "update 'at most an hour' in every locale").toBe("60");
 });
 
@@ -1881,6 +2030,7 @@ const LANDING_SAVED_MEALS: Record<
     pl: { saved: "zapisan", ingredient: "składnik" },
     it: { saved: "salvat", ingredient: "ingredient" },
     uk: { saved: "збережен", ingredient: "інгредієнт" },
+    zh: { saved: "保存", ingredient: "成分" },
     ja: { saved: "保存", ingredient: "材料" },
     tr: { saved: "kayıtlı", ingredient: "malzeme" },
 };
@@ -1970,6 +2120,7 @@ const LANDING_TRACK_SATURATED = {
     pl: /nasycon/,
     it: /saturi/,
     uk: /насичен/,
+    zh: /饱和/,
     ja: /飽和/,
     tr: /doymuş/,
 };
@@ -2090,12 +2241,15 @@ const COPY_SOURCES = await (async () => {
             await Bun.file(`./src/copy/${file}`).text(),
         ]);
     out.push(["README.md", await Bun.file("./README.md").text()]);
+    // The user-facing docs that README's detail moved to.
+    for await (const file of new Bun.Glob("*.md").scan({ cwd: "./docs" }))
+        out.push([`docs/${file}`, await Bun.file(`./docs/${file}`).text()]);
     out.push(["public/llms.txt", await Bun.file("./public/llms.txt").text()]);
     out.push(["server.json", await Bun.file("./server.json").text()]);
     return out;
 })();
 
-test("no copy source, README, llms.txt or server.json says USDA verifies, certifies or endorses anything", () => {
+test("no copy source, README, docs page, llms.txt or server.json says USDA verifies, certifies or endorses anything", () => {
     const problems: string[] = [];
     for (const [file, text] of COPY_SOURCES)
         for (const m of text.matchAll(/USDA/g)) {
@@ -2441,4 +2595,23 @@ test("partner.js sets text only, asks inside the page and logs nothing", async (
             banned,
             used: false,
         });
+});
+
+test("Chinese landing examples translate the dialogue and preserve card and speaker identifiers", () => {
+    const en = INDEX.en!;
+    const zh = INDEX.zh!;
+    expect(zh.hero.chat.exchanges.map((e) => [e.card, e.meal?.type])).toEqual(
+        en.hero.chat.exchanges.map((e) => [e.card, e.meal?.type]),
+    );
+    for (const [i, slide] of zh.examples.slides.entries()) {
+        const source = en.examples.slides[i]!;
+        expect(slide.id).toBe(source.id);
+        expect(slide.title).toMatch(/\p{Script=Han}/u);
+        expect(slide.messages.map((m) => m.from)).toEqual(
+            source.messages.map((m) => m.from),
+        );
+        expect(slide.messages.some((m) => /\p{Script=Han}/u.test(m.text))).toBe(
+            true,
+        );
+    }
 });

@@ -89,6 +89,7 @@ const QUOTES: Record<SiteLocale, [open: string, close: string]> = {
     pl: ["„", "”"],
     it: ["«", "»"],
     uk: ["«", "»"],
+    zh: ["“", "”"],
     ja: ["「", "」"],
     tr: ["“", "”"],
 };
@@ -98,8 +99,6 @@ const QUOTES: Record<SiteLocale, [open: string, close: string]> = {
  * "tools: troubleshooting mailto" rule rewrites it on forks, which is why
  * the anchor must never be followed by a newline. */
 const CONTACT_EMAIL = "anton@nutrition-mcp.com";
-
-const attr = (s: string) => esc(s).replace(/"/g, "&quot;");
 
 // Page-layout CSS on top of the shared Dawn tokens and `.nm-*` primitives
 // in styles.css. Every colour is a token, so dark mode follows the shared
@@ -1121,7 +1120,7 @@ ${nav(locale, suffix, suffix, { blobs: "compact" })}
             </section>
 ${notice ? `\n            <div class="translation-notice-band">\n${notice}\n            </div>\n` : ""}
             <div class="tools-main">
-                <nav class="tools-cats" aria-label="${attr(categoriesLabel(doc))}">
+                <nav class="tools-cats" aria-label="${esc(categoriesLabel(doc))}">
                     <div class="tools-cats-scroll">
                         ${chips}
                     </div>

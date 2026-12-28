@@ -208,6 +208,61 @@
             "goals": "Hedef durumu",
             "weight": "Kilo trendi",
             "trends": "Trendler"
+        },
+        "keys": {
+            "title": "API anahtarları",
+            "back": "Geri",
+            "close": "Kapat",
+            "loading": "Yükleniyor…",
+            "active": "Etkin · {n}/5",
+            "name": "Anahtar adı",
+            "create": "Oluştur",
+            "created": "Oluşturulma",
+            "used": "Son kullanım",
+            "never": "Hiç kullanılmadı",
+            "expires": "Bitiş",
+            "expired": "Süresi doldu",
+            "revoke": "İptal et",
+            "confirm": "“{name}” iptal edilsin mi? Bu anahtarı kullanan uygulamalar erişimi hemen kaybeder. Bu işlem geri alınamaz.",
+            "cancel": "Vazgeç",
+            "once": "Anahtarı şimdi kopyala. Tekrar gösterilmeyecek. Gizli tut.",
+            "copy": "Kopyala",
+            "copied": "Kopyalandı",
+            "manual": "Anahtarı elle seçip kopyala.",
+            "done": "Bitti",
+            "limit": "Yeni bir anahtar oluşturmak için etkin anahtarlardan birini iptal et.",
+            "wait": "Çok fazla istek. Daha sonra tekrar dene.",
+            "error": "İstek başarısız. Listeyi yenileyip anahtarlarını kontrol et.",
+            "info": "Anahtarı olan herkes, kilon ve takip ediyorsan alkol dahil, tüm günlük özetlerini istek başına 31 güne kadar okuyabilir. 7 gün boyunca başarılı okuma olmazsa anahtarın süresi dolar.",
+            "days": "Günlük özetler",
+            "params": "İstek",
+            "dates": "Anahtarı API_KEY değişkenine kaydet. start ve end zorunludur (YYYY-MM-DD). Hesabın saat diliminde iki tarih dahil en fazla 31 gün seçebilirsin.",
+            "response": "Yanıt alanları · 200",
+            "fields": "Tarihler artan sıradadır. Eksik değerler null olur, 0 korunur.",
+            "catalog": "Desteklenen API’ler",
+            "field": "Alan",
+            "type": "Tür",
+            "required": "Zorunlu",
+            "returned": "Döner",
+            "meaning": "Anlamı",
+            "yes": "Evet",
+            "always": "Her zaman",
+            "enabled": "Alkol takibi açıksa",
+            "start": "Başlangıç tarihi",
+            "end": "Bitiş tarihi",
+            "zone": "Hesap saat dilimi, varsayılan",
+            "day": "Yerel tarih",
+            "energy": "Kalori",
+            "protein": "Protein",
+            "carbs": "Karbonhidrat",
+            "fat": "Yağ",
+            "water": "Su",
+            "alcohol": "Alkol",
+            "weight": "Günün son tartımı",
+            "activity": "Aktivite kredisi öncesi aktif kalori",
+            "goals": "Aktivite kredisi öncesi günlük hedefler",
+            "errorCode": "Hata kodu",
+            "message": "Hata açıklaması"
         }
     },
     "healthSync": {
@@ -360,13 +415,13 @@
         },
         "hub": {
             "heroEyebrow": "MCP alternatifleri",
-            "heroTitleHtml": "Beslenme uygulamanın resmî bir <em>MCP sunucusu</em> yok.",
-            "heroLead": "MyFitnessPal, Cronometer ve Lose It! gibi uygulamalar, günlüğüne Claude veya ChatGPT üzerinden kayıt girmenin resmî bir yolunu sunmuyor. Nutrition MCP, yemekleri, makroları ve kiloyu yapay zekânla konuşarak takip etmenin ücretsiz ve açık kaynak yolu — geçmişini de içe aktarır.",
+            "heroTitleHtml": "Beslenme günlüğün, <em>yapay zekânın içinde</em>.",
+            "heroLead": "Claude veya ChatGPT üzerinden MyFitnessPal, Cronometer ya da Lose It! günlüğüne yemek kaydetmenin resmî bir yolunu bulamadık (Aralık 2026'da kontrol edildi). Nutrition MCP, yemekleri, makroları ve kiloyu yapay zekânla konuşarak takip etmenin ücretsiz ve açık kaynak yolu — geçmişini de içe aktarır.",
             "ctaSeeExamples": "Örnekleri gör",
             "appsEyebrow": "Şuradan geçiyorsan…",
             "appsTitle": "Şu an kullandığın uygulamayı seç",
             "appsSub": "Nutrition MCP bugün kullandığın takipçiyle nasıl kıyaslanıyor, kayıt tutmayı ve mevcut geçmişini yapay zekâna nasıl taşıyorsun, gör.",
-            "noAppNote": "Uygulamanı görmüyor musun? Beslenme uygulamalarının çoğu da resmî bir MCP sunucusu yayınlamıyor — hangisinden geçiyor olursan ol, Nutrition MCP aynı şekilde çalışır.",
+            "noAppNote": "Uygulamanı görmüyor musun? Hangisinden geçiyor olursan ol, Nutrition MCP aynı şekilde çalışır.",
             "requestComparisonLinkText": "Karşılaştırma talep et",
             "importEyebrow": "Geçmişini yanında getirmek",
             "importTitle": "Sıfırdan başlamak zorunda değilsin",
@@ -569,14 +624,14 @@
         "appDesc": "{app} için resmî MCP sunucusu yok mu? Nutrition MCP, yemekleri ve makroları Claude veya ChatGPT içinde kaydeder — ücretsiz, açık kaynak ve CSV dışa aktarma dosyanı içe aktarır.",
         "appOgDesc": "{app} için resmî bir MCP sunucusu yok. Nutrition MCP; yemekleri, makroları ve kiloyu Claude veya ChatGPT içinde kaydeden ücretsiz ve açık kaynak bir alternatif — {app} geçmişini de bir CSV dışa aktarma dosyasından içe aktarır.",
         "hubTitle": "Claude ve ChatGPT içinde MyFitnessPal ve Cronometer alternatifi",
-        "hubDesc": "MyFitnessPal, Cronometer ve Lose It! için resmî MCP sunucusu yok. Nutrition MCP; Claude ve ChatGPT için ücretsiz, açık kaynak bir alternatif, CSV içe aktarma ile.",
-        "hubOgDesc": "Beslenme uygulamanın resmî bir MCP sunucusu yok. Nutrition MCP, Claude veya ChatGPT içinde çalışan ücretsiz ve açık kaynak bir alternatif — geçmişini de bir CSV dışa aktarma dosyasından içe aktarır."
+        "hubDesc": "Nutrition MCP ile MyFitnessPal, Cronometer, Lose It! ve diğerlerini karşılaştır: Claude ve ChatGPT için ücretsiz, açık kaynak, CSV içe aktarmalı.",
+        "hubOgDesc": "Nutrition MCP, beslenme uygulamana Claude veya ChatGPT içinde çalışan ücretsiz ve açık kaynak bir alternatif — geçmişini de bir CSV dışa aktarma dosyasından içe aktarır."
     },
     "alternatives": {
         "myfitnesspal-mcp": {
-            "hubBlurb": "Resmî MCP sunucusu yok ve bazı özellikler için ücretli bir plan gerekiyor. Sohbet ederek kullandığın ücretsiz alternatife bak.",
+            "hubBlurb": "Herkese açık MCP sunucusu yok, ChatGPT uygulaması da yemek kaydetmiyor. Sohbet ederek kullandığın ücretsiz alternatife bak.",
             "cons": [
-                "Resmî MCP sunucusu yok — günlüğünü Claude veya ChatGPT içinden kaydedemezsin",
+                "Herkese açık MCP sunucusu yok, resmî ChatGPT uygulaması da günlüğüne kayıt giremiyor",
                 "Her öğe için veritabanında arama yapıp doğru kaydı seçmek",
                 "Barkod tarayıcı gibi bazı özellikler için ücretli bir plan gerekiyor",
                 "Ayrı bir uygulama ve hesap, ücretsiz sürümde reklamlarla"
@@ -608,12 +663,17 @@
                     "q": "MyFitnessPal besin veritabanı olmadan kaydetmek nasıl işliyor?",
                     "a": "Ne yediğini sade bir dille anlatırsın — “bol pirinçli bir tavuklu burrito kâsesi” — ve yapay zekân bunu kaydeder; genel besinler USDA FoodData Central değerlerini alır, eşleşme yoksa tahminler devreye girer. Arayıp duracağın, kullanıcıların girdiği milyonlarca kayıttan oluşan bir veritabanı yok ve hangisinin doğru olduğunu tahmin etmek de yok."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "MyFitnessPal için herkese açık bir MCP sunucusu yok, ChatGPT uygulaması da yemek kaydetmiyor. Nutrition MCP kaydeder: ücretsiz, açık kaynak, CSV içe aktarmalı.",
+                "answerBodyHtml": "Model Context Protocol (MCP), Claude ve ChatGPT gibi yapay zekâ asistanlarının dış araçlara bağlanmasını sağlayan açık standarttır. MyFitnessPal, kendin ekleyebileceğin bir MCP sunucusu yayınlamıyor. ChatGPT içinde tarif öneren, kalori ve makro hedefi hesaplayan resmî bir MyFitnessPal uygulaması var, ama günlüğüne yemek kaydedemiyor (Aralık 2026'da kontrol edildi). Yediklerini yapay zekânın kaydetmesini istiyorsan, Nutrition MCP tam olarak bunu yapar.",
+                "mcpA": "Herkese açık olan yok. ChatGPT içinde, tarifler ile kalori ve makro hedefleri sunan resmî bir MyFitnessPal uygulaması var, ama günlüğüne yemek kaydedemiyor. MyFitnessPal, Claude veya başka bir istemci için ekleyebileceğin bir MCP sunucusu da yayınlamıyor (Aralık 2026'da kontrol edildi). Topluluğun yaptığı bazı resmî olmayan sunucular var; bunlar MyFitnessPal tarafından geliştirilmiyor ve desteklenmiyor. Nutrition MCP ise MyFitnessPal CSV dışa aktarımını içe aktarabilen, bağımsız, ücretsiz ve açık kaynak bir takipçi."
+            }
         },
         "cronometer-mcp": {
-            "hubBlurb": "Resmî MCP sunucusu yok. Kalori ve makroları yapay zekânın içinde, sohbet ederek takip etmenin ücretsiz yoluna bak.",
+            "hubBlurb": "Resmî MCP sunucusu salt okunur; ChatGPT ve Cronometer Gold gerektiriyor. Yemekleri sohbet ederek kaydetmenin ücretsiz yoluna bak.",
             "cons": [
-                "Resmî MCP sunucusu yok — günlüğünü Claude veya ChatGPT içinden kaydedemezsin",
+                "Resmî MCP sunucusu, Gold abonelerine yönelik salt okunur bir ChatGPT eklentisini çalıştırıyor; yemek kaydedemiyor",
                 "Veritabanında arayarak, kayıt kayıt kaydetmek",
                 "Bazı özellikler ücretli Gold planı gerektiriyor",
                 "Her yemekte açman gereken ayrı bir uygulama"
@@ -645,7 +705,15 @@
                     "q": "Nutrition MCP, Cronometer kadar doğru mu?",
                     "a": "Hayır. Sohbete dayalı değerler Cronometer tarafındaki özenle derlenmiş, gram gram veritabanıyla örtüşmez. Genel besinlerde USDA FoodData Central değerleri eşleşme varsa kullanılır, yoksa tahminler devreye girer; paketli gıdalarda bir barkod sorgusu Open Food Facts üzerindeki etiket verisini kullanır. Bu kaynaklar da yanılabilir ve her rakamın kaynağı yanında gösterilir, bu yüzden önemli olan her şeyi doğrula. Takas ettiğin şey, çok daha az kayıt zahmeti karşılığında bir miktar hassasiyet."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "Cronometer MCP sunucusu salt okunur ve ChatGPT için. Nutrition MCP, yemekleri Claude veya ChatGPT içinde kaydeder: ücretsiz, açık kaynak, CSV içe aktarmalı.",
+                "heroLead": "Cronometer için resmî bir sunucu var ama yalnızca okuyor: Gold aboneleri için, günlük toplamları gören ve yemek kaydedemeyen bir ChatGPT eklentisi. Nutrition MCP, yemeklerini Claude veya ChatGPT içinde sohbet ederek kaydeder; hem ücretsiz hem açık kaynak.",
+                "answerTitle": "Evet, ama salt okunur ve ChatGPT için tasarlanmış.",
+                "answerBodyHtml": "Model Context Protocol (MCP), Claude ve ChatGPT gibi yapay zekâ asistanlarının dış araçlara bağlanmasını sağlayan açık standarttır. Cronometer, kendi MCP sunucusu üzerinden çalışan resmî bir ChatGPT eklentisi sunuyor. Bu eklenti Cronometer Gold aboneliği gerektiriyor, tek tek yiyecekleri veya öğünleri değil günlük toplamları görüyor ve günlüğe kayıt ekleyemiyor ya da değiştiremiyor. Cronometer eklentiyi yalnızca ChatGPT için anlatıyor; Claude için resmî bir bağlayıcı bulamadık (Aralık 2026'da kontrol edildi). Yediklerini yapay zekânın kaydetmesini istiyorsan, Nutrition MCP tam olarak bunu yapar.",
+                "mcpA": "Evet, ama sınırlı. Cronometer, kendi Model Context Protocol (MCP) sunucusu üzerinden çalışan resmî bir ChatGPT eklentisi sunuyor. Bu eklenti Gold aboneleri için, salt okunur ve tek tek yiyecekler ya da öğünler yerine günlük toplamları veriyor; yani yediklerini kaydedemiyor (Aralık 2026'da kontrol edildi). Topluluğun yaptığı resmî olmayan sunucular da var; bunlar Cronometer tarafından geliştirilmiyor ve desteklenmiyor. Nutrition MCP ise yemekleri sohbet ederek kaydeden ve Cronometer CSV dışa aktarımını içe aktarabilen, bağımsız, ücretsiz ve açık kaynak bir takipçi.",
+                "connectA": "Claude için resmî bir Cronometer bağlayıcısı bulamadık (Aralık 2026'da kontrol edildi): Cronometer, eklentisini yalnızca ChatGPT ve Gold aboneleri için anlatıyor. Claude üzerinden yemek kaydetmek için seçeneklerden biri Nutrition MCP: Claude dizininde yer alan ücretsiz bir MCP sunucusu. https://claude.ai/directory/nutrition-mcp adresinden aç, Connect düğmesine bas, giriş yap ve sohbet ederek kaydetmeye başla."
+            }
         },
         "lose-it-mcp": {
             "hubBlurb": "Resmî MCP sunucusu yok. Bunun yerine Claude veya ChatGPT ile konuşarak yemek kaydet — ücretsiz.",
@@ -2004,6 +2072,7 @@
                 "description": "Günlük kalori, makro, doymuş yağ, lif, şeker, ilave şeker, alkol, kafein, sodyum ve su hedeflerini, istersen bir de hedef vücut ağırlığını belirle. Kalori, protein, karbonhidrat, yağ, lif ve su ulaşılacak hedeflerdir; doymuş yağ, toplam şeker, ilave şeker, alkol, kafein ve sodyum ise altında kalınacak sınırlardır ve ilerleme buna göre ifade edilir. Yalnızca adını verdiğin alanlar güncellenir, kalanlar olduğu gibi durur.",
                 "params": {
                     "daily_calories": "Günlük kalori hedefi (kcal). Temizlemek için null.",
+                    "rebalance": "İsteğe bağlı haftalık kalori planı. Kişisel sınırlar belirlendiğinde, aktivite kredisinden sonra hedef en az 100 kcal aşılmışsa günlük özette önizleme sunulabilir. “Hedefleri koru” teklifi bugün için gizler. Yalnızca onaylanan tarihler değişir. “Planı geri al” gelecekteki düzenlemeleri kaldırır.",
                     "daily_protein_g": "Günlük protein hedefi (gram). Temizlemek için null.",
                     "daily_carbs_g": "Günlük karbonhidrat hedefi (gram). Temizlemek için null.",
                     "daily_fat_g": "Günlük yağ hedefi (gram). Temizlemek için null.",
@@ -2018,7 +2087,7 @@
                 "example": "Hedeflerimi 2200 kalori, 160 g protein ve 75 kg hedef kilo olarak ayarla"
             },
             "get_nutrition_goals": {
-                "description": "Güncel günlük kalori ve makro hedeflerini, varsa lif hedefini ve şeker, kafein ya da sodyum sınırını, alkol takibi yapıyorsan alkol sınırını da gör.",
+                "description": "Güncel günlük kalori ve makro hedeflerini, varsa lif hedefini ve şeker, kafein ya da sodyum sınırını, varsa bugünden itibaren geçerli geçici kalori azalmalarını, alkol takibi yapıyorsan alkol sınırını da gör.",
                 "example": "Günlük hedeflerim neler?"
             },
             "get_goal_progress": {
@@ -2056,7 +2125,7 @@
                 "example": "Yeme düzenimde bir örüntü var mı; geç akşam yemekleri ya da kahvaltıyı atlamak gibi?"
             },
             "get_profile": {
-                "description": "Güncel ayarlarını tek seferde gör: saat dilimi (ayrıca yerel tarih ve saat), widget dili, tercih ettiğin kilo ve uzunluk birimleri, sohbet içi widget'ların gösterilip gösterilmediği, alkol takibinin açık olup olmadığı ve varsa bağlı yemek partnerin.",
+                "description": "Güncel ayarlarını tek seferde gör: saat dilimi (ayrıca yerel tarih ve saat), widget dili, tercih ettiğin kilo ve uzunluk birimleri, sohbet içi widget'ların gösterilip gösterilmediği, yemek kartına sabitlenen besin öğeleri, alkol takibinin açık olup olmadığı ve varsa bağlı yemek partnerin.",
                 "example": "Güncel ayarlarım neler?"
             },
             "set_timezone": {
@@ -2075,10 +2144,11 @@
                 "example": "Bende şu an saat kaç?"
             },
             "set_widget_display": {
-                "description": "Sohbet içi görsel widget'ları aç ya da kapat: panolar, hedef halkaları ve eğilim grafikleri. Kapalıyken aynı araçlar yalnızca metin ve veriyle yanıt verir. Varsayılan olarak açıktır; değişiklik yeni sohbetlerde geçerli olur. Widget'ların ayrıntıları açık, genişletilmiş hâlde mi yoksa daraltılmış (varsayılan) hâlde mi açılacağını da seçebilirsin; bu bir sonraki widget'tan itibaren geçerli olur.",
+                "description": "Sohbet içi görsel widget'ları aç ya da kapat: panolar, hedef halkaları ve eğilim grafikleri. Kapalıyken aynı araçlar yalnızca metin ve veriyle yanıt verir. Varsayılan olarak açıktır; değişiklik yeni sohbetlerde geçerli olur. Widget'ların ayrıntıları açık, genişletilmiş hâlde mi yoksa daraltılmış (varsayılan) hâlde mi açılacağını da seçebilir, protein ya da sodyum gibi en fazla üç besin öğesini yemek kaydettikten sonra gördüğün kartta kalori göstergesinin altına sabitleyebilirsin; ikisi de bir sonraki widget'tan itibaren geçerli olur.",
                 "params": {
                     "enabled": "widget'ları göstermek için true, yalnızca metin yanıtları için false",
-                    "expanded": "widget'ları ayrıntıları genişletilmiş açmak için true, daraltılmış açmak için false"
+                    "expanded": "widget'ları ayrıntıları genişletilmiş açmak için true, daraltılmış açmak için false",
+                    "pinned_metrics": "Yemek kartında kalori göstergesinin altına sabitlenecek en fazla üç besin öğesi, istediğin sırayla; örneğin <code>protein</code>, <code>sodium</code>. Boş liste hepsini kaldırır"
                 },
                 "example": "Widget'ları kapat"
             },
@@ -2295,6 +2365,43 @@
         "bridge": {
             "settingsFooter": "Bu widget'ları istediğin zaman açıp kapatabilirsin — ayarlarını güncellemeyi istemen yeterli.",
             "connectFailed": "Bu görünüm bağlı olduğu uygulamaya ulaşamadı."
+        },
+        "rebalance": {
+            "offer": "Bu hafta dengelensin mi?",
+            "intro": "Bu hafta hedeflerini toplamda en fazla {n} kcal azaltabilirsin. Normal hedeflerin değişmez.",
+            "newExcess": "Aktivite kredisiyle birlikte bugün hedefini {n} kcal aştın. Planını koruyabilir veya toplam {total} kcal değerine kadar bir alternatif görebilirsin.",
+            "keep": "Hedefleri koru",
+            "preview": "Planı göster",
+            "edit": "Planı düzenle",
+            "confirm": "Planı onayla",
+            "cancel": "Vazgeç",
+            "undo": "Planı geri al",
+            "title": "Düzenleme önizlemesi",
+            "confirmed": "Plan onaylandı",
+            "review": "Planı gözden geçir",
+            "stale": "Kayıtlar değişti. Yeni bir düzenleme uygulanmadı.",
+            "kept": "Hedefler değişmedi",
+            "undone": "Gelecekteki düzenlemeler kaldırıldı",
+            "failed": "Değişiklik doğrulanamadı. Yeni bir günlük özet mevcut planı gösterir.",
+            "checked": "Dahil edilen günlerin öğün ve aktivitelerini kontrol ettim ({range}).",
+            "skipped": "Hesaplamaya katılmayan eksik günler: {days}.",
+            "limits": "Günde en fazla {cap} kcal azalma. Aktivite kredisi öncesi alt sınır {floor} kcal.",
+            "day": "Gün",
+            "original": "İlk",
+            "reduction": "Azalma",
+            "goal": "Yeni",
+            "saved": "Kayıtlı",
+            "split": "Eşit dağıt",
+            "unused": "{n} kcal dağıtılmadı. Sonraya aktarılmaz.",
+            "invalid": "Toplam {range} kcal seç.",
+            "busy": "Kaydediliyor…",
+            "replace": "Onayladığında burada gösterilen gelecek düzenlemeler değişir.",
+            "incomplete": "Bazı kayıtlar eksik. Dağıtım yapılamıyor.",
+            "end": "Bu hafta düzenlenecek gün kalmadı.",
+            "floor": "Kalan hedefler alt sınırda veya altında.",
+            "covered": "Bugün başka düzenleme yapılamıyor.",
+            "changed": "Hedefi veya saat dilimi farklı olan düzenlemeler duraklatıldı.",
+            "expires": "Yalnızca bu tarihler değişir. Sonraya aktarılmaz."
         },
         "nutritionSummary": {
             "title": "Beslenme özeti",
@@ -3625,7 +3732,7 @@
         "lead": "Nutrition MCP verilerini nasıl işliyor: neleri saklıyoruz, nasıl kullanılıyor, nerede tutuluyor ve hesabını içindeki her şeyle birlikte dilediğin an nasıl silersin.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "20 Aralık 2026",
+        "lastUpdated": "28 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3651,13 +3758,14 @@
                             "<strong>Uyku kayıtları</strong> — kaydettiğin her gece için bir kayıt: uyandığın tarih, uyuduğun süre (dakika olarak), belirtirsen yatış ve uyanış saatlerin, isteğe bağlı not ve kaydın ne zaman oluşturulduğu. Şekerlemeler, uyku evreleri ve uyku puanları saklanmaz. Elimizde yalnızca yapay zekâ asistanın üzerinden kaydettiklerin bulunur; Apple Health içinden uykuyla ilgili hiçbir şey okunmaz. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
                             "<strong>Kilo kayıtları</strong> — kilo, notlar ve zaman damgaları. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
                             "<strong>Vücut ölçüsü kayıtları</strong> — hangi bölgenin ölçüldüğü (bel, kalça, boyun, göğüs, omuzlar, üst kol, ön kol, uyluk ya da baldır), değer tam senin girdiğin gibi ve birimi (cm veya in), notlar ve zaman damgaları. Bu bir sağlık verisidir ve diğer kayıtlarınla tamamen aynı şekilde ele alınır.",
-                            "<strong>Hedefler</strong> — günlük kalori, protein, karbonhidrat, yağ, doymuş yağ, lif, şeker, ilave şeker, alkol, kafein, sodyum ve su hedeflerin ile hedef kilon. Her değiştiklerinde ayrıca tarihli bir kopyasını saklıyoruz, böylece geçmiş bir gün, o gün geçerli olan hedeflerle karşılaştırılabilir.",
-                            "<strong>Profil ayarları</strong> — IANA saat dilimin, tercih ettiğin kilo birimi, vücut ölçüleri için tercih ettiğin uzunluk birimi, alıma sayılan aktif kalori oranı, alkol takibinin açık olup olmadığı ve hangi standart içki üzerinden gösterildiği, sohbet içi widget'ların etkin olup olmadığı, genişletilmiş açılıp açılmadığı ve bu widget'ların hangi dilde gösterildiği.",
+                            "<strong>Hedefler</strong> — günlük kalori, protein, karbonhidrat, yağ, doymuş yağ, lif, şeker, ilave şeker, alkol, kafein, sodyum ve su hedeflerin ile hedef kilon. Her değiştiklerinde ayrıca tarihli bir kopyasını saklıyoruz, böylece geçmiş bir gün, o gün geçerli olan hedeflerle karşılaştırılabilir. İsteğe bağlı haftalık kalori planını açarsan hedeflerinle birlikte şunları da saklıyoruz: seçtiğin sınırları (en düşük günlük hedef, en yüksek günlük azalma ve haftanın ilk günü); onayladığın her azalmayı, tarihi, miktarı, düşüldüğü hedef ve saat dilimin ile birlikte; hedeflerini korumayı seçtiğin son günü; ve en son planın için, planı yaptığın günü, daha önceki azalmalarla zaten ayrılmış olan kalorileri ve planın dayandığı günlük yemek, hedef ve aktivite toplamlarının tek yönlü bir parmak izini, böylece bu toplamlar değiştiğinde sana bildirebiliriz. Bir planı geri almak, o planın gelecek günlere ait azalmalarını ve o plan hakkında saklanan ayrıntıları siler; bugüne ve geçmiş günlere ait azalmalar kalır, bu yüzden o günler onayladığın daha düşük hedefi korur. Özelliği kapatmak da aynısını yapar ve ayrıca, haftanın ilk günü ayarı hariç, sınırlarını siler. Geriye kalanlar, hedeflerini korumayı seçtiğin son gün de dahil olmak üzere, hesabınla birlikte silinir.",
+                            "<strong>Profil ayarları</strong> — IANA saat dilimin, tercih ettiğin kilo birimi, vücut ölçüleri için tercih ettiğin uzunluk birimi, alıma sayılan aktif kalori oranı, alkol takibinin açık olup olmadığı ve hangi standart içki üzerinden gösterildiği, sohbet içi widget'ların etkin olup olmadığı, genişletilmiş açılıp açılmadığı, yemek kartına hangi besin öğelerinin sabitlendiği ve bu widget'ların hangi dilde gösterildiği.",
                             "<strong>Apple Health eşitlemesi</strong> — yalnızca iPhone cihazındaki Nutrition MCP Health kısayolu üzerinden bağlarsan: bağlantının kendisi (hangi günlük toplamları gönderdiği, suyun dahil olup olmadığı, hangi tarihten başladığı, telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); son 8 günün her biri için, Apple Health tarafına daha önce gönderilen toplamlar ve gönderim zamanı, böylece bir gün bir kez gönderilir ve sonrasında yalnızca eklenenlerle tamamlanır; ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Alkol hiçbir zaman gönderilmez.",
                             "<strong>Apple Health etkinlik eşitlemesi</strong> — yalnızca isteğe bağlı Nutrition MCP Activity kısayolunu iPhone cihazında bağlarsan: bugünün ve önceki 2 günün, Apple Health içinden okunan günlük Aktif Enerji toplamları; bunlar aktif kalori olarak saklanır (gün başına bir kayıt, her eşitlemenin yerini aldığı ve Apple Health kaynaklı olarak işaretlendiği); bağlantı (telefonunun bildirdiği saat dilimi — ki bu yalnızca profilinde saat dilimi yokken kullanılır — ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve en son ne zaman eşitlendiği); ve bağlanma sırasında, 30 dakikaya kadar bekleyen bir bağlanma isteği. Apple Health içinden başka hiçbir şey okunmaz.",
                             "<strong>Kontrol paneli oturumları</strong> — yalnızca nutrition-mcp.com/dashboard adresindeki web kontrol paneline giriş yaparsan: giriş yaptığın her tarayıcı için oturumun ne zaman başladığı, en son ne zaman kullanıldığı ve ne zaman sona ereceği. Tarayıcın oturumu yalnızca rastgele bir değer taşıyan, kesinlikle gerekli bir çerezde (<code>__Host-nm_dash</code>) tutar; biz bu değeri yalnızca tek yönlü hash olarak saklarız. Orada bir giriş başlatmak, en fazla 10 dakika geçerli olan ve yalnızca rastgele bir değer, sayfanın dili, sonrasında hangi sayfaya dönüleceği (kontrol paneli, yıllık özet ya da yemek partneri sayfası) ve çerezin sona erme zamanını taşıyan kesinlikle gerekli bir çerez daha ayarlar; giriş tamamlanınca silinir.",
                             "<strong>Araç kullanım telemetrisi</strong> — her MCP araç çağrısı için: hangi aracın çalıştığı, başarılı olup olmadığı, ne kadar sürdüğü, başarısız olduğunda kaba bir hata kategorisi, sorduğun tarih aralığının gün cinsinden uzunluğu, MCP oturum kimliği, yapay zekâ uygulamanın hangi MCP protokol revizyonuyla bağlandığı ve bu uygulamanın kendisi için bildirdiği ad ile sürüm (örneğin &ldquo;claude-ai/1.0&rdquo;), bunları gönderdiğinde. Hesap kimliğinle ilişkilendirilir. Kayıtlarının içeriğini asla içermez.",
-                            "<strong>Sunucu çalışma kaydı</strong> — sunucuya gelen her istek için: yöntem, yol, yanıt durumu ve yanıt süresi, son bölümü çıkarılmış IP adresin ve MCP istekleri için protokol revizyonu ile yapay zekâ uygulamanın bildirdiği ad ve sürüm. Her araç çağrısı için ayrıca aracın adını, başarılı olup olmadığını, ne kadar sürdüğünü ve başarısız olduğunda kısa bir referans kodunu ve hata mesajını tutar — bu mesaj, yapay zekâ uygulamanın gönderdiği bir değeri, örneğin geçersiz bir tarihi, geri yansıtabilir. Yapay zekâ uygulaman giriş yaptığında ya da bağlantısını yenilediğinde sonucu, uygulamanın giriş servisimize kaydolurken aldığı rastgele tanımlayıcıyı ve geri gönderilmek istediği siteyi (örneğin claude.ai) kaydeder. Barındırma sağlayıcımızın çalışma kaydına yazılır, hesap kimliğini ya da e-posta adresini içermez ve yalnızca kısa süre tutulur: bu kayıt, yeni trafik geldikçe eski satırların üzerine yazan dönen bir tampondur."
+                            "<strong>Sunucu çalışma kaydı</strong> — sunucuya gelen her istek için: yöntem, yol, yanıt durumu ve yanıt süresi, son bölümü çıkarılmış IP adresin ve MCP istekleri için protokol revizyonu ile yapay zekâ uygulamanın bildirdiği ad ve sürüm. Her araç çağrısı için ayrıca aracın adını, başarılı olup olmadığını, ne kadar sürdüğünü ve başarısız olduğunda kısa bir referans kodunu ve hata mesajını tutar — bu mesaj, yapay zekâ uygulamanın gönderdiği bir değeri, örneğin geçersiz bir tarihi, geri yansıtabilir. Yapay zekâ uygulaman giriş yaptığında ya da bağlantısını yenilediğinde sonucu, uygulamanın giriş servisimize kaydolurken aldığı rastgele tanımlayıcıyı ve geri gönderilmek istediği siteyi (örneğin claude.ai) kaydeder. Barındırma sağlayıcımızın çalışma kaydına yazılır, hesap kimliğini ya da e-posta adresini içermez ve yalnızca kısa süre tutulur: bu kayıt, yeni trafik geldikçe eski satırların üzerine yazan dönen bir tampondur.",
+                            "<strong>Kişisel API anahtarları</strong> — yalnızca kontrol panelinde bir tane oluşturursan: her anahtar için adı, son dört karakteri, izinleri ve ne zaman oluşturulduğu, en son ne zaman kullanıldığı ve ne zaman sona ereceği. Anahtarın kendisini yalnızca tek yönlü hash olarak saklarız. Bir anahtara sahip olan herkes, senin tüm geçmişine ait günlük toplamlarını istek başına 31 güne kadar okuyabilir ama değiştiremez: kalori, protein, karbonhidrat, yağ, su, kilo, aktif kalori, günlük hedeflerin, saat dilimin ve alkol takibi açıksa alkol. 7 gün boyunca başarılı bir okuma olmazsa anahtarın süresi dolar; kaydı ise süresi dolduktan sonra bile, sen anahtarı iptal edene ya da hesabını silene kadar kalır. Uygulamalar daha önce indirdikleri verileri saklayabilir."
                         ]
                     },
                     {
@@ -3675,7 +3783,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Yemek, kayıtlı yemek, planlanmış yemek, su, kilo, vücut ölçüsü, aktif kalori, uyku ve hedef verilerin yalnızca beslenme takibi servisini sunmak için ve anonim, toplu biçimde ana sayfadaki herkese açık istatistikler için kullanılır. Bunları <strong>asla satmıyoruz, asla üçüncü taraflarla paylaşmıyoruz ve asla reklam için kullanmıyoruz</strong>; hiçbir reklam ya da profilleme sistemine de aktarmıyoruz. Servis üzerinden bunların herhangi birini görebilen tek başka kişi bir yemek partneridir; o da yalnızca sen biriyle eşleşmeyi seçersen ve yalnızca aşağıda sayılanları görebilir. Aşağıda anlatılan Apple Health eşitlemesi bunu değiştirmez: bu, senin kendi başlattığın, kendi iPhone cihazına yapılan bir aktarımdır ve Apple tarafına hiçbir şey göndermiyoruz. İsteğe bağlı etkinlik kısayolu da öyle; bu, senin başlattığın ve bu kez ters yönde, kendi iPhone cihazındaki Apple Health içinden bize giden bir aktarım. Apple tarafından doğrudan hiçbir şey almayız."
+                        "html": "Yemek, kayıtlı yemek, planlanmış yemek, su, kilo, vücut ölçüsü, aktif kalori, uyku ve hedef verilerin yalnızca beslenme takibi servisini sunmak için ve anonim, toplu biçimde ana sayfadaki herkese açık istatistikler için kullanılır. Bunları <strong>asla satmıyoruz, asla üçüncü taraflarla paylaşmıyoruz ve asla reklam için kullanmıyoruz</strong>; hiçbir reklam ya da profilleme sistemine de aktarmıyoruz. Sen izin vermeyi seçmedikçe servis üzerinden bunların hiçbirini başka kimse göremez: biriyle eşleşirsen yemek partnerin yalnızca aşağıda sayılanları görür, kişisel API anahtarı verdiğin herhangi bir uygulama ya da kişi de yalnızca yukarıda sayılan günlük toplamları okuyabilir. Aşağıda anlatılan Apple Health eşitlemesi bunu değiştirmez: bu, senin kendi başlattığın, kendi iPhone cihazına yapılan bir aktarımdır ve Apple tarafına hiçbir şey göndermiyoruz. İsteğe bağlı etkinlik kısayolu da öyle; bu, senin başlattığın ve bu kez ters yönde, kendi iPhone cihazındaki Apple Health içinden bize giden bir aktarım. Apple tarafından doğrudan hiçbir şey almayız. Kişisel API anahtarı da bunu değiştirmez: anahtarı verdiğin uygulama, toplamlarını sen bunu seçtiğin için okur ve onlarla ne yaptığı, seninle o uygulamayı işleten arasındadır."
                     },
                     {
                         "type": "p",
@@ -3703,11 +3811,11 @@
                     },
                     {
                         "type": "p",
-                        "html": "nutrition-mcp.com/dashboard adresindeki kontrol paneli, yapay zekâ asistanının kullandığı hesapla giriş yaptığında kendi kayıtlarını, hedeflerini ve eğilimlerini tarayıcında gösterir. Yalnızca okur: oradan hiçbir şey kaydedilemez, değiştirilemez ya da silinemez, bu yüzden her değişiklik yine yapay zekâ asistanın üzerinden yapılır. nutrition-mcp.com/wrapped adresindeki yıllık özet aynı girişi kullanır ve o da yalnızca okur: rakamları her açtığında kayıtlarından yeniden hesaplanır ve saklanmaz; sunduğu paylaşılabilir görsel tarayıcında çizilir ve bize hiçbir zaman yüklenmez. Bu görseli paylaşmak ya da kaydetmek senin seçimindir ve cihazının kendi paylaşım penceresiyle ya da bir indirmeyle yapılır; paylaşıldıktan sonra bizim değil, paylaştığın uygulamanın koşullarına tabidir. Kontrol panelinin ve yıllık özetin gösterdikleri yalnızca sunucumuzla tarayıcın arasında taşınır; ikisi de Google Analytics ya da Microsoft Clarity yüklemez ve verilerini orada görüntülemek araç kullanım telemetrisi yazmaz."
+                        "html": "nutrition-mcp.com/dashboard adresindeki kontrol paneli, yapay zekâ asistanının kullandığı hesapla giriş yaptığında kendi kayıtlarını, hedeflerini ve eğilimlerini tarayıcında gösterir. Kayıtların ve hedeflerin kontrol panelinde salt okunurdur: oradan hiçbir şey kaydedilemez, değiştirilemez ya da silinemez, bu yüzden bu değişiklikler yine yapay zekâ asistanın üzerinden yapılır. Orada yönetebileceğin tek şey kişisel API anahtarlarındır; bunları oluşturabilir ve iptal edebilirsin. nutrition-mcp.com/wrapped adresindeki yıllık özet aynı girişi kullanır ve o da yalnızca okur: rakamları her açtığında kayıtlarından yeniden hesaplanır ve saklanmaz; sunduğu paylaşılabilir görsel tarayıcında çizilir ve bize hiçbir zaman yüklenmez. Bu görseli paylaşmak ya da kaydetmek senin seçimindir ve cihazının kendi paylaşım penceresiyle ya da bir indirmeyle yapılır; paylaşıldıktan sonra bizim değil, paylaştığın uygulamanın koşullarına tabidir. Kontrol panelinin ve yıllık özetin gösterdikleri yalnızca sunucumuzla tarayıcın arasında taşınır; ikisi de Google Analytics ya da Microsoft Clarity yüklemez ve verilerini orada görüntülemek araç kullanım telemetrisi yazmaz."
                     },
                     {
                         "type": "p",
-                        "html": "Yemekleri birlikte planlamak için hesabını başka bir kişinin hesabıyla eşleştirebilirsin. Bunun için ikiniz de gereklisiniz: biriniz nutrition-mcp.com/partner adresinde bir davet bağlantısı oluşturur, diğeri onu açar, kendi hesabına giriş yapar ve kabul eder. O andan itibaren, biriniz bağlantıyı kesene kadar, her biriniz diğerinin <strong>planlanmış yemeklerini</strong> (açıklama, yemek türü, planlanan zaman, planlanmış yemekte varsa alkol de dahil besin değerleri ve malzemeler) ve diğerinin <strong>günlük kalori, protein, karbonhidrat ve yağ hedeflerini</strong>, haftanın farklı günleri için farklı hedefler dahil, görebilir. Her biriniz ayrıca diğerinin planına planlanmış yemek ekleyebilir ve oraya kendi eklediklerini, hâlâ planlanmış durumdayken silebilir. Başka hiçbir şey paylaşılmaz: partnerin kaydettiğin yemekleri ya da bunlardan hesaplanan toplamları, planlanmış yemeklerindeki notları, kayıtlı yemeklerini, su, kilo, vücut ölçüsü, aktif kalori ve uyku kayıtlarını, diğer hedeflerini, e-posta adresini ya da saat dilimini göremez; senin kendi planlarını değiştiremez ya da silemez, planlanmış bir yemeği onaylayamaz ve senin adına hiçbir şey kaydedemez. Partnerin kendi yapay zekâ asistanına senin planını sorarsa, asistanın okudukları o asistanın sağlayıcısına seninle değil, partnerinle olan sözleşmesi kapsamında gönderilir. Her biriniz aynı sayfada, diğerinin onayı olmadan dilediğiniz an bağlantıyı kesebilirsiniz ve paylaşım ikiniz için de hemen durur. Bir plana daha önce eklenmiş planlanmış yemekler o planda kalır ve planın sahibine ait olur. Bunların hiçbiri hakkında e-posta göndermeyiz."
+                        "html": "Yemekleri birlikte planlamak için hesabını başka bir kişinin hesabıyla eşleştirebilirsin. Bunun için ikiniz de gereklisiniz: biriniz nutrition-mcp.com/partner adresinde bir davet bağlantısı oluşturur, diğeri onu açar, kendi hesabına giriş yapar ve kabul eder. O andan itibaren, biriniz bağlantıyı kesene kadar, her biriniz diğerinin <strong>planlanmış yemeklerini</strong> (açıklama, yemek türü, planlanan zaman, planlanmış yemekte varsa alkol de dahil besin değerleri ve malzemeler) ve diğerinin <strong>günlük kalori, protein, karbonhidrat ve yağ hedeflerini</strong>, haftanın farklı günleri için farklı hedefler dahil, görebilir. Her biriniz ayrıca diğerinin planına planlanmış yemek ekleyebilir ve oraya kendi eklediklerini, hâlâ planlanmış durumdayken silebilir. Başka hiçbir şey paylaşılmaz: partnerin kaydettiğin yemekleri ya da bunlardan hesaplanan toplamları, planlanmış yemeklerindeki notları, kayıtlı yemeklerini, su, kilo, vücut ölçüsü, aktif kalori ve uyku kayıtlarını, diğer hedeflerini, varsa geçici kalori azalmalarını, e-posta adresini ya da saat dilimini göremez; senin kendi planlarını değiştiremez ya da silemez, planlanmış bir yemeği onaylayamaz ve senin adına hiçbir şey kaydedemez. Partnerin kendi yapay zekâ asistanına senin planını sorarsa, asistanın okudukları o asistanın sağlayıcısına seninle değil, partnerinle olan sözleşmesi kapsamında gönderilir. Her biriniz aynı sayfada, diğerinin onayı olmadan dilediğiniz an bağlantıyı kesebilirsiniz ve paylaşım ikiniz için de hemen durur. Bir plana daha önce eklenmiş planlanmış yemekler o planda kalır ve planın sahibine ait olur. Bunların hiçbiri hakkında e-posta göndermeyiz."
                     },
                     {
                         "type": "p",
@@ -3765,7 +3873,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP sunucusuna bağlıyken yapay zekâ asistanından <strong>hesabını silmesini</strong> isteyerek hesabını ve ilişkili tüm verileri dilediğin an silebilirsin. Bu işlem anında ve geri dönüşsüzdür. Yemek kayıtların ve her birinin malzemeleri, kayıtlı yemeklerin ve malzemeleri, planlanmış yemeklerin ve malzemeleri, yemek partneri bağlantın (ikiniz için de) ve oluşturduğun davet bağlantısı, su, kilo, vücut ölçüsü, aktif kalori ve uyku kayıtların, hedefler ve değişiklik geçmişleri, profil ayarların, depoda hâlâ duran bir dışa aktarma arşivi, araç kullanım telemetrin, erişim belirteçlerin, kontrol paneli oturumların, Apple Health eşitleme bağlantın ve gönderilenlere ait kaydı, etkinlik kısayolunun bağlantısı ve hesabın kendisi kaldırılır. Buna, alkol takibi açık olsun ya da olmasın, şimdiye kadar kaydettiğin her alkol değeri de dahildir. Kısayolun Apple Health içine daha önce yazdığı toplamlar iPhone cihazında, sunucularımızda değil; sen Health uygulamasında silene kadar orada kalırlar. Partnerinin planına eklediğin planlanmış yemekler onun planının parçasıdır: seninle hiçbir bağı olmadan orada kalırlar; partnerin hesabını silerse, onun senin planına ekledikleri de sende kalır."
+                        "html": "Nutrition MCP sunucusuna bağlıyken yapay zekâ asistanından <strong>hesabını silmesini</strong> isteyerek hesabını ve ilişkili tüm verileri dilediğin an silebilirsin. Bu işlem anında ve geri dönüşsüzdür. Yemek kayıtların ve her birinin malzemeleri, kayıtlı yemeklerin ve malzemeleri, planlanmış yemeklerin ve malzemeleri, yemek partneri bağlantın (ikiniz için de) ve oluşturduğun davet bağlantısı, su, kilo, vücut ölçüsü, aktif kalori ve uyku kayıtların, hedefler ve değişiklik geçmişleri, profil ayarların, depoda hâlâ duran bir dışa aktarma arşivi, araç kullanım telemetrin, erişim belirteçlerin, kontrol paneli oturumların, kişisel API anahtarların, Apple Health eşitleme bağlantın ve gönderilenlere ait kaydı, etkinlik kısayolunun bağlantısı ve hesabın kendisi kaldırılır. Buna, alkol takibi açık olsun ya da olmasın, şimdiye kadar kaydettiğin her alkol değeri de dahildir. Kısayolun Apple Health içine daha önce yazdığı toplamlar iPhone cihazında, sunucularımızda değil; sen Health uygulamasında silene kadar orada kalırlar. Partnerinin planına eklediğin planlanmış yemekler onun planının parçasıdır: seninle hiçbir bağı olmadan orada kalırlar; partnerin hesabını silerse, onun senin planına ekledikleri de sende kalır."
                     }
                 ]
             },
@@ -3795,7 +3903,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Erişim ve taşınabilirlik</strong> — yapay zekâ asistanından verilerini dışa aktarmasını iste. Hakkında sakladığımız her şeyi, her besin değerinin kaynağıyla (USDA FoodData Central ya da Open Food Facts kaydı, kendi girdiğin bir değer ya da tahmin) birlikte içeren CSV dosyalarından oluşan bir ZIP alırsın: yemek kayıtların (meals.csv, doymuş yağ, trans yağ ve sodyum sütunlarıyla), kaydettiğin yemeklerin malzemeleri (meal_items.csv), kayıtlı yemeklerin (saved_meals.csv) ve onların malzemeleri (saved_meal_items.csv), planlanmış yemeklerin (planned_meals.csv) ve onların malzemeleri (planned_meal_items.csv), yemek partnerinin sana görünen adı, ne zaman eşleştiğiniz, varsa açık davetin ve kaydettiğin hangi yemeklerin bir partnerin metnini içerdiği (partner.csv), su, kilo, vücut ölçüsü ve aktif kalori kayıtların (active_calories.csv; her kayıtta alıma sayılan oran da yer alır ve hangi kayıtların etkinlik kısayolu tarafından Apple Health içinden okunan günlük toplamlar olduğu da), uyku kayıtların (sleep.csv), hedeflerin ve hedef değişikliklerinin geçmişi, ayarların (profile.csv), hesap kaydın (e-posta adresi, giriş yöntemleri ve giriş tarihleri ve Google tarafından gönderilmiş bir ad ya da fotoğraf varsa onlar), araç kullanım telemetrin, yapay zekâ uygulamalarını ve Apple Health kısayollarını bağlı tutan bağlantılar ve kontrol paneli oturumların (belirteçlerin ve çerez değerlerinin kendileri hariç) ve son 8 günde Apple Health tarafına gönderilen günlük toplamların kaydı. İçinde olmayanlar: güvenlik için yalnızca tek yönlü hash olarak tuttuğumuz değerler (şifren, bağlantılarının belirteçleri, kontrol paneli oturumlarının çerezleri ve davet bağlantısındaki kod), partnerinin kendi verileri ve senin onun planına eklediklerin (bunlar onun dışa aktarmasında yer alır), yineleme tespiti anahtarları gibi dahili kayıt tutma verileri, hesap kimliğini içermeyen sunucu çalışma kaydı ve sağlayıcılarımızın kendi kısa ömürlü kayıtları ile dönen yedekleri.",
+                            "<strong>Erişim ve taşınabilirlik</strong> — yapay zekâ asistanından verilerini dışa aktarmasını iste. Hakkında sakladığımız her şeyi, her besin değerinin kaynağıyla (USDA FoodData Central ya da Open Food Facts kaydı, kendi girdiğin bir değer ya da tahmin) birlikte içeren CSV dosyalarından oluşan bir ZIP alırsın: yemek kayıtların (meals.csv, doymuş yağ, trans yağ ve sodyum sütunlarıyla), kaydettiğin yemeklerin malzemeleri (meal_items.csv), kayıtlı yemeklerin (saved_meals.csv) ve onların malzemeleri (saved_meal_items.csv), planlanmış yemeklerin (planned_meals.csv) ve onların malzemeleri (planned_meal_items.csv), yemek partnerinin sana görünen adı, ne zaman eşleştiğiniz, varsa açık davetin ve kaydettiğin hangi yemeklerin bir partnerin metnini içerdiği (partner.csv), su, kilo, vücut ölçüsü ve aktif kalori kayıtların (active_calories.csv; her kayıtta alıma sayılan oran da yer alır ve hangi kayıtların etkinlik kısayolu tarafından Apple Health içinden okunan günlük toplamlar olduğu da), uyku kayıtların (sleep.csv), hedeflerin ve hedef değişikliklerinin geçmişi, ayarların (profile.csv), hesap kaydın (e-posta adresi, giriş yöntemleri ve giriş tarihleri ve Google tarafından gönderilmiş bir ad ya da fotoğraf varsa onlar), araç kullanım telemetrin, yapay zekâ uygulamalarını ve Apple Health kısayollarını bağlı tutan bağlantılar ve kontrol paneli oturumların (belirteçlerin ve çerez değerlerinin kendileri hariç), kişisel API anahtarların (personal_api_keys.csv, adları, izinleri ve tarihleriyle) ve son 8 günde Apple Health tarafına gönderilen günlük toplamların kaydı. İçinde olmayanlar: güvenlik için yalnızca tek yönlü hash olarak tuttuğumuz değerler (şifren, bağlantılarının belirteçleri, kontrol paneli oturumlarının çerezleri, kişisel API anahtarların ve davet bağlantısındaki kod), her API anahtarının sakladığımız son dört karakteri, partnerinin kendi verileri ve senin onun planına eklediklerin (bunlar onun dışa aktarmasında yer alır), yineleme tespiti anahtarları gibi dahili kayıt tutma verileri, hesap kimliğini içermeyen sunucu çalışma kaydı ve sağlayıcılarımızın kendi kısa ömürlü kayıtları ile dönen yedekleri.",
                             "<strong>Düzeltme</strong> — yapay zekâ asistanından herhangi bir yemek, su, kilo, vücut ölçüsü ya da aktif kalori kaydını, planlanmış bir yemeği ya da kayıtlı bir yemeği düzeltmesini veya silmesini ya da hedeflerini ve ayarlarını değiştirmesini iste. Bir uyku kaydı, silinip o gece yeniden kaydedilerek düzeltilir. Bir yemek partneri için gördüğün adı nutrition-mcp.com/partner adresinde değiştirebilir ya da bağlantıyı orada kesebilirsin.",
                             "<strong>Silme</strong> — yapay zekâ asistanından hesabını silmesini iste; bu, her şeyi tek seferde kaldırır.",
                             "<strong>İtiraz ve kısıtlama</strong> — bize e-posta gönder.",
@@ -3804,7 +3912,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Sakladığımız her şey yukarıda adı geçen AB bölgesinde kalır. Yapay zekâ asistanının araçlar üzerinden okuduğu her şey, AB dışında olabilecek o asistanın sağlayıcısına gönderilir; bu, bizim değil senin onlarla olan sözleşmen kapsamında gerçekleşir. Cloudflare (her isteğin geçtiği ağ) ile Google ve Microsoft (web sitesi analizi, Google Sign-In) de AB dışındadır; AB dışından kişisel veri aldıkları ölçüde Avrupa Komisyonunun standart sözleşme maddelerine ya da AB–ABD Veri Gizliliği Çerçevesine dayanırlar. Apple Health eşitlemesi bizim tarafımızdan bir aktarım eklemez: toplamlar sunucumuzdan iPhone cihazındaki kısayola gider ve Apple Health uygulamasının bundan sonra onlarla ne yaptığı senin kendi Apple ayarlarına bağlıdır. İsteğe bağlı etkinlik kısayolu da bir aktarım eklemez: günlük toplamları iPhone cihazından sunucumuza gider ve bu, yukarıda adı geçen AB bölgesinde gerçekleşir."
+                        "html": "Sakladığımız her şey yukarıda adı geçen AB bölgesinde kalır. Yapay zekâ asistanının araçlar üzerinden okuduğu her şey, AB dışında olabilecek o asistanın sağlayıcısına gönderilir; bu, bizim değil senin onlarla olan sözleşmen kapsamında gerçekleşir. Cloudflare (her isteğin geçtiği ağ) ile Google ve Microsoft (web sitesi analizi, Google Sign-In) de AB dışındadır; AB dışından kişisel veri aldıkları ölçüde Avrupa Komisyonunun standart sözleşme maddelerine ya da AB–ABD Veri Gizliliği Çerçevesine dayanırlar. Apple Health eşitlemesi bizim tarafımızdan bir aktarım eklemez: toplamlar sunucumuzdan iPhone cihazındaki kısayola gider ve Apple Health uygulamasının bundan sonra onlarla ne yaptığı senin kendi Apple ayarlarına bağlıdır. İsteğe bağlı etkinlik kısayolu da bir aktarım eklemez: günlük toplamları iPhone cihazından sunucumuza gider ve bu, yukarıda adı geçen AB bölgesinde gerçekleşir. Kişisel API anahtarı verdiğin bir uygulama günlük toplamlarını sunucumuzdan okur ve uygulama ya da onu işleten AB dışında olabilir; bu, bizim değil senin onlarla olan sözleşmen kapsamında gerçekleşir."
                     },
                     {
                         "type": "p",
@@ -3834,7 +3942,7 @@
         "lead": "Nutrition MCP kullanımını düzenleyen koşullar — Claude ve ChatGPT için ücretsiz, açık kaynak beslenme takipçisi ve uzak MCP sunucusu.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "20 Aralık 2026",
+        "lastUpdated": "28 Aralık 2026",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3855,7 +3963,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP, MCP sunucusu olarak çalışan ücretsiz ve açık kaynak bir beslenme takipçisidir; Claude ve ChatGPT gibi yapay zekâ asistanlarının senin adına yemek, su, kilo, vücut ölçüsü, aktif kalori ve uyku kaydetmesine olanak tanır. İstersen, iPhone cihazındaki bir kısayol günlük toplamlarını Apple Health içine kopyalayabilir; ayrı bir ikinci kısayol da günlük Aktif Enerji değerini Apple Health içinden aktif kalori olarak getirebilir. Aynı hesapla, kayıtlarını, hedeflerini ve eğilimlerini görmek için nutrition-mcp.com/dashboard adresindeki salt okunur web kontrol paneline, bunların yıllık özeti için de nutrition-mcp.com/wrapped adresine giriş yapabilirsin; değişiklikler yine yapay zekâ asistanın üzerinden yapılır. Tek istisna nutrition-mcp.com/partner adresidir; burada yemekleri birlikte planlamak için hesabını başka bir kişinin hesabına bağlayabilir ve bu bağlantıyı kesebilirsin. Ücretli bir paket, reklam ve servisi kullanmak için herhangi bir ücret yok. Barındırma ve veritabanı masraflarını karşılamaya yardımcı olmak üzere Patreon üzerinden gönüllü bağışlar kabul ediyoruz; bunlar bir hediyedir, satın alma değildir ve hiçbir özellik, hiçbir paket ve hiçbir tür ayrıcalık satın almaz. Ücretli destekçiler ayrıca hizmetin parçası olmayan bir Discord topluluğuna erişim kazanır. Kaynak kodu MIT lisansıyla <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> üzerinde yayımlanmıştır ve onu kendi sunucunda barındırmakta özgürsün."
+                        "html": "Nutrition MCP, MCP sunucusu olarak çalışan ücretsiz ve açık kaynak bir beslenme takipçisidir; Claude ve ChatGPT gibi yapay zekâ asistanlarının senin adına yemek, su, kilo, vücut ölçüsü, aktif kalori ve uyku kaydetmesine olanak tanır. İstersen, iPhone cihazındaki bir kısayol günlük toplamlarını Apple Health içine kopyalayabilir; ayrı bir ikinci kısayol da günlük Aktif Enerji değerini Apple Health içinden aktif kalori olarak getirebilir. Aynı hesapla, kayıtlarını, hedeflerini ve eğilimlerini görmek için nutrition-mcp.com/dashboard adresindeki salt okunur web kontrol paneline, bunların yıllık özeti için de nutrition-mcp.com/wrapped adresine giriş yapabilirsin; değişiklikler yine yapay zekâ asistanın üzerinden yapılır. İki istisna var: kontrol panelinde kişisel API anahtarları oluşturabilir ve iptal edebilirsin, nutrition-mcp.com/partner adresinde ise yemekleri birlikte planlamak için hesabını başka bir kişinin hesabına bağlayabilir ve bu bağlantıyı kesebilirsin. Ücretli bir paket, reklam ve servisi kullanmak için herhangi bir ücret yok. Barındırma ve veritabanı masraflarını karşılamaya yardımcı olmak üzere Patreon üzerinden gönüllü bağışlar kabul ediyoruz; bunlar bir hediyedir, satın alma değildir ve hiçbir özellik, hiçbir paket ve hiçbir tür ayrıcalık satın almaz. Ücretli destekçiler ayrıca hizmetin parçası olmayan bir Discord topluluğuna erişim kazanır. Kaynak kodu MIT lisansıyla <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> üzerinde yayımlanmıştır ve onu kendi sunucunda barındırmakta özgürsün."
                     }
                 ]
             },
@@ -3930,7 +4038,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Yapay zekâ asistanından dışa aktarmasını isteyerek tüm verilerini dilediğin an dışa aktarabilirsin. Dışa aktarma; yemekler ve malzemeleri, kayıtlı yemekler ve malzemeleri, planlanmış yemekler ve malzemeleri, yemek partneri bağlantın, su, kilo, vücut ölçüleri, aktif kalori, uyku, hedefler, hedef geçmişi, profil ayarları, hesap kaydı, araç kullanım telemetrisi, bağlı yapay zekâ uygulamaları, kontrol paneli oturumları ve Apple Health eşitlemesi için CSV dosyaları içeren bir ZIP arşividir; alkol takibi açık olsun ya da olmasın alkol dahildir. Geri verdiğimiz indirme bağlantısı özeldir ve 60 dakika sonra sona erer."
+                        "html": "Yapay zekâ asistanından dışa aktarmasını isteyerek tüm verilerini dilediğin an dışa aktarabilirsin. Dışa aktarma; yemekler ve malzemeleri, kayıtlı yemekler ve malzemeleri, planlanmış yemekler ve malzemeleri, yemek partneri bağlantın, su, kilo, vücut ölçüleri, aktif kalori, uyku, hedefler, hedef geçmişi, profil ayarları, hesap kaydı, araç kullanım telemetrisi, bağlı yapay zekâ uygulamaları, kontrol paneli oturumları, kişisel API anahtarları ve Apple Health eşitlemesi için CSV dosyaları içeren bir ZIP arşividir; alkol takibi açık olsun ya da olmasın alkol dahildir. Geri verdiğimiz indirme bağlantısı özeldir ve 60 dakika sonra sona erer."
                     },
                     {
                         "type": "p",

@@ -24,6 +24,7 @@ supabase/.temp/
 /public/uk/
 /public/ja/
 /public/tr/
+/public/zh/
 
 # Visual regression / local tooling artifacts
 .screenshots/

@@ -185,6 +185,40 @@ mock.module("./supabase.js", () => ({
     },
     getUserTimezone: async () => db.profile?.timezone ?? "UTC",
     getNutritionGoals: async () => db.goals,
+    getRebalanceInputs: async (
+        _user: string,
+        _revision: string,
+        _date: string,
+        _tz: string,
+        start: string,
+    ) => {
+        if (db.rebalanceReadError) throw db.rebalanceReadError;
+        return structuredClone(rebalanceInputs(start));
+    },
+    saveCalorieRebalance: async (
+        user: string,
+        revision: string,
+        _today: string,
+        _tz: string,
+        state: NonNullable<NutritionGoals["rebalance"]>,
+        inputs: actualSupabase.RebalanceInputs | null,
+    ) => {
+        db.beforeRebalanceSave?.();
+        if (inputs && !Bun.deepEquals(inputs, rebalanceInputs(inputs.start)))
+            throw new ToolError("Stale inputs");
+        if (
+            !db.goals ||
+            db.goals.user_id !== user ||
+            db.goals.rebalance_version !== revision
+        )
+            throw new ToolError("Stale plan");
+        db.goals = {
+            ...db.goals,
+            rebalance: state,
+            rebalance_version: crypto.randomUUID(),
+        };
+        return db.goals.rebalance_version;
+    },
     getMealsByDate: async () =>
         db.sameDayMeals.length
             ? [...db.meals, ...db.sameDayMeals].sort((a, b) =>
@@ -200,7 +234,9 @@ mock.module("./supabase.js", () => ({
     getMealsInRange: async (_userId: string, s: string, e: string) => {
         db.mealRangeArgs.push([s, e]);
         if (db.failWith) throw db.failWith;
-        return db.meals;
+        return s !== e && db.priorMeals.length
+            ? [...db.priorMeals, ...db.meals]
+            : db.meals;
     },
     // get_trends' group_by: the goal in effect on each past day.
     getNutritionGoalsHistory: async () => {
@@ -455,7 +491,12 @@ mock.module("./supabase.js", () => ({
         _userId: string,
         patch: Record<string, unknown>,
     ) => {
-        db.goals = { ...goals(), ...patch } as NutritionGoals;
+        db.goals = {
+            ...goals(),
+            rebalance: db.goals?.rebalance,
+            rebalance_version: crypto.randomUUID(),
+            ...patch,
+        } as NutritionGoals;
         // The real function throws its history ToolError after the goal is
         // saved, so the stub saves first too.
         if (db.goalsHistoryFailure) throw db.goalsHistoryFailure;
@@ -814,6 +855,9 @@ beforeEach(() => {
     db.foodRecords = new Map();
     db.foodCacheReads = [];
     db.meals = [];
+    db.priorMeals = [];
+    db.rebalanceReadError = null;
+    db.beforeRebalanceSave = null;
     db.mealRangeArgs = [];
     db.goalsHistory = [];
     db.goalsHistoryReads = 0;
@@ -859,3 +903,12 @@ registerMetricSuites();
 registerInsightSuites();
 registerFoodSuites();
 registerProtocolSuites();
+
+function rebalanceInputs(start: string) {
+    return {
+        start,
+        meals: [...db.priorMeals, ...db.meals],
+        activity: db.activeEntries,
+        history: db.goalsHistory,
+    };
+}

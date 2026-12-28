@@ -265,6 +265,73 @@ function shift(iso: string, n: number): string {
     return d.toISOString().slice(0, 10);
 }
 
+/** A value for the day being built: `base` swung by `amp`, never negative. */
+type DayValue = (base: number, amp: number, k: number) => number;
+
+function dayValue(o: Opts, i: number): DayValue {
+    const sd = o.seed ?? 1;
+    const w = Math.sin(i / 2.2 + sd) * 0.55 + (rnd(i, sd) - 0.5) * 0.9;
+    const fr = o.today && i === 0 ? (o.todayFrac ?? 0.64) : 1;
+    return (base, amp, k) =>
+        Math.max(0, (base + amp * (w + (rnd(i, k + sd) - 0.5) * 0.6)) * fr);
+}
+
+const isSkipped = (o: Opts, i: number) =>
+    (o.skip ?? []).includes(i) || (o.only != null && !o.only.includes(i));
+
+const unloggedDay = (date: string) => ({
+    date,
+    calories: 0,
+    protein_g: 0,
+    carbs_g: 0,
+    fat_g: 0,
+    fiber_g: null,
+    sugar_g: null,
+    alcohol_g: null,
+    caffeine_mg: null,
+    water_ml: 0,
+});
+
+/** Fiber, sugar and added sugar; `fibNr` days record none of them. */
+function carbParts(o: Opts, i: number, v: DayValue) {
+    const fibNr = (o.fibNr ?? []).includes(i);
+    const fib = o.fib == null || fibNr ? null : r1(v(o.fib, 7, 6));
+    const sug = o.sug == null || fibNr ? null : r1(v(o.sug, 13, 7));
+    const add =
+        o.add == null || sug == null ? null : r1(Math.min(v(o.add, 8, 8), sug));
+    return { fib, sug, add };
+}
+
+/** Saturated and trans fat. */
+function fatParts(o: Opts, v: DayValue) {
+    const sat = o.sat == null ? null : r1(v(o.sat, 5, 9));
+    const tr =
+        o.tr == null ? null : r1(Math.max(v(o.tr, o.trAmp ?? 0.25, 10), 0.1));
+    return { sat, tr };
+}
+
+function sodiumOf(o: Opts, i: number, v: DayValue): number | null {
+    if (o.sod == null || (o.sodNr ?? []).includes(i)) return null;
+    return Math.round(v(o.sod, o.sodAmp ?? 380, 14));
+}
+
+/** Recorded on four days out of five. */
+function caffeineOf(o: Opts, i: number, v: DayValue): number | null {
+    if (o.caf == null || i % 5 === 3) return null;
+    return Math.round(Math.max(v(o.caf, o.cafAmp ?? 70, 11), 1));
+}
+
+/** Null with alcohol tracking off; otherwise a drink every sixth day. */
+function alcoholOf(
+    o: Opts,
+    i: number,
+    v: DayValue,
+    drinkUnit: "us" | "uk" | null,
+): number | null {
+    if (o.alc == null || !drinkUnit) return null;
+    return i % 6 === 1 ? r1(v(o.alc, o.alcAmp ?? 6, 12)) : 0;
+}
+
 export function trendsScenario(
     name: TrendsScenario,
     drinkUnit: "us" | "uk" | null,
@@ -274,60 +341,21 @@ export function trendsScenario(
 } {
     const s = S[name];
     const o = s.o;
-    const sd = o.seed ?? 1;
     const days: Record<string, unknown>[] = [];
     const byDate: Record<string, Meal[]> = {};
     for (let i = 29; i >= 0; i--) {
         const date = shift(o.end, -i);
-        const skip =
-            (o.skip ?? []).includes(i) ||
-            (o.only != null && !o.only.includes(i));
-        const w = Math.sin(i / 2.2 + sd) * 0.55 + (rnd(i, sd) - 0.5) * 0.9;
-        const fr = o.today && i === 0 ? (o.todayFrac ?? 0.64) : 1;
-        const v = (base: number, amp: number, k: number) =>
-            Math.max(0, (base + amp * (w + (rnd(i, k + sd) - 0.5) * 0.6)) * fr);
         byDate[date] = [];
-        if (skip) {
-            days.push({
-                date,
-                calories: 0,
-                protein_g: 0,
-                carbs_g: 0,
-                fat_g: 0,
-                fiber_g: null,
-                sugar_g: null,
-                alcohol_g: null,
-                caffeine_mg: null,
-                water_ml: 0,
-            });
+        if (isSkipped(o, i)) {
+            days.push(unloggedDay(date));
             continue;
         }
-        const fibNr = (o.fibNr ?? []).includes(i);
-        const fib = o.fib == null || fibNr ? null : r1(v(o.fib, 7, 6));
-        const sug = o.sug == null || fibNr ? null : r1(v(o.sug, 13, 7));
-        const add =
-            o.add == null || sug == null
-                ? null
-                : r1(Math.min(v(o.add, 8, 8), sug));
-        const sat = o.sat == null ? null : r1(v(o.sat, 5, 9));
-        const tr =
-            o.tr == null
-                ? null
-                : r1(Math.max(v(o.tr, o.trAmp ?? 0.25, 10), 0.1));
-        const sod =
-            o.sod == null || (o.sodNr ?? []).includes(i)
-                ? null
-                : Math.round(v(o.sod, o.sodAmp ?? 380, 14));
-        const caf =
-            o.caf == null || i % 5 === 3
-                ? null
-                : Math.round(Math.max(v(o.caf, o.cafAmp ?? 70, 11), 1));
-        const alc =
-            o.alc == null || !drinkUnit
-                ? null
-                : i % 6 === 1
-                  ? r1(v(o.alc, o.alcAmp ?? 6, 12))
-                  : 0;
+        const v = dayValue(o, i);
+        const { fib, sug, add } = carbParts(o, i, v);
+        const { sat, tr } = fatParts(o, v);
+        const sod = sodiumOf(o, i, v);
+        const caf = caffeineOf(o, i, v);
+        const alc = alcoholOf(o, i, v, drinkUnit);
         const kcal = Math.round(v(o.cal, o.calAmp ?? 260, 2));
         const day = {
             date,

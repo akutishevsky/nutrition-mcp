@@ -2,7 +2,7 @@ import { z } from "zod";
 import { activityMetaFromDays, type ActivityTotals } from "../activity.js";
 import {
     goalsOnDate,
-    applyWeekday,
+    goalsWithAdjustment,
     goalSchedule,
     type GoalSchedule,
     type GoalValues,
@@ -280,7 +280,7 @@ export function goalsForDate(
     history: NutritionGoalsHistoryRow[] | null,
 ): NutritionGoals | null {
     const on = history && goalsOnDate(history, date, tz);
-    if (!on) return current && applyWeekday(current, date);
+    if (!on) return current && goalsWithAdjustment(current, date, tz);
     const values: GoalValues = on.goals;
     return {
         ...values,
@@ -297,13 +297,24 @@ export async function readGoalSchedule(
     tz: string,
     start: string,
     history?: NutritionGoalsHistoryRow[] | null,
+    end?: string,
 ): Promise<GoalSchedule | undefined> {
-    if (!current?.weekday_goals) return undefined;
+    if (!current) return undefined;
+    // An expired plan alone must not switch unrelated ranges to schedule mode.
+    const dated = Object.keys(current.rebalance?.days ?? {}).some(
+        (d) => d >= start && (!end || d <= end),
+    );
+    if (!current.weekday_goals && !dated) return undefined;
     const today = todayInTz(tz);
     const rows =
         history ??
         (start < today ? await getNutritionGoalsHistory(userId) : []);
-    return goalSchedule(current, rows, today, tz);
+    return goalSchedule(
+        dated ? current : { ...current, rebalance: null },
+        rows,
+        today,
+        tz,
+    );
 }
 
 // The `_meta` entries for per-date targets. Calories keep the key they shipped

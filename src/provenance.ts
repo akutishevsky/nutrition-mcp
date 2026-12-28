@@ -149,26 +149,10 @@ const NUTRIENT_SOURCES: readonly NutrientSource[] = [
     "estimate",
 ];
 
-/**
- * Parse a caller's food_ref, or throw food_ref_invalid. Bounds live here, not
- * in the input schema, so a bad reference is named in the tool's text.
- *
- * usda takes `amount_g` alone. openfoodfacts takes exactly one of `servings`
- * (a per-serving product) or `amount_g` (a per-100 g product); which one fits is
- * only known from the stored record, so the basis check is in verifyFoodRef.
- */
-export function parseFoodRef(raw: unknown): FoodRef {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        throw refuse(
-            "food_ref needs a source (usda or openfoodfacts) and an id.",
-        );
-    }
-    const r = raw as Record<string, unknown>;
-    const source = r.source;
-    if (!RECORD_SOURCES.includes(source as RecordSource)) {
-        throw refuse("food_ref source must be usda or openfoodfacts.");
-    }
-    const id = typeof r.id === "number" ? String(r.id) : r.id;
+/** The record id of a food_ref as text, or a refusal when it cannot be an id of
+ * that source. */
+function parseRecordId(source: RecordSource, raw: unknown): string {
+    const id = typeof raw === "number" ? String(raw) : raw;
     if (typeof id !== "string") {
         throw refuse(`food_ref ${source} needs an id.`);
     }
@@ -184,33 +168,49 @@ export function parseFoodRef(raw: unknown): FoodRef {
             "food_ref openfoodfacts id is not a barcode (8 to 14 digits).",
         );
     }
+    return id;
+}
 
-    const amount = r.amount_g;
-    const servings = r.servings;
-    if (amount !== undefined) {
-        if (
-            typeof amount !== "number" ||
-            !Number.isFinite(amount) ||
-            amount <= 0 ||
-            amount > MAX_FOOD_REF_GRAMS
-        ) {
-            throw refuse(
-                `food_ref amount_g must be above 0 and at most ${MAX_FOOD_REF_GRAMS}.`,
-            );
-        }
+/** One of a food_ref's two amounts: undefined when it was not sent, refused
+ * when it is not a number above 0 and at most `max`. */
+function parseRefAmount(
+    field: "amount_g" | "servings",
+    value: unknown,
+    max: number,
+): number | undefined {
+    if (value === undefined) return undefined;
+    if (!isPositive(value) || value > max) {
+        throw refuse(`food_ref ${field} must be above 0 and at most ${max}.`);
     }
-    if (servings !== undefined) {
-        if (
-            typeof servings !== "number" ||
-            !Number.isFinite(servings) ||
-            servings <= 0 ||
-            servings > MAX_FOOD_REF_SERVINGS
-        ) {
-            throw refuse(
-                `food_ref servings must be above 0 and at most ${MAX_FOOD_REF_SERVINGS}.`,
-            );
-        }
+    return value;
+}
+
+/**
+ * Parse a caller's food_ref, or throw food_ref_invalid. Bounds live here, not
+ * in the input schema, so a bad reference is named in the tool's text.
+ *
+ * usda takes `amount_g` alone. openfoodfacts takes exactly one of `servings`
+ * (a per-serving product) or `amount_g` (a per-100 g product); which one fits is
+ * only known from the stored record, so the basis check is in verifyFoodRef.
+ */
+export function parseFoodRef(raw: unknown): FoodRef {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        throw refuse(
+            "food_ref needs a source (usda or openfoodfacts) and an id.",
+        );
     }
+    const r = raw as Record<string, unknown>;
+    if (!RECORD_SOURCES.includes(r.source as RecordSource)) {
+        throw refuse("food_ref source must be usda or openfoodfacts.");
+    }
+    const source = r.source as RecordSource;
+    const id = parseRecordId(source, r.id);
+    const amount = parseRefAmount("amount_g", r.amount_g, MAX_FOOD_REF_GRAMS);
+    const servings = parseRefAmount(
+        "servings",
+        r.servings,
+        MAX_FOOD_REF_SERVINGS,
+    );
 
     if (source === "usda") {
         if (amount === undefined) {
@@ -225,7 +225,7 @@ export function parseFoodRef(raw: unknown): FoodRef {
                 "food_ref usda takes amount_g, not servings.",
             );
         }
-        return { source, id, amount_g: amount as number };
+        return { source, id, amount_g: amount };
     }
     if ((amount === undefined) === (servings === undefined)) {
         throw refuse(
@@ -236,8 +236,8 @@ export function parseFoodRef(raw: unknown): FoodRef {
     return {
         source: "openfoodfacts",
         id,
-        ...(amount !== undefined ? { amount_g: amount as number } : {}),
-        ...(servings !== undefined ? { servings: servings as number } : {}),
+        ...(amount !== undefined ? { amount_g: amount } : {}),
+        ...(servings !== undefined ? { servings } : {}),
     };
 }
 
@@ -499,6 +499,52 @@ function pruneDetail(
     return Object.keys(out).length > 0 ? out : null;
 }
 
+/** True when an unchanged record tag's stored amount is replaced by the fresh
+ * detail's amount for the same record. */
+function amountReplaced(
+    tag: NutrientTag,
+    oldDetail: SourceDetail,
+    freshDetail: SourceDetail,
+): boolean {
+    if (tag.s === "mixed" || tag.s === "user" || tag.s === "estimate")
+        return false;
+    if (tag.ref === undefined) return false;
+    const k = detailKey(tag.s, tag.ref);
+    const fresh = freshDetail[k];
+    if (!fresh) return false;
+    const old = oldDetail[k];
+    return (
+        !old ||
+        old.amount_g !== fresh.amount_g ||
+        old.servings !== fresh.servings
+    );
+}
+
+/** The tag of an unchanged nutrient: its stored one, or estimate when the
+ * record's amount no longer describes it. */
+function keptTag(
+    stored: NutrientTag | undefined,
+    oldDetail: SourceDetail,
+    freshDetail: SourceDetail,
+): NutrientTag | undefined {
+    if (!stored) return undefined;
+    return amountReplaced(stored, oldDetail, freshDetail)
+        ? { s: "estimate" }
+        : stored;
+}
+
+/** The tag of a changed or restated nutrient, undefined when it loses its
+ * label. A restated key the caller named user_stated is "user" even if the
+ * resolver returned no tag for it: its stored label never survives a
+ * restatement by accident. */
+function freshTag(
+    resolved: NutrientTag | undefined,
+    restated: boolean,
+): NutrientTag | undefined {
+    if (resolved) return resolved;
+    return restated ? { s: "user" } : undefined;
+}
+
 /**
  * The per-nutrient merge an update_meal on a plain meal applies. A nutrient whose
  * value changed takes the fresh tag `changed` provides for it (from
@@ -527,38 +573,15 @@ export function mergeProvenance(input: {
     const restated = new Set<MealNutrientKey>(input.restated ?? []);
     const oldDetail = input.oldDetail ?? {};
     const freshDetail = input.changed.detail ?? {};
-    // True when an unchanged record tag's stored amount is replaced by the
-    // fresh detail's amount for the same record.
-    const amountReplaced = (tag: NutrientTag): boolean => {
-        if (tag.s === "mixed" || tag.s === "user" || tag.s === "estimate")
-            return false;
-        if (tag.ref === undefined) return false;
-        const k = detailKey(tag.s, tag.ref);
-        const fresh = freshDetail[k];
-        if (!fresh) return false;
-        const old = oldDetail[k];
-        return (
-            !old ||
-            old.amount_g !== fresh.amount_g ||
-            old.servings !== fresh.servings
-        );
-    };
     const sources: NutrientSources = {};
     for (const key of PROVENANCE_NUTRIENT_KEYS) {
         if (input.newValues[key] == null) continue;
         const changed = (input.oldValues[key] ?? null) !== input.newValues[key];
-        if (changed || restated.has(key)) {
-            // A restated key the caller named user_stated is "user" even if
-            // the resolver returned no tag for it: its stored label never
-            // survives a restatement by accident.
-            const tag = input.changed.sources[key];
-            if (tag) sources[key] = tag;
-            else if (restated.has(key)) sources[key] = { s: "user" };
-        } else {
-            const tag = input.oldSources?.[key];
-            if (tag)
-                sources[key] = amountReplaced(tag) ? { s: "estimate" } : tag;
-        }
+        const tag =
+            changed || restated.has(key)
+                ? freshTag(input.changed.sources[key], restated.has(key))
+                : keptTag(input.oldSources?.[key], oldDetail, freshDetail);
+        if (tag) sources[key] = tag;
     }
     const detail = pruneDetail({ ...oldDetail, ...freshDetail }, sources);
     return { sources, detail };
@@ -590,59 +613,52 @@ function wholeShares(
         .map(({ s, share }) => ({ s, share }));
 }
 
-/**
- * Meal-level labels derived from its items. For each nutrient that any item
- * carries, the items that carry it (values null are skipped) are weighted by
- * their value. A single source and reference across them is that label;
- * otherwise the label is "mixed" with whole-percent parts. A carrying item with
- * no label for the nutrient leaves the meal's total unlabelled, since its
- * share of the total cannot be named.
- */
-export function deriveMealProvenance(
-    items: {
-        values: LoggedValues;
-        sources: NutrientSources | null;
-        detail?: SourceDetail | null;
-    }[],
-): { sources: NutrientSources; detail: SourceDetail | null } {
-    const sources: NutrientSources = {};
-    for (const key of PROVENANCE_NUTRIENT_KEYS) {
-        const carriers = items.filter((i) => i.values[key] != null);
-        if (carriers.length === 0) continue;
-        const tags = carriers.map((i) => i.sources?.[key]);
-        if (tags.some((t) => t === undefined || t.s === "mixed")) continue;
-        const plain = tags as SourceTag[];
-        const first = plain[0]!;
-        const sameSource = plain.every((t) => t.s === first.s);
-        if (sameSource) {
-            // One source. The record is named only when every carrier names
-            // the same one; two USDA foods still make a single USDA label.
-            const sharedRef = plain.every((t) => t.ref === first.ref)
-                ? first.ref
-                : undefined;
-            sources[key] =
-                sharedRef !== undefined
-                    ? { s: first.s, ref: sharedRef }
-                    : { s: first.s };
-            continue;
-        }
-        const weights = new Map<NutrientSource, number>();
-        carriers.forEach((c, idx) => {
-            const w = Math.abs(c.values[key] as number);
-            const s = plain[idx]!.s;
-            weights.set(s, (weights.get(s) ?? 0) + w);
-        });
-        const totalWeight = [...weights.values()].reduce((a, b) => a + b, 0);
-        if (totalWeight === 0) {
-            // Every carrier is zero: count them equally.
-            weights.clear();
-            plain.forEach((t) => weights.set(t.s, (weights.get(t.s) ?? 0) + 1));
-        }
-        sources[key] = { s: "mixed", parts: wholeShares(weights) };
+/** One item's part in its meal's labels: what it carries and how each value
+ * is labelled. */
+interface ItemProvenance {
+    values: LoggedValues;
+    sources: NutrientSources | null;
+    detail?: SourceDetail | null;
+}
+
+/** The label of one nutrient's meal total, from the items that carry it (at
+ * least one). Null when an item's share of the total cannot be named. */
+function derivedTag(
+    key: MealNutrientKey,
+    carriers: ItemProvenance[],
+): NutrientTag | null {
+    const tags = carriers.map((i) => i.sources?.[key]);
+    if (tags.some((t) => t === undefined || t.s === "mixed")) return null;
+    const plain = tags as SourceTag[];
+    const first = plain[0]!;
+    const sameSource = plain.every((t) => t.s === first.s);
+    if (sameSource) {
+        // One source. The record is named only when every carrier names
+        // the same one; two USDA foods still make a single USDA label.
+        const sharedRef = plain.every((t) => t.ref === first.ref)
+            ? first.ref
+            : undefined;
+        return sharedRef !== undefined
+            ? { s: first.s, ref: sharedRef }
+            : { s: first.s };
     }
-    // A record's amount belongs to one item's values. When several items name
-    // the same record, the meal's total is the sum over them, which no single
-    // amount describes, so the amount is dropped; the record still names it.
+    const weights = new Map<NutrientSource, number>();
+    carriers.forEach((c, idx) => {
+        const w = Math.abs(c.values[key] as number);
+        const s = plain[idx]!.s;
+        weights.set(s, (weights.get(s) ?? 0) + w);
+    });
+    const totalWeight = [...weights.values()].reduce((a, b) => a + b, 0);
+    if (totalWeight === 0) {
+        // Every carrier is zero: count them equally.
+        weights.clear();
+        plain.forEach((t) => weights.set(t.s, (weights.get(t.s) ?? 0) + 1));
+    }
+    return { s: "mixed", parts: wholeShares(weights) };
+}
+
+/** How many items name each record, by detail key. */
+function countRecordUses(items: ItemProvenance[]): Map<string, number> {
     const referencing = new Map<string, number>();
     for (const item of items) {
         const keys = new Set<string>();
@@ -652,6 +668,32 @@ export function deriveMealProvenance(
         }
         for (const k of keys) referencing.set(k, (referencing.get(k) ?? 0) + 1);
     }
+    return referencing;
+}
+
+/**
+ * Meal-level labels derived from its items. For each nutrient that any item
+ * carries, the items that carry it (values null are skipped) are weighted by
+ * their value. A single source and reference across them is that label;
+ * otherwise the label is "mixed" with whole-percent parts. A carrying item with
+ * no label for the nutrient leaves the meal's total unlabelled, since its
+ * share of the total cannot be named.
+ */
+export function deriveMealProvenance(items: ItemProvenance[]): {
+    sources: NutrientSources;
+    detail: SourceDetail | null;
+} {
+    const sources: NutrientSources = {};
+    for (const key of PROVENANCE_NUTRIENT_KEYS) {
+        const carriers = items.filter((i) => i.values[key] != null);
+        if (carriers.length === 0) continue;
+        const tag = derivedTag(key, carriers);
+        if (tag) sources[key] = tag;
+    }
+    // A record's amount belongs to one item's values. When several items name
+    // the same record, the meal's total is the sum over them, which no single
+    // amount describes, so the amount is dropped; the record still names it.
+    const referencing = countRecordUses(items);
     const merged: SourceDetail = {};
     for (const item of items) {
         for (const [k, entry] of Object.entries(item.detail ?? {})) {
@@ -661,6 +703,22 @@ export function deriveMealProvenance(
         }
     }
     return { sources, detail: pruneDetail(merged, sources) };
+}
+
+/** One tag with "user" turned into "estimate", in a mixed tag's parts too (their
+ * shares then join any estimate part). */
+function userTagAsEstimate(tag: NutrientTag): NutrientTag {
+    if (tag.s === "user") return { s: "estimate" };
+    if (tag.s !== "mixed") return tag;
+    const shares = new Map<NutrientSource, number>();
+    for (const p of tag.parts) {
+        const s = p.s === "user" ? "estimate" : p.s;
+        shares.set(s, (shares.get(s) ?? 0) + p.share);
+    }
+    const parts = [...shares].map(([s, share]) => ({ s, share }));
+    return parts.length === 1 && parts[0]!.s === "estimate"
+        ? { s: "estimate" }
+        : { s: "mixed", parts };
 }
 
 /** The labels for a copy that goes to another person: "user" there would say
@@ -674,20 +732,7 @@ export function userLabelsAsEstimates(
     for (const key of PROVENANCE_NUTRIENT_KEYS) {
         const tag = sources[key];
         if (!tag) continue;
-        if (tag.s === "user") out[key] = { s: "estimate" };
-        else if (tag.s !== "mixed") out[key] = tag;
-        else {
-            const shares = new Map<NutrientSource, number>();
-            for (const p of tag.parts) {
-                const s = p.s === "user" ? "estimate" : p.s;
-                shares.set(s, (shares.get(s) ?? 0) + p.share);
-            }
-            const parts = [...shares].map(([s, share]) => ({ s, share }));
-            out[key] =
-                parts.length === 1 && parts[0]!.s === "estimate"
-                    ? { s: "estimate" }
-                    : { s: "mixed", parts };
-        }
+        out[key] = userTagAsEstimate(tag);
     }
     return out;
 }
@@ -701,28 +746,41 @@ function withoutAmount(entry: SourceDetailEntry): SourceDetailEntry {
     return rest;
 }
 
+/** Shape-checks one part of a stored mixed tag, or null. */
+function parseMixedPart(
+    raw: unknown,
+): { s: NutrientSource; share: number } | null {
+    if (!isObject(raw)) return null;
+    if (!NUTRIENT_SOURCES.includes(raw.s as NutrientSource)) return null;
+    const share = raw.share;
+    if (
+        typeof share !== "number" ||
+        !Number.isInteger(share) ||
+        share < 1 ||
+        share > 100
+    )
+        return null;
+    return { s: raw.s as NutrientSource, share };
+}
+
+/** A stored mixed tag from its parts, or null unless every part parses and the
+ * shares sum to 100. */
+function parseMixedTag(raw: unknown): MixedTag | null {
+    if (!Array.isArray(raw) || raw.length < 1) return null;
+    const parts: { s: NutrientSource; share: number }[] = [];
+    for (const p of raw) {
+        const part = parseMixedPart(p);
+        if (!part) return null;
+        parts.push(part);
+    }
+    const total = parts.reduce((a, p) => a + p.share, 0);
+    return total === 100 ? { s: "mixed", parts } : null;
+}
+
 /** Shape-checks one stored tag, or null. */
 function parseTag(raw: unknown): NutrientTag | null {
     if (!isObject(raw)) return null;
-    if (raw.s === "mixed") {
-        if (!Array.isArray(raw.parts) || raw.parts.length < 1) return null;
-        const parts: { s: NutrientSource; share: number }[] = [];
-        for (const p of raw.parts) {
-            if (!isObject(p)) return null;
-            if (!NUTRIENT_SOURCES.includes(p.s as NutrientSource)) return null;
-            const share = p.share;
-            if (
-                typeof share !== "number" ||
-                !Number.isInteger(share) ||
-                share < 1 ||
-                share > 100
-            )
-                return null;
-            parts.push({ s: p.s as NutrientSource, share });
-        }
-        const total = parts.reduce((a, p) => a + p.share, 0);
-        return total === 100 ? { s: "mixed", parts } : null;
-    }
+    if (raw.s === "mixed") return parseMixedTag(raw.parts);
     if (!NUTRIENT_SOURCES.includes(raw.s as NutrientSource)) return null;
     const s = raw.s as NutrientSource;
     if (s === "usda" || s === "openfoodfacts") {
@@ -751,6 +809,23 @@ export function parseNutrientSources(raw: unknown): NutrientSources | null {
     return Object.keys(out).length > 0 ? out : null;
 }
 
+/** Shape-checks one stored detail entry, or null when it has no name. Other
+ * fields that do not parse are left out. */
+function parseDetailEntry(value: unknown): SourceDetailEntry | null {
+    if (!isObject(value)) return null;
+    if (typeof value.name !== "string" || value.name.length === 0) return null;
+    const entry: SourceDetailEntry = {
+        name: value.name.slice(0, MAX_SOURCE_NAME_CHARS),
+    };
+    if (typeof value.data_type === "string" && value.data_type.length <= 40)
+        entry.data_type = value.data_type;
+    if (isPositive(value.amount_g)) entry.amount_g = value.amount_g;
+    if (isPositive(value.servings)) entry.servings = value.servings;
+    if (typeof value.fetched_at === "string" && value.fetched_at.length <= 40)
+        entry.fetched_at = value.fetched_at;
+    return entry;
+}
+
 /** A stored source_detail value, shape-checked. Keys must be "usda:<digits>" or
  * "openfoodfacts:<digits>"; bad entries are dropped. Null when nothing
  * survives. */
@@ -759,21 +834,8 @@ export function parseSourceDetail(raw: unknown): SourceDetail | null {
     const out: SourceDetail = {};
     for (const [key, value] of Object.entries(raw)) {
         if (!/^(usda|openfoodfacts):\d{1,14}$/.test(key)) continue;
-        if (!isObject(value)) continue;
-        if (typeof value.name !== "string" || value.name.length === 0) continue;
-        const entry: SourceDetailEntry = {
-            name: value.name.slice(0, MAX_SOURCE_NAME_CHARS),
-        };
-        if (typeof value.data_type === "string" && value.data_type.length <= 40)
-            entry.data_type = value.data_type;
-        if (isPositive(value.amount_g)) entry.amount_g = value.amount_g;
-        if (isPositive(value.servings)) entry.servings = value.servings;
-        if (
-            typeof value.fetched_at === "string" &&
-            value.fetched_at.length <= 40
-        )
-            entry.fetched_at = value.fetched_at;
-        out[key] = entry;
+        const entry = parseDetailEntry(value);
+        if (entry) out[key] = entry;
     }
     return Object.keys(out).length > 0 ? out : null;
 }
@@ -807,6 +869,22 @@ export interface NutrientSourcesMeta {
     } | null)[];
 }
 
+/** The widget-facing form of one tag, named from the row's detail. */
+function tagMeta(tag: NutrientTag, detail: SourceDetail | null): SourceMeta {
+    if (tag.s === "mixed") return { s: "mixed", parts: tag.parts };
+    const meta: SourceMeta = { s: tag.s };
+    if (tag.ref === undefined) return meta;
+    meta.ref = tag.ref;
+    const entry = detail?.[detailKey(tag.s as RecordSource, tag.ref)];
+    if (!entry) return meta;
+    meta.name =
+        entry.name.length > META_NAME_CHARS
+            ? `${entry.name.slice(0, META_NAME_CHARS - 1)}…`
+            : entry.name;
+    if (entry.data_type !== undefined) meta.data_type = entry.data_type;
+    return meta;
+}
+
 /** Labels for the widget from one row's sources and detail. The alcohol gate
  * applies exactly as it does to the meal-items payload: with tracking off,
  * alcohol_g carries no label. Null when nothing is left to send. */
@@ -821,24 +899,7 @@ export function metaFor(
         const tag = sources[key];
         if (!tag) continue;
         if (key === "alcohol_g" && !alcoholOn) continue;
-        if (tag.s === "mixed") {
-            out[key] = { s: "mixed", parts: tag.parts };
-            continue;
-        }
-        const meta: SourceMeta = { s: tag.s };
-        if (tag.ref !== undefined) {
-            meta.ref = tag.ref;
-            const entry = detail?.[detailKey(tag.s as RecordSource, tag.ref)];
-            if (entry) {
-                meta.name =
-                    entry.name.length > META_NAME_CHARS
-                        ? `${entry.name.slice(0, META_NAME_CHARS - 1)}…`
-                        : entry.name;
-                if (entry.data_type !== undefined)
-                    meta.data_type = entry.data_type;
-            }
-        }
-        out[key] = meta;
+        out[key] = tagMeta(tag, detail);
     }
     return Object.keys(out).length > 0 ? out : null;
 }
@@ -913,6 +974,54 @@ const NUTRIENT_WORDS: Record<MealNutrientKey, string> = {
     sodium_mg: "sodium",
 };
 
+/** Tags that share this id are named together, in one clause. */
+function tagGroupId(tag: NutrientTag): string {
+    if (tag.s === "mixed")
+        return `mixed:${tag.parts.map((p) => p.s + p.share).join("")}`;
+    if (tag.s === "estimate" || tag.s === "user") return tag.s;
+    return `${tag.s}:${tag.ref ?? ""}`;
+}
+
+/** A mixed tag's parts as text: "<source> 60%, <source> 40%". */
+function mixedShares(
+    tag: MixedTag,
+    words: Record<NutrientSource, string>,
+): string {
+    return tag.parts.map((p) => `${words[p.s]} ${p.share}%`).join(", ");
+}
+
+/** A record's id as it follows the source's name, or "" when the tag names no
+ * record. */
+function recordIdSuffix(source: RecordSource, ref: string | undefined): string {
+    return ref ? ` ${source === "usda" ? "" : "barcode "}${ref}` : "";
+}
+
+/** The amount a record's values were matched for ("150 g", "2 servings"), or
+ * null when the detail does not say. */
+function matchedAmount(
+    source: RecordSource,
+    ref: string | undefined,
+    detail: SourceDetail | null,
+): string | null {
+    const entry = ref ? detail?.[detailKey(source, ref)] : undefined;
+    if (entry?.amount_g !== undefined) return `${entry.amount_g} g`;
+    if (entry?.servings !== undefined)
+        return `${entry.servings} ${entry.servings === 1 ? "serving" : "servings"}`;
+    return null;
+}
+
+/** What the sources line says of the nutrients under one tag. */
+function sourcesLineLabel(
+    tag: NutrientTag,
+    detail: SourceDetail | null,
+): string {
+    if (tag.s === "mixed") return `a mix (${mixedShares(tag, SOURCE_WORDS)})`;
+    if (tag.s === "estimate") return "estimated";
+    if (tag.s === "user") return "from your figures";
+    const amount = matchedAmount(tag.s, tag.ref, detail);
+    return `match ${SOURCE_WORDS[tag.s]}${recordIdSuffix(tag.s, tag.ref)}${amount === null ? "" : ` for ${amount}`}`;
+}
+
 /**
  * The one model-facing line for a write's provenance (`content` only), or null
  * when there is nothing to say. Wording says a value matches the record for the
@@ -934,42 +1043,11 @@ export function formatSourcesLine(
     for (const key of PROVENANCE_NUTRIENT_KEYS) {
         const tag = sources[key];
         if (!tag) continue;
-        const word = NUTRIENT_WORDS[key];
-        if (tag.s === "mixed") {
-            const label = `a mix (${tag.parts
-                .map((p) => `${SOURCE_WORDS[p.s]} ${p.share}%`)
-                .join(", ")})`;
-            pushGroup(
-                groups,
-                `mixed:${tag.parts.map((p) => p.s + p.share).join("")}`,
-                label,
-                word,
-            );
-            continue;
-        }
-        if (tag.s === "estimate") {
-            pushGroup(groups, "estimate", "estimated", word);
-            continue;
-        }
-        if (tag.s === "user") {
-            pushGroup(groups, "user", "from your figures", word);
-            continue;
-        }
-        const entry = tag.ref ? detail?.[detailKey(tag.s, tag.ref)] : undefined;
-        const amount =
-            entry?.amount_g !== undefined
-                ? ` for ${entry.amount_g} g`
-                : entry?.servings !== undefined
-                  ? ` for ${entry.servings} ${entry.servings === 1 ? "serving" : "servings"}`
-                  : "";
-        const id = tag.ref
-            ? ` ${tag.s === "usda" ? "" : "barcode "}${tag.ref}`
-            : "";
         pushGroup(
             groups,
-            `${tag.s}:${tag.ref ?? ""}`,
-            `match ${SOURCE_WORDS[tag.s]}${id}${amount}`,
-            word,
+            tagGroupId(tag),
+            sourcesLineLabel(tag, detail),
+            NUTRIENT_WORDS[key],
         );
     }
     if (groups.size === 0) return null;
@@ -1023,6 +1101,22 @@ function namesALabel(sources: NutrientSources): boolean {
     );
 }
 
+/** How an ingredient line words one tag, given the nutrients it covers. */
+function compactClause(
+    tag: NutrientTag,
+    detail: SourceDetail | null,
+): (keys: string) => string {
+    if (tag.s === "mixed") {
+        const shares = mixedShares(tag, COMPACT_SOURCE);
+        return (keys) => `${keys} mixed: ${shares}`;
+    }
+    if (tag.s === "estimate") return (keys) => `${keys} estimated`;
+    if (tag.s === "user") return (keys) => `your figures for ${keys}`;
+    const amount = matchedAmount(tag.s, tag.ref, detail);
+    const record = `${COMPACT_SOURCE[tag.s]}${recordIdSuffix(tag.s, tag.ref)}${amount === null ? "" : ` (${amount})`}`;
+    return (keys) => `${record} for ${keys}`;
+}
+
 /** The compact clauses of one row's labels, grouped by label, for an ingredient
  * line: "USDA 171477 (150 g) for calories, protein; fiber estimated". Null when
  * the row has no label to name. */
@@ -1034,53 +1128,16 @@ function compactLabelClauses(
         string,
         { render: (keys: string) => string; keys: string[] }
     >();
-    const add = (
-        id: string,
-        render: (keys: string) => string,
-        word: string,
-    ) => {
-        const group = groups.get(id) ?? { render, keys: [] };
-        group.keys.push(word);
-        groups.set(id, group);
-    };
     for (const key of PROVENANCE_NUTRIENT_KEYS) {
         const tag = sources[key];
         if (!tag) continue;
-        const word = NUTRIENT_WORDS[key];
-        if (tag.s === "mixed") {
-            const shares = tag.parts
-                .map((p) => `${COMPACT_SOURCE[p.s]} ${p.share}%`)
-                .join(", ");
-            add(
-                `mixed:${tag.parts.map((p) => p.s + p.share).join("")}`,
-                (keys) => `${keys} mixed: ${shares}`,
-                word,
-            );
-            continue;
-        }
-        if (tag.s === "estimate") {
-            add("estimate", (keys) => `${keys} estimated`, word);
-            continue;
-        }
-        if (tag.s === "user") {
-            add("user", (keys) => `your figures for ${keys}`, word);
-            continue;
-        }
-        const entry = tag.ref ? detail?.[detailKey(tag.s, tag.ref)] : undefined;
-        const amount =
-            entry?.amount_g !== undefined
-                ? ` (${entry.amount_g} g)`
-                : entry?.servings !== undefined
-                  ? ` (${entry.servings} ${entry.servings === 1 ? "serving" : "servings"})`
-                  : "";
-        const id = tag.ref
-            ? ` ${tag.s === "usda" ? "" : "barcode "}${tag.ref}`
-            : "";
-        add(
-            `${tag.s}:${tag.ref ?? ""}`,
-            (keys) => `${COMPACT_SOURCE[tag.s]}${id}${amount} for ${keys}`,
-            word,
-        );
+        const id = tagGroupId(tag);
+        const group = groups.get(id) ?? {
+            render: compactClause(tag, detail),
+            keys: [],
+        };
+        group.keys.push(NUTRIENT_WORDS[key]);
+        groups.set(id, group);
     }
     if (groups.size === 0) return null;
     return [...groups.values()]
@@ -1221,6 +1278,52 @@ function refreshedEntry(
     return out;
 }
 
+/** Whether an imported tag names no record to re-check: a user or estimate tag,
+ * or a mixed one with no record-backed part. */
+function keptWithoutRecheck(tag: NutrientTag): boolean {
+    if (tag.s === "mixed")
+        return !tag.parts.some(
+            (p) => p.s === "usda" || p.s === "openfoodfacts",
+        );
+    return tag.s === "user" || tag.s === "estimate";
+}
+
+/** The cached record an imported record-backed tag still matches for `key`,
+ * with the file's detail entry for it. Null when the tag or the detail names
+ * no record, the lookup misses, or the value does not match. */
+async function rematchRecord(
+    tag: SourceTag,
+    key: MealNutrientKey,
+    row: { detail: SourceDetail | null; values: LoggedValues },
+    lookup: RecordLookup,
+): Promise<{
+    source: RecordSource;
+    id: string;
+    entry: SourceDetailEntry;
+    record: ReferenceRecord;
+} | null> {
+    const source = tag.s as RecordSource;
+    const id = tag.ref;
+    if (id === undefined) return null;
+    const entry = row.detail?.[detailKey(source, id)];
+    if (!entry) return null;
+    try {
+        const ref = parseFoodRef({
+            source,
+            id,
+            amount_g: entry.amount_g,
+            servings: entry.servings,
+        });
+        const record = await lookup(source, id);
+        if (record === null) return null;
+        return verifiedKeys(ref, record, row.values).has(key)
+            ? { source, id, entry, record }
+            : null;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * Re-checks an imported file's record-backed tags. A usda or openfoodfacts tag
  * keeps its source only when the record is still cached and the imported value
@@ -1257,49 +1360,18 @@ export async function reverifyImported(input: {
     for (const key of PROVENANCE_NUTRIENT_KEYS) {
         const tag = input.sources[key];
         if (!tag || input.values[key] == null) continue;
-        if (tag.s === "user" || tag.s === "estimate") {
+        if (keptWithoutRecheck(tag)) {
             out[key] = tag;
             continue;
         }
-        if (tag.s === "mixed") {
-            const recordBacked = tag.parts.some(
-                (p) => p.s === "usda" || p.s === "openfoodfacts",
-            );
-            if (recordBacked) {
-                out[key] = { s: "estimate" };
-                downgraded++;
-            } else {
-                out[key] = tag;
-            }
-            continue;
-        }
-
-        const id = tag.ref;
-        const entry =
-            id !== undefined && input.detail
-                ? input.detail[detailKey(tag.s, id)]
-                : undefined;
-        let record: ReferenceRecord | null = null;
-        let verified = false;
-        if (id !== undefined && entry) {
-            try {
-                const ref = parseFoodRef({
-                    source: tag.s,
-                    id,
-                    amount_g: entry.amount_g,
-                    servings: entry.servings,
-                });
-                record = await lookupOnce(tag.s, id);
-                verified =
-                    record !== null &&
-                    verifiedKeys(ref, record, input.values).has(key);
-            } catch {
-                verified = false;
-            }
-        }
-        if (verified && id !== undefined && entry && record) {
-            out[key] = { s: tag.s, ref: id };
-            refreshed.set(detailKey(tag.s, id), refreshedEntry(entry, record));
+        const match =
+            tag.s === "mixed"
+                ? null
+                : await rematchRecord(tag, key, input, lookupOnce);
+        if (match) {
+            const { source, id, entry, record } = match;
+            out[key] = { s: source, ref: id };
+            refreshed.set(detailKey(source, id), refreshedEntry(entry, record));
         } else {
             out[key] = { s: "estimate" };
             downgraded++;

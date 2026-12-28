@@ -26,14 +26,19 @@ import {
 import { chromeFor, type ChromeCopy } from "../src/copy/chrome.js";
 import { DASHBOARD_VIEWS, dashboardFor } from "../src/copy/dashboard.js";
 import { fontFileUrl, versionedAssetUrl } from "../src/asset-version.js";
+import { escapeHtml } from "../src/html-escape.js";
 
 export { versionedAssetUrl };
 
 export { SITE };
 
-/** Minimal HTML-entity escaping for text interpolated into element bodies. */
+/**
+ * HTML escaping for text interpolated into an element body or a double-quoted
+ * attribute value, the only kind the generators write. A literal `'` is safe
+ * in both, so it stays as it is.
+ */
 export function esc(s: string): string {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return escapeHtml(s, { apostrophe: false });
 }
 
 /**
@@ -421,10 +426,6 @@ export function localeFontLinks(locale: SiteLocale): string {
 const PLURAL_CATEGORIES = ["one", "few", "many", "other"] as const;
 
 function liveBadge(c: ChromeCopy, decorative?: boolean): string {
-    // esc() leaves quotes alone — fine for text nodes, not for the attribute
-    // values below, where an apostrophe is harmless but a double quote would
-    // end the attribute early.
-    const attr = (s: string) => esc(s).replace(/"/g, "&quot;");
     const forms = c.nav.liveStatsBadgeLabel;
     // The hamburger's copy carries no label, and so needs no forms either. A
     // button's aria-label IS its accessible name and swallows any text inside
@@ -438,7 +439,7 @@ function liveBadge(c: ChromeCopy, decorative?: boolean): string {
     const plurals = decorative
         ? ""
         : PLURAL_CATEGORIES.filter((k) => forms[k])
-              .map((k) => ` data-plural-${k}="${attr(forms[k]!)}"`)
+              .map((k) => ` data-plural-${k}="${esc(forms[k]!)}"`)
               .join("");
     return `<span class="nav-badge" data-live-badge hidden${
         decorative ? ' aria-hidden="true"' : ""
@@ -550,7 +551,6 @@ export function nav(
     const p = (id: string) => pathFor(locale, id);
     const h = (id: string) => hashPath(locale, id);
     const c = chromeFor(locale);
-    const attr = (s: string) => esc(s).replace(/"/g, "&quot;");
     const code = (l: SiteLocale) => HTML_LANG[l].toUpperCase();
     // Site-relative hrefs, so switching language stays on whatever host
     // served the page (localhost, a dev deploy). hreflang/canonical <link>s
@@ -566,11 +566,11 @@ export function nav(
     }).join("\n");
     const menuLangItems = SITE_LOCALES.map((l) => {
         const active = l === locale;
-        return `                    <a href="${pathFor(l, suffix)}" lang="${HTML_LANG[l]}" hreflang="${HTML_LANG[l]}" aria-label="${attr(LOCALE_NAMES[l])}" title="${attr(LOCALE_NAMES[l])}"${active ? ' aria-current="page"' : ""}>${code(l)}</a>`;
+        return `                    <a href="${pathFor(l, suffix)}" lang="${HTML_LANG[l]}" hreflang="${HTML_LANG[l]}" aria-label="${esc(LOCALE_NAMES[l])}" title="${esc(LOCALE_NAMES[l])}"${active ? ' aria-current="page"' : ""}>${code(l)}</a>`;
     }).join("\n");
     const themeSeg = THEME_MODES.map(
         ({ mode, icon }) =>
-            `                        <button type="button" data-theme-set="${mode}" aria-pressed="${mode === "system"}" title="${attr(c.theme[mode])}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span class="vh">${esc(c.theme[mode])}</span></button>`,
+            `                        <button type="button" data-theme-set="${mode}" aria-pressed="${mode === "system"}" title="${esc(c.theme[mode])}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span class="vh">${esc(c.theme[mode])}</span></button>`,
     ).join("\n");
     const menuTheme = THEME_MODES.map(
         ({ mode, icon }) =>
@@ -698,7 +698,7 @@ ${switcherItems}
                     <div class="theme-seg" role="group" aria-label="${esc(c.theme.ariaLabel)}" title="${esc(c.theme.title)}">
 ${themeSeg}
                     </div>
-                    <a class="head-dash" href="${dashHref}" title="${attr(c.dashboardCta)}"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span class="head-dash-label">${esc(c.dashboardCta)}</span></a>
+                    <a class="head-dash" href="${dashHref}" title="${esc(c.dashboardCta)}"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span class="head-dash-label">${esc(c.dashboardCta)}</span></a>
                     <a class="head-cta" href="${h("install")}">${esc(c.connectCta)}</a>
                 </div>
             </div>
@@ -782,7 +782,9 @@ ${indent}</form>`;
  * place of the marketing links and a Sign out form in place of Connect. The
  * tabs are same-page hash links (#today …): public/dashboard.js routes on
  * location.hash and marks the active one aria-current="page", which is what
- * site.js's sliding .nav-ind follows. On the meal partner page
+ * site.js's sliding .nav-ind follows. An API entry (a button here, a menu link
+ * on phones, both [data-dash-api]) opens dashboard.js's API dialog. On the meal
+ * partner page
  * (`app: "partner"`) they are plain links to /{locale}/dashboard#today …, and
  * that page's own link is the current one. No live-stats badge and no GitHub star
  * count — the signed-in page makes no calls it does not need.
@@ -849,6 +851,7 @@ ${tabs}
                     </button>
                 </div>
                 <div class="head-tools">
+                    ${onDashboard ? '<button type="button" class="icon-btn dash-api" data-dash-api aria-haspopup="dialog">API</button>' : ""}
                     <a
                         class="icon-btn head-gh"
                         href="${REPO_URL}"
@@ -869,6 +872,7 @@ ${signOutForm("head-cta", d.signOut, "                    ", locale, !onDashboar
         <div class="site-menu" id="site-menu" hidden>
             <nav aria-label="${esc(c.landmarks.menu)}" class="menu-nav">
 ${menuTabs}
+                ${onDashboard ? '<a href="/api/v1/openapi.json" data-dash-api aria-haspopup="dialog"><span>API</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>' : ""}
                 <a href="${wrappedHref}"><span class="menu-label">${wrappedLabel}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 <a ${partnerAttrs}><span>${esc(d.partner.label)}</span><span class="dash-menu-end"><span class="dash-menu-dot" aria-hidden="true"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></a>
             </nav>${noHreflang(parts.menuLangGroup)}

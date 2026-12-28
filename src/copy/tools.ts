@@ -574,6 +574,7 @@ export const TOOLS: ToolIdentity[] = [
             { name: "daily_calories", required: false },
             { name: "weekday_goals", required: false },
             { name: "weekday_calories", required: false },
+            { name: "rebalance", required: false },
             { name: "daily_protein_g", required: false },
             { name: "daily_carbs_g", required: false },
             { name: "daily_fat_g", required: false },
@@ -733,6 +734,7 @@ export const TOOLS: ToolIdentity[] = [
         params: [
             { name: "enabled", required: false },
             { name: "expanded", required: false },
+            { name: "pinned_metrics", required: false },
         ],
         hasPhotoHint: false,
     },
@@ -1314,7 +1316,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         export_all_data: {
             description:
-                "Export everything the service stores about you as a single ZIP — meals.csv, meal_items.csv (the ingredients of each logged meal), saved_meals.csv and saved_meal_items.csv (your saved meals and their ingredients), planned_meals.csv and planned_meal_items.csv (your meal plan), partner.csv (your meal-planning partner connection), water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (every change to your goals, dated), profile.csv, account.csv (your sign-in account), telemetry.csv (tool-usage records), connections.csv (your connected AI apps and Apple Health sync, without any tokens), health_sync.csv (what Apple Health sync sent over the last 8 days), and a README.txt explaining the columns, the units and what is not included — and hands back a private download link, valid for 60 minutes. Meals are the only part that can be imported back in for now.",
+                "Export everything the service stores about you as a single ZIP — meals.csv, meal_items.csv (the ingredients of each logged meal), saved_meals.csv and saved_meal_items.csv (your saved meals and their ingredients), planned_meals.csv and planned_meal_items.csv (your meal plan), partner.csv (your meal-planning partner connection), water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv (every change to your goals, dated), profile.csv, account.csv (your sign-in account), telemetry.csv (tool-usage records), personal_api_keys.csv (key metadata only), connections.csv (your connected AI apps and Apple Health sync, without any tokens), health_sync.csv (what Apple Health sync sent over the last 8 days), and a README.txt explaining the columns, the units and what is not included — and hands back a private download link, valid for 60 minutes. Meals are the only part that can be imported back in for now.",
             params: {},
             example: "Export all of my data — meals, water, weight, and goals",
         },
@@ -1525,6 +1527,8 @@ const TOOLS_EN: ToolsDoc = {
                     "Default daily calorie target (kcal). Null to clear.",
                 weekday_goals:
                     "Optional targets that differ on some weekdays (1 Monday to 7 Sunday), for any of the daily goals. For example, 350 g of carbs on Monday and a default of 250 g gives Tuesday 250 g. Each needs a daily default. A null goal or day restores the default. Null clears all overrides.",
+                rebalance:
+                    "Optional weekly calorie plan. Personal limits enable previews in the daily summary from 100 kcal over after activity credit. Keep goals hides the offer for today. Only confirmed dates change. Undo removes future adjustments.",
                 weekday_calories:
                     "The calories-only form of weekday_goals: kcal by weekday. For example, 2,500 on Saturday and a default of 2,000 gives Sunday 2,000. A null day restores the default. Null clears all calorie overrides.",
                 daily_protein_g: "Daily protein target (grams). Null to clear.",
@@ -1552,7 +1556,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         get_nutrition_goals: {
             description:
-                "See your current daily calorie and macro targets, any fiber target and sugar, caffeine or sodium limit, and — if you track alcohol — your alcohol limit.",
+                "See your current daily calorie and macro targets, any fiber target and sugar, caffeine or sodium limit, any temporary calorie reductions from today on, and — if you track alcohol — your alcohol limit.",
             params: {},
             example: "What are my daily targets?",
         },
@@ -1601,7 +1605,7 @@ const TOOLS_EN: ToolsDoc = {
         },
         get_profile: {
             description:
-                "See your current settings in one go: timezone (plus local date and time), widget language, preferred weight and length units, whether in-chat widgets are shown, whether alcohol tracking is on, and your connected meal-planning partner if you have one.",
+                "See your current settings in one go: timezone (plus local date and time), widget language, preferred weight and length units, whether in-chat widgets are shown, which nutrients are pinned on the meal card, whether alcohol tracking is on, and your connected meal-planning partner if you have one.",
             params: {},
             example: "What are my current settings?",
         },
@@ -1615,7 +1619,7 @@ const TOOLS_EN: ToolsDoc = {
             description:
                 "Set the UI language for in-chat widgets — the dashboards and charts, not what the AI writes back to you.",
             params: {
-                locale: "ISO 639-1 code, e.g. <code>de</code>, <code>ja</code>. Supported: English, German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese, Turkish.",
+                locale: "ISO 639-1 code, e.g. <code>de</code>, <code>ja</code>. Supported: English, German, Spanish, French, Dutch, Polish, Italian, Ukrainian, Japanese, Turkish, Simplified Chinese.",
             },
             example: "Show my widgets in German",
         },
@@ -1627,11 +1631,13 @@ const TOOLS_EN: ToolsDoc = {
         },
         set_widget_display: {
             description:
-                "Turn the in-chat visual widgets on or off — the dashboards, goal rings, and trend charts. When off, the same tools reply with text and data only. Enabled by default; the change applies to new conversations. Choose too whether they open expanded, with their details already showing, or collapsed (the default); that applies from the next widget.",
+                "Turn the in-chat visual widgets on or off — the dashboards, goal rings, and trend charts. When off, the same tools reply with text and data only. Enabled by default; the change applies to new conversations. Choose too whether they open expanded, with their details already showing, or collapsed (the default), and pin up to three nutrients, such as protein or sodium, under the calorie gauge on the card you see after logging a meal; both apply from the next widget.",
             params: {
                 enabled: "true to show widgets, false for text-only responses",
                 expanded:
                     "true to open widgets with their details already expanded, false to open them collapsed",
+                pinned_metrics:
+                    "Up to three nutrients to keep under the calorie gauge on the meal card, in the order you want them, e.g. <code>protein</code>, <code>sodium</code>. An empty list removes them",
             },
             example: "Turn off the widgets",
         },

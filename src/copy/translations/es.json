@@ -207,6 +207,61 @@
             "goals": "Progreso de objetivos",
             "weight": "Evolución del peso",
             "trends": "Tendencias"
+        },
+        "keys": {
+            "title": "Claves de API",
+            "back": "Volver",
+            "close": "Cerrar",
+            "loading": "Cargando…",
+            "active": "Activas · {n}/5",
+            "name": "Nombre de la clave",
+            "create": "Crear clave",
+            "created": "Creada el",
+            "used": "Último uso",
+            "never": "Aún sin usar",
+            "expires": "Caduca el",
+            "expired": "Caducó el",
+            "revoke": "Revocar",
+            "confirm": "¿Revocar «{name}»? Las apps que la usen perderán el acceso de inmediato. No se puede deshacer.",
+            "cancel": "Cancelar",
+            "once": "Copia la clave ahora. Solo se muestra una vez. Guárdala en secreto.",
+            "copy": "Copiar clave",
+            "copied": "Copiada",
+            "manual": "Selecciona y copia la clave manualmente.",
+            "done": "Listo",
+            "limit": "Revoca una clave activa para crear otra.",
+            "wait": "Demasiadas solicitudes. Inténtalo más tarde.",
+            "error": "La solicitud falló. Actualiza la lista y revisa tus claves.",
+            "info": "Quien tenga una clave puede leer todo tu historial de resúmenes diarios, incluidos el peso y, si activas su seguimiento, el alcohol, hasta 31 días por consulta. Las claves caducan tras 7 días sin una lectura correcta.",
+            "days": "Resúmenes diarios",
+            "params": "Solicitud",
+            "dates": "Guarda tu clave en API_KEY. start y end son obligatorios (YYYY-MM-DD). Hasta 31 días en la zona horaria de tu cuenta, ambas fechas incluidas.",
+            "response": "Campos de respuesta · 200",
+            "fields": "Fechas en orden ascendente. Los valores ausentes son null y se conserva el 0.",
+            "catalog": "API compatibles",
+            "field": "Campo",
+            "type": "Tipo",
+            "required": "Obligatorio",
+            "returned": "Se devuelve",
+            "meaning": "Descripción",
+            "yes": "Sí",
+            "always": "Siempre",
+            "enabled": "Con el seguimiento de alcohol activado",
+            "start": "Fecha inicial",
+            "end": "Fecha final",
+            "zone": "Zona horaria de la cuenta, por defecto",
+            "day": "Fecha local",
+            "energy": "Calorías",
+            "protein": "Proteína",
+            "carbs": "Carbohidratos",
+            "fat": "Grasa",
+            "water": "Agua",
+            "alcohol": "Alcohol",
+            "weight": "Último pesaje del día",
+            "activity": "Calorías activas antes del crédito por actividad",
+            "goals": "Objetivos diarios antes del crédito por actividad",
+            "errorCode": "Código de error",
+            "message": "Descripción del error"
         }
     },
     "healthSync": {
@@ -359,13 +414,13 @@
         },
         "hub": {
             "heroEyebrow": "Alternativas MCP",
-            "heroTitleHtml": "Tu app de nutrición no tiene un <em>servidor MCP</em> oficial.",
-            "heroLead": "Apps como MyFitnessPal, Cronometer y Lose It! no ofrecen ninguna forma oficial de llevar tu diario desde Claude o ChatGPT. Nutrition MCP es una forma gratuita y de código abierto de controlar comidas, macros y peso hablando con tu IA, y además importa tu historial.",
+            "heroTitleHtml": "Tu diario de comidas, <em>dentro de tu IA</em>.",
+            "heroLead": "No encontramos ninguna forma oficial de registrar comidas en tu diario de MyFitnessPal, Cronometer o Lose It! desde Claude o ChatGPT (comprobado en diciembre de 2026). Nutrition MCP es una forma gratuita y de código abierto de controlar comidas, macros y peso hablando con tu IA, y además importa tu historial.",
             "ctaSeeExamples": "Ver ejemplos",
             "appsEyebrow": "¿Vienes de…?",
             "appsTitle": "Elige la app que usas ahora",
             "appsSub": "Descubre cómo se compara Nutrition MCP con la app que usas hoy y cómo trasladar a tu IA tanto el registro diario como tu historial.",
-            "noAppNote": "¿No ves tu app? La mayoría de las apps de nutrición tampoco publican un servidor MCP oficial, y Nutrition MCP funciona igual vengas de donde vengas.",
+            "noAppNote": "¿No ves tu app? Nutrition MCP funciona igual vengas de donde vengas.",
             "requestComparisonLinkText": "Pide una comparación",
             "importEyebrow": "Trae tu historial",
             "importTitle": "No tienes que empezar de cero",
@@ -569,14 +624,14 @@
         "appDesc": "¿{app} sin servidor MCP oficial? Nutrition MCP registra comidas y macros en Claude o ChatGPT: gratis, de código abierto y con importación CSV.",
         "appOgDesc": "{app} no tiene servidor MCP oficial. Nutrition MCP es una alternativa gratuita y de código abierto que registra comidas, macros y peso en Claude o ChatGPT, e importa tu historial de {app} desde una exportación CSV.",
         "hubTitle": "Alternativa a MyFitnessPal y Cronometer en Claude y ChatGPT",
-        "hubDesc": "MyFitnessPal, Cronometer y Lose It! no tienen servidor MCP oficial. Nutrition MCP: gratis, de código abierto, para Claude y ChatGPT, con importación CSV.",
-        "hubOgDesc": "Tu app de nutrición no tiene servidor MCP oficial. Nutrition MCP es una alternativa gratuita y de código abierto que funciona dentro de Claude o ChatGPT, e importa tu historial desde una exportación CSV."
+        "hubDesc": "Compara Nutrition MCP con MyFitnessPal, Cronometer, Lose It! y más: gratis, de código abierto, para Claude y ChatGPT, con importación CSV.",
+        "hubOgDesc": "Nutrition MCP es una alternativa gratuita y de código abierto a tu app de nutrición que funciona dentro de Claude o ChatGPT, e importa tu historial desde una exportación CSV."
     },
     "alternatives": {
         "myfitnesspal-mcp": {
-            "hubBlurb": "Sin servidor MCP oficial, y algunas funciones requieren un plan de pago. Descubre la alternativa gratuita y conversacional.",
+            "hubBlurb": "Sin servidor MCP público, y su app de ChatGPT no registra comidas. Descubre la alternativa gratuita y conversacional.",
             "cons": [
-                "Sin servidor MCP oficial: no puedes llevar tu diario desde Claude o ChatGPT",
+                "Sin servidor MCP público, y su app oficial de ChatGPT no puede registrar nada en tu diario",
                 "Buscar en una base de datos y elegir la entrada correcta de cada alimento",
                 "Algunas funciones, como el escáner de códigos de barras, requieren un plan de pago",
                 "Una app y una cuenta aparte, con anuncios en el plan gratuito"
@@ -608,12 +663,17 @@
                     "q": "¿Cómo funciona el registro sin la base de datos de alimentos de MyFitnessPal?",
                     "a": "Describes con tus palabras lo que comiste («un bowl de burrito de pollo con extra de arroz») y tu IA lo registra. Los alimentos genéricos toman sus valores de USDA FoodData Central cuando hay un registro, los envasados llegan por código de barras desde Open Food Facts y las estimaciones cubren el resto. No hay que buscar entre millones de entradas aportadas por usuarios ni adivinar cuál es la correcta, y cada cifra indica su origen."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "MyFitnessPal no tiene servidor MCP público y su app de ChatGPT no registra comidas. Nutrition MCP sí: gratis, de código abierto y con importación CSV.",
+                "answerBodyHtml": "El Model Context Protocol (MCP) es el estándar abierto que permite a asistentes de IA como Claude y ChatGPT conectarse a herramientas externas. MyFitnessPal no publica ningún servidor MCP que puedas añadir por tu cuenta. Sí tiene una app oficial en ChatGPT que sugiere recetas y calcula objetivos de calorías y macros, pero no puede registrar comidas en tu diario (comprobado en diciembre de 2026). Si quieres que tu IA registre lo que comes, eso es justo lo que hace Nutrition MCP.",
+                "mcpA": "Público, no. MyFitnessPal tiene una app oficial de ChatGPT para recetas y objetivos de calorías y macros, pero no puede registrar comidas en tu diario, y MyFitnessPal no publica ningún servidor MCP que puedas añadir a Claude u otro cliente (comprobado en diciembre de 2026). Existen algunos servidores no oficiales creados por la comunidad, pero MyFitnessPal no los desarrolla ni les da soporte. Nutrition MCP es un registro independiente, gratuito y de código abierto, que puede importar tu exportación CSV de MyFitnessPal."
+            }
         },
         "cronometer-mcp": {
-            "hubBlurb": "Sin servidor MCP oficial. Descubre la forma gratuita y conversacional de controlar calorías y macros dentro de tu IA.",
+            "hubBlurb": "Su servidor MCP oficial es de solo lectura y requiere ChatGPT y Cronometer Gold. Descubre la forma gratuita de registrar comidas conversando.",
             "cons": [
-                "Sin servidor MCP oficial: no puedes llevar tu diario desde Claude o ChatGPT",
+                "Su servidor MCP oficial alimenta un plugin de ChatGPT para suscriptores Gold y es de solo lectura: no puede registrar comidas",
                 "Registrar buscando en su base de datos, entrada por entrada",
                 "Algunas funciones requieren el plan de pago Gold",
                 "Una app aparte que abrir cada vez que comes"
@@ -645,7 +705,15 @@
                     "q": "¿Es Nutrition MCP tan preciso como Cronometer?",
                     "a": "No. Las cifras conversacionales no van a igualar la base de datos revisada, gramo a gramo, de Cronometer. En alimentos genéricos, Nutrition MCP usa valores de USDA FoodData Central cuando hay un registro y estimaciones si no lo hay; en alimentos envasados, la búsqueda por código de barras usa los datos de la etiqueta de Open Food Facts. Esas fuentes también pueden equivocarse, y cada cifra indica de dónde procede, así que comprueba todo lo que sea importante. Sacrificas algo de precisión a cambio de mucho menos esfuerzo al registrar."
                 }
-            ]
+            ],
+            "mcpStatus": {
+                "metaDesc": "El servidor MCP de Cronometer es de solo lectura y para ChatGPT. Nutrition MCP registra comidas y macros en Claude o ChatGPT: gratis y con importación CSV.",
+                "heroLead": "Cronometer tiene uno, pero solo lee: un plugin de ChatGPT para suscriptores Gold que ve totales diarios y no puede registrar comidas. Nutrition MCP registra tus comidas con solo conversar, en Claude o ChatGPT, y es gratis y de código abierto.",
+                "answerTitle": "Sí, pero es de solo lectura y está pensado para ChatGPT.",
+                "answerBodyHtml": "El Model Context Protocol (MCP) es el estándar abierto que permite a asistentes de IA como Claude y ChatGPT conectarse a herramientas externas. Cronometer tiene un plugin oficial de ChatGPT que funciona con su propio servidor MCP. Requiere una suscripción a Cronometer Gold, ve totales diarios en lugar de alimentos o comidas concretas y no puede añadir ni modificar entradas del diario. Cronometer solo lo documenta para ChatGPT; no encontramos ningún conector oficial para Claude (comprobado en diciembre de 2026). Si quieres que tu IA registre lo que comes, eso es justo lo que hace Nutrition MCP.",
+                "mcpA": "Sí, con límites. El plugin oficial de Cronometer para ChatGPT funciona con su propio servidor Model Context Protocol (MCP). Es para suscriptores Gold, de solo lectura, y da totales diarios en lugar de alimentos o comidas concretas, así que no puede registrar lo que comes (comprobado en diciembre de 2026). También existen servidores no oficiales creados por la comunidad, pero Cronometer no los desarrolla ni les da soporte. Nutrition MCP es un registro independiente, gratuito y de código abierto, que anota comidas conversando y puede importar tu exportación CSV de Cronometer.",
+                "connectA": "No encontramos ningún conector oficial de Cronometer para Claude (comprobado en diciembre de 2026): Cronometer solo documenta su plugin para ChatGPT y para suscriptores Gold. Para registrar comidas desde Claude, una opción es Nutrition MCP, un servidor MCP gratuito que figura en el directorio de Claude: ábrelo en https://claude.ai/directory/nutrition-mcp, haz clic en Conectar, inicia sesión y empieza a registrar conversando."
+            }
         },
         "lose-it-mcp": {
             "hubBlurb": "Sin servidor MCP oficial. Registra tus comidas hablando con Claude o ChatGPT, gratis.",
@@ -2005,6 +2073,7 @@
                 "description": "Define tus objetivos diarios de calorías, macros, grasas saturadas, fibra, azúcar, azúcar añadido, alcohol, cafeína, sodio y agua, además de un peso objetivo opcional. Calorías, proteína, carbohidratos, grasa, fibra y agua son objetivos por alcanzar; grasas saturadas, azúcar total, azúcar añadido, alcohol, cafeína y sodio son límites que no superar, y el progreso se expresa en consecuencia. Solo se actualizan los campos que indiques; el resto no cambia.",
                 "params": {
                     "daily_calories": "Objetivo diario de calorías (kcal). Null para borrarlo.",
+                    "rebalance": "Plan semanal de calorías opcional. Tus límites personales activan las vistas previas en el resumen diario a partir de 100 kcal por encima del objetivo tras el crédito por actividad. «Mantener objetivos» oculta la propuesta por hoy. Solo cambian las fechas confirmadas. «Deshacer plan» elimina los ajustes futuros.",
                     "daily_protein_g": "Objetivo diario de proteína (gramos). Null para borrarlo.",
                     "daily_carbs_g": "Objetivo diario de carbohidratos (gramos). Null para borrarlo.",
                     "daily_fat_g": "Objetivo diario de grasa (gramos). Null para borrarlo.",
@@ -2019,7 +2088,7 @@
                 "example": "Fija mis objetivos en 2200 calorías, 160 g de proteína y un peso objetivo de 75 kg"
             },
             "get_nutrition_goals": {
-                "description": "Consulta tus objetivos diarios actuales de calorías y macros, tu objetivo de fibra y tu límite de azúcar, cafeína o sodio si los tienes y, si registras el alcohol, tu límite de alcohol.",
+                "description": "Consulta tus objetivos diarios actuales de calorías y macros, tu objetivo de fibra y tu límite de azúcar, cafeína o sodio si los tienes, cualquier reducción temporal de calorías a partir de hoy y, si registras el alcohol, tu límite de alcohol.",
                 "example": "¿Cuáles son mis objetivos diarios?"
             },
             "get_goal_progress": {
@@ -2057,7 +2126,7 @@
                 "example": "¿Hay patrones en mi forma de comer, como cenar tarde o saltarme el desayuno?"
             },
             "get_profile": {
-                "description": "Consulta todos tus ajustes de un vistazo: zona horaria (con la fecha y hora locales), idioma de los widgets, unidades de peso y longitud preferidas, si se muestran los widgets en el chat, si el seguimiento de alcohol está activado y tu compañero de comidas vinculado, si lo tienes.",
+                "description": "Consulta todos tus ajustes de un vistazo: zona horaria (con la fecha y hora locales), idioma de los widgets, unidades de peso y longitud preferidas, si se muestran los widgets en el chat, qué nutrientes tienes fijados en la tarjeta de la comida, si el seguimiento de alcohol está activado y tu compañero de comidas vinculado, si lo tienes.",
                 "example": "¿Cuáles son mis ajustes actuales?"
             },
             "set_timezone": {
@@ -2076,10 +2145,11 @@
                 "example": "¿Qué hora es ahora mismo para mí?"
             },
             "set_widget_display": {
-                "description": "Activa o desactiva los widgets visuales del chat: paneles, anillos de objetivos y gráficos de tendencias. Si están desactivados, las mismas herramientas responden solo con texto y datos. Vienen activados por defecto; el cambio se aplica en las conversaciones nuevas. También puedes elegir si se abren desplegados, con los detalles ya visibles, o plegados (por defecto); eso se aplica desde el siguiente widget.",
+                "description": "Activa o desactiva los widgets visuales del chat: paneles, anillos de objetivos y gráficos de tendencias. Si están desactivados, las mismas herramientas responden solo con texto y datos. Vienen activados por defecto; el cambio se aplica en las conversaciones nuevas. También puedes elegir si se abren desplegados, con los detalles ya visibles, o plegados (por defecto), y fijar hasta tres nutrientes, como las proteínas o el sodio, bajo el arco de calorías de la tarjeta que aparece al registrar una comida; ambas cosas se aplican desde el siguiente widget.",
                 "params": {
                     "enabled": "true para mostrar los widgets, false para responder solo con texto",
-                    "expanded": "true para abrir los widgets con los detalles ya desplegados, false para abrirlos plegados"
+                    "expanded": "true para abrir los widgets con los detalles ya desplegados, false para abrirlos plegados",
+                    "pinned_metrics": "Hasta tres nutrientes que quieres mantener bajo el arco de calorías de la tarjeta de la comida, en el orden que prefieras, p. ej. <code>protein</code>, <code>sodium</code>. Una lista vacía los quita"
                 },
                 "example": "Desactiva los widgets"
             },
@@ -2295,6 +2365,43 @@
         "bridge": {
             "settingsFooter": "Puedes activar o desactivar estos widgets cuando quieras: solo tienes que pedir que se actualice tu configuración.",
             "connectFailed": "Este panel no pudo conectarse con la app."
+        },
+        "rebalance": {
+            "offer": "¿Reequilibrar la semana?",
+            "intro": "Puedes reducir tus objetivos hasta {n} kcal en total esta semana. Tus objetivos habituales se mantienen.",
+            "newExcess": "Hoy superas tu objetivo en {n} kcal tras el crédito. Puedes mantener el plan o ver otro de hasta {total} kcal en total.",
+            "keep": "Mantener objetivos",
+            "preview": "Ver plan",
+            "edit": "Editar plan",
+            "confirm": "Confirmar plan",
+            "cancel": "Cancelar",
+            "undo": "Deshacer plan",
+            "title": "Revisar ajustes",
+            "confirmed": "Plan confirmado",
+            "review": "Revisa tu plan",
+            "stale": "Los registros cambiaron. No se aplicaron ajustes nuevos.",
+            "kept": "Objetivos sin cambios",
+            "undone": "Se eliminaron los ajustes futuros",
+            "failed": "No se pudo verificar el cambio. Un nuevo resumen diario mostrará el plan actual.",
+            "checked": "Revisé las comidas y la actividad de los días incluidos ({range}).",
+            "skipped": "Días incompletos excluidos del cálculo: {days}.",
+            "limits": "Hasta {cap} kcal menos al día. Mínimo de {floor} kcal antes del crédito por actividad.",
+            "day": "Día",
+            "original": "Inicial",
+            "reduction": "Reducción",
+            "goal": "Nuevo",
+            "saved": "Guardado",
+            "split": "Repartir por igual",
+            "unused": "Quedan {n} kcal sin asignar. No se acumulan.",
+            "invalid": "Elige un total de {range} kcal.",
+            "busy": "Guardando…",
+            "replace": "Al confirmar, se reemplazan los ajustes pendientes que aparecen aquí.",
+            "incomplete": "Faltan registros. No se puede hacer la distribución.",
+            "end": "No quedan días para ajustar esta semana.",
+            "floor": "Los objetivos restantes están en el mínimo o por debajo.",
+            "covered": "Hoy no hay más ajustes disponibles.",
+            "changed": "Los ajustes con un objetivo o zona horaria diferente están en pausa.",
+            "expires": "Solo cambian estas fechas. No se acumula nada."
         },
         "nutritionSummary": {
             "title": "Resumen nutricional",
@@ -3617,7 +3724,7 @@
         "title": "Política de privacidad",
         "metaDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "ogDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
-        "lastUpdated": "20 de diciembre de 2026",
+        "lastUpdated": "28 de diciembre de 2026",
         "backToHome": "Volver al inicio",
         "lead": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "documentsLabel": "Documentos legales",
@@ -3646,13 +3753,14 @@
                             "<strong>Registros de sueño</strong>: una entrada por cada noche que registras: la fecha en la que te despertaste, los minutos que dormiste, la hora a la que te acostaste y la hora a la que te despertaste si las indicas, una nota opcional y cuándo se creó la entrada. No se guardan las siestas, las fases del sueño ni las puntuaciones. Solo tenemos lo que registras a través de tu asistente de IA; no se lee nada sobre el sueño de Apple Health. Son datos de salud y se tratan exactamente igual que el resto de tus registros.",
                             "<strong>Registros de peso corporal</strong>: peso, notas y marcas de tiempo. Son datos de salud y se tratan exactamente igual que el resto de tus registros.",
                             "<strong>Registros de medidas corporales</strong>: qué parte del cuerpo se midió (cintura, cadera, cuello, pecho, hombros, brazo, antebrazo, muslo o pantorrilla), el valor tal como lo introdujiste y su unidad (cm o in), notas y marcas de tiempo. Son datos de salud y se tratan exactamente igual que el resto de tus registros.",
-                            "<strong>Objetivos</strong>: tus objetivos diarios de calorías, proteína, carbohidratos, grasa, grasa saturada, fibra, azúcar, azúcares añadidos, alcohol, cafeína, sodio y agua, y tu peso objetivo. Cada vez que cambian, guardamos además una copia con fecha, para que un día pasado pueda compararse con los objetivos que estaban vigentes ese día.",
-                            "<strong>Ajustes de perfil</strong>: tu zona horaria IANA, tu unidad de peso preferida, tu unidad de longitud preferida para las medidas corporales, el porcentaje de calorías activas que cuenta para tu ingesta, si el seguimiento de alcohol está activado y en qué bebida estándar se expresa, si los widgets del chat están activados, si se abren desplegados y en qué idioma se muestran.",
+                            "<strong>Objetivos</strong>: tus objetivos diarios de calorías, proteína, carbohidratos, grasa, grasa saturada, fibra, azúcar, azúcares añadidos, alcohol, cafeína, sodio y agua, y tu peso objetivo. Cada vez que cambian, guardamos además una copia con fecha, para que un día pasado pueda compararse con los objetivos que estaban vigentes ese día. Si activas el plan semanal de calorías opcional, guardamos junto con tus objetivos los límites que elegiste (el objetivo diario mínimo, la reducción diaria máxima y el primer día de tu semana); cada reducción que apruebas, con su fecha, su cantidad, el objetivo del que se restó y tu zona horaria; el último día en que elegiste mantener tus objetivos; y, para tu plan más reciente, el día en que lo creaste, las calorías ya asignadas a reducciones anteriores y una huella unidireccional de los totales diarios de comidas, objetivos y actividad en los que se basó, para poder avisarte cuando cambien. Deshacer un plan elimina sus reducciones para los días futuros y los datos guardados sobre ese plan; las reducciones de hoy y de los días pasados se conservan, así que esos días mantienen el objetivo reducido que aprobaste. Desactivar la función hace lo mismo y además elimina tus límites, excepto el primer día de tu semana. Lo que se conserva, incluido el último día en que elegiste mantener tus objetivos, se elimina con tu cuenta.",
+                            "<strong>Ajustes de perfil</strong>: tu zona horaria IANA, tu unidad de peso preferida, tu unidad de longitud preferida para las medidas corporales, el porcentaje de calorías activas que cuenta para tu ingesta, si el seguimiento de alcohol está activado y en qué bebida estándar se expresa, si los widgets del chat están activados, si se abren desplegados, qué nutrientes están fijados en la tarjeta de la comida y en qué idioma se muestran los widgets.",
                             "<strong>Sincronización con Apple Health</strong>: solo si la conectas desde el atajo Nutrition MCP Health de tu iPhone. Guardamos la conexión (qué totales diarios envía, si incluye el agua, la fecha desde la que empieza, la zona horaria que indicó tu iPhone, que solo se usa mientras tu perfil no tenga una, y cuándo se creó, se usó por última vez y se sincronizó por última vez); para cada uno de los últimos 8 días, los totales ya enviados a Apple Health y cuándo, para que cada día se envíe una vez y después solo se complete con lo que se haya añadido; y, mientras te conectas, una solicitud de conexión pendiente durante un máximo de 30 minutos. El alcohol nunca se envía.",
                             "<strong>Sincronización de actividad con Apple Health</strong>: solo si conectas el atajo opcional Nutrition MCP Activity en tu iPhone: los totales diarios de Energía activa que lee de Apple Health de hoy y de los 2 días anteriores, que se guardan como tus calorías activas (una entrada por día, que cada sincronización sustituye, marcada como procedente de Apple Health); la conexión (la zona horaria que indicó tu iPhone, que solo se usa mientras tu perfil no tenga una, y cuándo se creó, se usó por última vez y se sincronizó por última vez); y, mientras te conectas, una solicitud de conexión pendiente durante un máximo de 30 minutos. No se lee nada más de Apple Health.",
                             "<strong>Sesiones del panel</strong>: solo si inicias sesión en el panel web de nutrition-mcp.com/dashboard; para cada navegador en el que tengas la sesión iniciada, cuándo empezó la sesión, cuándo se usó por última vez y cuándo caduca. Tu navegador guarda la sesión en una cookie estrictamente necesaria (<code>__Host-nm_dash</code>) que solo contiene un valor aleatorio, y nosotros guardamos ese valor solo como hash unidireccional. Al empezar allí un inicio de sesión se instala, durante 10 minutos como máximo, otra cookie estrictamente necesaria que contiene solo un valor aleatorio, el idioma de la página, a qué página volver después (el panel, el resumen anual o la página del compañero de comidas) y el momento en que caduca; se borra al terminar el inicio de sesión.",
                             "<strong>Telemetría de uso de herramientas</strong>: para cada llamada a una herramienta MCP, qué herramienta se ejecutó, si tuvo éxito, cuánto tardó, una categoría de error genérica si falló, la duración en días de cualquier rango de fechas que hayas pedido, el id de sesión MCP, la revisión del protocolo MCP con la que se conectó tu app de IA y el nombre y la versión con los que esa app se identifica (por ejemplo, &laquo;claude-ai/1.0&raquo;), cuando los envía. Está vinculada al id de tu cuenta y nunca incluye el contenido de tus registros.",
-                            "<strong>Registro de ejecución del servidor</strong>: para cada solicitud al servidor, el método, la ruta, el código de estado y el tiempo de respuesta, tu dirección IP sin su última parte y, en las solicitudes MCP, la revisión del protocolo y el nombre y la versión que indica tu app de IA. En cada llamada a una herramienta registra además el nombre de la herramienta, si tuvo éxito, cuánto tardó y, si falló, un código de referencia breve y el mensaje de error, que puede repetir un valor enviado por tu app de IA, como una fecha no válida. Cuando tu app de IA inicia sesión o renueva su conexión, registra el resultado, el identificador aleatorio que se le asignó al darse de alta en nuestro servicio de inicio de sesión y el sitio al que pidió volver (por ejemplo, claude.ai). Se escribe en el registro de ejecución de nuestro proveedor de alojamiento, no contiene el id de tu cuenta ni tu dirección de correo electrónico y solo se conserva durante poco tiempo: ese registro es un búfer rotativo que sobrescribe las líneas más antiguas a medida que llega tráfico nuevo."
+                            "<strong>Registro de ejecución del servidor</strong>: para cada solicitud al servidor, el método, la ruta, el código de estado y el tiempo de respuesta, tu dirección IP sin su última parte y, en las solicitudes MCP, la revisión del protocolo y el nombre y la versión que indica tu app de IA. En cada llamada a una herramienta registra además el nombre de la herramienta, si tuvo éxito, cuánto tardó y, si falló, un código de referencia breve y el mensaje de error, que puede repetir un valor enviado por tu app de IA, como una fecha no válida. Cuando tu app de IA inicia sesión o renueva su conexión, registra el resultado, el identificador aleatorio que se le asignó al darse de alta en nuestro servicio de inicio de sesión y el sitio al que pidió volver (por ejemplo, claude.ai). Se escribe en el registro de ejecución de nuestro proveedor de alojamiento, no contiene el id de tu cuenta ni tu dirección de correo electrónico y solo se conserva durante poco tiempo: ese registro es un búfer rotativo que sobrescribe las líneas más antiguas a medida que llega tráfico nuevo.",
+                            "<strong>Claves de API personales</strong>: solo si creas alguna en el panel; para cada clave, su nombre, sus últimos cuatro caracteres, sus permisos y cuándo se creó, cuándo se usó por última vez y cuándo caduca. Guardamos la clave en sí solo como hash unidireccional. Quien tenga una clave puede leer, pero no modificar, tus totales diarios de todo tu historial, hasta 31 días por consulta: calorías, proteínas, carbohidratos, grasas, agua, peso, calorías activas, tus objetivos diarios, tu zona horaria y, si el seguimiento de alcohol está activado, el alcohol. Una clave caduca tras 7 días sin una lectura correcta; su entrada se conserva, incluso una vez caducada, hasta que revoques la clave o elimines tu cuenta. Las apps pueden conservar los datos que ya hayan descargado."
                         ]
                     },
                     {
@@ -3670,7 +3778,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Tus datos de comidas, comidas guardadas, comidas planificadas, agua, peso, medidas corporales, calorías activas, sueño y objetivos se usan únicamente para prestar el servicio de seguimiento nutricional y, de forma anónima y agregada, para las estadísticas públicas de la página de inicio. <strong>Nunca los vendemos, nunca los compartimos con terceros y nunca los usamos con fines publicitarios</strong>, ni los incorporamos a ningún sistema de publicidad o de elaboración de perfiles. La única otra persona que puede ver parte de ellos a través del servicio es un compañero de comidas, solo si decides vincularte con uno y solo lo que se indica más abajo. La sincronización con Apple Health, descrita más abajo, no cambia esto: es una transferencia que inicias tú, a tu propio iPhone, y no enviamos nada a Apple. Tampoco lo hace el atajo de actividad opcional, que es una transferencia que tú mismo inicias en sentido contrario, desde Apple Health en tu propio iPhone hacia nosotros; no recibimos nada directamente de Apple."
+                        "html": "Tus datos de comidas, comidas guardadas, comidas planificadas, agua, peso, medidas corporales, calorías activas, sueño y objetivos se usan únicamente para prestar el servicio de seguimiento nutricional y, de forma anónima y agregada, para las estadísticas públicas de la página de inicio. <strong>Nunca los vendemos, nunca los compartimos con terceros y nunca los usamos con fines publicitarios</strong>, ni los incorporamos a ningún sistema de publicidad o de elaboración de perfiles. Nadie más puede ver ninguno de ellos a través del servicio, salvo que tú decidas permitirlo: un compañero de comidas, si te vinculas con uno, solo ve lo que se indica más abajo, y cualquier app o persona a la que des una clave de API personal solo puede leer los totales diarios indicados más arriba. La sincronización con Apple Health, descrita más abajo, no cambia esto: es una transferencia que inicias tú, a tu propio iPhone, y no enviamos nada a Apple. Tampoco lo hace el atajo de actividad opcional, que es una transferencia que tú mismo inicias en sentido contrario, desde Apple Health en tu propio iPhone hacia nosotros; no recibimos nada directamente de Apple. Tampoco lo hace una clave de API personal: la app a la que se la das lee tus totales porque tú lo has decidido, y lo que haga con ellos queda entre tú y quien la gestione."
                     },
                     {
                         "type": "p",
@@ -3698,11 +3806,11 @@
                     },
                     {
                         "type": "p",
-                        "html": "El panel de nutrition-mcp.com/dashboard te muestra tus propios registros, objetivos y tendencias en el navegador cuando inicias sesión con la misma cuenta que usa tu asistente de IA. Solo lee: desde él no se puede registrar, cambiar ni eliminar nada, así que todo cambio sigue haciéndose a través de tu asistente de IA. El resumen anual de nutrition-mcp.com/wrapped usa el mismo inicio de sesión y también solo lee: sus cifras se calculan a partir de tus registros cada vez que lo abres y no se guardan, y la imagen para compartir que ofrece se genera en tu navegador y nunca se nos envía. Compartir o guardar esa imagen es decisión tuya, y se hace con el menú para compartir de tu propio dispositivo o con una descarga; una vez compartida, queda sujeta a las condiciones de la app con la que la compartas, no a las nuestras. Lo que muestran el panel y el resumen viaja solo entre nuestro servidor y tu navegador; ninguno de los dos carga Google Analytics ni Microsoft Clarity, y consultar tus datos allí no escribe telemetría de uso de herramientas."
+                        "html": "El panel de nutrition-mcp.com/dashboard te muestra tus propios registros, objetivos y tendencias en el navegador cuando inicias sesión con la misma cuenta que usa tu asistente de IA. Tus registros y objetivos son allí de solo lectura: no se puede registrar, modificar ni eliminar nada desde el panel, así que esos cambios se siguen haciendo a través de tu asistente de IA. Lo único que puedes gestionar allí son tus claves de API personales, que puedes crear y revocar. El resumen anual de nutrition-mcp.com/wrapped usa el mismo inicio de sesión y también solo lee: sus cifras se calculan a partir de tus registros cada vez que lo abres y no se guardan, y la imagen para compartir que ofrece se genera en tu navegador y nunca se nos envía. Compartir o guardar esa imagen es decisión tuya, y se hace con el menú para compartir de tu propio dispositivo o con una descarga; una vez compartida, queda sujeta a las condiciones de la app con la que la compartas, no a las nuestras. Lo que muestran el panel y el resumen viaja solo entre nuestro servidor y tu navegador; ninguno de los dos carga Google Analytics ni Microsoft Clarity, y consultar tus datos allí no escribe telemetría de uso de herramientas."
                     },
                     {
                         "type": "p",
-                        "html": "Puedes vincular tu cuenta con la de otra persona para planificar comidas juntos. Hace falta que los dos estéis de acuerdo: uno crea un enlace de invitación en nutrition-mcp.com/partner y el otro lo abre, inicia sesión en su propia cuenta y acepta. Desde ese momento, y hasta que uno de los dos se desvincule, cada uno puede ver las <strong>comidas planificadas</strong> del otro (descripción, tipo de comida, hora prevista, valores nutricionales, incluido el alcohol si una comida planificada lo tiene, e ingredientes) y sus <strong>objetivos diarios de calorías, proteínas, carbohidratos y grasas</strong>, incluidos los objetivos distintos según el día de la semana. Cada uno puede también añadir comidas planificadas al plan del otro y eliminar las que añadió allí mientras sigan planificadas. No se comparte nada más: tu compañero no puede ver tus comidas registradas ni ningún total calculado a partir de ellas, las notas de tus comidas planificadas, tus comidas guardadas, el agua, el peso, las medidas corporales, las calorías activas, el sueño, tus demás objetivos, tu dirección de correo electrónico ni tu zona horaria, y no puede cambiar ni eliminar tus propios planes, confirmar una comida planificada ni registrar nada por ti. Si tu compañero le pregunta a su asistente de IA por tu plan, lo que este lee se envía al proveedor de ese asistente según el acuerdo de tu compañero con él, no el tuyo. Cualquiera de los dos puede desvincularse en esa misma página en cualquier momento, sin el consentimiento del otro, y se deja de compartir al instante para ambos. Las comidas planificadas que ya se añadieron a un plan se quedan en él y pertenecen a la persona de quien es el plan. No enviamos ningún correo electrónico sobre nada de esto."
+                        "html": "Puedes vincular tu cuenta con la de otra persona para planificar comidas juntos. Hace falta que los dos estéis de acuerdo: uno crea un enlace de invitación en nutrition-mcp.com/partner y el otro lo abre, inicia sesión en su propia cuenta y acepta. Desde ese momento, y hasta que uno de los dos se desvincule, cada uno puede ver las <strong>comidas planificadas</strong> del otro (descripción, tipo de comida, hora prevista, valores nutricionales, incluido el alcohol si una comida planificada lo tiene, e ingredientes) y sus <strong>objetivos diarios de calorías, proteínas, carbohidratos y grasas</strong>, incluidos los objetivos distintos según el día de la semana. Cada uno puede también añadir comidas planificadas al plan del otro y eliminar las que añadió allí mientras sigan planificadas. No se comparte nada más: tu compañero no puede ver tus comidas registradas ni ningún total calculado a partir de ellas, las notas de tus comidas planificadas, tus comidas guardadas, el agua, el peso, las medidas corporales, las calorías activas, el sueño, tus demás objetivos, cualquier reducción temporal de calorías, tu dirección de correo electrónico ni tu zona horaria, y no puede cambiar ni eliminar tus propios planes, confirmar una comida planificada ni registrar nada por ti. Si tu compañero le pregunta a su asistente de IA por tu plan, lo que este lee se envía al proveedor de ese asistente según el acuerdo de tu compañero con él, no el tuyo. Cualquiera de los dos puede desvincularse en esa misma página en cualquier momento, sin el consentimiento del otro, y se deja de compartir al instante para ambos. Las comidas planificadas que ya se añadieron a un plan se quedan en él y pertenecen a la persona de quien es el plan. No enviamos ningún correo electrónico sobre nada de esto."
                     },
                     {
                         "type": "p",
@@ -3760,7 +3868,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Puedes eliminar tu cuenta y todos los datos asociados en cualquier momento pidiéndole a tu asistente de IA que <strong>elimine tu cuenta</strong> mientras esté conectado al servidor Nutrition MCP. Esta acción es inmediata e irreversible. Elimina tus registros de comidas y los ingredientes de cada uno, tus comidas guardadas y sus ingredientes, tus comidas planificadas y sus ingredientes, tu vínculo con tu compañero de comidas (para los dos) y cualquier enlace de invitación que hayas creado, tus registros de agua, peso, medidas corporales, calorías activas y sueño, tus objetivos y el historial de sus cambios, tus ajustes de perfil, cualquier archivo de exportación que siga almacenado, tu telemetría de uso de herramientas, tus tokens de acceso, tus sesiones del panel, tu conexión de sincronización con Apple Health y su registro de lo enviado, la conexión del atajo de actividad, y la propia cuenta. Esto incluye todas las cifras de alcohol que hayas registrado, estuviera o no activado el seguimiento de alcohol. Los totales que el atajo ya escribió en Apple Health están en tu iPhone, no en nuestros servidores; se quedan allí hasta que los elimines en la app Salud. Las comidas planificadas que añadiste al plan de un compañero forman parte de su plan: se quedan allí, sin ningún vínculo contigo, y si tu compañero elimina su cuenta, las que añadió a tu plan se quedan contigo."
+                        "html": "Puedes eliminar tu cuenta y todos los datos asociados en cualquier momento pidiéndole a tu asistente de IA que <strong>elimine tu cuenta</strong> mientras esté conectado al servidor Nutrition MCP. Esta acción es inmediata e irreversible. Elimina tus registros de comidas y los ingredientes de cada uno, tus comidas guardadas y sus ingredientes, tus comidas planificadas y sus ingredientes, tu vínculo con tu compañero de comidas (para los dos) y cualquier enlace de invitación que hayas creado, tus registros de agua, peso, medidas corporales, calorías activas y sueño, tus objetivos y el historial de sus cambios, tus ajustes de perfil, cualquier archivo de exportación que siga almacenado, tu telemetría de uso de herramientas, tus tokens de acceso, tus sesiones del panel, tus claves de API personales, tu conexión de sincronización con Apple Health y su registro de lo enviado, la conexión del atajo de actividad, y la propia cuenta. Esto incluye todas las cifras de alcohol que hayas registrado, estuviera o no activado el seguimiento de alcohol. Los totales que el atajo ya escribió en Apple Health están en tu iPhone, no en nuestros servidores; se quedan allí hasta que los elimines en la app Salud. Las comidas planificadas que añadiste al plan de un compañero forman parte de su plan: se quedan allí, sin ningún vínculo contigo, y si tu compañero elimina su cuenta, las que añadió a tu plan se quedan contigo."
                     }
                 ]
             },
@@ -3790,7 +3898,7 @@
                     {
                         "type": "ul",
                         "items": [
-                            "<strong>Acceso y portabilidad</strong>: pídele a tu asistente de IA que exporte tus datos. Recibirás un ZIP de archivos CSV con todo lo que almacenamos sobre ti, incluido el origen de cada valor nutricional (un registro de USDA FoodData Central o de Open Food Facts, un valor que tú mismo indicaste o una estimación): tus registros de comidas (meals.csv, con las columnas de grasas saturadas, grasas trans y sodio), los ingredientes de cada comida registrada (meal_items.csv), tus comidas guardadas (saved_meals.csv) y sus ingredientes (saved_meal_items.csv), tus comidas planificadas (planned_meals.csv) y sus ingredientes (planned_meal_items.csv), el nombre de tu compañero de comidas tal como tú lo ves, cuándo os vinculasteis, cualquier invitación que tengas abierta y qué comidas registradas llevan el texto de un compañero (partner.csv), tus registros de agua, peso, medidas corporales y calorías activas (active_calories.csv, que también registra el porcentaje que contaba para tu ingesta en el momento de guardar cada entrada y qué entradas son totales diarios que el atajo de actividad leyó de Apple Health), tus registros de sueño (sleep.csv), tus objetivos y el historial de sus cambios, tus ajustes (profile.csv), el registro de tu cuenta (dirección de correo electrónico, métodos y fechas de inicio de sesión, y el nombre o la foto que haya enviado Google, si los hay), tu telemetría de uso de herramientas, las conexiones que mantienen la sesión iniciada en tus apps de IA y en tus atajos de Apple Health, y tus sesiones del panel (sin los tokens ni los valores de las cookies en sí), y el registro de los totales diarios enviados a Apple Health en los últimos 8 días. No incluye: los valores que solo guardamos como hashes unidireccionales por seguridad (tu contraseña, los tokens de tus conexiones, las cookies de tus sesiones del panel y el código de un enlace de invitación), los datos propios de tu compañero y lo que añadiste a su plan, que están en su exportación, datos internos de gestión como las claves de detección de duplicados, el registro de ejecución del servidor, que no contiene el id de tu cuenta, ni los registros de corta duración y las copias de seguridad rotativas de nuestros proveedores.",
+                            "<strong>Acceso y portabilidad</strong>: pídele a tu asistente de IA que exporte tus datos. Recibirás un ZIP de archivos CSV con todo lo que almacenamos sobre ti, incluido el origen de cada valor nutricional (un registro de USDA FoodData Central o de Open Food Facts, un valor que tú mismo indicaste o una estimación): tus registros de comidas (meals.csv, con las columnas de grasas saturadas, grasas trans y sodio), los ingredientes de cada comida registrada (meal_items.csv), tus comidas guardadas (saved_meals.csv) y sus ingredientes (saved_meal_items.csv), tus comidas planificadas (planned_meals.csv) y sus ingredientes (planned_meal_items.csv), el nombre de tu compañero de comidas tal como tú lo ves, cuándo os vinculasteis, cualquier invitación que tengas abierta y qué comidas registradas llevan el texto de un compañero (partner.csv), tus registros de agua, peso, medidas corporales y calorías activas (active_calories.csv, que también registra el porcentaje que contaba para tu ingesta en el momento de guardar cada entrada y qué entradas son totales diarios que el atajo de actividad leyó de Apple Health), tus registros de sueño (sleep.csv), tus objetivos y el historial de sus cambios, tus ajustes (profile.csv), el registro de tu cuenta (dirección de correo electrónico, métodos y fechas de inicio de sesión, y el nombre o la foto que haya enviado Google, si los hay), tu telemetría de uso de herramientas, las conexiones que mantienen la sesión iniciada en tus apps de IA y en tus atajos de Apple Health, tus sesiones del panel (sin los tokens ni los valores de las cookies en sí), tus claves de API personales (personal_api_keys.csv, con sus nombres, permisos y fechas) y el registro de los totales diarios enviados a Apple Health en los últimos 8 días. No incluye: los valores que solo guardamos como hashes unidireccionales por seguridad (tu contraseña, los tokens de tus conexiones, las cookies de tus sesiones del panel, tus claves de API personales y el código de un enlace de invitación), los últimos cuatro caracteres que guardamos de cada clave de API, los datos propios de tu compañero y lo que añadiste a su plan, que están en su exportación, datos internos de gestión como las claves de detección de duplicados, el registro de ejecución del servidor, que no contiene el id de tu cuenta, ni los registros de corta duración y las copias de seguridad rotativas de nuestros proveedores.",
                             "<strong>Rectificación</strong>: pídele a tu asistente de IA que corrija o elimine cualquier entrada de comida, agua, peso, medida corporal o calorías activas y cualquier comida guardada o planificada, o que cambie tus objetivos y ajustes. Un registro de sueño se corrige eliminándolo y volviendo a registrar esa noche. Puedes cambiar el nombre con el que ves a un compañero de comidas, o desvincularte, en nutrition-mcp.com/partner.",
                             "<strong>Supresión</strong>: pídele a tu asistente de IA que elimine tu cuenta, lo que lo borra todo de una vez.",
                             "<strong>Oposición y limitación del tratamiento</strong>: escríbenos.",
@@ -3799,7 +3907,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Todo lo que almacenamos se queda en la región de la UE indicada arriba. Lo que tu asistente de IA lee a través de las herramientas se envía al proveedor de ese asistente, que puede estar fuera de la UE; eso ocurre en virtud de tu propio acuerdo con él, no del nuestro. Cloudflare (la red por la que pasa cada solicitud) y Google y Microsoft (analítica del sitio web, Google Sign-In) también están fuera de la UE; cuando reciben datos personales desde fuera de la UE, se amparan en las cláusulas contractuales tipo de la Comisión Europea o en el Marco de Privacidad de Datos UE-EE. UU. La sincronización con Apple Health no añade ninguna transferencia por nuestra parte: los totales van de nuestro servidor al atajo de tu iPhone, y lo que Apple Health haga después con ellos depende de tus propios ajustes de Apple. El atajo de actividad opcional tampoco añade ninguna transferencia: sus totales diarios van de tu iPhone a nuestro servidor, que está en la región de la UE indicada arriba."
+                        "html": "Todo lo que almacenamos se queda en la región de la UE indicada arriba. Lo que tu asistente de IA lee a través de las herramientas se envía al proveedor de ese asistente, que puede estar fuera de la UE; eso ocurre en virtud de tu propio acuerdo con él, no del nuestro. Cloudflare (la red por la que pasa cada solicitud) y Google y Microsoft (analítica del sitio web, Google Sign-In) también están fuera de la UE; cuando reciben datos personales desde fuera de la UE, se amparan en las cláusulas contractuales tipo de la Comisión Europea o en el Marco de Privacidad de Datos UE-EE. UU. La sincronización con Apple Health no añade ninguna transferencia por nuestra parte: los totales van de nuestro servidor al atajo de tu iPhone, y lo que Apple Health haga después con ellos depende de tus propios ajustes de Apple. El atajo de actividad opcional tampoco añade ninguna transferencia: sus totales diarios van de tu iPhone a nuestro servidor, que está en la región de la UE indicada arriba. Una app a la que des una clave de API personal lee tus totales diarios desde nuestro servidor, y tanto ella como quien la gestione pueden estar fuera de la UE; eso ocurre en virtud de tu propio acuerdo con ellos, no del nuestro."
                     },
                     {
                         "type": "p",
@@ -3826,7 +3934,7 @@
         "title": "Términos de servicio",
         "metaDescription": "Términos claros de Nutrition MCP, app de nutrición y servidor MCP gratuito y de código abierto para Claude y ChatGPT: cuentas, uso aceptable, datos y responsabilidad.",
         "ogDescription": "Los términos que rigen el uso de Nutrition MCP, la app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP remoto para Claude y ChatGPT.",
-        "lastUpdated": "20 de diciembre de 2026",
+        "lastUpdated": "28 de diciembre de 2026",
         "backToHome": "Volver al inicio",
         "lead": "Los términos que rigen el uso de Nutrition MCP, la app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP remoto para Claude y ChatGPT.",
         "documentsLabel": "Documentos legales",
@@ -3850,7 +3958,7 @@
                 "blocks": [
                     {
                         "type": "p",
-                        "html": "Nutrition MCP es una app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP y permite que asistentes de IA como Claude y ChatGPT registren comidas, agua, peso corporal, medidas corporales, calorías activas y sueño en tu nombre. De forma opcional, un atajo en tu iPhone puede copiar tus totales diarios en Apple Health, y un segundo atajo, aparte, puede traer tu Energía activa diaria de Apple Health como calorías activas. Con la misma cuenta también puedes iniciar sesión en un panel web de solo lectura en nutrition-mcp.com/dashboard para ver tus registros, objetivos y tendencias, además de un resumen anual de todo ello en nutrition-mcp.com/wrapped; los cambios se siguen haciendo a través de tu asistente de IA. La única excepción es nutrition-mcp.com/partner, donde puedes vincular tu cuenta con la de otra persona para planificar comidas juntos, y desvincularla. No hay ningún plan de pago, ni publicidad, ni ningún coste por usar el servicio. Aceptamos donaciones voluntarias en Patreon para ayudar a cubrir los costes de alojamiento y de base de datos; son un regalo, no una compra, y no dan acceso a ninguna función, ningún plan ni ningún tipo de prioridad. Los mecenas de pago también obtienen acceso a una comunidad en Discord, que no forma parte del servicio. El código fuente está publicado con licencia MIT en <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> y puedes autoalojarlo libremente."
+                        "html": "Nutrition MCP es una app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP y permite que asistentes de IA como Claude y ChatGPT registren comidas, agua, peso corporal, medidas corporales, calorías activas y sueño en tu nombre. De forma opcional, un atajo en tu iPhone puede copiar tus totales diarios en Apple Health, y un segundo atajo, aparte, puede traer tu Energía activa diaria de Apple Health como calorías activas. Con la misma cuenta también puedes iniciar sesión en un panel web de solo lectura en nutrition-mcp.com/dashboard para ver tus registros, objetivos y tendencias, además de un resumen anual de todo ello en nutrition-mcp.com/wrapped; los cambios se siguen haciendo a través de tu asistente de IA. Hay dos excepciones: en el panel puedes crear y revocar claves de API personales, y en nutrition-mcp.com/partner puedes vincular tu cuenta con la de otra persona para planificar comidas juntos, y desvincularla. No hay ningún plan de pago, ni publicidad, ni ningún coste por usar el servicio. Aceptamos donaciones voluntarias en Patreon para ayudar a cubrir los costes de alojamiento y de base de datos; son un regalo, no una compra, y no dan acceso a ninguna función, ningún plan ni ningún tipo de prioridad. Los mecenas de pago también obtienen acceso a una comunidad en Discord, que no forma parte del servicio. El código fuente está publicado con licencia MIT en <a href=\"https://github.com/akutishevsky/nutrition-mcp\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> y puedes autoalojarlo libremente."
                     }
                 ]
             },
@@ -3925,7 +4033,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Puedes exportar todos tus datos en cualquier momento pidiéndole a tu asistente de IA que lo haga. La exportación es un archivo ZIP con archivos CSV de tus comidas y sus ingredientes, tus comidas guardadas y sus ingredientes, tus comidas planificadas y sus ingredientes, tu vínculo con tu compañero de comidas, agua, peso, medidas corporales, calorías activas, sueño, objetivos, historial de objetivos, ajustes de perfil, registro de cuenta, telemetría de uso de herramientas, apps de IA conectadas, sesiones del panel y sincronización con Apple Health; el alcohol se incluye esté o no activado el seguimiento de alcohol. El enlace de descarga que te facilitamos es privado y caduca a los 60 minutos."
+                        "html": "Puedes exportar todos tus datos en cualquier momento pidiéndole a tu asistente de IA que lo haga. La exportación es un archivo ZIP con archivos CSV de tus comidas y sus ingredientes, tus comidas guardadas y sus ingredientes, tus comidas planificadas y sus ingredientes, tu vínculo con tu compañero de comidas, agua, peso, medidas corporales, calorías activas, sueño, objetivos, historial de objetivos, ajustes de perfil, registro de cuenta, telemetría de uso de herramientas, apps de IA conectadas, sesiones del panel, claves de API personales y sincronización con Apple Health; el alcohol se incluye esté o no activado el seguimiento de alcohol. El enlace de descarga que te facilitamos es privado y caduca a los 60 minutos."
                     },
                     {
                         "type": "p",

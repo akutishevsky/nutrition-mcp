@@ -126,6 +126,39 @@ function refuse(why: string): never {
     throw new Error(`supabase-window stub refused a request: ${why}`);
 }
 
+// hasMealsBefore: one id below a bound, no order, no paging.
+function existenceProbe(url: URL, prefer: string | null): Response {
+    const q = url.searchParams;
+    const userId = q.get("user_id")?.replace(/^eq\./, "");
+    const bounds = q.getAll("logged_at");
+    const lt = bounds[0]?.startsWith("lt.") ? bounds[0].slice(3) : null;
+    if (!userId || bounds.length !== 1 || !lt || q.get("limit") !== "1") {
+        refuse(`unexpected existence probe ${url.search}`);
+    }
+    requests.push({ table: "meals", url, prefer });
+    // Postgres refuses anything it cannot read as a timestamp, which is
+    // what a Date's String() form is.
+    if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(lt)) {
+        return new Response(
+            JSON.stringify({
+                code: "22007",
+                message: `invalid input syntax for type timestamp with time zone: "${lt}"`,
+            }),
+            {
+                status: 400,
+                headers: { "content-type": "application/json" },
+            },
+        );
+    }
+    const hit = tables.meals.find(
+        (r) => r.user_id === userId && r.logged_at < lt,
+    );
+    return new Response(JSON.stringify(hit ? [{ id: hit.id }] : []), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+    });
+}
+
 async function fakePostgrest(
     input: string | URL | Request,
     init?: RequestInit,
@@ -144,36 +177,8 @@ async function fakePostgrest(
     if (q.has("kind") && table !== "body_measurement_log") {
         refuse(`kind filter on ${table}`);
     }
-    // hasMealsBefore: one id below a bound, no order, no paging.
     if (table === "meals" && q.get("select") === "id") {
-        const userId = q.get("user_id")?.replace(/^eq\./, "");
-        const bounds = q.getAll("logged_at");
-        const lt = bounds[0]?.startsWith("lt.") ? bounds[0].slice(3) : null;
-        if (!userId || bounds.length !== 1 || !lt || q.get("limit") !== "1") {
-            refuse(`unexpected existence probe ${url.search}`);
-        }
-        requests.push({ table, url, prefer: req.headers.get("prefer") });
-        // Postgres refuses anything it cannot read as a timestamp, which is
-        // what a Date's String() form is.
-        if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(lt)) {
-            return new Response(
-                JSON.stringify({
-                    code: "22007",
-                    message: `invalid input syntax for type timestamp with time zone: "${lt}"`,
-                }),
-                {
-                    status: 400,
-                    headers: { "content-type": "application/json" },
-                },
-            );
-        }
-        const hit = tables.meals.find(
-            (r) => r.user_id === userId && r.logged_at < lt,
-        );
-        return new Response(JSON.stringify(hit ? [{ id: hit.id }] : []), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-        });
+        return existenceProbe(url, req.headers.get("prefer"));
     }
     if (q.get("select") !== "*") refuse(`select=${q.get("select")}`);
     if (q.get("order") !== "logged_at.asc,id.asc") {

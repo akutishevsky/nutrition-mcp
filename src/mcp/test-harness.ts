@@ -9,6 +9,7 @@ import { ADDED_SUGAR_REQUIRED_FROM_ENV } from "../added-sugar.js";
 import type { NutritionGoalsHistoryRow } from "../goals-history.js";
 import { handleMcp, registerTools } from "../mcp.js";
 import { type MealItemValues } from "../meal-items.js";
+import type { PinnedMetric } from "../pinned-metrics.js";
 import type { ReferenceRecord } from "../provenance.js";
 import type {
     BodyMeasurementEntry,
@@ -180,6 +181,9 @@ export const db = {
     profile: null as actualSupabase.Profile | null,
     goals: null as NutritionGoals | null,
     meals: [] as Meal[],
+    priorMeals: [] as Meal[],
+    rebalanceReadError: null as Error | null,
+    beforeRebalanceSave: null as (() => void) | null,
     // Other meals on the day getMealsByDate reads, kept apart from `meals`
     // because insertMeal/updateMeal replace that list with the written row.
     // Merged in logged_at order, like the real reader.
@@ -337,7 +341,12 @@ export type CallTool = (
 export async function withTools(
     alcohol: "us" | "uk" | null,
     run: (call: CallTool) => Promise<void>,
-    opts: { widgetsEnabled?: boolean; widgetsExpanded?: boolean } = {},
+    opts: {
+        widgetsEnabled?: boolean;
+        widgetsExpanded?: boolean;
+        pinnedMetrics?: PinnedMetric[];
+        localeUnset?: boolean;
+    } = {},
 ): Promise<void> {
     const server = new McpServer(
         { name: "nutrition-mcp-test", version: "0.0.0" },
@@ -351,6 +360,10 @@ export async function withTools(
         undefined,
         {},
         opts.widgetsExpanded ?? false,
+        undefined,
+        undefined,
+        opts.pinnedMetrics,
+        opts.localeUnset,
     );
     const [clientTransport, serverTransport] =
         InMemoryTransport.createLinkedPair();

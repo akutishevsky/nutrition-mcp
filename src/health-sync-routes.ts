@@ -56,6 +56,7 @@ import {
     planPending,
     shouldTouchLink,
     syncStartDate,
+    type AckEntry,
     type DayValues,
     type HealthSyncField,
     type HealthSyncMeal,
@@ -594,6 +595,98 @@ async function recordOffers(
     ]);
 }
 
+/** Apply `entries` in order to the days in `before`: the rows they lead to, and
+ *  how many entries applied to each date. */
+function applyAckEntries(
+    entries: readonly AckEntry[],
+    before: ReadonlyMap<string, LedgerRow>,
+    tz: string,
+    at: Date,
+): { rows: Map<string, LedgerRow>; appliedByDate: Map<string, number> } {
+    const rows = new Map(before);
+    const appliedByDate = new Map<string, number>();
+    // In order, against the row as each earlier entry left
+    // it, so t1 and t2 for one day in one batch both apply. A
+    // day with no row was never offered, so its ack is skipped.
+    for (const entry of entries) {
+        const row = rows.get(entry.date);
+        if (!row) continue;
+        const r = applyAck(row, entry, tz, at);
+        if (r.applied && r.row) {
+            rows.set(entry.date, r.row);
+            appliedByDate.set(
+                entry.date,
+                (appliedByDate.get(entry.date) ?? 0) + 1,
+            );
+        }
+    }
+    return { rows, appliedByDate };
+}
+
+/** Write what /ack's entries change in the ledger. Returns how many of them
+ *  were applied. */
+async function recordAcks(
+    store: HealthSyncStore,
+    link: HealthSyncLinkRow,
+    entries: readonly AckEntry[],
+    tz: string,
+    at: Date,
+): Promise<number> {
+    const userId = link.user_id;
+    // Only dates /pending can have offered: anything else (a
+    // future date, a day long gone) is skipped, so no ledger row
+    // ever lands outside what the 8-day sweep removes.
+    const win = ackWindow(at, tz, link.sync_start_date);
+    const eligible = win
+        ? entries.filter((e) => e.date >= win.from && e.date <= win.to)
+        : [];
+    const dates = eligible.map((e) => e.date).sort();
+    const existing =
+        dates.length > 0
+            ? await io(
+                  store.getDays(userId, dates[0]!, dates[dates.length - 1]!),
+              )
+            : [];
+    // As read: the state each guarded write below requires.
+    const before = new Map(existing.map((r) => [r.date, toLedger(r)]));
+    const { rows, appliedByDate } = applyAckEntries(eligible, before, tz, at);
+    // One conditional write per day, onto the row as it was
+    // read; a day another run changed in between counts as
+    // skipped, and the next /pending re-offers what is missing.
+    // `notified` is /pending's and is never written here.
+    const results = await Promise.all(
+        [...appliedByDate].map(async ([date, n]) => {
+            const r = rows.get(date)!;
+            const b = before.get(date)!;
+            const ok = await io(
+                store.updateDay(
+                    userId,
+                    date,
+                    {
+                        timezone: r.timezone,
+                        sent_values: r.sent_values as Record<string, number>,
+                        topup_seq: r.topup_seq,
+                        offer_count: r.offer_count,
+                        first_sent_at: r.first_sent_at,
+                        last_sent_at: r.last_sent_at,
+                    },
+                    {
+                        topup_seq: b.topup_seq,
+                        sentNull: b.sent_values === null,
+                    },
+                ),
+            );
+            return ok ? n : 0;
+        }),
+    );
+    return results.reduce((a, n) => a + n, 0);
+}
+
+/** A valid link token's link, with the kind of link it is. */
+type FoundLink =
+    | { kind: "health"; link: HealthSyncLinkRow }
+    | { kind: "activity"; link: HealthActivityLinkRow };
+
 export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
     const router = new Hono<Env>();
     const store = deps.store ?? createSupabaseHealthSyncStore();
@@ -655,6 +748,59 @@ export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
         await next();
     };
 
+    const lookupKind = async (
+        kind: HealthSyncConnectKind,
+        token: string,
+        at: Date,
+    ): Promise<FoundLink | "invalid" | "unavailable"> => {
+        if (kind === "health") {
+            const r = await store.lookupLink(token, at);
+            return r.status === "valid" ? { kind, link: r.link } : r.status;
+        }
+        const r = await activityStore.lookupActivityLink(token, at);
+        return r.status === "valid" ? { kind, link: r.link } : r.status;
+    };
+
+    // The token's link among `kinds`, looked up in that order.
+    const findLink = async (
+        kinds: readonly HealthSyncConnectKind[],
+        token: string,
+        at: Date,
+    ): Promise<FoundLink | "invalid" | "unavailable"> => {
+        for (const kind of kinds) {
+            // The stores answer "unavailable" rather than throwing; a
+            // throw is treated the same, since it equally means we could
+            // not check.
+            const found = await lookupKind(kind, token, at).catch(
+                () => "unavailable" as const,
+            );
+            if (found !== "invalid") return found;
+        }
+        return "invalid";
+    };
+
+    // Slide the expiry at most once an hour, against the value just
+    // read. Fire-and-forget: a missed touch only means the next call
+    // tries again, and must not fail or slow the sync.
+    const touchIfDue = ({ kind, link }: FoundLink, at: Date) => {
+        const lastUsed = link.last_used_at ? new Date(link.last_used_at) : null;
+        if (!shouldTouchLink(lastUsed, at)) return;
+        const expires = linkExpiresAt(new Date(link.created_at), at);
+        const touch =
+            kind === "health"
+                ? store.touchLink(
+                      link.user_id,
+                      at.toISOString(),
+                      expires.toISOString(),
+                  )
+                : activityStore.touchActivityLink(
+                      link.user_id,
+                      at.toISOString(),
+                      expires.toISOString(),
+                  );
+        void touch.catch(() => {});
+    };
+
     // Link-token auth. Three outcomes, like authenticateBearer: unavailable
     // (we could not check) is a 503 with no strike, so a database outage
     // never bans a phone; invalid is a 401 and a strike. Anything without the
@@ -691,79 +837,26 @@ export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
                 return invalid();
             }
             const at = new Date(now());
-            let found:
-                | { kind: "health"; link: HealthSyncLinkRow }
-                | { kind: "activity"; link: HealthActivityLinkRow }
-                | null = null;
-            for (const kind of kinds) {
-                // The stores answer "unavailable" rather than throwing; a
-                // throw is treated the same, since it equally means we could
-                // not check.
-                const lookup =
-                    kind === "health"
-                        ? await store
-                              .lookupLink(token, at)
-                              .catch(() => ({ status: "unavailable" }) as const)
-                        : await activityStore
-                              .lookupActivityLink(token, at)
-                              .catch(
-                                  () => ({ status: "unavailable" }) as const,
-                              );
-                if (lookup.status === "unavailable") {
-                    const ref = newErrorRef();
-                    c.get("hsNote").ref = ref;
-                    return fail(
-                        c,
-                        503,
-                        "unavailable",
-                        `${MESSAGES.unavailable} (ref ${ref})`,
-                        { ref, headers: { "Retry-After": "60" } },
-                    );
-                }
-                if (lookup.status === "valid") {
-                    found =
-                        kind === "health"
-                            ? {
-                                  kind,
-                                  link: lookup.link as HealthSyncLinkRow,
-                              }
-                            : {
-                                  kind,
-                                  link: lookup.link as HealthActivityLinkRow,
-                              };
-                    break;
-                }
+            const found = await findLink(kinds, token, at);
+            if (found === "unavailable") {
+                const ref = newErrorRef();
+                c.get("hsNote").ref = ref;
+                return fail(
+                    c,
+                    503,
+                    "unavailable",
+                    `${MESSAGES.unavailable} (ref ${ref})`,
+                    { ref, headers: { "Retry-After": "60" } },
+                );
             }
-            if (!found) return invalid();
+            if (found === "invalid") return invalid();
 
             clearAuthFailures(getClientIp(c));
-            const link = found.link;
 
-            const limit = checkHealthSyncRateLimit(link.user_id);
+            const limit = checkHealthSyncRateLimit(found.link.user_id);
             if (!limit.allowed) return rateLimited(c, limit);
 
-            // Slide the expiry at most once an hour, against the value just
-            // read. Fire-and-forget: a missed touch only means the next call
-            // tries again, and must not fail or slow the sync.
-            const lastUsed = link.last_used_at
-                ? new Date(link.last_used_at)
-                : null;
-            if (shouldTouchLink(lastUsed, at)) {
-                const expires = linkExpiresAt(new Date(link.created_at), at);
-                const touch =
-                    found.kind === "health"
-                        ? store.touchLink(
-                              link.user_id,
-                              at.toISOString(),
-                              expires.toISOString(),
-                          )
-                        : activityStore.touchActivityLink(
-                              link.user_id,
-                              at.toISOString(),
-                              expires.toISOString(),
-                          );
-                void touch.catch(() => {});
-            }
+            touchIfDue(found, at);
 
             c.set("hsKind", found.kind);
             if (found.kind === "health") c.set("hsLink", found.link);
@@ -1253,80 +1346,7 @@ export function createHealthSyncRouter(deps: HealthSyncRouterDeps = {}) {
             if (entries.length > 0) {
                 const profileTz = await io(data.getProfileTimezone(userId));
                 const { tz } = effectiveTimezone(profileTz, link.fallback_tz);
-                // Only dates /pending can have offered: anything else (a
-                // future date, a day long gone) is skipped, so no ledger row
-                // ever lands outside what the 8-day sweep removes.
-                const win = ackWindow(at, tz, link.sync_start_date);
-                const eligible = win
-                    ? entries.filter(
-                          (e) => e.date >= win.from && e.date <= win.to,
-                      )
-                    : [];
-                const dates = eligible.map((e) => e.date).sort();
-                const existing =
-                    dates.length > 0
-                        ? await io(
-                              store.getDays(
-                                  userId,
-                                  dates[0]!,
-                                  dates[dates.length - 1]!,
-                              ),
-                          )
-                        : [];
-                // As read: the state each guarded write below requires.
-                const before = new Map(
-                    existing.map((r) => [r.date, toLedger(r)]),
-                );
-                const rows = new Map(before);
-                const appliedByDate = new Map<string, number>();
-                // In order, against the row as each earlier entry left
-                // it, so t1 and t2 for one day in one batch both apply. A
-                // day with no row was never offered, so its ack is skipped.
-                for (const entry of eligible) {
-                    const row = rows.get(entry.date);
-                    if (!row) continue;
-                    const r = applyAck(row, entry, tz, at);
-                    if (r.applied && r.row) {
-                        rows.set(entry.date, r.row);
-                        appliedByDate.set(
-                            entry.date,
-                            (appliedByDate.get(entry.date) ?? 0) + 1,
-                        );
-                    }
-                }
-                // One conditional write per day, onto the row as it was
-                // read; a day another run changed in between counts as
-                // skipped, and the next /pending re-offers what is missing.
-                // `notified` is /pending's and is never written here.
-                const results = await Promise.all(
-                    [...appliedByDate].map(async ([date, n]) => {
-                        const r = rows.get(date)!;
-                        const b = before.get(date)!;
-                        const ok = await io(
-                            store.updateDay(
-                                userId,
-                                date,
-                                {
-                                    timezone: r.timezone,
-                                    sent_values: r.sent_values as Record<
-                                        string,
-                                        number
-                                    >,
-                                    topup_seq: r.topup_seq,
-                                    offer_count: r.offer_count,
-                                    first_sent_at: r.first_sent_at,
-                                    last_sent_at: r.last_sent_at,
-                                },
-                                {
-                                    topup_seq: b.topup_seq,
-                                    sentNull: b.sent_values === null,
-                                },
-                            ),
-                        );
-                        return ok ? n : 0;
-                    }),
-                );
-                applied = results.reduce((a, n) => a + n, 0);
+                applied = await recordAcks(store, link, entries, tz, at);
                 if (applied > 0) {
                     await io(store.setLastSync(userId, at.toISOString()));
                 }

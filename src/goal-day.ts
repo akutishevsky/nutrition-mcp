@@ -145,19 +145,12 @@ function candidateOf(
     };
 }
 
-/**
- * The foods `foods` may name: each meal's ingredients when it has them, else
- * the meal itself. A food with any alcohol is never listed (the alcohol
- * opt-in exists for users in recovery, and naming a drink as a source of
- * anything is not this widget's business). One entry per name, ignoring case,
- * from its most recent log; then, per target nutrient, the foods densest in it
- * (amount per kcal, +40 so a near-zero-kcal item does not win on a trace), at
- * most GOAL_DAY_FOODS_PER_NUTRIENT each and GOAL_DAY_FOODS_MAX in all.
- */
-export function historyFoods(
+/** Every food the meals hold: a meal's ingredients when it has them, else the
+ * meal itself. */
+function foodCandidates(
     meals: readonly Meal[],
     items: ReadonlyMap<string, readonly MealItemValues[]>,
-): GoalDayFood[] {
+): Candidate[] {
     const sources: Candidate[] = [];
     for (const m of meals) {
         const list = lineItems(m, items.get(m.id));
@@ -173,17 +166,43 @@ export function historyFoods(
             );
         }
     }
+    return sources;
+}
+
+/** Whether a food may be listed: a name that fits, no alcohol, and calories
+ * and all three macros recorded. */
+function isListable(s: Candidate): boolean {
+    if (!s.name || s.name.length > GOAL_DAY_FOOD_NAME_CHARS) return false;
+    if ((s.alcohol_g ?? 0) > 0) return false;
+    if (s.calories == null || s.protein_g == null) return false;
+    return s.carbs_g != null && s.fat_g != null;
+}
+
+/** One entry per name, ignoring case, from its most recent log. */
+function latestByName(sources: readonly Candidate[]): Candidate[] {
     const latest = new Map<string, Candidate>();
     for (const s of sources) {
-        if (!s.name || s.name.length > GOAL_DAY_FOOD_NAME_CHARS) continue;
-        if ((s.alcohol_g ?? 0) > 0) continue;
-        if (s.calories == null || s.protein_g == null) continue;
-        if (s.carbs_g == null || s.fat_g == null) continue;
         const key = s.name.toLowerCase();
         const had = latest.get(key);
         if (!had || had.logged_at < s.logged_at) latest.set(key, s);
     }
-    const pool = [...latest.values()];
+    return [...latest.values()];
+}
+
+/**
+ * The foods `foods` may name: each meal's ingredients when it has them, else
+ * the meal itself. A food with any alcohol is never listed (the alcohol
+ * opt-in exists for users in recovery, and naming a drink as a source of
+ * anything is not this widget's business). One entry per name, ignoring case,
+ * from its most recent log; then, per target nutrient, the foods densest in it
+ * (amount per kcal, +40 so a near-zero-kcal item does not win on a trace), at
+ * most GOAL_DAY_FOODS_PER_NUTRIENT each and GOAL_DAY_FOODS_MAX in all.
+ */
+export function historyFoods(
+    meals: readonly Meal[],
+    items: ReadonlyMap<string, readonly MealItemValues[]>,
+): GoalDayFood[] {
+    const pool = latestByName(foodCandidates(meals, items).filter(isListable));
     const picked = new Set<Candidate>();
     for (const [k, min] of FOOD_TARGETS) {
         const dense = (s: Candidate) => (s[k] ?? 0) / ((s.calories ?? 0) + 40);

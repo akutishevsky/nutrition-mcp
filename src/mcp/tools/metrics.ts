@@ -88,6 +88,7 @@ import {
     ACTIVE_ID_SOURCES,
     BODY_MEASUREMENT_DEFAULT_DAYS,
     BODY_MEASUREMENT_RANGE_MAX_DAYS,
+    MAX_WATER_ML,
     MEALS_RANGE_MAX_DAYS,
     MEASUREMENT_ID_SOURCES,
     SLEEP_ID_SOURCES,
@@ -127,17 +128,38 @@ import {
 } from "../schemas.js";
 import { WEIGHT_SERIES_META_KEY, dayCountOf, sumWater } from "../totals.js";
 
+/** The night as given or, when that cannot be stored, with its offset-less times
+ *  in their widest reading. `refusal` is set when neither can be stored. */
+function storableNight(
+    given: SleepInput,
+    tz: string,
+    nowMs: number,
+    local: { bed: boolean; wake: boolean },
+): { input: SleepInput; refusal: string | null } {
+    const refusal = sleepEntryError(given, tz, nowMs);
+    if (refusal === null) return { input: given, refusal: null };
+    const widest = widestReading(given, tz, local);
+    return sleepEntryError(widest, tz, nowMs) === null
+        ? { input: widest, refusal: null }
+        : { input: given, refusal };
+}
+
+/** log_sleep's note for an account with no timezone set. One note at most. An
+ *  explicit date with no local time beside it never depended on the timezone. */
+function unsetTimezoneSleepNote(
+    args: { date?: string; bed_time?: string; wake_time?: string },
+    bedNote: string,
+    wakeNote: string,
+): string {
+    if (args.wake_time !== undefined && wakeNote) return wakeNote;
+    if (args.bed_time !== undefined && bedNote) return bedNote;
+    return args.date === undefined
+        ? "\n\nNote: this account has no timezone set, so the wake-up date was read in UTC — the user can set one with set_timezone."
+        : "";
+}
+
 export function registerMetricsTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, analytics, uiMeta, withWidgetPrefs } = ctx;
     server.registerTool(
         "log_water",
         {
@@ -156,6 +178,7 @@ export function registerMetricsTools(ctx: ToolContext): void {
                     .number()
                     .int()
                     .positive()
+                    .max(MAX_WATER_ML)
                     .describe("Amount in milliliters (integer, > 0)."),
                 logged_at: z
                     .string()
@@ -781,7 +804,7 @@ export function registerMetricsTools(ctx: ToolContext): void {
                     const tz = wake.tz;
                     const nowMs = Date.now();
                     const today = dateInTz(new Date(nowMs), tz);
-                    let input: SleepInput = {
+                    const given: SleepInput = {
                         sleep_date: resolveSleepDate(
                             args.date,
                             wake.iso,
@@ -793,17 +816,10 @@ export function registerMetricsTools(ctx: ToolContext): void {
                         wake_time: wake.iso,
                         notes: args.notes,
                     };
-                    let refusal = sleepEntryError(input, tz, nowMs);
-                    if (refusal !== null) {
-                        const widest = widestReading(input, tz, {
-                            bed: bed.isLocal,
-                            wake: wake.isLocal,
-                        });
-                        if (sleepEntryError(widest, tz, nowMs) === null) {
-                            input = widest;
-                            refusal = null;
-                        }
-                    }
+                    const { input, refusal } = storableNight(given, tz, nowMs, {
+                        bed: bed.isLocal,
+                        wake: wake.isLocal,
+                    });
                     if (refusal !== null) {
                         throw new ToolError(
                             savedTz === null
@@ -813,18 +829,10 @@ export function registerMetricsTools(ctx: ToolContext): void {
                     }
 
                     const { entry, outcome } = await insertSleep(userId, input);
-                    // One unset-timezone note at most. An explicit date with no
-                    // local time beside it never depended on the timezone.
                     const note =
                         savedTz !== null
                             ? ""
-                            : args.wake_time !== undefined && wake.note
-                              ? wake.note
-                              : args.bed_time !== undefined && bed.note
-                                ? bed.note
-                                : args.date === undefined
-                                  ? "\n\nNote: this account has no timezone set, so the wake-up date was read in UTC — the user can set one with set_timezone."
-                                  : "";
+                            : unsetTimezoneSleepNote(args, bed.note, wake.note);
                     const prefix = {
                         logged: "Sleep logged",
                         same: "Already logged — this matched an existing entry, so nothing new was added",

@@ -37,6 +37,8 @@
             /*@include shared/gauge.css@*/
 
             /*@include shared/nutrients.css@*/
+            /*@include shared/form.css@*/
+            /*@include shared/rebalance.css@*/
 
             /* Active calories under the gauge (ACTIVITY_META_KEY). The shared
                hero grid gets one more row for it: mobile, between the gauge
@@ -295,6 +297,8 @@
             /*@include shared/nutrients.js@*/
 
             /*@include shared/goal-targets.js@*/
+            /*@inlinets src/rebalance.ts@*/
+            /*@include shared/rebalance.js@*/
 
             // ---- Dates --------------------------------------------------------
             // Calendar dates in the USER's timezone, parsed by hand: new
@@ -450,6 +454,8 @@
             // `resultMeta` is the tool result's `_meta` (or null — see bridge.js).
             function render(data, resultMeta) {
                 const root = document.getElementById("root");
+                const focused = document.activeElement;
+                mountPlan = null;
                 root.classList.remove("with-act");
                 // structuredContent.locale (the user's saved set_language
                 // preference, resolved server-side) wins over the host's
@@ -947,6 +953,27 @@
                     row.textContent = actText;
                     gw.insertAdjacentElement("afterend", row);
                 }
+                if (single) {
+                    mountPlan = () => {
+                        if (!__widgetApi?.canCallTools) return;
+                        mountRebalance(
+                            root,
+                            __widgetApi,
+                            m[REBALANCE_META_KEY],
+                            theDay,
+                            t,
+                            gBase,
+                            Math.round(credit),
+                        );
+                    };
+                    mountPlan();
+                    // Only a plan panel put back in place outlives a repaint.
+                    if (
+                        focused?.isConnected &&
+                        focused !== document.activeElement
+                    )
+                        focused.focus();
+                }
             }
 
             // Pull the summary out of whatever wrapper the host used.
@@ -963,6 +990,11 @@
             // ambient locale (hostContext.locale) when structuredContent
             // carries none.
             let __widgetApi = null;
+            // Adds the plan panel to the summary on screen. A host can supply
+            // the result before ui/initialize is answered, when it is not yet
+            // known whether the panel could save anything, so onReady runs it
+            // again.
+            let mountPlan = null;
 
             initWidget({
                 name: "nutrition-summary-widget",
@@ -977,6 +1009,7 @@
                 sample: SAMPLE,
                 onReady(api) {
                     __widgetApi = api;
+                    mountPlan?.();
                 },
             });
         </script>

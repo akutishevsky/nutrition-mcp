@@ -80,7 +80,7 @@ describe("categorizeError", () => {
 
         // src/mcp.ts set_language
         [
-            "Unsupported language: xx. Use one of: en, de, es, fr, nl, pl, it, uk, ja, tr.",
+            "Unsupported language: xx. Use one of: en, de, es, fr, nl, pl, it, uk, ja, tr, zh.",
             "invalid_param_value",
         ],
         // src/mcp.ts set_weight_unit

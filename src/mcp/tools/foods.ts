@@ -23,16 +23,7 @@ import { offNotFoundText, offUnreachableText } from "../formatters.js";
 import { blankAsAbsent } from "../schemas.js";
 
 export function registerFoodsTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, alcohol, analytics, usdaOverrides } = ctx;
     server.registerTool(
         "lookup_barcode",
         {

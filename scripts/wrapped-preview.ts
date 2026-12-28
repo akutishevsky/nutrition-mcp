@@ -246,6 +246,80 @@ const TYPES: Record<string, string> = {
     ".png": "image/png",
 };
 
+// A phone-sized frame around a page (desktop browsers, headless
+// included, refuse windows narrower than ~500px):
+//   /__phone?src=/wrapped%3Fstate%3Dok&w=390&h=844
+// &click=<CSS selector>&at=<ms> clicks that element inside the
+// frame (same origin) once, `at` ms after the frame loads, e.g. a
+// panel's Try again button.
+function phoneFrame(params: URLSearchParams): Response {
+    const src = params.get("src") ?? "/wrapped";
+    const w = Number(params.get("w") ?? 390);
+    const h = Number(params.get("h") ?? 844);
+    const safe = src.startsWith("/") ? src.replace(/"/g, "") : "/wrapped";
+    const click = params.get("click");
+    const at = Number(params.get("at") ?? 1500);
+    let script = click
+        ? `<script>document.querySelector("iframe").addEventListener("load",function(){var f=this;setTimeout(function(){var b=f.contentDocument.querySelector(${JSON.stringify(click).replace(/</g, "\\u003c")});if(b)b.click();},${at});},{once:true});</script>`
+        : "";
+    // &loc=1 writes the frame's address and whether the story is
+    // open into <output id="frame-loc"> (below the frame), `at` ms
+    // after load, for --dump-dom checks.
+    if (params.get("loc") === "1")
+        script += `<script>document.querySelector("iframe").addEventListener("load",function(){var f=this;setTimeout(function(){var l=f.contentWindow.location,s=f.contentDocument.getElementById("wr-story");document.getElementById("frame-loc").textContent=l.pathname+l.search+l.hash+" story="+(s&&!s.hidden?"open":"closed");},${at});},{once:true});</script><output id="frame-loc"></output>`;
+    return new Response(
+        `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}iframe{display:block;border:0;width:${w}px;height:${h}px}</style><iframe src="${safe}"></iframe>${script}`,
+        { headers: { "content-type": "text/html; charset=utf-8" } },
+    );
+}
+
+/** The generated page for /wrapped or /{locale}/wrapped, else null. */
+function wrappedFile(path: string): string | null {
+    if (path === "/wrapped") return "./public/wrapped.html";
+    const m = path.match(/^\/([a-z]{2})\/wrapped$/);
+    if (m && (LOCALES as readonly string[]).includes(m[1]!))
+        return `./public/${m[1]}/wrapped.html`;
+    return null;
+}
+
+async function wrappedPage(req: Request, file: string): Promise<Response> {
+    const f = Bun.file(file);
+    if (!(await f.exists()))
+        return new Response("Run `bun run scripts/gen-wrapped.ts` first.", {
+            status: 500,
+        });
+    return new Response(f, {
+        headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+            // Inside /__phone only, let the preview frame it.
+            "content-security-policy":
+                req.headers.get("sec-fetch-dest") === "iframe"
+                    ? WRAPPED_CSP.replace(
+                          "frame-ancestors 'none'",
+                          "frame-ancestors 'self'",
+                      )
+                    : WRAPPED_CSP,
+        },
+    });
+}
+
+/** A file from public/ of a known type, or null. */
+async function staticAsset(path: string): Promise<Response | null> {
+    const ext = path.slice(path.lastIndexOf("."));
+    if (/^\/[\w.-]+$/.test(path) && TYPES[ext]) {
+        const f = Bun.file(`./public${path}`);
+        if (await f.exists())
+            return new Response(f, {
+                headers: {
+                    "content-type": TYPES[ext]!,
+                    "cache-control": "no-store",
+                },
+            });
+    }
+    return null;
+}
+
 Bun.serve({
     port: PORT,
     hostname: "localhost",
@@ -254,61 +328,9 @@ Bun.serve({
         const url = new URL(req.url);
         const path = url.pathname;
         if (path === "/") return Response.redirect("/wrapped", 302);
-        // A phone-sized frame around a page (desktop browsers, headless
-        // included, refuse windows narrower than ~500px):
-        //   /__phone?src=/wrapped%3Fstate%3Dok&w=390&h=844
-        // &click=<CSS selector>&at=<ms> clicks that element inside the
-        // frame (same origin) once, `at` ms after the frame loads, e.g. a
-        // panel's Try again button.
-        if (path === "/__phone") {
-            const src = url.searchParams.get("src") ?? "/wrapped";
-            const w = Number(url.searchParams.get("w") ?? 390);
-            const h = Number(url.searchParams.get("h") ?? 844);
-            const safe = src.startsWith("/")
-                ? src.replace(/"/g, "")
-                : "/wrapped";
-            const click = url.searchParams.get("click");
-            const at = Number(url.searchParams.get("at") ?? 1500);
-            let script = click
-                ? `<script>document.querySelector("iframe").addEventListener("load",function(){var f=this;setTimeout(function(){var b=f.contentDocument.querySelector(${JSON.stringify(click).replace(/</g, "\\u003c")});if(b)b.click();},${at});},{once:true});</script>`
-                : "";
-            // &loc=1 writes the frame's address and whether the story is
-            // open into <output id="frame-loc"> (below the frame), `at` ms
-            // after load, for --dump-dom checks.
-            if (url.searchParams.get("loc") === "1")
-                script += `<script>document.querySelector("iframe").addEventListener("load",function(){var f=this;setTimeout(function(){var l=f.contentWindow.location,s=f.contentDocument.getElementById("wr-story");document.getElementById("frame-loc").textContent=l.pathname+l.search+l.hash+" story="+(s&&!s.hidden?"open":"closed");},${at});},{once:true});</script><output id="frame-loc"></output>`;
-            return new Response(
-                `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}iframe{display:block;border:0;width:${w}px;height:${h}px}</style><iframe src="${safe}"></iframe>${script}`,
-                { headers: { "content-type": "text/html; charset=utf-8" } },
-            );
-        }
-        let file: string | null = null;
-        if (path === "/wrapped") file = "./public/wrapped.html";
-        const m = path.match(/^\/([a-z]{2})\/wrapped$/);
-        if (m && (LOCALES as readonly string[]).includes(m[1]!))
-            file = `./public/${m[1]}/wrapped.html`;
-        if (file) {
-            const f = Bun.file(file);
-            if (!(await f.exists()))
-                return new Response(
-                    "Run `bun run scripts/gen-wrapped.ts` first.",
-                    { status: 500 },
-                );
-            return new Response(f, {
-                headers: {
-                    "content-type": "text/html; charset=utf-8",
-                    "cache-control": "no-store",
-                    // Inside /__phone only, let the preview frame it.
-                    "content-security-policy":
-                        req.headers.get("sec-fetch-dest") === "iframe"
-                            ? WRAPPED_CSP.replace(
-                                  "frame-ancestors 'none'",
-                                  "frame-ancestors 'self'",
-                              )
-                            : WRAPPED_CSP,
-                },
-            });
-        }
+        if (path === "/__phone") return phoneFrame(url.searchParams);
+        const file = wrappedFile(path);
+        if (file) return wrappedPage(req, file);
         if (path === "/api/dashboard/wrapped") return api(req, url);
         if (path === "/api/github-stars") return json({ stars: 128 });
         if (path === "/api/stats")
@@ -318,17 +340,8 @@ Bun.serve({
                 `<!doctype html><meta charset="utf-8"><title>Preview</title><p style="font:16px system-ui;padding:40px">Preview: ${path}${url.search}. <a href="/wrapped">Back</a></p>`,
                 { headers: { "content-type": "text/html; charset=utf-8" } },
             );
-        const ext = path.slice(path.lastIndexOf("."));
-        if (/^\/[\w.-]+$/.test(path) && TYPES[ext]) {
-            const f = Bun.file(`./public${path}`);
-            if (await f.exists())
-                return new Response(f, {
-                    headers: {
-                        "content-type": TYPES[ext]!,
-                        "cache-control": "no-store",
-                    },
-                });
-        }
+        const asset = await staticAsset(path);
+        if (asset) return asset;
         return new Response("not found", { status: 404 });
     },
 });

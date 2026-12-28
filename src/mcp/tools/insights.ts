@@ -74,16 +74,7 @@ import {
 } from "../totals.js";
 
 export function registerInsightsTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, alcohol, analytics, uiMeta, withWidgetPrefs } = ctx;
     server.registerTool(
         "get_digest",
         {
@@ -193,6 +184,8 @@ export function registerInsightsTools(ctx: ToolContext): void {
                             goals,
                             tz,
                             start,
+                            undefined,
+                            today,
                         ),
                         now,
                         tz,
@@ -240,7 +233,9 @@ export function registerInsightsTools(ctx: ToolContext): void {
                     .min(2)
                     .max(365)
                     .optional()
-                    .describe("Window size in days (default 30, max 365)."),
+                    .describe(
+                        "Window size in days (default 30, max 365). Averages longer than the window are left out; a window under 30 days ends with an average over its own length.",
+                    ),
                 end_date: z
                     .string()
                     .optional()
@@ -341,6 +336,7 @@ export function registerInsightsTools(ctx: ToolContext): void {
                         tz,
                         startDate,
                         history,
+                        endDate,
                     );
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
 

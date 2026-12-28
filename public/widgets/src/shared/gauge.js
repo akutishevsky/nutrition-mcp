@@ -84,6 +84,25 @@ function gaugeSegPath(p0, p1, rs, re) {
     return d + " Z";
 }
 
+// What one segment covers, meals `from` to `to` inclusive: their names, their
+// calories together, and the biggest of them (`rep`, the first on a tie).
+function gaugeMealSpan(meals, from, to) {
+    let rep = from,
+        best = -1,
+        kcal = 0;
+    const names = [];
+    for (let mi = from; mi <= to; mi++) {
+        const v = meals[mi].kcal || 0;
+        names.push(meals[mi].name);
+        kcal += v;
+        if (v > best) {
+            best = v;
+            rep = mi;
+        }
+    }
+    return { rep, names, kcal };
+}
+
 // Per-meal segments on the arc, as the summary artboard draws them: one
 // boundary per meal end (percent of the goal), kept only when it is at least
 // two corner-widths from the previous kept edge and from the end, so a tiny
@@ -123,26 +142,14 @@ function gaugeSegments(meals, goal) {
         const e0 = lastSeg ? edges[s + 1].p : edges[s + 1].p - HG;
         const from = edges[s].i + 1,
             to = edges[s + 1].i;
-        let rep = from,
-            best = -1,
-            kcal = 0;
-        const names = [];
-        for (let mi = from; mi <= to; mi++) {
-            const v = meals[mi].kcal || 0;
-            names.push(meals[mi].name);
-            kcal += v;
-            if (v > best) {
-                best = v;
-                rep = mi;
-            }
-        }
+        const span = gaugeMealSpan(meals, from, to);
         segs.push({
             d: gaugeSegPath(s0, Math.max(e0, s0 + 0.01), s === 0, lastSeg),
             from,
             to,
-            rep,
-            names,
-            kcal,
+            rep: span.rep,
+            names: span.names,
+            kcal: span.kcal,
         });
     }
     return segs;
@@ -225,6 +232,58 @@ function gaugeLabel(text, hasCredit) {
     return `${esc(text.slice(0, split))}<span class="gcredit-label">${esc(text.slice(split))}</span>`;
 }
 
+// Where the fill ends on the arc: an added part starts at its own offset (a
+// negative dash offset), except as meal segments, which start at 0.
+function gaugeFillEnd(segs, add, addOff) {
+    if (segs || addOff == null) return add;
+    return -addOff + add;
+}
+
+// Where the pill ends. With a credit segment (`credit`, from gaugeCreditArc) on
+// the arc, `inCredit` says which side of its gap the fill reached.
+function gaugePillEnd(pctTxt, fillEnd, credit, inCredit) {
+    if (!credit) return fillEnd;
+    // Keep the pill, round ends included, on one side of the gap.
+    const len = Math.max(pctTxt.length * 9.5 - 8, 1) / 3.77;
+    return inCredit
+        ? Math.max(fillEnd, credit.at + 4 + len)
+        : Math.min(fillEnd, credit.at - 4);
+}
+
+// The meal segments, the picked one marked.
+function gaugeSegsHtml(segs, picked) {
+    return segs
+        .map(
+            (s, i) =>
+                `<path class="gseg${picked === i ? " on" : ""}" style="--i:${i}" data-act="seg" data-i="${i}" d="${s.d}"><title>${esc(s.tip || "")}</title></path>`,
+        )
+        .join("");
+}
+
+// The solid arc: what was eaten before, then what this card adds.
+function gaugePreHtml(pre) {
+    return pre > 0
+        ? `<path class="gpre" pathLength="100" d="${GAUGE_ARC}" style="stroke-dasharray:${pre.toFixed(2)} 100"></path>`
+        : "";
+}
+
+function gaugeAddHtml(add, addOff) {
+    return add > 0
+        ? `<path class="gadd" pathLength="100" d="${GAUGE_ARC}" style="stroke-dasharray:${add.toFixed(2)} 100${addOff != null ? `;stroke-dashoffset:${addOff.toFixed(2)}` : ""}" data-act="cal"></path>`
+        : "";
+}
+
+// The centre opens the calories panel; with nothing logged there is no
+// panel, so it is plain text rather than a button that does nothing.
+function gaugeCentreHtml(g) {
+    const face = `<span class="gemo" aria-hidden="true">🔥</span>
+    <span class="gnum num" aria-hidden="true">${gaugeReels(g.numTxt)}</span>
+    <span class="glab num" aria-hidden="true">${gaugeLabel(g.glab, g.hasCredit)}</span>`;
+    return g.inert
+        ? `<div class="gbtn">${face}</div>`
+        : `<button type="button" class="reset gbtn" data-act="cal" data-fk="cal" aria-expanded="${g.calOpen ? "true" : "false"}" aria-label="${esc(g.btnLabel)}">${face}</button>`;
+}
+
 // The gauge block. `g`: { basePct (where the base goal ends on the arc when
 // activity credit extends it, meal-logged only), hasCredit (tint the label's
 // addend), over, pre, add, addOff, segs, pctTxt, numTxt, glab, aria,
@@ -232,61 +291,37 @@ function gaugeLabel(text, hasCredit) {
 // arc percent.
 function gaugeHtml(g) {
     const segs = Array.isArray(g.segs) ? g.segs : null;
-    const fillEnd = segs ? g.add : g.addOff != null ? -g.addOff + g.add : g.add;
+    const fillEnd = gaugeFillEnd(segs, g.add, g.addOff);
     const credit =
         g.basePct > 0 && g.basePct < 100
             ? gaugeCreditArc(g.basePct, g.pre, fillEnd, g.add)
             : null;
     const inCredit = !!credit && fillEnd > g.basePct;
-    let pillEnd = fillEnd;
-    if (credit && g.pctTxt) {
-        // Keep the pill, round ends included, on one side of the gap.
-        const len = Math.max(g.pctTxt.length * 9.5 - 8, 1) / 3.77;
-        pillEnd = inCredit
-            ? Math.max(fillEnd, credit.at + 4 + len)
-            : Math.min(fillEnd, credit.at - 4);
-    }
     // No calorie goal: no percent, so no pill.
-    const pill = g.pctTxt ? gaugePill(g.pctTxt, pillEnd) : null;
-    const segPaths = segs
-        ? segs
-              .map(
-                  (s, i) =>
-                      `<path class="gseg${g.picked === i ? " on" : ""}" style="--i:${i}" data-act="seg" data-i="${i}" d="${s.d}"><title>${esc(s.tip || "")}</title></path>`,
-              )
-              .join("")
-        : "";
-    const add =
-        !segs && g.add > 0
-            ? `<path class="gadd" pathLength="100" d="${GAUGE_ARC}" style="stroke-dasharray:${g.add.toFixed(2)} 100${g.addOff != null ? `;stroke-dashoffset:${g.addOff.toFixed(2)}` : ""}" data-act="cal"></path>`
-            : "";
-    const pre =
-        g.pre > 0
-            ? `<path class="gpre" pathLength="100" d="${GAUGE_ARC}" style="stroke-dasharray:${g.pre.toFixed(2)} 100"></path>`
-            : "";
+    const pill = g.pctTxt
+        ? gaugePill(g.pctTxt, gaugePillEnd(g.pctTxt, fillEnd, credit, inCredit))
+        : null;
+    const fill = credit
+        ? credit.html
+        : gaugePreHtml(g.pre) +
+          (segs
+              ? gaugeSegsHtml(segs, g.picked)
+              : gaugeAddHtml(g.add, g.addOff));
     const cls =
         "gw" +
         (g.over ? " over" : "") +
         (inCredit ? " in-credit" : "") +
         (segs && g.picked >= 0 ? " picked" : "");
-    // The centre opens the calories panel; with nothing logged there is no
-    // panel, so it is plain text rather than a button that does nothing.
-    const face = `<span class="gemo" aria-hidden="true">🔥</span>
-    <span class="gnum num" aria-hidden="true">${gaugeReels(g.numTxt)}</span>
-    <span class="glab num" aria-hidden="true">${gaugeLabel(g.glab, g.hasCredit)}</span>`;
-    const centre = g.inert
-        ? `<div class="gbtn">${face}</div>`
-        : `<button type="button" class="reset gbtn" data-act="cal" data-fk="cal" aria-expanded="${g.calOpen ? "true" : "false"}" aria-label="${esc(g.btnLabel)}">${face}</button>`;
     // The label sits on the drawing, not the wrapper: a role="img" wrapper
     // would make the centre button inside it presentational, unreachable by
     // a screen reader.
     return `<div class="${cls}">
   <svg viewBox="11 6 278 160" role="img" aria-label="${esc(g.aria)}">
-    <path class="gtrk" pathLength="100" d="${GAUGE_ARC}"></path>${credit ? credit.html : pre + add + segPaths}
+    <path class="gtrk" pathLength="100" d="${GAUGE_ARC}"></path>${fill}
     ${pill ? `<path class="gcap" pathLength="100" d="${GAUGE_ARC}" style="stroke-dasharray:${pill.dash};stroke-dashoffset:${pill.off}"></path>` : ""}
   </svg>
   ${pill ? `<span class="gpt2 num" aria-hidden="true" style="left:${pill.x}%;top:${pill.y}%;transform:translate(-50%,-50%) rotate(${pill.rot}deg)">${gaugeReels(g.pctTxt)}</span>` : ""}
-  ${centre}
+  ${gaugeCentreHtml(g)}
 </div>`;
 }
 

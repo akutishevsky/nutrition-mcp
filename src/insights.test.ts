@@ -336,12 +336,12 @@ test("computeTrends treats fiber as a floor and sugar as a ceiling", () => {
     );
 
     expect(out).toContain("Fiber:");
-    expect(out).toContain("  7d avg: 25.5g");
+    expect(out).toContain("  2d avg: 25.5g");
     expect(out).toContain("  Target: 25g");
     expect(out).toContain("  Days within ±10% of target: 2/2");
 
     expect(out).toContain("Sugar:");
-    expect(out).toContain("  7d avg: 40g");
+    expect(out).toContain("  2d avg: 40g");
     // A limit is never described as a "target" to land on, and the count is of
     // misses, so it can never read as praise for consuming sugar.
     expect(out).toContain("  Limit: 40g");
@@ -366,7 +366,7 @@ test("computeTrends shows alcohol once any day is non-zero", () => {
     const buckets = twoDayBuckets({ alcohol_g: 0 }, { alcohol_g: 14 });
     const out = computeTrends(buckets, goals({ daily_alcohol_g: 20 }));
     expect(out).toContain("Alcohol:");
-    expect(out).toContain("  7d avg: 7g");
+    expect(out).toContain("  2d avg: 7g");
     expect(out).toContain("  Limit: 20g");
     expect(out).toContain("  Days over limit: 0/2");
 });
@@ -468,6 +468,32 @@ test("computeTrends drops a nutrient with no data anywhere in the window", () =>
     expect(out).toContain("Water:");
 });
 
+test("computeTrends labels no average with more days than the window has", () => {
+    const labels = (days: number) => {
+        // Fiber (a partial nutrient) and calories (a full one) on every day.
+        const out = computeTrends(
+            windowBuckets(days, days, { fiber_g: 30 }),
+            goals(),
+        );
+        const of = (name: string) =>
+            [
+                ...out
+                    .split("\n\n")
+                    .find((block) => block.startsWith(`${name}:`))!
+                    .matchAll(/(\d+)d avg:/g),
+            ].map((m) => Number(m[1]));
+        expect(of("Fiber")).toEqual(of("Calories"));
+        return of("Calories");
+    };
+    expect(labels(2)).toEqual([2]);
+    expect(labels(7)).toEqual([7]);
+    expect(labels(10)).toEqual([7, 10]);
+    expect(labels(14)).toEqual([7, 14]);
+    expect(labels(29)).toEqual([7, 14, 29]);
+    expect(labels(30)).toEqual([7, 14, 30]);
+    expect(labels(90)).toEqual([7, 14, 30]);
+});
+
 test("computeTrends says so when a trailing window has no data at all", () => {
     // Fiber only in the first days of the month: nothing in the last 7 or 14.
     const buckets = buildDailyBuckets(
@@ -485,7 +511,7 @@ test("computeTrends says so when a trailing window has no data at all", () => {
     );
     const out = computeTrends(buckets, goals());
     expect(out).toContain("  7d avg: no data");
-    expect(out).toContain("  14d avg: 20g (2 of 12 days with data)");
+    expect(out).toContain("  12d avg: 20g (2 of 12 days with data)");
 });
 
 test("computeTrends honours a limit of zero on a ceiling", () => {
@@ -576,7 +602,7 @@ test("computeTrends adds an added-sugar ceiling row beside sugar", () => {
     );
     const section = out.split("\n\n").find((s) => s.startsWith("Added sugar:"));
     expect(section).toBeDefined();
-    expect(section).toContain("  7d avg: 22.5g");
+    expect(section).toContain("  2d avg: 22.5g");
     expect(section).toContain("  Limit: 25g");
     expect(section).toContain("  Days over limit: 1/2 days with data");
     // Sugar keeps its own line and its own limit.
@@ -860,7 +886,7 @@ test("computeTrends honours a caffeine limit of zero", () => {
     const out = computeTrends(buckets, goals({ daily_caffeine_mg: 0 }));
     // "None at all" is a real limit for caffeine as much as for alcohol.
     expect(out).toContain("Caffeine:");
-    expect(out).toContain("  7d avg: 48 mg");
+    expect(out).toContain("  2d avg: 48 mg");
     expect(out).toContain("  Limit: 0 mg");
     expect(out).toContain("  Days over limit: 1/2 days with data");
 });
@@ -893,7 +919,7 @@ test("computeTrends renders caffeine in whole milligrams, siblings unchanged", (
         goals({ daily_caffeine_mg: 399.6 }),
     );
     // 495.25 / 3 = 165.083…
-    expect(out).toContain("  7d avg: 165 mg");
+    expect(out).toContain("  3d avg: 165 mg");
     expect(out).not.toContain("165.1 mg");
     // The std dev and the limit take the same precision — a decimal on any one
     // of them reintroduces a tenth the database, the labels and the export all
@@ -902,7 +928,7 @@ test("computeTrends renders caffeine in whole milligrams, siblings unchanged", (
     expect(out).toContain("  Limit: 400 mg");
     expect(out).not.toContain("399.6");
     // Sibling nutrients keep their tenth: 14.43 / 3 = 4.81.
-    expect(out).toContain("  7d avg: 4.8g");
+    expect(out).toContain("  3d avg: 4.8g");
 });
 
 test("computeWeeklyDigest rounds caffeine and its limit to whole milligrams", () => {

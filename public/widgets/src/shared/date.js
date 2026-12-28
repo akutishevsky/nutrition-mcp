@@ -105,6 +105,9 @@ function dateRange(a, b, yearMode) {
               : crosses || pb.y !== thisYear;
     if (a === b) return dateText(b, yearEnd);
     const ja = WIDGET_LOCALE === "ja";
+    if (WIDGET_LOCALE === "zh" && pa.y === pb.y && pa.m === pb.m) {
+        return `${dateText(a, yearEnd)}至${pb.d}日`;
+    }
     if (pa.y === pb.y && pa.m === pb.m) {
         // ja names the month once, up front: "7月9日〜15日".
         return ja

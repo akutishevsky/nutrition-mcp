@@ -563,7 +563,7 @@ describe("totals alongside items", () => {
         const err = totalsWithItemsError(["calories", "protein_g"]);
         expect(err).toBeInstanceOf(ToolError);
         expect(err.message).toBe(
-            "Send either items or the meal totals (calories, protein_g), not both: with items the totals are the sum of the items.",
+            "Nothing was saved: items and the meal totals (calories, protein_g) cannot be sent together. The server sums the totals from the items, so the same items without calories, protein_g are accepted and keep the per-ingredient breakdown.",
         );
         expect(err.category).toBe("meal_items_invalid");
     });

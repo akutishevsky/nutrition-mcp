@@ -40,13 +40,16 @@ import { registerPlannedMealsTools } from "./mcp/tools/planned-meals.js";
 import { registerSavedMealsTools } from "./mcp/tools/saved-meals.js";
 import { gateAlcohol, readGoalSchedule } from "./mcp/totals.js";
 import { type AlcoholDisplay } from "./meal-listing.js";
+import type { PinnedMetric } from "./pinned-metrics.js";
 import {
     alcoholTrackingEnabledFromProfile,
+    localeFromProfile,
     getMealsInRange,
     getNutritionGoals,
     getProfile,
     getUserTimezone,
     getWaterInRange,
+    pinnedMetricsFromProfile,
     preferredDrinkUnitFromProfile,
     widgetsEnabledFromProfile,
     widgetsExpandedFromProfile,
@@ -78,6 +81,8 @@ export function registerTools(
     widgetsExpanded = false,
     surface?: ToolSurface,
     only?: RegistrationFilter,
+    pinnedMetrics: readonly PinnedMetric[] = [],
+    localeUnset = false,
 ) {
     const server: RegistrationTarget = only
         ? filteredRegistrations(mcpServer, only)
@@ -97,9 +102,15 @@ export function registerTools(
                   },
               }
             : {};
-    const withWidgetPrefs = makeWidgetPrefs(widgetsEnabled, widgetsExpanded);
+    const withWidgetPrefs = makeWidgetPrefs(
+        widgetsEnabled,
+        widgetsExpanded,
+        pinnedMetrics,
+        localeUnset,
+    );
 
     const ctx: ToolContext = {
+        canSetGoals: !only || only.tools.has("set_nutrition_goals"),
         server,
         userId,
         widgetsEnabled,
@@ -365,6 +376,8 @@ export function registerTools(
                                     goals,
                                     tz,
                                     startDate,
+                                    undefined,
+                                    endDate,
                                 ),
                             ),
                         },
@@ -375,6 +388,7 @@ export function registerTools(
                 console.warn(
                     `[resource] weekly-summary error ref=${ref}: ${JSON.stringify(err instanceof Error ? err.message : String(err))}`,
                 );
+                // eslint-disable-next-line preserve-caught-error -- the caller gets the ref, not the cause
                 throw new Error(
                     `Couldn't build the weekly summary right now (ref ${ref}); try again shortly or call get_trends.`,
                 );
@@ -394,7 +408,7 @@ function newMcpServer(
     return new McpServer(
         {
             name: "nutrition-mcp",
-            version: "1.37.0",
+            version: "1.38.0",
             // The "Plugged Apple" tile (white mark on green), so it reads on
             // any host background. favicon.ico stays first: it is the URL
             // clients and the directory listing have always been given.
@@ -470,6 +484,9 @@ export async function buildMcpServer(
         widgetsExpandedFromProfile(profile),
         surface,
         only,
+        pinnedMetricsFromProfile(profile),
+        // Sent to the dashboard too: it reports its page's language as the host's.
+        localeFromProfile(profile) === null,
     );
     return server;
 }

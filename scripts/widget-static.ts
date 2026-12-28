@@ -129,6 +129,14 @@ function mapSelectors(prelude: string): string {
         .join(",");
 }
 
+/** An at-rule's prelude for the shadow tree. Width queries follow the card,
+ *  not the viewport. */
+function mapAtRule(prelude: string): string {
+    return /^@media\s*\((?:min|max)-width\s*:[^)]*\)$/.test(prelude)
+        ? prelude.replace(/^@media/, "@container nmw")
+        : prelude;
+}
+
 const THEME_OVERRIDE_RE = /^:root\[data-theme="(light|dark)"\]$/;
 
 /** Every class name the markup uses. */
@@ -156,14 +164,9 @@ function shadowCss(raw: string, markup: string, extra = ""): string {
                     parts.push(`${prelude}{${body}}`);
                     continue;
                 }
-                // Width queries follow the card, not the viewport.
-                const at = /^@media\s*\((?:min|max)-width\s*:[^)]*\)$/.test(
-                    prelude,
-                )
-                    ? prelude.replace(/^@media/, "@container nmw")
-                    : prelude;
                 const inner = walk(body, true);
-                if (inner.length) parts.push(`${at}{${inner.join("")}}`);
+                if (inner.length)
+                    parts.push(`${mapAtRule(prelude)}{${inner.join("")}}`);
                 continue;
             }
             if (!inAt && THEME_OVERRIDE_RE.test(prelude)) continue;
@@ -205,43 +208,7 @@ export function themeHostCss(): string {
 
 // ---------------------------------------------------------------- render
 
-interface StubEl {
-    innerHTML: string;
-    [k: string]: unknown;
-}
-
 /** An object any wiring code can poke at without effect. */
-/** A node of `root`'s own markup, by id. Its innerHTML is written back into
- * the root: the node is empty when the widget first draws it (render() writes
- * the empty element), so the write replaces that empty body. */
-function innerNode(id: string, root: StubEl): unknown {
-    const node: Record<string, unknown> = {
-        className: "",
-        addEventListener() {},
-        removeEventListener() {},
-        setAttribute() {},
-        removeAttribute() {},
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        contains: () => false,
-        focus() {},
-        getAttribute: () => null,
-        classList: inert(),
-        style: {},
-        dataset: {},
-    };
-    Object.defineProperty(node, "innerHTML", {
-        get: () => "",
-        set: (html: string) => {
-            root.innerHTML = root.innerHTML.replace(
-                `id="${id}"></div>`,
-                `id="${id}">${html}</div>`,
-            );
-        },
-    });
-    return node;
-}
-
 function inert(): unknown {
     const fn = function () {
         return proxy;

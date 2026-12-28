@@ -1,4 +1,5 @@
-import { dateInTz } from "./tz.js";
+import type { RebalanceState } from "./rebalance.js";
+import { dateInTz, todayInTz } from "./tz.js";
 
 /**
  * Goals history: one row per change to a user's nutrition goals, so a past
@@ -61,6 +62,7 @@ export type WeekdayOverrides = Partial<Record<DailyGoalColumn, number>>;
 export type WeekdayGoals = Record<string, WeekdayOverrides>;
 
 export type DailyGoals = Partial<Record<DailyGoalColumn, number | null>> & {
+    rebalance?: RebalanceState | null;
     weekday_goals?: WeekdayGoals | null;
 };
 
@@ -70,6 +72,24 @@ export function applyWeekday<G extends DailyGoals>(goals: G, date: string): G {
     if (!goals.weekday_goals) return goals;
     const weekday = new Date(date + "T00:00:00Z").getUTCDay() || 7;
     return { ...goals, ...goals.weekday_goals[weekday] };
+}
+
+/** Apply only the approved local date and base. A new recurring target never
+ * silently inherits a cut approved against a different one. A new time zone
+ * pauses today's and future cuts. Past dates keep theirs, so moving does not
+ * rewrite history. The zone in force on a past date is not stored, so a cut
+ * that was paused on its own day also counts once that day has passed. */
+export function goalsWithAdjustment<G extends DailyGoals>(
+    goals: G,
+    date: string,
+    tz: string,
+    today?: string,
+): G {
+    const base = applyWeekday(goals, date);
+    const entry = goals.rebalance?.days[date];
+    if (!entry || entry.base !== base.daily_calories) return base;
+    if (entry.tz !== tz && date >= (today ?? todayInTz(tz))) return base;
+    return { ...base, daily_calories: entry.base - entry.reduction };
 }
 
 /** The columns at least one weekday overrides. */
@@ -84,7 +104,7 @@ export function scheduledColumns(
 
 /** The goals judged on each date: before `today` the ones in effect then, from
  * today on the current ones, with the date's weekday overrides applied. */
-function dailyGoalsResolver(
+export function dailyGoalsResolver(
     current: DailyGoals | null | undefined,
     history: readonly NutritionGoalsHistoryRow[],
     today: string,
@@ -96,7 +116,7 @@ function dailyGoalsResolver(
             const row = lookup(date);
             if (row) return row.goals;
         }
-        return current ? applyWeekday(current, date) : null;
+        return current ? goalsWithAdjustment(current, date, tz, today) : null;
     };
 }
 
@@ -129,7 +149,9 @@ export function goalSchedule(
     today: string,
     tz: string,
 ): GoalSchedule {
-    const columns = scheduledColumns(current);
+    const columns = new Set(scheduledColumns(current));
+    if (current.rebalance && Object.keys(current.rebalance.days).length)
+        columns.add("daily_calories");
     const goalsOn = dailyGoalsResolver(current, history, today, tz);
     // A past date from before the goal was set has none of its own. It takes
     // the current one, as it would without a weekday override; otherwise a new
@@ -172,6 +194,54 @@ export type WeekdayGoalsInput = Record<
     Partial<Record<DailyGoalColumn, number | null>> | null
 >;
 
+/** Sets one goal on one day in place: null clears it, undefined leaves it. */
+function setWeekdayGoal(
+    schedule: WeekdayGoals,
+    day: string,
+    column: DailyGoalColumn,
+    value: number | null | undefined,
+): void {
+    if (value === undefined) return;
+    const goals = (schedule[day] ??= {});
+    if (value === null) delete goals[column];
+    else goals[column] = value;
+}
+
+/** Applies `weekdayGoals` to the schedule in place. */
+function applyWeekdayGoals(
+    schedule: WeekdayGoals,
+    weekdayGoals: WeekdayGoalsInput,
+): void {
+    for (const [day, goals] of Object.entries(weekdayGoals)) {
+        if (goals === null) delete schedule[day];
+        else
+            for (const c of DAILY_GOAL_COLUMNS)
+                setWeekdayGoal(schedule, day, c, goals[c]);
+    }
+}
+
+/** Applies the calories-only input to the schedule in place, null clearing
+ * every day's calories. Returns the days on which `weekdayGoals` gives
+ * different ones. */
+function applyWeekdayCalories(
+    schedule: WeekdayGoals,
+    weekdayCalories: Record<string, number | null> | null,
+    weekdayGoals: WeekdayGoalsInput | null | undefined,
+): string[] {
+    const conflicts: string[] = [];
+    const days =
+        weekdayCalories ??
+        Object.fromEntries(
+            [1, 2, 3, 4, 5, 6, 7].map((day) => [String(day), null]),
+        );
+    for (const [day, kcal] of Object.entries(days)) {
+        const given = weekdayGoals?.[day]?.daily_calories;
+        if (given !== undefined && given !== kcal) conflicts.push(day);
+        setWeekdayGoal(schedule, day, "daily_calories", kcal);
+    }
+    return conflicts;
+}
+
 /**
  * The stored schedule with one call's changes applied; null when no override is
  * left. `weekdayCalories` is the older calories-only input, kept for clients
@@ -188,35 +258,12 @@ export function mergeWeekdayGoals(
     if (weekdayGoals !== null)
         for (const [day, goals] of Object.entries(stored ?? {}))
             schedule[day] = { ...goals };
-    const set = (
-        day: string,
-        column: DailyGoalColumn,
-        value: number | null | undefined,
-    ) => {
-        if (value === undefined) return;
-        const goals = (schedule[day] ??= {});
-        if (value === null) delete goals[column];
-        else goals[column] = value;
-    };
 
-    for (const [day, goals] of Object.entries(weekdayGoals ?? {})) {
-        if (goals === null) delete schedule[day];
-        else for (const c of DAILY_GOAL_COLUMNS) set(day, c, goals[c]);
-    }
-
-    const conflicts: string[] = [];
-    if (weekdayCalories !== undefined) {
-        const days =
-            weekdayCalories ??
-            Object.fromEntries(
-                [1, 2, 3, 4, 5, 6, 7].map((day) => [String(day), null]),
-            );
-        for (const [day, kcal] of Object.entries(days)) {
-            const given = weekdayGoals?.[day]?.daily_calories;
-            if (given !== undefined && given !== kcal) conflicts.push(day);
-            set(day, "daily_calories", kcal);
-        }
-    }
+    applyWeekdayGoals(schedule, weekdayGoals ?? {});
+    const conflicts =
+        weekdayCalories === undefined
+            ? []
+            : applyWeekdayCalories(schedule, weekdayCalories, weekdayGoals);
 
     for (const [day, goals] of Object.entries(schedule))
         if (!Object.keys(goals).length) delete schedule[day];
@@ -226,7 +273,10 @@ export function mergeWeekdayGoals(
     };
 }
 
-export type GoalValues = { weekday_goals?: WeekdayGoals | null } & Record<
+export type GoalValues = {
+    weekday_goals?: WeekdayGoals | null;
+    rebalance?: RebalanceState | null;
+} & Record<
     Exclude<GoalColumn, "daily_saturated_fat_g" | "daily_sodium_mg">,
     number | null
 > &
@@ -281,7 +331,12 @@ export function goalsOnDateResolver(
     const lookup = goalSetResolver(history, tz);
     return (date) => {
         const found = lookup(date);
-        return found && { ...found, goals: applyWeekday(found.goals, date) };
+        return (
+            found && {
+                ...found,
+                goals: goalsWithAdjustment(found.goals, date, tz),
+            }
+        );
     };
 }
 
@@ -305,6 +360,7 @@ export function goalSetResolver(
         let g = picked.get(i);
         if (!g) {
             g = pickGoals(history[i]!);
+            if (history[i]!.rebalance) g.rebalance = history[i]!.rebalance;
             picked.set(i, g);
         }
         return g;

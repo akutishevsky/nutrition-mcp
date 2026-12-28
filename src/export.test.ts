@@ -28,6 +28,7 @@ import {
     buildTelemetryCsv,
     buildWaterCsv,
     buildWeightCsv,
+    buildPersonalKeysCsv,
     EXPORT_ARCHIVE_FILES,
     exportAllData,
     getPartnerForExport,
@@ -94,6 +95,23 @@ function meal(overrides: Partial<Meal> = {}): Meal {
 const HEADER =
     "id,logged_at,timezone,meal_type,description,calories,protein_g,carbs_g,fat_g,saturated_fat_g,trans_fat_g,fiber_g,sugar_g,added_sugar_g,alcohol_g,caffeine_mg,sodium_mg,notes,saved_meal_id,provenance_version,nutrient_sources,source_detail";
 
+/** The text of a quoted CSV field whose opening quote is just before `start`,
+ *  and the index of its closing quote (the end of the CSV if it has none). */
+function readQuoted(csv: string, start: number): { text: string; end: number } {
+    let text = "";
+    let i = start;
+    for (; i < csv.length; i++) {
+        if (csv[i] !== '"') {
+            text += csv[i];
+            continue;
+        }
+        if (csv[i + 1] !== '"') break;
+        text += '"';
+        i++;
+    }
+    return { text, end: i };
+}
+
 /**
  * Minimal RFC-4180 reader: splits a CSV document into rows of fields, honouring
  * quoted fields that contain commas, newlines, and doubled quotes. Needed so the
@@ -103,22 +121,12 @@ function parseCsv(csv: string): string[][] {
     const rows: string[][] = [];
     let row: string[] = [];
     let field = "";
-    let inQuotes = false;
     for (let i = 0; i < csv.length; i++) {
         const ch = csv[i];
-        if (inQuotes) {
-            if (ch === '"') {
-                if (csv[i + 1] === '"') {
-                    field += '"';
-                    i++;
-                } else {
-                    inQuotes = false;
-                }
-            } else {
-                field += ch;
-            }
-        } else if (ch === '"') {
-            inQuotes = true;
+        if (ch === '"') {
+            const quoted = readQuoted(csv, i + 1);
+            field += quoted.text;
+            i = quoted.end;
         } else if (ch === ",") {
             row.push(field);
             field = "";
@@ -1172,7 +1180,7 @@ const GOALS_HEADER =
 const GOALS_HISTORY_HEADER =
     "effective_at,timezone,daily_calories,daily_protein_g,daily_carbs_g,daily_fat_g,daily_saturated_fat_g,daily_fiber_g,daily_sugar_g,daily_added_sugar_g,daily_alcohol_g,daily_caffeine_mg,daily_sodium_mg,daily_water_ml,target_weight_g";
 const PROFILE_HEADER =
-    "timezone,preferred_weight_unit,preferred_drink_unit,alcohol_tracking_enabled,widgets_enabled,locale,created_at,updated_at,preferred_length_unit,activity_credit_pct,widgets_expanded";
+    "timezone,preferred_weight_unit,preferred_drink_unit,alcohol_tracking_enabled,widgets_enabled,locale,created_at,updated_at,preferred_length_unit,activity_credit_pct,widgets_expanded,pinned_metrics";
 const BODY_MEASUREMENT_HEADER =
     "id,logged_at,timezone,kind,value_mm,value_entered,entered_unit,notes,created_at";
 
@@ -1399,6 +1407,24 @@ test("current and historical weekday targets survive CSV export", () => {
     expect(past.weekday_goals).toEqual(current.weekday_goals);
 });
 
+test("goals.csv includes dated adjustments only for accounts with a plan record", () => {
+    const rebalance = {
+        limits: { floor_kcal: 1750, cap_kcal: 125, week_start: 1 },
+        days: { "2026-12-25": { base: 2100, reduction: 117, tz: "UTC" } },
+    };
+    const row = fieldsByName(
+        buildGoalsCsv(
+            goals({ rebalance, rebalance_version: crypto.randomUUID() }),
+            "UTC",
+        ),
+    );
+    expect(row.rebalance).toBe(JSON.stringify(rebalance));
+    expect(row.rebalance_version).toBeUndefined();
+    expect(
+        fieldsByName(buildGoalsCsv(goals(), "UTC")).rebalance,
+    ).toBeUndefined();
+});
+
 test("goals.csv is header-only when the account has never set goals", () => {
     // Header-only, not absent and not empty: the archive always has the same
     // six files with the same headers, so a reader never has to discover which
@@ -1590,6 +1616,7 @@ test("every profile value lands under its own header name", () => {
         activity_credit_pct: "",
         // A database without the column reads as the default, false.
         widgets_expanded: "false",
+        pinned_metrics: "",
     });
 });
 
@@ -1598,6 +1625,16 @@ test("profile.csv carries the expanded-widgets preference", () => {
         buildProfileCsv(profile({ widgets_expanded: true }), "UTC"),
     );
     expect(f.widgets_expanded).toBe("true");
+});
+
+test("profile.csv carries the pinned nutrients in order", () => {
+    const f = fieldsByName(
+        buildProfileCsv(
+            profile({ pinned_metrics: ["sodium", "protein"] }),
+            "UTC",
+        ),
+    );
+    expect(f.pinned_metrics).toBe("sodium; protein");
 });
 
 test("profile.csv carries the chosen length unit", () => {
@@ -1675,6 +1712,7 @@ const README_OPTS = {
         goalsHistory: 4,
         telemetry: 830,
         connections: 3,
+        personalKeys: 1,
         healthSync: 6,
     },
 };
@@ -2470,6 +2508,7 @@ test("EXPORT_ARCHIVE_FILES is the archive's real, ordered file list", () => {
         "account.csv",
         "telemetry.csv",
         "connections.csv",
+        "personal_api_keys.csv",
         "health_sync.csv",
         "README.txt",
     ]);
@@ -2499,6 +2538,7 @@ test("an archive assembled from the builders reads back file for file", () => {
         "account.csv": buildAccountCsv(authUser(), tz),
         "telemetry.csv": buildTelemetryCsv([telemetryRow()], tz),
         "connections.csv": buildConnectionsCsv([grant()], tz, healthLink()),
+        "personal_api_keys.csv": buildPersonalKeysCsv([], tz),
         "health_sync.csv": buildHealthSyncCsv([healthDay()], tz),
         "README.txt": buildExportReadme(README_OPTS),
     };
@@ -2537,6 +2577,7 @@ test("an archive assembled from the builders reads back file for file", () => {
         "account.csv",
         "telemetry.csv",
         "connections.csv",
+        "personal_api_keys.csv",
         "health_sync.csv",
     ] as const) {
         expect(contents[csv]!.split("\n")[0]).not.toBe("");
@@ -2764,6 +2805,10 @@ test("exportAllData asks the injected stores and fails loudly with them", async 
                     asked.push(`goals-history:${userId}`);
                     return [];
                 },
+                getPersonalKeys: async (id) => {
+                    asked.push("personal:" + id);
+                    return [];
+                },
                 getDashboardSessions: async (userId: string) => {
                     asked.push(`dashboard:${userId}`);
                     return [];
@@ -2785,6 +2830,7 @@ test("exportAllData asks the injected stores and fails loudly with them", async 
         "goals-history:user-9",
         "link:user-9",
         "partner:user-9",
+        "personal:user-9",
     ]);
 });
 

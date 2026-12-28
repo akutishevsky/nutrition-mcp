@@ -29,7 +29,12 @@ import {
     seedPatreonTokensFromEnv,
     upsertNutritionGoals,
     getNutritionGoalsHistory,
+    getRebalanceInputs,
+    saveCalorieRebalance,
+    insertActiveCalories,
     insertMeal,
+    insertWater,
+    insertWeight,
     updateMeal,
     SnapshotConflictError,
     replaceMealItems,
@@ -1129,6 +1134,81 @@ describe("goals history", () => {
               ? 1
               : a.id - b.id;
 
+    async function saveGoals(req: Request, url: URL): Promise<Response> {
+        const q = url.searchParams;
+        if (q.get("on_conflict") !== "user_id") refuse("upsert conflict");
+        const body = (await req.json()) as Record<string, unknown>;
+        goalsRow = { ...goalsRow, ...body };
+        const accept = req.headers.get("accept") ?? "";
+        return json(accept.includes("object+json") ? goalsRow : [goalsRow]);
+    }
+
+    function readGoals(req: Request, url: URL): Response {
+        const q = url.searchParams;
+        const userId = q.get("user_id")?.replace(/^eq\./, "");
+        if (!userId) refuse(`unscoped goals read ${url.search}`);
+        const rows = goalsRow && goalsRow.user_id === userId ? [goalsRow] : [];
+        const accept = req.headers.get("accept") ?? "";
+        if (accept.includes("object+json")) {
+            return rows.length === 1
+                ? json(rows[0])
+                : json({ message: "no rows" }, 406);
+        }
+        return json(rows);
+    }
+
+    async function saveHistory(req: Request): Promise<Response> {
+        const body = (await req.json()) as Record<string, unknown>;
+        if (failHistoryInserts > 0) {
+            failHistoryInserts--;
+            return json({ message: "connection reset" }, 503);
+        }
+        historyInserts.push(body);
+        history.push({ id: nextId++, ...body } as HistoryRow);
+        return new Response(null, { status: 201 });
+    }
+
+    function readHistory(req: Request, url: URL): Response {
+        const q = url.searchParams;
+        const userId = q.get("user_id")?.replace(/^eq\./, "");
+        if (!userId) refuse(`unscoped read ${url.search}`);
+        const mine = history
+            .filter((r) => r.user_id === userId)
+            .sort(byEffectiveAtThenId);
+        const order = q.get("order");
+        if (order === "effective_at.desc,id.desc") {
+            if (q.get("limit") !== "1") refuse("latest without limit");
+            return json(mine.slice(-1));
+        }
+        if (order !== "effective_at.asc,id.asc") refuse(`order=${order}`);
+        if (!q.has("offset") || !q.has("limit")) refuse("unbounded read");
+        const offset = Number(q.get("offset"));
+        const limit = Number(q.get("limit"));
+        const page = mine.slice(
+            offset,
+            offset + Math.min(limit, historyMaxRows),
+        );
+        const counted = req.headers.get("prefer")?.includes("count=exact");
+        const range =
+            page.length === 0 ? "*" : `${offset}-${offset + page.length - 1}`;
+        return json(page, 200, {
+            "content-range": `${range}/${counted ? mine.length : "*"}`,
+        });
+    }
+
+    const rpcCalls: { path: string; args: unknown }[] = [];
+    let rpcFailure = false;
+    async function rebalanceRpc(req: Request, table: string) {
+        rpcCalls.push({ path: table, args: await req.json() });
+        if (rpcFailure)
+            return json({ message: "synthetic database error" }, 400);
+        return json(
+            table === "rpc/save_calorie_rebalance"
+                ? USER
+                : { start: "2026-03-07", meals: [], activity: [], history: [] },
+        );
+    }
+
     async function fakePostgrest(
         input: string | URL | Request,
         init?: RequestInit,
@@ -1139,71 +1219,22 @@ describe("goals history", () => {
                 : new Request(input.toString(), init);
         const url = new URL(req.url);
         const table = url.pathname.replace(/^\/rest\/v1\//, "");
-        const q = url.searchParams;
 
-        if (table === "nutrition_goals" && req.method === "POST") {
-            if (q.get("on_conflict") !== "user_id") refuse("upsert conflict");
-            const body = (await req.json()) as Record<string, unknown>;
-            goalsRow = { ...goalsRow, ...body };
-            const accept = req.headers.get("accept") ?? "";
-            return json(accept.includes("object+json") ? goalsRow : [goalsRow]);
+        switch (`${req.method} ${table}`) {
+            case "POST rpc/calorie_rebalance_inputs":
+            case "POST rpc/save_calorie_rebalance":
+                return rebalanceRpc(req, table);
+            case "POST nutrition_goals":
+                return saveGoals(req, url);
+            case "GET nutrition_goals":
+                return readGoals(req, url);
+            case "POST nutrition_goals_history":
+                return saveHistory(req);
+            case "GET nutrition_goals_history":
+                return readHistory(req, url);
+            default:
+                return refuse(`${req.method} ${req.url}`);
         }
-
-        if (table === "nutrition_goals" && req.method === "GET") {
-            const userId = q.get("user_id")?.replace(/^eq\./, "");
-            if (!userId) refuse(`unscoped goals read ${url.search}`);
-            const rows =
-                goalsRow && goalsRow.user_id === userId ? [goalsRow] : [];
-            const accept = req.headers.get("accept") ?? "";
-            if (accept.includes("object+json")) {
-                return rows.length === 1
-                    ? json(rows[0])
-                    : json({ message: "no rows" }, 406);
-            }
-            return json(rows);
-        }
-
-        if (table === "nutrition_goals_history" && req.method === "POST") {
-            const body = (await req.json()) as Record<string, unknown>;
-            if (failHistoryInserts > 0) {
-                failHistoryInserts--;
-                return json({ message: "connection reset" }, 503);
-            }
-            historyInserts.push(body);
-            history.push({ id: nextId++, ...body } as HistoryRow);
-            return new Response(null, { status: 201 });
-        }
-
-        if (table === "nutrition_goals_history" && req.method === "GET") {
-            const userId = q.get("user_id")?.replace(/^eq\./, "");
-            if (!userId) refuse(`unscoped read ${url.search}`);
-            const mine = history
-                .filter((r) => r.user_id === userId)
-                .sort(byEffectiveAtThenId);
-            const order = q.get("order");
-            if (order === "effective_at.desc,id.desc") {
-                if (q.get("limit") !== "1") refuse("latest without limit");
-                return json(mine.slice(-1));
-            }
-            if (order !== "effective_at.asc,id.asc") refuse(`order=${order}`);
-            if (!q.has("offset") || !q.has("limit")) refuse("unbounded read");
-            const offset = Number(q.get("offset"));
-            const limit = Number(q.get("limit"));
-            const page = mine.slice(
-                offset,
-                offset + Math.min(limit, historyMaxRows),
-            );
-            const counted = req.headers.get("prefer")?.includes("count=exact");
-            const range =
-                page.length === 0
-                    ? "*"
-                    : `${offset}-${offset + page.length - 1}`;
-            return json(page, 200, {
-                "content-range": `${range}/${counted ? mine.length : "*"}`,
-            });
-        }
-
-        refuse(`${req.method} ${req.url}`);
     }
 
     const envBefore = {
@@ -1238,6 +1269,8 @@ describe("goals history", () => {
     });
 
     beforeEach(() => {
+        rpcCalls.length = 0;
+        rpcFailure = false;
         goalsRow = null;
         history = [];
         nextId = 1;
@@ -1245,6 +1278,99 @@ describe("goals history", () => {
         historyMaxRows = 1000;
         historyInserts.length = 0;
         warnings.length = 0;
+    });
+
+    test.each([
+        [
+            "+05:30",
+            "2026-03-06T18:30:00.000Z",
+            "2026-03-07T18:30:00.000Z",
+            "2026-03-08T18:30:00.000Z",
+        ],
+        [
+            "America/Sao_Paulo",
+            "2026-03-07T03:00:00.000Z",
+            "2026-03-08T03:00:00.000Z",
+            "2026-03-09T03:00:00.000Z",
+        ],
+        [
+            "America/New_York",
+            "2026-03-07T05:00:00.000Z",
+            "2026-03-08T05:00:00.000Z",
+            "2026-03-09T04:00:00.000Z",
+        ],
+        [
+            "UTC",
+            "2026-03-07T00:00:00.000Z",
+            "2026-03-08T00:00:00.000Z",
+            "2026-03-09T00:00:00.000Z",
+        ],
+    ] as const)(
+        "weekly RPCs use the same exact day bounds in %s",
+        async (tz, start, day, end) => {
+            const revision = crypto.randomUUID(),
+                date = "2026-03-08";
+            const inputs = await getRebalanceInputs(
+                USER,
+                revision,
+                date,
+                tz,
+                "2026-03-07",
+            );
+            const state = { days: {}, limits: null };
+            expect(
+                await saveCalorieRebalance(
+                    USER,
+                    revision,
+                    date,
+                    tz,
+                    state,
+                    inputs,
+                ),
+            ).toBe(USER);
+            const base = {
+                p_user_id: USER,
+                p_revision: revision,
+                p_today: date,
+                p_tz: tz,
+                p_start_utc: start,
+                p_day_start_utc: day,
+                p_end_utc: end,
+            };
+            expect(rpcCalls).toEqual([
+                {
+                    path: "rpc/calorie_rebalance_inputs",
+                    args: { ...base, p_start: "2026-03-07" },
+                },
+                {
+                    path: "rpc/save_calorie_rebalance",
+                    args: { ...base, p_state: state, p_inputs: inputs },
+                },
+            ]);
+            await saveCalorieRebalance(USER, revision, date, tz, state, null);
+            expect(rpcCalls[2]?.args).toEqual({
+                ...base,
+                p_start_utc: day,
+                p_state: state,
+                p_inputs: null,
+            });
+        },
+    );
+    test("weekly RPC failures preserve database messages", async () => {
+        rpcFailure = true;
+        await expect(
+            getRebalanceInputs(USER, USER, "2026-03-08", "UTC", "2026-03-07"),
+        ).rejects.toThrow("synthetic database error");
+        await expect(
+            saveCalorieRebalance(
+                USER,
+                USER,
+                "2026-03-08",
+                "UTC",
+                { days: {}, limits: null },
+                null,
+            ),
+        ).rejects.toThrow("synthetic database error");
     });
 
     test("the first save records a history row with the stored values", async () => {
@@ -1682,6 +1808,55 @@ describe("meal writes persist added_sugar_g", () => {
         return q.get(col)?.replace(/^eq\./, "");
     }
 
+    // A PATCH is applied only when every guard filter on a sugar column holds,
+    // the way PostgREST would: `eq.<n>` compares the stored number, `is.null`
+    // a NULL.
+    function guardsHold(r: Record<string, unknown>, q: URLSearchParams) {
+        return ["sugar_g", "added_sugar_g"].every((col) => {
+            const f = q.get(col);
+            if (f === null) return true;
+            if (f === "is.null") return r[col] == null;
+            const m = f.match(/^eq\.(.*)$/);
+            if (!m) throw new Error(`meals stub: filter ${col}=${f}`);
+            return r[col] != null && Number(m[1]) === r[col];
+        });
+    }
+
+    function readMeals(q: URLSearchParams, single: boolean): Response {
+        const key = eqParam(q, "idempotency_key");
+        const id = eqParam(q, "id");
+        const found = rows.filter(
+            (r) =>
+                r.user_id === eqParam(q, "user_id") &&
+                (key === undefined || r.idempotency_key === key) &&
+                (id === undefined || r.id === id),
+        );
+        if (single) {
+            return found.length === 1
+                ? json(found[0])
+                : json({ message: "no rows" }, 406);
+        }
+        return json(found);
+    }
+
+    function patchMeal(
+        q: URLSearchParams,
+        single: boolean,
+        body: Record<string, unknown>,
+    ): Response {
+        patchQueries.push(q);
+        const row = rows.find(
+            (r) =>
+                r.id === eqParam(q, "id") &&
+                r.user_id === eqParam(q, "user_id") &&
+                guardsHold(r, q),
+        );
+        if (!row) return single ? json({ message: "no rows" }, 406) : json([]);
+        patches.push(body);
+        Object.assign(row, body);
+        return json(single ? row : [row]);
+    }
+
     async function fakeMeals(
         input: string | URL | Request,
         init?: RequestInit,
@@ -1704,22 +1879,7 @@ describe("meal writes persist added_sugar_g", () => {
             throw new Error(`meals stub: unscoped ${url.search}`);
         }
 
-        if (req.method === "GET") {
-            const key = eqParam(q, "idempotency_key");
-            const id = eqParam(q, "id");
-            const found = rows.filter(
-                (r) =>
-                    r.user_id === userId &&
-                    (key === undefined || r.idempotency_key === key) &&
-                    (id === undefined || r.id === id),
-            );
-            if (single) {
-                return found.length === 1
-                    ? json(found[0])
-                    : json({ message: "no rows" }, 406);
-            }
-            return json(found);
-        }
+        if (req.method === "GET") return readMeals(q, single);
         if (req.method === "POST") {
             const body = (await req.json()) as Record<string, unknown>;
             inserts.push(body);
@@ -1729,30 +1889,7 @@ describe("meal writes persist added_sugar_g", () => {
         }
         if (req.method === "PATCH") {
             const body = (await req.json()) as Record<string, unknown>;
-            patchQueries.push(q);
-            // Applied only when every guard filter on a sugar column holds,
-            // the way PostgREST would: `eq.<n>` compares the stored number,
-            // `is.null` a NULL.
-            const guardsHold = (r: Record<string, unknown>) =>
-                ["sugar_g", "added_sugar_g"].every((col) => {
-                    const f = q.get(col);
-                    if (f === null) return true;
-                    if (f === "is.null") return r[col] == null;
-                    const m = f.match(/^eq\.(.*)$/);
-                    if (!m) throw new Error(`meals stub: filter ${col}=${f}`);
-                    return r[col] != null && Number(m[1]) === r[col];
-                });
-            const row = rows.find(
-                (r) =>
-                    r.id === eqParam(q, "id") &&
-                    r.user_id === userId &&
-                    guardsHold(r),
-            );
-            if (!row)
-                return single ? json({ message: "no rows" }, 406) : json([]);
-            patches.push(body);
-            Object.assign(row, body);
-            return json(single ? row : [row]);
+            return patchMeal(q, single, body);
         }
         throw new Error(`meals stub refused ${req.method} ${req.url}`);
     }
@@ -1952,6 +2089,22 @@ describe("meal writes persist saturated and trans fat (#201)", () => {
         return q.get(col)?.replace(/^eq\./, "");
     }
 
+    function readMeals(q: URLSearchParams, single: boolean): Response {
+        const id = eqParam(q, "id");
+        const key = eqParam(q, "idempotency_key");
+        const found = mealRows.filter(
+            (r) =>
+                (id === undefined || r.id === id) &&
+                (key === undefined || r.idempotency_key === key),
+        );
+        if (single) {
+            return found.length === 1
+                ? json(found[0])
+                : json({ message: "no rows" }, 406);
+        }
+        return json(found);
+    }
+
     async function fakeWrites(
         input: string | URL | Request,
         init?: RequestInit,
@@ -1968,63 +2121,54 @@ describe("meal writes persist saturated and trans fat (#201)", () => {
         );
         const body = req.method === "GET" ? null : await req.json();
 
-        if (req.method === "GET" && path === "meals") {
-            const id = eqParam(q, "id");
-            const key = eqParam(q, "idempotency_key");
-            const found = mealRows.filter(
-                (r) =>
-                    (id === undefined || r.id === id) &&
-                    (key === undefined || r.idempotency_key === key),
-            );
-            if (single) {
-                return found.length === 1
-                    ? json(found[0])
-                    : json({ message: "no rows" }, 406);
+        switch (`${req.method} ${path}`) {
+            case "GET meals": {
+                return readMeals(q, single);
             }
-            return json(found);
+            case "POST meals": {
+                const row = { id: MEAL_ID, ...(body as object) };
+                posts.push({ path, body: body as Record<string, unknown> });
+                mealRows.push(row);
+                return json(single ? row : [row], 201);
+            }
+            case "PATCH meals": {
+                const id = eqParam(q, "id");
+                const row = mealRows.find((r) => r.id === id);
+                if (!row) return json([]);
+                patches.push(body as Record<string, unknown>);
+                Object.assign(row, body);
+                return json(single ? row : [row]);
+            }
+            case "POST rpc/insert_meal_with_items": {
+                const b = body as { p_meal: Record<string, unknown> };
+                posts.push({ path, body: body as Record<string, unknown> });
+                const row = { id: MEAL_ID, ...b.p_meal };
+                mealRows.push(row);
+                return json({ meal: row, deduplicated: false });
+            }
+            case "POST rpc/update_meal_with_items": {
+                posts.push({ path, body: body as Record<string, unknown> });
+                const b = body as { p_meal_id: string; p_fields: object };
+                return json({ id: b.p_meal_id, ...b.p_fields });
+            }
+            // maybeSingle reads the first element of an array: no rows is [].
+            case "GET nutrition_goals":
+            case "GET nutrition_goals_history": {
+                return json([]);
+            }
+            case "POST nutrition_goals": {
+                const row = Array.isArray(body) ? body[0] : body;
+                posts.push({ path, body: row as Record<string, unknown> });
+                return json(single ? row : [row], 201);
+            }
+            case "POST nutrition_goals_history": {
+                return json([], 201);
+            }
+            default:
+                throw new Error(
+                    `meal-writes stub refused ${req.method} ${req.url}`,
+                );
         }
-        if (req.method === "POST" && path === "meals") {
-            const row = { id: MEAL_ID, ...(body as object) };
-            posts.push({ path, body: body as Record<string, unknown> });
-            mealRows.push(row);
-            return json(single ? row : [row], 201);
-        }
-        if (req.method === "PATCH" && path === "meals") {
-            const id = eqParam(q, "id");
-            const row = mealRows.find((r) => r.id === id);
-            if (!row) return json([]);
-            patches.push(body as Record<string, unknown>);
-            Object.assign(row, body);
-            return json(single ? row : [row]);
-        }
-        if (req.method === "POST" && path === "rpc/insert_meal_with_items") {
-            const b = body as { p_meal: Record<string, unknown> };
-            posts.push({ path, body: body as Record<string, unknown> });
-            const row = { id: MEAL_ID, ...b.p_meal };
-            mealRows.push(row);
-            return json({ meal: row, deduplicated: false });
-        }
-        if (req.method === "POST" && path === "rpc/update_meal_with_items") {
-            posts.push({ path, body: body as Record<string, unknown> });
-            const b = body as { p_meal_id: string; p_fields: object };
-            return json({ id: b.p_meal_id, ...b.p_fields });
-        }
-        // maybeSingle reads the first element of an array: no rows is [].
-        if (req.method === "GET" && path === "nutrition_goals") {
-            return json([]);
-        }
-        if (req.method === "GET" && path === "nutrition_goals_history") {
-            return json([]);
-        }
-        if (req.method === "POST" && path === "nutrition_goals") {
-            const row = Array.isArray(body) ? body[0] : body;
-            posts.push({ path, body: row as Record<string, unknown> });
-            return json(single ? row : [row], 201);
-        }
-        if (req.method === "POST" && path === "nutrition_goals_history") {
-            return json([], 201);
-        }
-        throw new Error(`meal-writes stub refused ${req.method} ${req.url}`);
     }
 
     const envBefore = {
@@ -2181,4 +2325,90 @@ describe("meal writes persist saturated and trans fat (#201)", () => {
         // Not set is null, and 0 would be a real limit.
         expect(second.body).toHaveProperty("daily_saturated_fat_g", null);
     });
+});
+
+// Some clients send non-Latin text as literal \uXXXX. Edits always decoded it;
+// these three inserts did not (issue #79).
+describe("water, weight and active-calorie notes are decoded on insert", () => {
+    const ESCAPED = "\\u0447\\u0430\\u0439";
+    let rows: Record<string, unknown>[] = [];
+    const envBefore = {
+        url: process.env.SUPABASE_URL,
+        key: process.env.SUPABASE_SECRET_KEY,
+    };
+    let fetchSpy: ReturnType<typeof spyOn>;
+
+    // Lookups filter on the idempotency key; POSTs store the row.
+    async function fakeLogs(
+        input: string | URL | Request,
+        init?: RequestInit,
+    ): Promise<Response> {
+        const req =
+            input instanceof Request
+                ? input
+                : new Request(input.toString(), init);
+        const url = new URL(req.url);
+        const table = url.pathname.split("/").pop();
+        const json = (body: unknown) =>
+            new Response(JSON.stringify(body), {
+                headers: { "content-type": "application/json" },
+            });
+        if (req.method === "POST") {
+            const row = { ...((await req.json()) as object), table };
+            rows.push(row);
+            return json(row);
+        }
+        if (req.method !== "GET")
+            throw new Error(`logs stub refused ${req.method} ${req.url}`);
+        const key = url.searchParams.get("idempotency_key");
+        return json(
+            rows.filter(
+                (r) => r.table === table && `eq.${r.idempotency_key}` === key,
+            ),
+        );
+    }
+
+    beforeAll(() => {
+        process.env.SUPABASE_URL ??= "http://supabase.test";
+        process.env.SUPABASE_SECRET_KEY ??= "test-key";
+        fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
+            fakeLogs as typeof fetch,
+        );
+    });
+
+    afterAll(() => {
+        fetchSpy.mockRestore();
+        if (envBefore.url === undefined) delete process.env.SUPABASE_URL;
+        if (envBefore.key === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    });
+
+    beforeEach(() => {
+        rows = [];
+    });
+
+    const at = { logged_at: LOGGED_AT };
+    const inserts = {
+        water: (notes?: string) =>
+            insertWater(USER, { amount_ml: 250, notes, ...at }),
+        weight: (notes?: string) =>
+            insertWeight(USER, { weight_g: 70_000, notes, ...at }),
+        activity: (notes?: string) =>
+            insertActiveCalories(USER, {
+                kcal: 300,
+                credit_pct: 50,
+                notes,
+                ...at,
+            }),
+    };
+
+    for (const [name, insert] of Object.entries(inserts)) {
+        test(`${name}: stored decoded, a retry is still a duplicate, no notes is null`, async () => {
+            expect((await insert(ESCAPED)).entry.notes).toBe("чай");
+            expect((await insert(ESCAPED)).deduplicated).toBe(true);
+            expect(rows).toHaveLength(1);
+
+            expect((await insert()).entry.notes).toBeNull();
+            expect((await insert("plain")).entry.notes).toBe("plain");
+        });
+    }
 });

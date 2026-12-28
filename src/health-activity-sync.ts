@@ -80,6 +80,31 @@ function readKcal(v: unknown): number | null {
     return null;
 }
 
+/** One `{ date, active_kcal }` of the body's days. */
+function parseActivityDay(d: unknown): Parsed<ActivityDayIn> {
+    if (!isPlainObject(d)) {
+        return {
+            ok: false,
+            message: "Each day must be { date, active_kcal }.",
+        };
+    }
+    const date = typeof d.date === "string" ? d.date.trim() : "";
+    if (!isCalendarDate(date)) {
+        return {
+            ok: false,
+            message: `Each date must be YYYY-MM-DD (got ${JSON.stringify(d.date ?? null).slice(0, 40)}).`,
+        };
+    }
+    const kcal = readKcal(d.active_kcal);
+    if (kcal === null || kcal < 0) {
+        return {
+            ok: false,
+            message: `active_kcal for ${date} must be a number of kilocalories, 0 or more.`,
+        };
+    }
+    return { ok: true, value: { date, kcal: Math.round(kcal) } };
+}
+
 /**
  * `{ tz, days: [{ date, active_kcal }] }`. The shape is checked strictly —
  * a malformed body is refused with a message the shortcut shows — but values
@@ -114,27 +139,9 @@ export function parseActivityBody(body: unknown): Parsed<ActivityBody> {
     }
     const days: ActivityDayIn[] = [];
     for (const d of raw) {
-        if (!isPlainObject(d)) {
-            return {
-                ok: false,
-                message: "Each day must be { date, active_kcal }.",
-            };
-        }
-        const date = typeof d.date === "string" ? d.date.trim() : "";
-        if (!isCalendarDate(date)) {
-            return {
-                ok: false,
-                message: `Each date must be YYYY-MM-DD (got ${JSON.stringify(d.date ?? null).slice(0, 40)}).`,
-            };
-        }
-        const kcal = readKcal(d.active_kcal);
-        if (kcal === null || kcal < 0) {
-            return {
-                ok: false,
-                message: `active_kcal for ${date} must be a number of kilocalories, 0 or more.`,
-            };
-        }
-        days.push({ date, kcal: Math.round(kcal) });
+        const day = parseActivityDay(d);
+        if (!day.ok) return day;
+        days.push(day.value);
     }
     return { ok: true, value: { tz, days } };
 }

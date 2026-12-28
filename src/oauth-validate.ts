@@ -131,6 +131,56 @@ function rawHost(uri: string, scheme: string): string | null {
     return colon === -1 ? authority : authority.slice(0, colon);
 }
 
+// The http(s) half of parseRedirectUri: an https URI with a canonical, valid
+// host, or an http one naming a loopback host. `url` is `uri` already parsed.
+function parseWebRedirect(
+    uri: string,
+    scheme: "https" | "http",
+    url: URL,
+): ParsedRedirect {
+    // Special schemes forgive "https:host" and "https:///host"; a redirect
+    // URI has to spell its authority out.
+    if (uri.slice(scheme.length + 1, scheme.length + 3) !== "//") {
+        return {
+            ok: false,
+            reason: "redirect_uri must be an absolute URI",
+        };
+    }
+    const host = rawHost(uri, scheme);
+    if (host === null) {
+        return {
+            ok: false,
+            reason: "redirect_uri must not contain userinfo",
+        };
+    }
+    if (scheme === "http") {
+        if (!LOOPBACK_RAW.test(uri) || !LOOPBACK_HOSTS.has(url.hostname)) {
+            return {
+                ok: false,
+                reason: "http redirect_uri is only allowed for localhost, 127.0.0.1 or [::1]",
+            };
+        }
+        return { ok: true, kind: "loopback", url };
+    }
+    // The host the consent page shows (URL.hostname) must be the host the
+    // registrant wrote. The parser decodes percent-escapes, rewrites
+    // numeric IPv4 forms and compresses IPv6, so a raw "%63laude.ai" would
+    // otherwise be displayed as the recognised "claude.ai".
+    if (host === "" || host.toLowerCase() !== url.hostname) {
+        return {
+            ok: false,
+            reason: "redirect_uri host is not in canonical form",
+        };
+    }
+    if (!HTTPS_HOST.test(url.hostname)) {
+        return {
+            ok: false,
+            reason: "redirect_uri host is not a valid hostname",
+        };
+    }
+    return { ok: true, kind: "https", url };
+}
+
 // Classify and validate a redirect URI under D3. The same rules run at
 // /register (for every registered URI) and at /authorize (for the presented
 // one), so a URI that could not have been registered can never be presented.
@@ -187,47 +237,7 @@ export function parseRedirectUri(uri: string): ParsedRedirect {
     }
 
     if (scheme === "https" || scheme === "http") {
-        // Special schemes forgive "https:host" and "https:///host"; a redirect
-        // URI has to spell its authority out.
-        if (uri.slice(scheme.length + 1, scheme.length + 3) !== "//") {
-            return {
-                ok: false,
-                reason: "redirect_uri must be an absolute URI",
-            };
-        }
-        const host = rawHost(uri, scheme);
-        if (host === null) {
-            return {
-                ok: false,
-                reason: "redirect_uri must not contain userinfo",
-            };
-        }
-        if (scheme === "http") {
-            if (!LOOPBACK_RAW.test(uri) || !LOOPBACK_HOSTS.has(url.hostname)) {
-                return {
-                    ok: false,
-                    reason: "http redirect_uri is only allowed for localhost, 127.0.0.1 or [::1]",
-                };
-            }
-            return { ok: true, kind: "loopback", url };
-        }
-        // The host the consent page shows (URL.hostname) must be the host the
-        // registrant wrote. The parser decodes percent-escapes, rewrites
-        // numeric IPv4 forms and compresses IPv6, so a raw "%63laude.ai" would
-        // otherwise be displayed as the recognised "claude.ai".
-        if (host === "" || host.toLowerCase() !== url.hostname) {
-            return {
-                ok: false,
-                reason: "redirect_uri host is not in canonical form",
-            };
-        }
-        if (!HTTPS_HOST.test(url.hostname)) {
-            return {
-                ok: false,
-                reason: "redirect_uri host is not a valid hostname",
-            };
-        }
-        return { ok: true, kind: "https", url };
+        return parseWebRedirect(uri, scheme, url);
     }
 
     if (DENIED_SCHEMES.has(scheme)) {

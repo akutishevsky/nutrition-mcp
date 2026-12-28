@@ -279,7 +279,7 @@ export function validateItems(
         );
     }
 
-    const names = items.map((item, i) => cleanName(item.name));
+    const names = items.map((item) => cleanName(item.name));
     // Refusals naming item i: the name for the caller, the position alone for
     // the runtime log (invalidNaming).
     const refuseAt = (i: number, rest: (label: string) => string) =>
@@ -414,10 +414,11 @@ export function totalsSentWithItems(
     return MEAL_NUTRIENT_KEYS.filter((k) => args[k] !== undefined);
 }
 
-/** The refusal for totals sent beside items. */
+/** The refusal for totals sent beside items. It says which half to keep: a
+ * retry that drops the items instead saves the meal without its breakdown. */
 export function totalsWithItemsError(keys: MealNutrientKey[]): ToolError {
     return invalid(
-        `Send either items or the meal totals (${keys.join(", ")}), not both: with items the totals are the sum of the items.`,
+        `Nothing was saved: items and the meal totals (${keys.join(", ")}) cannot be sent together. The server sums the totals from the items, so the same items without ${keys.join(", ")} are accepted and keep the per-ingredient breakdown.`,
     );
 }
 
@@ -511,35 +512,16 @@ export function findItem(items: MealItemValues[], ref: string): MealItemValues {
     );
 }
 
-/**
- * Apply a log_saved_meal item change to a saved meal's items:
- *
- * - `leave_out` removes items; it cannot name every item.
- * - `item_amounts` sets a new amount on an item that has one, scaling that
- *   item's nutrients by new/old. An item with no amount can only be left out.
- *
- * References resolve against the saved list, so positions stay stable within
- * one call. Positions are renumbered 1..n afterwards.
- */
-export function applyItemChanges(
+/** The new amount per item position that `item_amounts` asks for. Refuses an
+ * item listed twice, one that is also left out, one with no amount to change,
+ * and an amount outside its range. */
+function resolveItemAmounts(
     items: MealItemValues[],
-    changes: {
-        item_amounts?: { item: string; amount: number }[];
-        leave_out?: string[];
-    },
-): MealItemValues[] {
-    const leaveOut = new Set<number>();
-    for (const ref of changes.leave_out ?? []) {
-        leaveOut.add(findItem(items, ref).position);
-    }
-    if (leaveOut.size >= items.length) {
-        throw invalid(
-            "leave_out names every item, which would leave the meal with nothing in it. Leave at least one item in.",
-        );
-    }
-
+    amounts: { item: string; amount: number }[],
+    leaveOut: ReadonlySet<number>,
+): Map<number, number> {
     const changed = new Map<number, number>();
-    for (const change of changes.item_amounts ?? []) {
+    for (const change of amounts) {
         const target = findItem(items, change.item);
         if (changed.has(target.position)) {
             throw invalidNaming(
@@ -568,6 +550,41 @@ export function applyItemChanges(
         }
         changed.set(target.position, a);
     }
+    return changed;
+}
+
+/**
+ * Apply a log_saved_meal item change to a saved meal's items:
+ *
+ * - `leave_out` removes items; it cannot name every item.
+ * - `item_amounts` sets a new amount on an item that has one, scaling that
+ *   item's nutrients by new/old. An item with no amount can only be left out.
+ *
+ * References resolve against the saved list, so positions stay stable within
+ * one call. Positions are renumbered 1..n afterwards.
+ */
+export function applyItemChanges(
+    items: MealItemValues[],
+    changes: {
+        item_amounts?: { item: string; amount: number }[];
+        leave_out?: string[];
+    },
+): MealItemValues[] {
+    const leaveOut = new Set<number>();
+    for (const ref of changes.leave_out ?? []) {
+        leaveOut.add(findItem(items, ref).position);
+    }
+    if (leaveOut.size >= items.length) {
+        throw invalid(
+            "leave_out names every item, which would leave the meal with nothing in it. Leave at least one item in.",
+        );
+    }
+
+    const changed = resolveItemAmounts(
+        items,
+        changes.item_amounts ?? [],
+        leaveOut,
+    );
 
     const kept: MealItemValues[] = [];
     for (const item of items) {

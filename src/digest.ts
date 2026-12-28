@@ -25,6 +25,7 @@ import {
     isActiveGoal,
     type DailyGoalColumn,
     type GoalSchedule,
+    type GoalTarget,
 } from "./goals-history.js";
 import type { DrinkUnit } from "./alcohol.js";
 import type { MealItemValues } from "./meal-items.js";
@@ -306,6 +307,10 @@ interface Agg {
     over: number;
 }
 
+/** The days a metric's average is taken over. */
+const recordedDays = (list: readonly DayVals[], key: DigestMetric) =>
+    list.filter((d) => (key === "water_ml" || d.logged) && d.v[key] != null);
+
 /** `goalOn` gives a day's own goal when it differs from `g` (calories: the
  * goal plus the day's credited activity); without it every day uses `g`. */
 function aggregate(
@@ -314,9 +319,7 @@ function aggregate(
     g: number | null,
     goalOn?: (date: string) => number | null,
 ): Agg {
-    const rec = list.filter(
-        (d) => (key === "water_ml" || d.logged) && d.v[key] != null,
-    );
+    const rec = recordedDays(list, key);
     const vals = rec.map((d) => d.v[key]!);
     const t = vals.length
         ? vals.reduce((a, b) => a + b, 0) / vals.length
@@ -352,19 +355,19 @@ export interface DigestMetricRow {
     over_days: number;
 }
 
+type CalorieVerdictCode =
+    | "cal_over"
+    | "cal_on_track"
+    | "cal_on_target"
+    | "cal_just_under"
+    | "cal_under"
+    | "cal_mostly_on_target"
+    | "cal_over_most"
+    | "cal_under_most"
+    | "cal_some";
+
 export type DigestVerdictPart =
-    | {
-          c:
-              | "cal_over"
-              | "cal_on_track"
-              | "cal_on_target"
-              | "cal_just_under"
-              | "cal_under"
-              | "cal_mostly_on_target"
-              | "cal_over_most"
-              | "cal_under_most"
-              | "cal_some";
-      }
+    | { c: CalorieVerdictCode }
     | { c: "over" | "short"; keys: DigestMetric[] }
     | { c: "all_met" | "no_miss" }
     | { c: "trend"; key: DigestMetric | "weight"; dir: "rising" | "falling" }
@@ -607,58 +610,96 @@ export interface DigestResult {
     meta: DigestMeta;
 }
 
-// ---------- the computation ----------
+// ---------- the period ----------
 
-export function computeDigest(input: DigestInput): DigestResult {
-    const { period, now, tz, goals, alcohol } = input;
+const PERIOD_DAYS: Record<DigestPeriod, number> = {
+    yesterday: 1,
+    today: 1,
+    last_7_days: 7,
+    last_30_days: 30,
+};
+
+interface PeriodFrame {
+    today: string;
+    /** Local "HH:MM" of the reading. */
+    asOfNow: string;
+    isDay: boolean;
+    isToday: boolean;
+    /** Days in the period. */
+    n: number;
+    /** The period's days and the previous period's, oldest first. Indices are
+     * days ago (0 = today). Ranges end yesterday. */
+    curIdx: number[];
+    prvIdx: number[];
+    dateAt: (i: number) => string;
+}
+
+function periodFrame({ period, now, tz }: DigestInput): PeriodFrame {
     const today = dateInTz(now, tz);
-    const asOfNow = localClock(now.toISOString(), tz);
-    const dateAt = (i: number) => shiftLocalDate(today, -i);
-    const isDay = period === "yesterday" || period === "today";
     const isToday = period === "today";
-    const past = !isToday;
-    const n = period === "last_7_days" ? 7 : period === "last_30_days" ? 30 : 1;
-    // Indices are days ago (0 = today). Ranges end yesterday.
-    const curIdx: number[] = isDay
+    const isDay = period === "yesterday" || isToday;
+    const n = PERIOD_DAYS[period];
+    const curIdx = isDay
         ? [isToday ? 0 : 1]
         : Array.from({ length: n }, (_, j) => n - j);
-    const prvIdx: number[] = isDay
-        ? [isToday ? 1 : 2]
-        : curIdx.map((i) => i + n);
+    return {
+        today,
+        asOfNow: localClock(now.toISOString(), tz),
+        isDay,
+        isToday,
+        n,
+        curIdx,
+        prvIdx: curIdx.map((i) => i + n),
+        dateAt: (i) => shiftLocalDate(today, -i),
+    };
+}
 
-    const metrics = DIGEST_METRICS.filter(
-        (k) => k !== "alcohol_g" || alcohol != null,
-    );
+// ---------- the log, by local day ----------
 
-    // Bucket the window by local day once. Rows are cut by local DAY, not by
-    // instant: a bare-date entry for today is anchored at local noon, a
-    // placeholder for an unknown time, so cutting at `now` would hide it
-    // from "today so far" until 12:00. Every other read path (summary,
-    // get_meals_today) buckets by `dateInTz` alone; this matches them and
-    // drops only rows dated after today (the importer accepts 48 h ahead).
-    const afterToday = (iso: string) => dateInTz(iso, tz) > today;
-    const mealsBy = new Map<string, Meal[]>();
-    for (const m of input.meals) {
-        if (afterToday(m.logged_at)) continue;
-        const d = dateInTz(m.logged_at, tz);
-        const list = mealsBy.get(d) ?? [];
-        list.push(m);
-        mealsBy.set(d, list);
+interface DayLog {
+    /** The user's own log, for the "logged before" lookups. With alcohol
+     * tracking off, a meal that carries alcohol is never offered as an
+     * example. */
+    history: Meal[];
+    /** The day's last weigh-in, in the user's unit. */
+    weightBy: Map<string, number>;
+    /** One day `i` days ago, optionally only up to a local clock time. */
+    dayAt: (i: number, cut?: string | null) => DayVals;
+}
+
+/** Rows by local day, leaving out those dated after today. Rows are cut by
+ * local DAY, not by instant: a bare-date entry for today is anchored at local
+ * noon, a placeholder for an unknown time, so cutting at `now` would hide it
+ * from "today so far" until 12:00. Every other read path (summary,
+ * get_meals_today) buckets by `dateInTz` alone; this matches them and drops
+ * only rows dated after today (the importer accepts 48 h ahead). */
+function bucketByDay<T extends { logged_at: string }>(
+    rows: readonly T[],
+    tz: string,
+    today: string,
+): Map<string, T[]> {
+    const by = new Map<string, T[]>();
+    for (const row of rows) {
+        const d = dateInTz(row.logged_at, tz);
+        if (d > today) continue;
+        const list = by.get(d) ?? [];
+        list.push(row);
+        by.set(d, list);
     }
+    return by;
+}
+
+function dayLog(input: DigestInput, frame: PeriodFrame): DayLog {
+    const { tz, alcohol } = input;
+    const { today, dateAt } = frame;
+    // Bucket the window by local day once.
+    const mealsBy = bucketByDay(input.meals, tz, today);
     for (const list of mealsBy.values())
         list.sort((a, b) => a.logged_at.localeCompare(b.logged_at));
-    const waterBy = new Map<string, WaterEntry[]>();
-    for (const w of input.water) {
-        if (afterToday(w.logged_at)) continue;
-        const d = dateInTz(w.logged_at, tz);
-        const list = waterBy.get(d) ?? [];
-        list.push(w);
-        waterBy.set(d, list);
-    }
-    // Weight: the day's last weigh-in, in the user's unit.
+    const waterBy = bucketByDay(input.water, tz, today);
     const weightBy = new Map<string, number>();
     const weightsSorted = [...input.weights]
-        .filter((w) => !afterToday(w.logged_at))
+        .filter((w) => dateInTz(w.logged_at, tz) <= today)
         .sort((a, b) => a.logged_at.localeCompare(b.logged_at));
     for (const w of weightsSorted)
         weightBy.set(
@@ -666,37 +707,62 @@ export function computeDigest(input: DigestInput): DigestResult {
             fromGrams(w.weight_g, input.weightUnit),
         );
 
-    // The previous day's "so far" cut for today: the same local clock time.
     const cutBefore = <T extends { logged_at: string }>(
         list: readonly T[],
         hhmm: string,
     ): T[] => list.filter((x) => localClock(x.logged_at, tz) <= hhmm);
-    const dayAt = (i: number, cut: string | null = null): DayVals => {
-        const date = dateAt(i);
-        const ms = mealsBy.get(date) ?? [];
-        const ws = waterBy.get(date) ?? [];
-        return cut
-            ? dayVals(date, cutBefore(ms, cut), cutBefore(ws, cut))
-            : dayVals(date, ms, ws);
+    return {
+        history: [...mealsBy.values()]
+            .flat()
+            .filter((m) => alcohol != null || !((m.alcohol_g ?? 0) > 0)),
+        weightBy,
+        dayAt: (i, cut = null) => {
+            const date = dateAt(i);
+            const ms = mealsBy.get(date) ?? [];
+            const ws = waterBy.get(date) ?? [];
+            return cut
+                ? dayVals(date, cutBefore(ms, cut), cutBefore(ws, cut))
+                : dayVals(date, ms, ws);
+        },
     };
-    const cur = curIdx.map((i) => dayAt(i));
-    const prv = prvIdx.map((i) => dayAt(i, isToday ? asOfNow : null));
+}
 
-    const G = {} as Record<DigestMetric, number | null>;
-    for (const k of DIGEST_METRICS) G[k] = goalOf(goals, k);
-    const calRecDays = cur.filter((d) => d.logged && d.v.calories != null);
-    // A goal some weekday overrides: each day has its own target, and the
-    // period's is their mean over the days its average is taken over.
+// ---------- goals and credited activity ----------
+
+interface PeriodGoals {
+    /** The period's goal per metric. */
+    G: Record<DigestMetric, number | null>;
+    /** In the user's unit. */
+    weightGoal: number | null;
+    /** Per-date targets of a goal some weekday overrides, else undefined. */
+    targetOf: (k: DigestMetric) => GoalTarget | undefined;
+    /** The goal a single day is judged against, credit aside. */
+    goalAt: (k: DigestMetric, date: string) => number | null;
+    // Credited activity (#270): each day's food is judged against the calorie
+    // goal plus that day's own credit. The goal is never changed: rows,
+    // meta.calories.goal and structuredContent carry it as set.
+    creditOn: (date: string) => number;
+    /** A day's calorie goal as set, and with its credit. */
+    baseOn: (date: string) => number | null;
+    goalOn: (date: string) => number;
+}
+
+function periodGoals(input: DigestInput, cur: readonly DayVals[]): PeriodGoals {
+    const { goals } = input;
     const targetOf = (k: DigestMetric) => {
         const column = GOAL_COLUMN[k];
         return column && input.schedule?.target(column);
     };
+    const G = {} as Record<DigestMetric, number | null>;
     for (const k of DIGEST_METRICS) {
         const on = targetOf(k);
-        if (!on) continue;
-        const rec = cur.filter(
-            (d) => (k === "water_ml" || d.logged) && d.v[k] != null,
-        );
+        if (!on) {
+            G[k] = goalOf(goals, k);
+            continue;
+        }
+        // A goal some weekday overrides: each day has its own target, and the
+        // period's is their mean over the days its average is taken over.
+        const rec = recordedDays(cur, k);
         G[k] = averageTarget(
             (rec.length ? rec : cur).map((d) => d.date),
             on,
@@ -704,905 +770,1119 @@ export function computeDigest(input: DigestInput): DigestResult {
         );
     }
     const target = targetOf("calories");
-    /** The goal a single day is judged against, credit aside. */
-    const goalAt = (k: DigestMetric, date: string): number | null => {
-        const on = targetOf(k);
-        if (!on) return G[k];
-        const g = on(date);
-        return isActiveGoal(GOAL_COLUMN[k]!, g) ? g : null;
-    };
-    const hasGoals = metrics.some((k) => G[k] != null);
-
-    // Credited activity (#270): each day's food is judged against the calorie
-    // goal plus that day's own credit. The goal is never changed: rows,
-    // meta.calories.goal and structuredContent carry it as set.
-    const cG = G.calories;
     const creditOn = (date: string) => input.credit?.get(date) ?? 0;
-    const baseOn = (date: string) => (target ? target(date) : cG);
-    const goalOn = (date: string) => (baseOn(date) ?? 0) + creditOn(date);
+    const baseOn = (date: string) => (target ? target(date) : G.calories);
+    return {
+        G,
+        weightGoal:
+            goals?.target_weight_g != null
+                ? fromGrams(goals.target_weight_g, input.weightUnit)
+                : null,
+        targetOf,
+        goalAt: (k, date) => {
+            const on = targetOf(k);
+            if (!on) return G[k];
+            const g = on(date);
+            return isActiveGoal(GOAL_COLUMN[k]!, g) ? g : null;
+        },
+        creditOn,
+        baseOn,
+        goalOn: (date) => (baseOn(date) ?? 0) + creditOn(date),
+    };
+}
+
+// ---------- the period's figures ----------
+
+/** What every section of the digest is computed from. */
+interface DigestContext extends PeriodFrame, DayLog, PeriodGoals {
+    input: DigestInput;
+    /** The metrics reported: alcohol only while it is tracked. */
+    metrics: DigestMetric[];
+    /** The period's days and the previous period's. */
+    cur: DayVals[];
+    prv: DayVals[];
+    loggedDays: DayVals[];
+    nLogged: number;
+    /** Every meal of the period. */
+    allMeals: Meal[];
+    hasData: boolean;
+    hasGoals: boolean;
+    sparse: boolean;
+    /** Aggregates of the period and of the previous one. */
+    A: Record<DigestMetric, Agg>;
+    AP: Record<DigestMetric, Agg>;
+    calCredit: number;
+    /** The calorie goal the period's intake is compared with: goal + credit. */
+    calEff: number | null;
+    rows: DigestMetricRow[];
+    /** The calorie row. */
+    cal: DigestMetricRow;
+    /** Goal rows for the glance, the score and the verdict: calories and water
+     * have their own blocks. */
+    goalRows: DigestMetricRow[];
+    /** The goal rows with something recorded. */
+    scored: DigestMetricRow[];
+}
+
+function digestContext(input: DigestInput): DigestContext {
+    const frame = periodFrame(input);
+    const log = dayLog(input, frame);
+    const { isDay, isToday, n } = frame;
+    const metrics = DIGEST_METRICS.filter(
+        (k) => k !== "alcohol_g" || input.alcohol != null,
+    );
+    const cur = frame.curIdx.map((i) => log.dayAt(i));
+    // The previous day's "so far" cut for today: the same local clock time.
+    const prv = frame.prvIdx.map((i) =>
+        log.dayAt(i, isToday ? frame.asOfNow : null),
+    );
+    const goals = periodGoals(input, cur);
+    const { G } = goals;
 
     const A = {} as Record<DigestMetric, Agg>;
     const AP = {} as Record<DigestMetric, Agg>;
     for (const k of metrics) {
-        const gOn =
+        const goalOnDay =
             k === "calories"
-                ? cG != null
-                    ? goalOn
-                    : undefined
-                : (date: string) => goalAt(k, date);
-        A[k] = aggregate(cur, k, G[k], gOn);
-        AP[k] = aggregate(prv, k, G[k], gOn);
+                ? goals.goalOn
+                : (date: string) => goals.goalAt(k, date);
+        A[k] = aggregate(cur, k, G[k], goalOnDay);
+        AP[k] = aggregate(prv, k, G[k], goalOnDay);
     }
     const loggedDays = cur.filter((d) => d.logged);
     const nLogged = loggedDays.length;
     const hasData = nLogged > 0;
-    const sparse = !isDay && hasData && nLogged / n < 0.6;
 
-    // The credit beside the calorie figure: the day's own, or for a range the
-    // average over the days the calorie average is taken over (logged days
-    // that record calories), like the intake it is set against.
-    const calCredit = isDay
-        ? creditOn(cur[0]!.date)
-        : calRecDays.length
-          ? calRecDays.reduce((s, d) => s + creditOn(d.date), 0) /
-            calRecDays.length
-          : 0;
-    // The calorie goal the period's intake is compared with: goal + credit.
-    const calEff = cG == null ? null : cG + calCredit;
-
-    const rows: DigestMetricRow[] = metrics.map((k) => {
-        const a = A[k];
-        const g = G[k];
-        return {
-            key: k,
-            kind: g == null ? "none" : KIND[k],
-            value: rvn(k, a.t),
-            goal: g == null ? null : rv(k, g),
-            status: digestStatus(k, a.t, k === "calories" ? calEff : g),
-            recorded_days: a.rec,
-            met_days: a.met,
-            over_days: a.over,
-        };
-    });
-    const R = new Map(rows.map((r) => [r.key, r]));
-    // Goal rows for the glance, the score and the verdict: calories and water
-    // have their own blocks.
+    const calCredit = periodCredit(isDay, cur, goals.creditOn);
+    const calEff = G.calories == null ? null : G.calories + calCredit;
+    const rows = metrics.map((k) =>
+        metricRow(k, A[k], G[k], k === "calories" ? calEff : G[k]),
+    );
     const goalRows = rows.filter(
         (r) =>
             r.kind !== "none" && r.key !== "calories" && r.key !== "water_ml",
     );
-    const scored = goalRows.filter((r) => r.status !== "nr");
-    const notRecorded = hasData
-        ? goalRows.filter((r) => r.status === "nr").map((r) => r.key)
-        : [];
+    return {
+        ...frame,
+        ...log,
+        ...goals,
+        input,
+        metrics,
+        cur,
+        prv,
+        loggedDays,
+        nLogged,
+        allMeals: loggedDays.flatMap((d) => d.meals),
+        hasData,
+        hasGoals: metrics.some((k) => G[k] != null),
+        sparse: !isDay && hasData && nLogged / n < 0.6,
+        A,
+        AP,
+        calCredit,
+        calEff,
+        rows,
+        cal: rows.find((r) => r.key === "calories")!,
+        goalRows,
+        scored: goalRows.filter((r) => r.status !== "nr"),
+    };
+}
 
-    // ---------- trends ----------
-    const seriesOf = (
-        key: DigestMetric | "weight",
-        idx: number[],
-    ): (number | null)[] =>
-        idx.map((i) => {
-            if (key === "weight") return weightBy.get(dateAt(i)) ?? null;
-            if (i > DIGEST_HISTORY_DAYS) return null;
-            const d = dayAt(i);
-            if (key === "water_ml") return d.v.water_ml;
-            return d.logged ? d.v[key] : null;
-        });
-    const trendKeys: (DigestMetric | "weight")[] = [
-        ...metrics.filter((k) => k !== "trans_fat_g"),
-        "weight",
-    ];
+/** The credit beside the calorie figure: the day's own, or for a range the
+ * average over the days the calorie average is taken over (logged days that
+ * record calories), like the intake it is set against. */
+function periodCredit(
+    isDay: boolean,
+    cur: readonly DayVals[],
+    creditOn: (date: string) => number,
+): number {
+    if (isDay) return creditOn(cur[0]!.date);
+    const rec = recordedDays(cur, "calories");
+    return rec.length
+        ? rec.reduce((s, d) => s + creditOn(d.date), 0) / rec.length
+        : 0;
+}
+
+/** `judged` is the goal the status compares with (calories: goal + credit). */
+function metricRow(
+    key: DigestMetric,
+    a: Agg,
+    g: number | null,
+    judged: number | null,
+): DigestMetricRow {
+    return {
+        key,
+        kind: g == null ? "none" : KIND[key],
+        value: rvn(key, a.t),
+        goal: rvn(key, g),
+        status: digestStatus(key, a.t, judged),
+        recorded_days: a.rec,
+        met_days: a.met,
+        over_days: a.over,
+    };
+}
+
+/** The share of its recorded days on which a metric met its goal. */
+const metShare = (r: DigestMetricRow) => r.met_days / r.recorded_days;
+
+const keysWithStatus = (
+    rows: readonly DigestMetricRow[],
+    status: DigestStatus,
+) => rows.filter((r) => r.status === status).map((r) => r.key);
+
+// ---------- trends ----------
+
+type TrendKey = DigestMetric | "weight";
+
+interface TrendCandidate extends DigestTrendCard {
+    score: number;
+    moving: boolean;
+    mixedMove: boolean;
+}
+
+interface TrendWindow {
+    /** What the card draws. */
+    series: (number | null)[];
+    ghost: (number | null)[] | null;
+    /** The two stretches whose means are compared. */
+    recent: (number | null)[];
+    before: (number | null)[];
+    /** Both stretches, oldest first, for the slope. */
+    both: (number | null)[];
+}
+
+function trendSeries(
+    ctx: DigestContext,
+    key: TrendKey,
+    idx: readonly number[],
+): (number | null)[] {
+    return idx.map((i) => {
+        if (key === "weight") return ctx.weightBy.get(ctx.dateAt(i)) ?? null;
+        if (i > DIGEST_HISTORY_DAYS) return null;
+        const d = ctx.dayAt(i);
+        if (key === "water_ml") return d.v.water_ml;
+        return d.logged ? d.v[key] : null;
+    });
+}
+
+function trendWindow(ctx: DigestContext, key: TrendKey): TrendWindow {
+    const { isDay, n, curIdx } = ctx;
+    const length = isDay ? 14 : n;
+    const end = isDay ? curIdx[0]! : 1;
+    const winIdx = Array.from({ length }, (_, j) => end + length - 1 - j);
+    const series = trendSeries(ctx, key, winIdx);
+    if (isDay) {
+        const recent = trendSeries(ctx, key, [1, 2, 3, 4, 5, 6, 7]);
+        const before = trendSeries(ctx, key, [8, 9, 10, 11, 12, 13, 14]);
+        return {
+            series,
+            ghost: null,
+            recent,
+            before,
+            both: [...before.slice().reverse(), ...recent.slice().reverse()],
+        };
+    }
+    const ghost = trendSeries(
+        ctx,
+        key,
+        winIdx.map((i) => i + n),
+    );
+    return {
+        series,
+        ghost,
+        recent: series,
+        before: ghost,
+        both: [...ghost, ...series],
+    };
+}
+
+/** How far a calorie average lies outside the 90–100 % zone of its goal. */
+function zoneDistance(v: number, g: number): number {
+    if (v > g) return v - g;
+    return v < 0.9 * g ? 0.9 * g - v : 0;
+}
+
+/** Whether a move from `b` to `a` goes the goal's way; null when neither. */
+function movesTowardGoal(
+    key: TrendKey,
+    a: number,
+    b: number,
+    g: number,
+): boolean | null {
+    if (key === "weight") return Math.abs(a - g) < Math.abs(b - g);
+    const up = a - b > 0;
+    switch (KIND[key]) {
+        case "target":
+            return up;
+        case "limit":
+            return !up;
+        case "budget": {
+            const da = zoneDistance(a, g);
+            const db = zoneDistance(b, g);
+            return da === db ? null : da < db;
+        }
+        case "none":
+            return null;
+    }
+}
+
+function trendGoal(ctx: DigestContext, key: TrendKey): number | null {
+    if (key === "weight") return ctx.weightGoal;
+    return ctx.targetOf(key) ? null : ctx.G[key];
+}
+
+/** The size of a move in units of the smallest one that counts. */
+function relativeMove(
+    ctx: DigestContext,
+    key: TrendKey,
+    a: number,
+    b: number,
+    g: number | null,
+): number {
+    const move = Math.abs(a - b);
+    if (key === "weight")
+        return move / (ctx.input.weightUnit === "lb" ? 0.66 : 0.3);
+    return move / Math.max(g ?? 0, Math.abs(b), 1e-6) / 0.08;
+}
+
+function trendDir(moving: boolean, up: boolean, rel: number): DigestTrendDir {
+    if (moving) return up ? "rising" : "falling";
+    return rel >= 1 ? "no_clear" : "steady";
+}
+
+function trendTone(good: boolean | null): DigestTrendCard["tone"] {
+    if (good === null) return "neutral";
+    return good ? "good" : "bad";
+}
+
+/** The metric's trend card, or null with too few days on either side. */
+function trendCandidate(
+    ctx: DigestContext,
+    key: TrendKey,
+    w: TrendWindow,
+): TrendCandidate | null {
+    const a = mean(w.recent);
+    const b = mean(w.before);
+    const minN = key === "weight" ? 2 : 3;
+    if (a == null || b == null) return null;
+    if (count(w.recent) < minN || count(w.before) < minN) return null;
+
+    const g = trendGoal(ctx, key);
+    const rel = relativeMove(ctx, key, a, b, g);
+    const moving = rel >= 1 && Math.sign(slope(w.both)) === Math.sign(a - b);
+    const good =
+        moving && g != null && !ctx.sparse
+            ? movesTowardGoal(key, a, b, g)
+            : null;
+    const round = (x: number) => (key === "weight" ? r1(x) : rv(key, x));
+    const roundOrNull = (x: number | null | undefined) =>
+        x == null ? null : round(x);
+    return {
+        key,
+        dir: trendDir(moving, a - b > 0, rel),
+        tone: trendTone(good),
+        a: round(a),
+        b: round(b),
+        day_value: ctx.isDay
+            ? roundOrNull(w.series[w.series.length - 1])
+            : null,
+        series: w.series.map(roundOrNull),
+        ghost: w.ghost ? w.ghost.map(roundOrNull) : null,
+        goal: roundOrNull(g),
+        score: moving ? rel + 10 : rel,
+        moving,
+        mixedMove: !moving && rel >= 1,
+    };
+}
+
+/** The trend cards and lists, with the strongest move for the verdict. */
+function digestTrends(ctx: DigestContext): {
+    trends: DigestTrends;
+    strongest: TrendCandidate | undefined;
+} {
     // The calorie card (day view only) is a trend of intake against the goal
     // as set, not a verdict on a day, so it leaves the credit out (#270).
-    const tWin = isDay ? 14 : n;
-    const tEnd = isDay ? curIdx[0]! : 1;
-    const winIdx = Array.from({ length: tWin }, (_, j) => tEnd + tWin - 1 - j);
-    const weightGoal =
-        goals?.target_weight_g != null
-            ? fromGrams(goals.target_weight_g, input.weightUnit)
-            : null;
-    const weightMove = input.weightUnit === "lb" ? 0.66 : 0.3;
-    interface Cand extends DigestTrendCard {
-        score: number;
-        moving: boolean;
-        mixedMove: boolean;
-    }
-    const cands: Cand[] = [];
-    const few: (DigestMetric | "weight")[] = [];
+    const trendKeys: TrendKey[] = [
+        ...ctx.metrics.filter(
+            (k) => k !== "trans_fat_g" && (ctx.isDay || k !== "calories"),
+        ),
+        "weight",
+    ];
+    const cands: TrendCandidate[] = [];
+    const few: TrendKey[] = [];
     for (const key of trendKeys) {
-        if (!isDay && key === "calories") continue;
-        const ser = seriesOf(key, winIdx);
-        const ghost = isDay
-            ? null
-            : seriesOf(
-                  key,
-                  winIdx.map((i) => i + n),
-              );
-        let a: number | null;
-        let b: number | null;
-        let nA: number;
-        let nB: number;
-        let both: (number | null)[];
-        if (isDay) {
-            const w1 = seriesOf(key, [1, 2, 3, 4, 5, 6, 7]);
-            const w2 = seriesOf(key, [8, 9, 10, 11, 12, 13, 14]);
-            a = mean(w1);
-            b = mean(w2);
-            nA = count(w1);
-            nB = count(w2);
-            both = [...w2.slice().reverse(), ...w1.slice().reverse()];
-        } else {
-            a = mean(ser);
-            b = mean(ghost!);
-            nA = count(ser);
-            nB = count(ghost!);
-            both = [...ghost!, ...ser];
-        }
-        const minN = key === "weight" ? 2 : 3;
-        if (a == null || b == null || nA < minN || nB < minN) {
-            if (count(ser) > 0 || key !== "weight") few.push(key);
-            continue;
-        }
-        const g = key === "weight" ? weightGoal : targetOf(key) ? null : G[key];
-        const dv = a - b;
-        const rel =
-            key === "weight"
-                ? Math.abs(dv) / weightMove
-                : Math.abs(dv) / Math.max(g ?? 0, Math.abs(b), 1e-6) / 0.08;
-        const sl = slope(both);
-        const moving = rel >= 1 && Math.sign(sl) === Math.sign(dv);
-        const up = dv > 0;
-        let good: boolean | null = null;
-        if (moving && g != null) {
-            const kind = key === "weight" ? "weight" : KIND[key];
-            if (kind === "target") good = up;
-            else if (kind === "limit") good = !up;
-            else if (kind === "budget") {
-                const zd = (v: number) =>
-                    v > g ? v - g : v < 0.9 * g ? 0.9 * g - v : 0;
-                good = zd(a) < zd(b) ? true : zd(a) > zd(b) ? false : null;
-            } else if (kind === "weight")
-                good = Math.abs(a - g) < Math.abs(b - g);
-        }
-        const dir: DigestTrendDir = moving
-            ? up
-                ? "rising"
-                : "falling"
-            : rel >= 1
-              ? "no_clear"
-              : "steady";
-        const rk = (x: number) =>
-            key === "weight" ? r1(x) : rv(key as DigestMetric, x);
-        cands.push({
-            key,
-            dir,
-            tone:
-                !moving || good === null || sparse
-                    ? "neutral"
-                    : good
-                      ? "good"
-                      : "bad",
-            a: rk(a),
-            b: rk(b),
-            day_value: isDay
-                ? (() => {
-                      const v = ser[ser.length - 1];
-                      return v == null ? null : rk(v);
-                  })()
-                : null,
-            series: ser.map((v) => (v == null ? null : rk(v))),
-            ghost: ghost ? ghost.map((v) => (v == null ? null : rk(v))) : null,
-            goal: g == null ? null : rk(g),
-            score: moving ? rel + 10 : rel,
-            moving,
-            mixedMove: !moving && rel >= 1,
-        });
+        const w = trendWindow(ctx, key);
+        const cand = trendCandidate(ctx, key, w);
+        if (cand) cands.push(cand);
+        else if (count(w.series) > 0 || key !== "weight") few.push(key);
     }
-    const must = cands.filter(
-        (c) => c.key === "calories" || c.key === "weight",
-    );
+    const always = (c: TrendCandidate) =>
+        c.key === "calories" || c.key === "weight";
+    const must = cands.filter(always);
     const others = cands
-        .filter((c) => c.key !== "calories" && c.key !== "weight")
+        .filter((c) => !always(c))
         .sort((x, y) => y.score - x.score);
-    const picked = [...must];
-    for (const c of others) if (picked.length < 6) picked.push(c);
+    const picked = [...must, ...others.slice(0, 6 - must.length)];
     picked.sort(
         (x, y) => Number(y.moving) - Number(x.moving) || y.score - x.score,
     );
     const notShown = others.filter((c) => !picked.includes(c));
-    const strongest = picked.find((c) => c.moving && c.key !== "calories");
-    const trends: DigestTrends = {
-        cards: picked.map(
-            ({ score: _s, moving: _m, mixedMove: _x, ...card }) => card,
-        ),
-        also: notShown
-            .filter((c) => c.moving)
-            .map((c) => ({ key: c.key, dir: c.dir as "rising" | "falling" })),
-        mixed: notShown.filter((c) => c.mixedMove).map((c) => c.key),
-        steady: notShown
-            .filter((c) => !c.moving && !c.mixedMove)
-            .map((c) => c.key),
-        few,
+    return {
+        trends: {
+            cards: picked.map(
+                ({ score: _s, moving: _m, mixedMove: _x, ...card }) => card,
+            ),
+            also: notShown
+                .filter((c) => c.moving)
+                .map((c) => ({
+                    key: c.key,
+                    dir: c.dir as "rising" | "falling",
+                })),
+            mixed: notShown.filter((c) => c.mixedMove).map((c) => c.key),
+            steady: notShown
+                .filter((c) => !c.moving && !c.mixedMove)
+                .map((c) => c.key),
+            few,
+        },
+        strongest: picked.find((c) => c.moving && c.key !== "calories"),
     };
+}
 
-    // ---------- verdict and score ----------
-    const cal = R.get("calories")!;
-    let verdict: DigestVerdictPart[] | null = null;
-    let score: DigestMeta["score"] = null;
-    const trendPart = (): DigestVerdictPart | null =>
-        strongest
-            ? {
-                  c: "trend",
-                  key: strongest.key,
-                  dir: strongest.dir as "rising" | "falling",
-              }
-            : null;
-    if (hasData && hasGoals) {
-        const parts: DigestVerdictPart[] = [];
-        if (isDay) {
-            if (cal.goal != null && cal.value != null) {
-                parts.push({
-                    c:
-                        cal.status === "over"
-                            ? "cal_over"
-                            : !past
-                              ? "cal_on_track"
-                              : cal.status === "ok"
-                                ? "cal_on_target"
-                                : cal.value >= 0.85 * calEff!
-                                  ? "cal_just_under"
-                                  : "cal_under",
-                });
-            }
-            const over = scored
-                .filter((r) => r.status === "over")
-                .map((r) => r.key);
-            const short = scored
-                .filter((r) => r.status === "togo")
-                .map((r) => r.key);
-            if (over.length) parts.push({ c: "over", keys: over });
-            if (short.length) parts.push({ c: "short", keys: short });
-            if (!over.length && !short.length && scored.length)
-                parts.push({ c: "all_met" });
-            const tp = trendPart();
-            if (tp && parts.length < 3) parts.push(tp);
-        } else {
-            if (sparse) parts.push({ c: "logged", n: nLogged, of: n });
-            if (cal.goal != null && A.calories.rec) {
-                const cs = A.calories.met / A.calories.rec;
-                const co = A.calories.over / A.calories.rec;
-                const cu = 1 - cs - co;
-                parts.push({
-                    c:
-                        cs >= 0.7
-                            ? "cal_mostly_on_target"
-                            : co > 0.5
-                              ? "cal_over_most"
-                              : cu > 0.5
-                                ? "cal_under_most"
-                                : "cal_some",
-                });
-            }
-            const miss = scored
-                .filter(
-                    (r) =>
-                        r.recorded_days && r.met_days / r.recorded_days < 0.3,
-                )
-                .sort(
-                    (x, y) =>
-                        x.met_days / x.recorded_days -
-                        y.met_days / y.recorded_days,
-                );
-            for (const r of miss.slice(0, sparse ? 1 : 2))
-                parts.push({
-                    c: "miss",
-                    key: r.key,
-                    kind: r.kind === "target" ? "target" : "limit",
-                });
-            if (!miss.length && scored.length) parts.push({ c: "no_miss" });
-            const tp = trendPart();
-            if (
-                tp &&
-                parts.length < 3 &&
-                !miss.some((r) => r.key === strongest!.key)
-            )
-                parts.push(tp);
-        }
-        verdict = parts.length ? parts : null;
-    }
+// ---------- verdict and score ----------
 
-    // Goal groups.
-    const byShare = (r: DigestMetricRow) => r.met_days / r.recorded_days;
-    const rangeItems = isDay
+type TrendPart = Extract<DigestVerdictPart, { c: "trend" }>;
+
+function digestVerdict(
+    ctx: DigestContext,
+    strongest: TrendCandidate | undefined,
+): DigestVerdictPart[] | null {
+    if (!ctx.hasData || !ctx.hasGoals) return null;
+    const trend: TrendPart | null = strongest
+        ? {
+              c: "trend",
+              key: strongest.key,
+              dir: strongest.dir as "rising" | "falling",
+          }
+        : null;
+    const parts = ctx.isDay ? dayVerdict(ctx, trend) : rangeVerdict(ctx, trend);
+    return parts.length ? parts : null;
+}
+
+function dayCalorieCode(ctx: DigestContext, value: number): CalorieVerdictCode {
+    const { status } = ctx.cal;
+    if (status === "over") return "cal_over";
+    if (ctx.isToday) return "cal_on_track";
+    if (status === "ok") return "cal_on_target";
+    return value >= 0.85 * ctx.calEff! ? "cal_just_under" : "cal_under";
+}
+
+function dayVerdict(
+    ctx: DigestContext,
+    trend: TrendPart | null,
+): DigestVerdictPart[] {
+    const { cal, scored } = ctx;
+    const parts: DigestVerdictPart[] = [];
+    if (cal.goal != null && cal.value != null)
+        parts.push({ c: dayCalorieCode(ctx, cal.value) });
+    const over = keysWithStatus(scored, "over");
+    const short = keysWithStatus(scored, "togo");
+    if (over.length) parts.push({ c: "over", keys: over });
+    if (short.length) parts.push({ c: "short", keys: short });
+    if (!over.length && !short.length && scored.length)
+        parts.push({ c: "all_met" });
+    if (trend && parts.length < 3) parts.push(trend);
+    return parts;
+}
+
+function rangeCalorieCode(a: Agg): CalorieVerdictCode {
+    const cs = a.met / a.rec;
+    const co = a.over / a.rec;
+    const cu = 1 - cs - co;
+    if (cs >= 0.7) return "cal_mostly_on_target";
+    if (co > 0.5) return "cal_over_most";
+    return cu > 0.5 ? "cal_under_most" : "cal_some";
+}
+
+function rangeVerdict(
+    ctx: DigestContext,
+    trend: TrendPart | null,
+): DigestVerdictPart[] {
+    const { scored, sparse, A } = ctx;
+    const parts: DigestVerdictPart[] = [];
+    if (sparse) parts.push({ c: "logged", n: ctx.nLogged, of: ctx.n });
+    if (ctx.cal.goal != null && A.calories.rec)
+        parts.push({ c: rangeCalorieCode(A.calories) });
+    const miss = scored
+        .filter((r) => r.recorded_days && metShare(r) < 0.3)
+        .sort((x, y) => metShare(x) - metShare(y));
+    for (const r of miss.slice(0, sparse ? 1 : 2))
+        parts.push({
+            c: "miss",
+            key: r.key,
+            kind: r.kind === "target" ? "target" : "limit",
+        });
+    if (!miss.length && scored.length) parts.push({ c: "no_miss" });
+    if (trend && parts.length < 3 && !miss.some((r) => r.key === trend.key))
+        parts.push(trend);
+    return parts;
+}
+
+function goalGroups({ isDay, scored }: DigestContext): DigestMeta["groups"] {
+    const dayKeys = (status: DigestStatus) =>
+        isDay ? keysWithStatus(scored, status) : [];
+    const byShare = isDay
         ? []
         : scored
               .filter((r) => r.recorded_days > 0)
-              .sort((x, y) => byShare(y) - byShare(x))
-              .map((r) => ({
-                  key: r.key,
-                  met: r.met_days,
-                  rec: r.recorded_days,
-                  sh: byShare(r),
-              }));
-    const strip = (x: { key: DigestMetric; met: number; rec: number }) => ({
-        key: x.key,
-        met: x.met,
-        rec: x.rec,
-    });
-    const groups: DigestMeta["groups"] = {
-        over: isDay
-            ? scored.filter((r) => r.status === "over").map((r) => r.key)
-            : [],
-        near: isDay
-            ? scored.filter((r) => r.status === "near").map((r) => r.key)
-            : [],
-        togo: isDay
-            ? scored.filter((r) => r.status === "togo").map((r) => r.key)
-            : [],
-        ok: isDay
-            ? scored.filter((r) => r.status === "ok").map((r) => r.key)
-            : [],
-        mostly_met: rangeItems.filter((x) => x.sh >= 0.7).map(strip),
-        mixed: rangeItems.filter((x) => x.sh >= 0.3 && x.sh < 0.7).map(strip),
-        mostly_missed: rangeItems.filter((x) => x.sh < 0.3).map(strip),
+              .sort((x, y) => metShare(y) - metShare(x));
+    const rangeItems = (fits: (share: number) => boolean) =>
+        byShare
+            .filter((r) => fits(metShare(r)))
+            .map((r) => ({
+                key: r.key,
+                met: r.met_days,
+                rec: r.recorded_days,
+            }));
+    return {
+        over: dayKeys("over"),
+        near: dayKeys("near"),
+        togo: dayKeys("togo"),
+        ok: dayKeys("ok"),
+        mostly_met: rangeItems((sh) => sh >= 0.7),
+        mixed: rangeItems((sh) => sh >= 0.3 && sh < 0.7),
+        mostly_missed: rangeItems((sh) => sh < 0.3),
     };
-    if (hasData && scored.length) {
-        score = isDay
-            ? {
-                  met: groups.ok.length + groups.near.length,
-                  of: scored.length,
-              }
-            : { met: groups.mostly_met.length, of: scored.length };
-    }
+}
 
-    const partial = isDay
-        ? []
-        : rows
-              .filter(
-                  (r) =>
-                      r.key !== "calories" &&
-                      r.key !== "water_ml" &&
-                      r.status !== "nr" &&
-                      r.recorded_days > 0 &&
-                      r.recorded_days < nLogged,
-              )
-              .map((r) => ({ key: r.key, days: r.recorded_days }));
+function digestScore(
+    ctx: DigestContext,
+    groups: DigestMeta["groups"],
+): DigestMeta["score"] {
+    const of = ctx.scored.length;
+    if (!ctx.hasGoals || !ctx.hasData || !of) return null;
+    return ctx.isDay
+        ? { met: groups.ok.length + groups.near.length, of }
+        : { met: groups.mostly_met.length, of };
+}
 
-    // ---------- calories ----------
-    const calCreditOut = r0(calCredit);
-    const prevLogged = prv.filter((d) => d.logged).length;
-    const calories: DigestMeta["calories"] = {
+function partlyRecorded(ctx: DigestContext): DigestMeta["partial"] {
+    if (ctx.isDay) return [];
+    return ctx.rows
+        .filter(
+            (r) =>
+                r.key !== "calories" &&
+                r.key !== "water_ml" &&
+                r.status !== "nr" &&
+                r.recorded_days > 0 &&
+                r.recorded_days < ctx.nLogged,
+        )
+        .map((r) => ({ key: r.key, days: r.recorded_days }));
+}
+
+// ---------- calories ----------
+
+function calorieBlock(ctx: DigestContext): DigestMeta["calories"] {
+    const { cal, nLogged } = ctx;
+    const { met, over } = ctx.A.calories;
+    const credit = r0(ctx.calCredit);
+    const prevLogged = ctx.prv.filter((d) => d.logged).length;
+    const prevAvg = ctx.AP.calories.t;
+    return {
         value: cal.value,
         goal: cal.goal,
-        ...(calCreditOut > 0 ? { credit: calCreditOut } : {}),
+        ...(credit > 0 ? { credit } : {}),
         status: cal.status,
-        met_days: A.calories.met,
-        over_days: A.calories.over,
+        met_days: met,
+        over_days: over,
         under_days:
-            cG == null
-                ? 0
-                : Math.max(nLogged - A.calories.met - A.calories.over, 0),
+            ctx.G.calories == null ? 0 : Math.max(nLogged - met - over, 0),
         prev_avg:
-            !isDay && AP.calories.t != null && !sparse && prevLogged >= 3
-                ? r0(AP.calories.t)
+            !ctx.isDay && prevAvg != null && !ctx.sparse && prevLogged >= 3
+                ? r0(prevAvg)
                 : null,
         prev_days: prevLogged,
     };
-    const dayMeals = (d: DayVals) =>
-        d.meals.slice(0, DIGEST_MEALS_PER_DAY).map((m) => ({
-            time: localClock(m.logged_at, tz),
+}
+
+function dayCalorieStatus(
+    ctx: DigestContext,
+    date: string,
+    kc: number | null,
+): DigestDay["status"] {
+    if (kc == null) return "nr";
+    if (ctx.baseOn(date) == null) return "none";
+    const goal = ctx.goalOn(date);
+    if (kc > goal + 0.5) return "over";
+    return digestMet("calories", kc, goal) ? "on" : "under";
+}
+
+function rangeDay(ctx: DigestContext, d: DayVals): DigestDay {
+    const kc = d.logged ? d.v.calories : null;
+    const credit = ctx.creditOn(d.date);
+    const target = ctx.targetOf("calories");
+    return {
+        date: d.date,
+        logged: d.logged,
+        meal_count: d.meals.length,
+        calories: rvn("calories", kc),
+        status: dayCalorieStatus(ctx, d.date, kc),
+        ...(target ? { goal: target(d.date) } : {}),
+        ...(credit > 0 ? { credit } : {}),
+        water_ml: rvn("water_ml", d.v.water_ml),
+        ...(ctx.targetOf("water_ml")
+            ? { water_goal_ml: ctx.goalAt("water_ml", d.date) }
+            : {}),
+        meals: d.meals.slice(0, DIGEST_MEALS_PER_DAY).map((m) => ({
+            time: localClock(m.logged_at, ctx.input.tz),
             name: clip(lineDescription(m)),
             calories: r0(m.calories ?? 0),
-        }));
-    const days: DigestDay[] = isDay
-        ? []
-        : cur.map((d) => {
-              const kc = d.logged ? d.v.calories : null;
-              const credit = creditOn(d.date);
-              return {
-                  date: d.date,
-                  logged: d.logged,
-                  meal_count: d.meals.length,
-                  calories: kc == null ? null : r0(kc),
-                  status:
-                      kc == null
-                          ? "nr"
-                          : baseOn(d.date) == null
-                            ? "none"
-                            : kc > goalOn(d.date) + 0.5
-                              ? "over"
-                              : digestMet("calories", kc, goalOn(d.date))
-                                ? "on"
-                                : "under",
-                  ...(target ? { goal: target(d.date) } : {}),
-                  ...(credit > 0 ? { credit } : {}),
-                  water_ml: d.v.water_ml == null ? null : r0(d.v.water_ml),
-                  ...(targetOf("water_ml")
-                      ? { water_goal_ml: goalAt("water_ml", d.date) }
-                      : {}),
-                  meals: dayMeals(d),
-              };
-          });
+        })),
+    };
+}
 
-    // ---------- water ----------
-    const water: DigestMeta["water"] = {
+// ---------- water ----------
+
+function waterBlock({ A, G }: DigestContext): DigestMeta["water"] {
+    return {
         value_ml: rvn("water_ml", A.water_ml.t),
-        goal_ml: G.water_ml == null ? null : r0(G.water_ml),
+        goal_ml: rvn("water_ml", G.water_ml),
         met_days: A.water_ml.met,
         rec_days: A.water_ml.rec,
     };
+}
 
-    // ---------- weight ----------
-    const weightPoints = (from: number, to: number) => {
-        const out: DigestWeightPoint[] = [];
-        for (let i = from; i >= to; i--) {
-            const v = weightBy.get(dateAt(i));
-            if (v != null) out.push({ value: v, date: dateAt(i) });
-        }
-        return out;
-    };
-    const lastOnOrBefore = (i: number): DigestWeightPoint | null => {
-        for (let j = i; j <= DIGEST_HISTORY_DAYS; j++) {
-            const v = weightBy.get(dateAt(j));
-            if (v != null) return { value: v, date: dateAt(j) };
-        }
-        return null;
-    };
+// ---------- weight ----------
+
+function weightAt(ctx: DigestContext, i: number): DigestWeightPoint | null {
+    const date = ctx.dateAt(i);
+    const value = ctx.weightBy.get(date);
+    return value != null ? { value, date } : null;
+}
+
+function lastWeightOnOrBefore(
+    ctx: DigestContext,
+    i: number,
+): DigestWeightPoint | null {
+    for (let j = i; j <= DIGEST_HISTORY_DAYS; j++) {
+        const point = weightAt(ctx, j);
+        if (point) return point;
+    }
+    return null;
+}
+
+function weightBlock(ctx: DigestContext): DigestMeta["weight"] {
+    const { input, curIdx, dateAt } = ctx;
     const overall: DigestWeightPoint | null = input.latestWeight
         ? {
               value: fromGrams(input.latestWeight.weight_g, input.weightUnit),
-              date: dateInTz(input.latestWeight.logged_at, tz),
+              date: dateInTz(input.latestWeight.logged_at, input.tz),
           }
         : null;
-    const weight: DigestMeta["weight"] = {
+    const base: DigestMeta["weight"] = {
         unit: input.weightUnit,
-        goal: weightGoal,
+        goal: ctx.weightGoal,
         latest: null,
         previous: null,
         count: 0,
         on_day: false,
         last_known: null,
     };
-    if (isDay) {
-        const i0 = curIdx[0]!;
-        const L0 = lastOnOrBefore(i0);
-        const ago = L0 ? daysBetween(L0.date, dateAt(i0)) : Infinity;
-        if (L0 && ago <= 7) {
-            weight.latest = L0;
-            weight.on_day = ago === 0;
-            weight.count = 1;
-            weight.previous = lastOnOrBefore(daysBetween(L0.date, today) + 1);
-        } else {
-            weight.last_known =
-                L0 ?? (overall && overall.date <= dateAt(i0) ? overall : null);
-        }
-    } else {
-        const pts = weightPoints(curIdx[0]!, curIdx[curIdx.length - 1]!);
-        if (pts.length) {
-            weight.latest = pts[pts.length - 1]!;
-            weight.previous = pts.length > 1 ? pts[0]! : null;
-            weight.count = pts.length;
-        } else {
-            weight.last_known =
-                lastOnOrBefore(1) ??
-                (overall && overall.date <= dateAt(1) ? overall : null);
-        }
+    // The period's last day.
+    const end = curIdx[curIdx.length - 1]!;
+    const recent = ctx.isDay ? dayWeight(ctx, end) : rangeWeight(ctx);
+    if (recent) return { ...base, ...recent };
+    return {
+        ...base,
+        last_known:
+            lastWeightOnOrBefore(ctx, end) ??
+            (overall && overall.date <= dateAt(end) ? overall : null),
+    };
+}
+
+/** The last weigh-in of the 7 days up to the reported one, or null. */
+function dayWeight(
+    ctx: DigestContext,
+    i: number,
+): Partial<DigestMeta["weight"]> | null {
+    const latest = lastWeightOnOrBefore(ctx, i);
+    if (!latest) return null;
+    const ago = daysBetween(latest.date, ctx.dateAt(i));
+    if (ago > 7) return null;
+    return {
+        latest,
+        previous: lastWeightOnOrBefore(
+            ctx,
+            daysBetween(latest.date, ctx.today) + 1,
+        ),
+        count: 1,
+        on_day: ago === 0,
+    };
+}
+
+/** The first and last weigh-ins of the period, or null without any. */
+function rangeWeight(ctx: DigestContext): Partial<DigestMeta["weight"]> | null {
+    const pts = ctx.curIdx
+        .map((i) => weightAt(ctx, i))
+        .filter((p): p is DigestWeightPoint => p != null);
+    if (!pts.length) return null;
+    return {
+        latest: pts[pts.length - 1]!,
+        previous: pts.length > 1 ? pts[0]! : null,
+        count: pts.length,
+    };
+}
+
+// ---------- meals (day view) ----------
+
+function digestMeal(input: DigestInput, m: Meal): DigestMeal {
+    const its = lineItems(m, input.items.get(m.id));
+    return {
+        time: localClock(m.logged_at, input.tz),
+        meal_type: m.meal_type,
+        name: clip(lineDescription(m)),
+        calories: r0(m.calories ?? 0),
+        protein_g: r1(m.protein_g ?? 0),
+        carbs_g: r1(m.carbs_g ?? 0),
+        fat_g: r1(m.fat_g ?? 0),
+        items:
+            its && its.length
+                ? its.slice(0, DIGEST_ITEMS_PER_MEAL).map((it) => ({
+                      name: clip(it.name),
+                      amount: it.amount,
+                      unit: it.unit,
+                      calories: rvn("calories", it.calories),
+                  }))
+                : null,
+    };
+}
+
+// ---------- habits (range view) ----------
+
+type Habits = NonNullable<DigestMeta["habits"]>;
+
+function digestHabits(ctx: DigestContext): Habits | null {
+    if (ctx.isDay || !ctx.hasData) return null;
+    return {
+        meals_per_day: r1(ctx.allMeals.length / ctx.nLogged),
+        times: usualTimes(ctx.allMeals, ctx.input.tz),
+        top: topFoods(ctx.allMeals),
+        ...bestAndToughDay(ctx),
+    };
+}
+
+/** The median time of each main meal, to the nearest 5 minutes. */
+function usualTimes(meals: readonly Meal[], tz: string): Habits["times"] {
+    const minutes = (m: Meal) => {
+        const t = localClock(m.logged_at, tz);
+        return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    };
+    const fmtMin = (x: number) => {
+        const r = Math.round(x / 5) * 5;
+        const h = Math.floor(r / 60) % 24;
+        return `${String(h).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`;
+    };
+    return (["breakfast", "lunch", "dinner"] as const).flatMap((type) => {
+        const ts = meals
+            .filter((m) => (m.meal_type ?? "").toLowerCase() === type)
+            .map(minutes)
+            .sort((a, b) => a - b);
+        return ts.length
+            ? [{ type, time: fmtMin(ts[Math.floor(ts.length / 2)]!) }]
+            : [];
+    });
+}
+
+/** The three foods that brought the most calories. */
+function topFoods(meals: readonly Meal[]): Habits["top"] {
+    const byName = new Map<
+        string,
+        { name: string; count: number; calories: number }
+    >();
+    for (const m of meals) {
+        const k = nameKey(m.description);
+        const e = byName.get(k) ?? {
+            name: clip(lineDescription(m)),
+            count: 0,
+            calories: 0,
+        };
+        e.count += 1;
+        e.calories += m.calories ?? 0;
+        byName.set(k, e);
     }
+    return [...byName.values()]
+        .sort((a, b) => b.calories - a.calories)
+        .slice(0, 3)
+        .map((x) => ({ ...x, calories: r0(x.calories) }));
+}
 
-    // ---------- meals (day view) ----------
-    const day0 = cur[0]!;
-    const meals: DigestMeal[] = isDay
-        ? day0.meals.slice(0, DIGEST_MEALS_PER_DAY).map((m) => {
-              const its = lineItems(m, input.items.get(m.id));
-              return {
-                  time: localClock(m.logged_at, tz),
-                  meal_type: m.meal_type,
-                  name: clip(lineDescription(m)),
-                  calories: r0(m.calories ?? 0),
-                  protein_g: r1(m.protein_g ?? 0),
-                  carbs_g: r1(m.carbs_g ?? 0),
-                  fat_g: r1(m.fat_g ?? 0),
-                  items:
-                      its && its.length
-                          ? its.slice(0, DIGEST_ITEMS_PER_MEAL).map((it) => ({
-                                name: clip(it.name),
-                                amount: it.amount,
-                                unit: it.unit,
-                                calories:
-                                    it.calories == null
-                                        ? null
-                                        : r0(it.calories),
-                            }))
-                          : null,
-              };
-          })
-        : [];
+interface ScoredDay {
+    d: DayVals;
+    /** Goals met, of those recorded that day. */
+    s: number;
+    of: number;
+}
 
-    // ---------- habits (range view) ----------
-    let habits: DigestMeta["habits"] = null;
-    const allMeals = loggedDays.flatMap((d) => d.meals);
-    if (!isDay && hasData) {
-        const minutes = (m: Meal) => {
-            const t = localClock(m.logged_at, tz);
-            return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-        };
-        const fmtMin = (x: number) => {
-            const r = Math.round(x / 5) * 5;
-            const h = Math.floor(r / 60) % 24;
-            return `${String(h).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`;
-        };
-        const times = (["breakfast", "lunch", "dinner"] as const)
-            .map((type) => {
-                const ts = allMeals
-                    .filter((m) => (m.meal_type ?? "").toLowerCase() === type)
-                    .map(minutes)
-                    .sort((a, b) => a - b);
-                return ts.length
-                    ? { type, time: fmtMin(ts[Math.floor(ts.length / 2)]!) }
-                    : null;
-            })
-            .filter(
-                (
-                    x,
-                ): x is {
-                    type: "breakfast" | "lunch" | "dinner";
-                    time: string;
-                } => x != null,
-            );
-        const byName = new Map<
-            string,
-            { name: string; count: number; calories: number }
-        >();
-        for (const m of allMeals) {
-            const k = nameKey(m.description);
-            const e = byName.get(k) ?? {
-                name: clip(lineDescription(m)),
-                count: 0,
-                calories: 0,
-            };
-            e.count += 1;
-            e.calories += m.calories ?? 0;
-            byName.set(k, e);
-        }
-        const top = [...byName.values()]
-            .sort((a, b) => b.calories - a.calories)
-            .slice(0, 3)
-            .map((x) => ({ ...x, calories: r0(x.calories) }));
-        // Best / toughest day: the glance's goals, calories and water aside.
-        const dayGoals = goalRows.map((r) => r.key);
-        const scoreDay = (d: DayVals) => {
+/** Best / toughest day: the glance's goals, calories and water aside. Both
+ * null on sparse logs or when the two days are less than 2 goals apart. */
+function bestAndToughDay(ctx: DigestContext): Pick<Habits, "best" | "tough"> {
+    const { goalAt, goalOn } = ctx;
+    const hasCalGoal = ctx.G.calories != null;
+    const dayGoals = ctx.goalRows.map((r) => r.key);
+    const scoredDays = ctx.loggedDays
+        .map((d): ScoredDay => {
             const rs = dayGoals.filter((k) => d.v[k] != null);
-            return {
-                s: rs.filter((k) => digestMet(k, d.v[k]!, goalAt(k, d.date)!))
-                    .length,
-                of: rs.length,
-            };
-        };
-        const scoredDays = loggedDays
-            .map((d) => ({ d, ...scoreDay(d) }))
-            .filter((x) => x.of > 0);
-        const kc = (d: DayVals) => d.v.calories ?? 0;
-        // Calories against each day's goal + its own credit.
-        const best = scoredDays
-            .filter((x) => cG == null || kc(x.d) >= 0.85 * goalOn(x.d.date))
-            .sort(
-                (a, b) =>
-                    b.s / b.of - a.s / a.of ||
-                    (cG == null
-                        ? 0
-                        : Math.abs(kc(a.d) - goalOn(a.d.date)) -
-                          Math.abs(kc(b.d) - goalOn(b.d.date))),
-            )[0];
-        const tough = scoredDays.slice().sort(
+            const met = rs.filter((k) =>
+                digestMet(k, d.v[k]!, goalAt(k, d.date)!),
+            );
+            return { d, s: met.length, of: rs.length };
+        })
+        .filter((x) => x.of > 0);
+    const kc = (d: DayVals) => d.v.calories ?? 0;
+    // Calories against each day's goal + its own credit.
+    const calGap = (d: DayVals) => kc(d) - goalOn(d.date);
+    const best = scoredDays
+        .filter((x) => !hasCalGoal || kc(x.d) >= 0.85 * goalOn(x.d.date))
+        .sort(
             (a, b) =>
-                a.s / a.of - b.s / b.of ||
-                // Ties go to the day furthest over its own goal + credit;
-                // with no credit (one goal for all) that is the most eaten.
-                (cG == null
-                    ? kc(b.d) - kc(a.d)
-                    : kc(b.d) -
-                      goalOn(b.d.date) -
-                      (kc(a.d) - goalOn(a.d.date))),
+                b.s / b.of - a.s / a.of ||
+                (hasCalGoal
+                    ? Math.abs(calGap(a.d)) - Math.abs(calGap(b.d))
+                    : 0),
         )[0];
-        const overList = (d: DayVals) =>
-            dayGoals.filter(
-                (k) =>
-                    KIND[k] !== "target" &&
-                    d.v[k] != null &&
-                    d.v[k]! > goalAt(k, d.date)! + EPS[UNIT[k]],
-            );
-        const shortList = (d: DayVals) =>
-            dayGoals.filter(
-                (k) =>
-                    KIND[k] === "target" &&
-                    d.v[k] != null &&
-                    d.v[k]! < goalAt(k, d.date)! - EPS[UNIT[k]],
-            );
-        const show =
-            !sparse &&
-            best &&
-            tough &&
-            best.d !== tough.d &&
-            best.s - tough.s >= 2;
-        const bd = (x: {
-            d: DayVals;
-            s: number;
-            of: number;
-        }): DigestBestDay => ({
-            date: x.d.date,
-            met: x.s,
-            of: x.of,
-            calories: r0(kc(x.d)),
-            over: overList(x.d),
-            short: shortList(x.d),
-        });
-        habits = {
-            meals_per_day: r1(allMeals.length / nLogged),
-            times,
-            top,
-            best: show ? bd(best!) : null,
-            tough: show ? bd(tough!) : null,
-        };
-    }
+    const tough = scoredDays.slice().sort(
+        (a, b) =>
+            a.s / a.of - b.s / b.of ||
+            // Ties go to the day furthest over its own goal + credit;
+            // with no credit (one goal for all) that is the most eaten.
+            (hasCalGoal ? calGap(b.d) - calGap(a.d) : kc(b.d) - kc(a.d)),
+    )[0];
+    if (ctx.sparse || !best || !tough) return { best: null, tough: null };
+    if (best.d === tough.d || best.s - tough.s < 2)
+        return { best: null, tough: null };
+    return {
+        best: goalDay(ctx, dayGoals, best),
+        tough: goalDay(ctx, dayGoals, tough),
+    };
+}
 
-    // ---------- highlights ----------
+/** One day with the goals it went over or fell short of. */
+function goalDay(
+    ctx: DigestContext,
+    dayGoals: readonly DigestMetric[],
+    { d, s, of }: ScoredDay,
+): DigestBestDay {
+    const recorded = dayGoals.filter((k) => d.v[k] != null);
+    const goal = (k: DigestMetric) => ctx.goalAt(k, d.date)!;
+    return {
+        date: d.date,
+        met: s,
+        of,
+        calories: r0(d.v.calories ?? 0),
+        over: recorded.filter(
+            (k) => KIND[k] !== "target" && d.v[k]! > goal(k) + EPS[UNIT[k]],
+        ),
+        short: recorded.filter(
+            (k) => KIND[k] === "target" && d.v[k]! < goal(k) - EPS[UNIT[k]],
+        ),
+    };
+}
+
+// ---------- highlights ----------
+
+function digestHighlights(ctx: DigestContext): DigestHighlight[] {
+    if (!ctx.hasData) return [];
+    const { isDay, n, nLogged, scored } = ctx;
     const highlights: DigestHighlight[] = [];
-    // The user's own log, for the "logged before" lookups. With alcohol
-    // tracking off, a meal that carries alcohol is never offered as an
-    // example.
-    const history = [...mealsBy.values()]
-        .flat()
-        .filter((m) => alcohol != null || !((m.alcohol_g ?? 0) > 0));
-    if (hasData) {
-        const sugarBy = new Map<
-            string,
-            { name: string; v: number; c: number }
-        >();
-        let sugarTot = 0;
-        for (const m of allMeals) {
-            const v = m.sugar_g ?? 0;
-            sugarTot += v;
-            if (v > 0) {
-                const k = nameKey(m.description);
-                const e = sugarBy.get(k) ?? {
-                    name: clip(lineDescription(m)),
-                    v: 0,
-                    c: 0,
-                };
-                e.v += v;
-                e.c += 1;
-                sugarBy.set(k, e);
-            }
-        }
-        let sugarFood: string | null = null;
-        if (sugarTot > 0 && sugarBy.size > 1) {
-            const top = [...sugarBy.entries()].sort(
-                (a, b) => b[1].v - a[1].v,
-            )[0]!;
-            sugarFood = top[0];
-            highlights.push({
-                code: "sugar_source",
-                name: top[1].name,
-                count: top[1].c,
-                grams: r1(top[1].v),
-                share: Math.round((top[1].v / sugarTot) * 100),
-            });
-        }
-        if (hasGoals) {
-            // Calorie-zone streak up to the reported day (yesterday for today),
-            // each day against its goal + its own credit.
-            let streak = 0;
-            if (cG != null) {
-                const endI = isDay ? (isToday ? 1 : curIdx[0]!) : 1;
-                for (let i = endI; i <= DIGEST_HISTORY_DAYS; i++) {
-                    const d = dayAt(i);
-                    if (
-                        d.logged &&
-                        (baseOn(d.date) ?? 0) > 0 &&
-                        digestMet("calories", d.v.calories ?? 0, goalOn(d.date))
-                    )
-                        streak++;
-                    else break;
-                }
-            }
-            if (streak >= 3) highlights.push({ code: "streak", days: streak });
-            else if (!isDay && nLogged < n && !sparse)
-                highlights.push({ code: "gaps", days: n - nLogged });
+    const sugar = sugarSource(ctx.allMeals);
+    if (sugar) highlights.push(sugar.highlight);
+    if (!ctx.hasGoals) return highlights;
 
-            const misses = isDay
-                ? scored
-                      .filter(
-                          (r) =>
-                              r.status === "over" ||
-                              (r.status === "togo" && !isToday),
-                      )
-                      .sort(
-                          (a, b) =>
-                              Number(b.status === "over") -
-                                  Number(a.status === "over") ||
-                              Math.abs(b.value! - b.goal!) / (b.goal || 1) -
-                                  Math.abs(a.value! - a.goal!) / (a.goal || 1),
-                      )
-                : scored
-                      .filter(
-                          (r) =>
-                              r.recorded_days &&
-                              r.met_days / r.recorded_days < 0.7,
-                      )
-                      .sort(
-                          (a, b) =>
-                              a.met_days / a.recorded_days -
-                              b.met_days / b.recorded_days,
-                      );
-            let source: DigestHighlight | null = null;
-            for (const w of misses) {
-                if (w.kind !== "target") {
-                    const by = new Map<
-                        string,
-                        {
-                            name: string;
-                            v: number;
-                            c: number;
-                            one: number;
-                            same: boolean;
-                        }
-                    >();
-                    for (const m of allMeals) {
-                        const v = metricValue(m, w.key);
-                        if (!v) continue;
-                        const k = nameKey(m.description);
-                        const e = by.get(k) ?? {
-                            name: clip(lineDescription(m)),
-                            v: 0,
-                            c: 0,
-                            one: v,
-                            same: true,
-                        };
-                        if (v !== e.one) e.same = false;
-                        e.v += v;
-                        e.c += 1;
-                        by.set(k, e);
-                    }
-                    const top = [...by.entries()].sort(
-                        (a, b) => b[1].v - a[1].v,
-                    )[0];
-                    if (!top || (w.key === "sugar_g" && top[0] === sugarFood))
-                        continue;
-                    source = {
-                        code: "over_source",
-                        key: w.key,
-                        days: isDay ? null : w.over_days,
-                        name: top[1].name,
-                        each: top[1].same ? rv(w.key, top[1].one) : null,
-                        total: rv(w.key, top[1].v),
-                        count: top[1].c,
-                    };
-                } else {
-                    const fd = richestLogged(
-                        history,
-                        w.key,
-                        Infinity,
-                        [],
-                        0.1 * (w.goal ?? 0),
-                    );
-                    if (!fd) continue;
-                    source = {
-                        code: "short_source",
-                        key: w.key,
-                        days: isDay ? null : w.recorded_days - w.met_days,
-                        name: fd.name,
-                        amount: rv(w.key, fd.amount),
-                        calories: r0(fd.calories),
-                    };
-                }
-                break;
-            }
-            // "Nothing missed" only when nothing is over or short at all
-            // (a target still to go today is not a miss, but it is not met
-            // either).
-            const anyOpen = isDay
-                ? scored.some((r) => r.status === "over" || r.status === "togo")
-                : scored.some(
-                      (r) =>
-                          r.recorded_days && r.met_days / r.recorded_days < 0.7,
-                  );
-            if (source) highlights.push(source);
-            else if (!anyOpen && scored.length)
-                highlights.push({ code: "all_met" });
+    const streak = calorieStreak(ctx);
+    if (streak >= 3) highlights.push({ code: "streak", days: streak });
+    else if (!isDay && nLogged < n && !ctx.sparse)
+        highlights.push({ code: "gaps", days: n - nLogged });
+
+    const source = missSource(ctx, sugar?.food ?? null);
+    // "Nothing missed" only when nothing is over or short at all (a target
+    // still to go today is not a miss, but it is not met either).
+    const anyOpen = scored.some((r) =>
+        isDay ? r.status === "over" || r.status === "togo" : oftenMissed(r),
+    );
+    if (source) highlights.push(source);
+    else if (!anyOpen && scored.length) highlights.push({ code: "all_met" });
+    return highlights;
+}
+
+/** The food that brought the most sugar, by name key, when several did. */
+function sugarSource(
+    meals: readonly Meal[],
+): { food: string; highlight: DigestHighlight } | null {
+    const sugarBy = new Map<string, { name: string; v: number; c: number }>();
+    let sugarTot = 0;
+    for (const m of meals) {
+        const v = m.sugar_g ?? 0;
+        sugarTot += v;
+        if (v > 0) {
+            const k = nameKey(m.description);
+            const e = sugarBy.get(k) ?? {
+                name: clip(lineDescription(m)),
+                v: 0,
+                c: 0,
+            };
+            e.v += v;
+            e.c += 1;
+            sugarBy.set(k, e);
         }
     }
+    if (!(sugarTot > 0 && sugarBy.size > 1)) return null;
+    const [food, top] = [...sugarBy.entries()].sort(
+        (a, b) => b[1].v - a[1].v,
+    )[0]!;
+    return {
+        food,
+        highlight: {
+            code: "sugar_source",
+            name: top.name,
+            count: top.c,
+            grams: r1(top.v),
+            share: Math.round((top.v / sugarTot) * 100),
+        },
+    };
+}
 
-    // ---------- rest of today ----------
-    let rest: DigestMeta["rest"] = null;
-    if (isToday && hasData && hasGoals) {
-        // What is left of the goal + today's credit (an integer), so the
-        // food budget below follows it too.
-        const calV = cal.value ?? 0;
-        const calTo = cal.goal == null ? null : cal.goal + calCredit;
-        const kcalLeft =
-            calTo != null && calV <= calTo ? r0(calTo - calV) : null;
-        const kcalOver =
-            calTo != null && calV > calTo + 0.5 ? r0(calV - calTo) : null;
-        const wr = R.get("water_ml")!;
-        const waterLeft =
-            wr.goal != null && (wr.value ?? 0) < wr.goal
-                ? r0(wr.goal - (wr.value ?? 0))
-                : null;
-        const togo = scored
-            .filter((r) => r.status === "togo" && r.kind === "target")
-            .map((r) => ({
-                key: r.key,
-                amount: rv(r.key, r.goal! - r.value!),
-            }));
-        // A food from the user's own log, richest in the first target still
-        // to go, that fits what is left of the calories and of every limit
-        // already near or over.
-        let food: NonNullable<DigestMeta["rest"]>["food"] = null;
-        const want = togo.find(
-            (t) => t.key === "protein_g" || t.key === "fiber_g",
+/** Calorie-zone streak up to the reported day (yesterday for today), each day
+ * against its goal + its own credit. */
+function calorieStreak(ctx: DigestContext): number {
+    if (ctx.G.calories == null) return 0;
+    const inZone = (d: DayVals) =>
+        d.logged &&
+        (ctx.baseOn(d.date) ?? 0) > 0 &&
+        digestMet("calories", d.v.calories ?? 0, ctx.goalOn(d.date));
+    // Every period's streak ends yesterday.
+    let streak = 0;
+    while (streak < DIGEST_HISTORY_DAYS && inZone(ctx.dayAt(streak + 1)))
+        streak++;
+    return streak;
+}
+
+/** Range view: a goal met on fewer than 70 % of its recorded days. */
+const oftenMissed = (r: DigestMetricRow) =>
+    r.recorded_days > 0 && metShare(r) < 0.7;
+
+/** The missed goals, worst first. */
+function missedGoals({
+    isDay,
+    isToday,
+    scored,
+}: DigestContext): DigestMetricRow[] {
+    if (!isDay)
+        return scored
+            .filter(oftenMissed)
+            .sort((a, b) => metShare(a) - metShare(b));
+    const missBy = (r: DigestMetricRow) =>
+        Math.abs(r.value! - r.goal!) / (r.goal || 1);
+    return scored
+        .filter((r) => r.status === "over" || (r.status === "togo" && !isToday))
+        .sort(
+            (a, b) =>
+                Number(b.status === "over") - Number(a.status === "over") ||
+                missBy(b) - missBy(a),
         );
-        if (want && kcalOver == null) {
-            const tight = scored.filter(
-                (r) =>
-                    r.kind === "limit" &&
-                    (r.status === "over" || r.status === "near"),
-            );
-            const room = tight.map((r) => ({
-                key: r.key,
-                room:
-                    r.status === "over"
-                        ? 0.1 * r.goal!
-                        : Math.max(r.goal! - r.value!, 0),
-            }));
-            const fd = richestLogged(
-                history,
-                want.key,
-                kcalLeft == null ? Infinity : kcalLeft * 1.05,
-                room,
-                0.15 * want.amount,
-            );
-            if (fd)
-                food = {
-                    name: fd.name,
-                    key: want.key,
-                    amount: rv(want.key, fd.amount),
-                    calories: r0(fd.calories),
-                };
-        }
-        rest = {
-            kcal_left: kcalLeft,
-            kcal_over: kcalOver,
-            water_left_ml: waterLeft,
-            togo,
-            food,
-        };
-    }
+}
 
-    // ---------- structured content ----------
+/** The food behind the worst missed goal that has one to name. */
+function missSource(
+    ctx: DigestContext,
+    sugarFood: string | null,
+): DigestHighlight | null {
+    for (const w of missedGoals(ctx)) {
+        const source =
+            w.kind === "target"
+                ? shortSource(ctx, w)
+                : overSource(ctx, w, sugarFood);
+        if (source) return source;
+    }
+    return null;
+}
+
+/** The food that brought the most of a limit gone over; null when there is
+ * none or the sugar highlight already names it. */
+function overSource(
+    ctx: DigestContext,
+    w: DigestMetricRow,
+    sugarFood: string | null,
+): DigestHighlight | null {
+    const by = new Map<
+        string,
+        { name: string; v: number; c: number; one: number; same: boolean }
+    >();
+    for (const m of ctx.allMeals) {
+        const v = metricValue(m, w.key);
+        if (!v) continue;
+        const k = nameKey(m.description);
+        const e = by.get(k) ?? {
+            name: clip(lineDescription(m)),
+            v: 0,
+            c: 0,
+            one: v,
+            same: true,
+        };
+        if (v !== e.one) e.same = false;
+        e.v += v;
+        e.c += 1;
+        by.set(k, e);
+    }
+    const top = [...by.entries()].sort((a, b) => b[1].v - a[1].v)[0];
+    if (!top || (w.key === "sugar_g" && top[0] === sugarFood)) return null;
+    return {
+        code: "over_source",
+        key: w.key,
+        days: ctx.isDay ? null : w.over_days,
+        name: top[1].name,
+        each: top[1].same ? rv(w.key, top[1].one) : null,
+        total: rv(w.key, top[1].v),
+        count: top[1].c,
+    };
+}
+
+/** A logged food rich in a target that fell short, or null. */
+function shortSource(
+    ctx: DigestContext,
+    w: DigestMetricRow,
+): DigestHighlight | null {
+    const fd = richestLogged(
+        ctx.history,
+        w.key,
+        Infinity,
+        [],
+        0.1 * (w.goal ?? 0),
+    );
+    if (!fd) return null;
+    return {
+        code: "short_source",
+        key: w.key,
+        days: ctx.isDay ? null : w.recorded_days - w.met_days,
+        name: fd.name,
+        amount: rv(w.key, fd.amount),
+        calories: r0(fd.calories),
+    };
+}
+
+// ---------- rest of today ----------
+
+type Rest = NonNullable<DigestMeta["rest"]>;
+
+function restOfToday(ctx: DigestContext): Rest | null {
+    if (!ctx.isToday || !ctx.hasData || !ctx.hasGoals) return null;
+    const { kcalLeft, kcalOver } = caloriesLeft(ctx);
+    const wr = ctx.rows.find((r) => r.key === "water_ml")!;
+    const drunk = wr.value ?? 0;
+    const togo = ctx.scored
+        .filter((r) => r.status === "togo" && r.kind === "target")
+        .map((r) => ({
+            key: r.key,
+            amount: rv(r.key, r.goal! - r.value!),
+        }));
+    return {
+        kcal_left: kcalLeft,
+        kcal_over: kcalOver,
+        water_left_ml:
+            wr.goal != null && drunk < wr.goal ? r0(wr.goal - drunk) : null,
+        togo,
+        food: kcalOver == null ? fittingFood(ctx, togo, kcalLeft) : null,
+    };
+}
+
+/** What is left of the goal + today's credit (an integer), so the food budget
+ * follows it too. */
+function caloriesLeft({ cal, calCredit }: DigestContext): {
+    kcalLeft: number | null;
+    kcalOver: number | null;
+} {
+    if (cal.goal == null) return { kcalLeft: null, kcalOver: null };
+    const calV = cal.value ?? 0;
+    const calTo = cal.goal + calCredit;
+    return {
+        kcalLeft: calV <= calTo ? r0(calTo - calV) : null,
+        kcalOver: calV > calTo + 0.5 ? r0(calV - calTo) : null,
+    };
+}
+
+/** A food from the user's own log, richest in the first target still to go,
+ * that fits what is left of the calories and of every limit already near or
+ * over. */
+function fittingFood(
+    ctx: DigestContext,
+    togo: Rest["togo"],
+    kcalLeft: number | null,
+): Rest["food"] {
+    const want = togo.find((t) => t.key === "protein_g" || t.key === "fiber_g");
+    if (!want) return null;
+    const tight = ctx.scored.filter(
+        (r) =>
+            r.kind === "limit" && (r.status === "over" || r.status === "near"),
+    );
+    const room = tight.map((r) => ({
+        key: r.key,
+        room:
+            r.status === "over"
+                ? 0.1 * r.goal!
+                : Math.max(r.goal! - r.value!, 0),
+    }));
+    const fd = richestLogged(
+        ctx.history,
+        want.key,
+        kcalLeft == null ? Infinity : kcalLeft * 1.05,
+        room,
+        0.15 * want.amount,
+    );
+    if (!fd) return null;
+    return {
+        name: fd.name,
+        key: want.key,
+        amount: rv(want.key, fd.amount),
+        calories: r0(fd.calories),
+    };
+}
+
+// ---------- structured content ----------
+
+function structuredAverages({ input, A }: DigestContext): DigestAverages {
     const averages = {} as DigestAverages;
     for (const k of DIGEST_METRICS) {
         averages[k] =
-            k === "alcohol_g" && alcohol == null
+            k === "alcohol_g" && input.alcohol == null
                 ? null
                 : rvn(k, A[k]?.t ?? null);
     }
-    const goalsOut: DigestGoals | null = goals
-        ? (Object.fromEntries(
-              DIGEST_METRICS.filter((k) => k !== "trans_fat_g").map((k) => [
-                  k,
-                  k === "alcohol_g" && alcohol == null ? null : rvn(k, G[k]),
-              ]),
-          ) as DigestGoals)
-        : null;
-    // structuredContent keeps a range's defaults; the meta carries the means.
-    if (!isDay && goalsOut)
-        for (const k of DIGEST_METRICS)
-            if (
-                k !== "trans_fat_g" &&
-                targetOf(k) &&
-                (k !== "alcohol_g" || alcohol != null)
-            )
-                goalsOut[k] = rvn(k, goalOf(goals, k));
+    return averages;
+}
+
+function structuredGoals(ctx: DigestContext): DigestGoals | null {
+    const { goals, alcohol } = ctx.input;
+    if (!goals) return null;
+    const out = {} as DigestGoals;
+    for (const k of DIGEST_METRICS) {
+        if (k === "trans_fat_g") continue;
+        if (k === "alcohol_g" && alcohol == null) {
+            out[k] = null;
+            continue;
+        }
+        // structuredContent keeps a range's defaults; the meta carries the
+        // means.
+        const asSet = !ctx.isDay && ctx.targetOf(k);
+        out[k] = rvn(k, asSet ? goalOf(goals, k) : ctx.G[k]);
+    }
+    return out;
+}
+
+// ---------- the computation ----------
+
+export function computeDigest(input: DigestInput): DigestResult {
+    const ctx = digestContext(input);
+    const { period } = input;
+    const { isDay, n, nLogged, curIdx, dateAt } = ctx;
+    const { trends, strongest } = digestTrends(ctx);
+    const groups = goalGroups(ctx);
     const startDate = dateAt(curIdx[0]!);
     const endDate = dateAt(curIdx[curIdx.length - 1]!);
 
@@ -1612,29 +1892,33 @@ export function computeDigest(input: DigestInput): DigestResult {
         mode: isDay ? "day" : "range",
         start_date: startDate,
         end_date: endDate,
-        as_of: isToday ? asOfNow : null,
+        as_of: ctx.isToday ? ctx.asOfNow : null,
         days_in_range: n,
         logged_days: nLogged,
-        has_data: hasData,
-        has_goals: hasGoals,
-        sparse,
-        drink_unit: alcohol,
+        has_data: ctx.hasData,
+        has_goals: ctx.hasGoals,
+        sparse: ctx.sparse,
+        drink_unit: input.alcohol,
         weight_unit: input.weightUnit,
-        metrics: rows,
-        score: hasGoals ? score : null,
-        verdict,
-        not_recorded: notRecorded,
-        partial,
+        metrics: ctx.rows,
+        score: digestScore(ctx, groups),
+        verdict: digestVerdict(ctx, strongest),
+        not_recorded: ctx.hasData ? keysWithStatus(ctx.goalRows, "nr") : [],
+        partial: partlyRecorded(ctx),
         groups,
-        calories,
-        days,
+        calories: calorieBlock(ctx),
+        days: isDay ? [] : ctx.cur.map((d) => rangeDay(ctx, d)),
         trends,
-        water,
-        weight,
-        meals,
-        habits,
-        highlights: highlights.slice(0, 3),
-        rest,
+        water: waterBlock(ctx),
+        weight: weightBlock(ctx),
+        meals: isDay
+            ? ctx.cur[0]!.meals.slice(0, DIGEST_MEALS_PER_DAY).map((m) =>
+                  digestMeal(input, m),
+              )
+            : [],
+        habits: digestHabits(ctx),
+        highlights: digestHighlights(ctx).slice(0, 3),
+        rest: restOfToday(ctx),
     };
     return {
         structured: {
@@ -1644,8 +1928,8 @@ export function computeDigest(input: DigestInput): DigestResult {
             days_in_range: n,
             logged_days: nLogged,
             locale: input.locale,
-            averages,
-            goals: goalsOut,
+            averages: structuredAverages(ctx),
+            goals: structuredGoals(ctx),
         },
         meta,
     };
@@ -1727,53 +2011,69 @@ const STATUS_TEXT: Record<DigestStatus, string> = {
  * the widget draws. Describes only. */
 export function digestText(r: DigestResult): string {
     const m = r.meta;
-    const head =
-        m.mode === "day"
-            ? `Nutrition digest for ${m.start_date}${m.as_of ? ` (today, as of ${m.as_of})` : ""}`
-            : `Nutrition digest for ${m.start_date} to ${m.end_date} (${m.days_in_range} days, ${m.logged_days} logged)`;
+    const head = textHeading(m);
+    const range = m.mode === "range";
     if (!m.has_data) {
         const lines = [`${head}: nothing logged.`];
         if (m.water.value_ml != null)
             lines.push(
-                `Water: ${m.water.value_ml} ml${m.mode === "range" ? " a day" : ""}.`,
+                `Water: ${m.water.value_ml} ml${range ? " a day" : ""}.`,
             );
         return lines.join("\n");
     }
-    const avg =
-        m.mode === "range"
-            ? " a day (average over the logged days that record it)"
-            : "";
     const lines = [`${head}.`];
+    if (range)
+        lines.push(
+            "Figures are per day a day (average over the logged days that record it).",
+        );
     for (const row of m.metrics) {
         if (row.value == null && row.goal == null) continue;
-        const u = TEXT_UNIT[UNIT[row.key]];
-        const value = row.value == null ? "not recorded" : `${row.value}${u}`;
-        const goal =
-            row.goal == null
-                ? ""
-                : ` / ${row.kind === "limit" ? "limit " : row.kind === "budget" ? "goal " : "target "}${row.goal}${u}`;
-        // The credit counted against intake, beside the goal as set.
-        const credit =
-            row.key === "calories" && row.goal != null && m.calories.credit
-                ? ` + ${m.calories.credit} kcal credited activity${m.mode === "range" ? " (averaged over the logged days)" : ""}`
-                : "";
-        const st =
-            row.goal == null || row.value == null
-                ? ""
-                : m.mode === "range"
-                  ? ` (met on ${row.met_days} of ${row.recorded_days} days)`
-                  : row.status === "togo" && row.kind === "budget"
-                    ? " (under)"
-                    : ` (${STATUS_TEXT[row.status]})`;
-        lines.push(`- ${TEXT_LABEL[row.key]}: ${value}${goal}${credit}${st}`);
+        lines.push(metricLine(m, row));
     }
-    if (avg) lines.splice(1, 0, `Figures are per day${avg}.`);
     if (!m.has_goals) lines.push("No goals are set.");
-    const w = m.weight;
-    if (w.latest)
-        lines.push(
-            `Weight: ${w.latest.value} ${w.unit} on ${w.latest.date}${w.goal != null ? ` (target ${w.goal} ${w.unit})` : ""}.`,
-        );
+    if (m.weight.latest) lines.push(weightLine(m.weight, m.weight.latest));
     if (m.mode === "day") lines.push(`Meals logged: ${m.meals.length}.`);
     return lines.join("\n");
+}
+
+function weightLine(
+    { goal, unit }: DigestMeta["weight"],
+    latest: DigestWeightPoint,
+): string {
+    return `Weight: ${latest.value} ${unit} on ${latest.date}${goal != null ? ` (target ${goal} ${unit})` : ""}.`;
+}
+
+function textHeading(m: DigestMeta): string {
+    if (m.mode === "day")
+        return `Nutrition digest for ${m.start_date}${m.as_of ? ` (today, as of ${m.as_of})` : ""}`;
+    return `Nutrition digest for ${m.start_date} to ${m.end_date} (${m.days_in_range} days, ${m.logged_days} logged)`;
+}
+
+const GOAL_WORD: Record<DigestKind, string> = {
+    budget: "goal",
+    target: "target",
+    limit: "limit",
+    none: "target",
+};
+
+function metricLine(m: DigestMeta, row: DigestMetricRow): string {
+    const u = TEXT_UNIT[UNIT[row.key]];
+    const value = row.value == null ? "not recorded" : `${row.value}${u}`;
+    const goal =
+        row.goal == null ? "" : ` / ${GOAL_WORD[row.kind]} ${row.goal}${u}`;
+    return `- ${TEXT_LABEL[row.key]}: ${value}${goal}${creditText(m, row)}${statusText(m, row)}`;
+}
+
+/** The credit counted against intake, beside the goal as set. */
+function creditText(m: DigestMeta, row: DigestMetricRow): string {
+    const { credit } = m.calories;
+    if (row.key !== "calories" || row.goal == null || !credit) return "";
+    return ` + ${credit} kcal credited activity${m.mode === "range" ? " (averaged over the logged days)" : ""}`;
+}
+
+function statusText(m: DigestMeta, row: DigestMetricRow): string {
+    if (row.goal == null || row.value == null) return "";
+    if (m.mode === "range")
+        return ` (met on ${row.met_days} of ${row.recorded_days} days)`;
+    return ` (${STATUS_TEXT[row.status]})`;
 }

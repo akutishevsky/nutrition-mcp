@@ -29,11 +29,7 @@ import { errorLogText, UpstreamError } from "./errors.js";
 import { categorizeError } from "./analytics.js";
 import { readUsdaFoodCache, writeUsdaFoodCache } from "./supabase.js";
 import { formatUsdaRecord } from "./usda-text.js";
-import {
-    usdaRecordFromPayload,
-    type UsdaRecord,
-    type UsdaDataType,
-} from "./usda-record.js";
+import { usdaRecordFromPayload, type UsdaRecord } from "./usda-record.js";
 import searchBanana from "./__fixtures__/usda/search-banana.json";
 import detailSr from "./__fixtures__/usda/detail-SR_Legacy-173944-full.json";
 import detailFoundation from "./__fixtures__/usda/detail-Foundation-1105073-filtered.json";
@@ -869,7 +865,7 @@ describe("fetchFoodDetail", () => {
         const out = await fetchFoodDetail(2709224, h.deps);
         expect(out.kind).toBe("ok");
         if (out.kind === "ok") {
-            expect(out.record.data_type satisfies UsdaDataType);
+            expect(out.record.data_type).toBe("Survey (FNDDS)");
             expect(out.record.portions[0]).toEqual({
                 label: "1 banana",
                 grams: 126,

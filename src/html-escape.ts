@@ -6,9 +6,10 @@
 // double- or single-quoted attribute values alike.
 //
 // `apostrophe: false` reproduces the older four-character form byte for byte.
-// Only the OAuth login page asks for it: every attribute it renders is
-// double-quoted, so a literal `'` there is safe, and its tests pin its exact
-// bytes (English copy alone has "couldn't", "you'll" and the like).
+// The OAuth login page and the static pages (esc() in scripts/site-partials.ts)
+// ask for it: every attribute they render is double-quoted, so a literal `'`
+// there is safe, and tests pin the login page's exact bytes (English copy
+// alone has "couldn't", "you'll" and the like).
 export function escapeHtml(
     str: string,
     opts: { apostrophe?: boolean } = {},

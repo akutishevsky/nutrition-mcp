@@ -177,16 +177,18 @@ function hasTagMarker(post: PatreonPostAttributes): boolean {
 // Patreon's `content` is post-authored HTML, not plain text. Block-level
 // tags are turned into a space FIRST so "<p>Foo</p><p>Bar</p>" reads as
 // "Foo Bar" rather than "FooBar" once every remaining tag is stripped.
+// "&amp;" is decoded LAST so text that shows an entity literally
+// ("&amp;lt;") is decoded once, to "&lt;", not twice.
 function htmlToText(html: string): string {
     return html
         .replace(/<\/?(p|br|li|div|h[1-6]|hr)\b[^>]*>/gi, " ")
         .replace(/<[^>]+>/g, "")
         .replace(/&nbsp;/gi, " ")
-        .replace(/&amp;/gi, "&")
         .replace(/&lt;/gi, "<")
         .replace(/&gt;/gi, ">")
         .replace(/&quot;/gi, '"')
         .replace(/&#0*39;/gi, "'")
+        .replace(/&amp;/gi, "&")
         .replace(/\s+/g, " ")
         .trim();
 }

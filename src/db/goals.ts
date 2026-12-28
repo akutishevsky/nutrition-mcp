@@ -1,3 +1,6 @@
+import { zonedDayStartUtc, zonedNextDayStartUtc } from "../tz.js";
+import type { ActivityEntry } from "../activity.js";
+import type { RebalanceState } from "../rebalance.js";
 import { ToolError, newErrorRef } from "../errors.js";
 import {
     GOAL_COLUMNS,
@@ -13,6 +16,8 @@ import { assertWindowComplete, fetchAllPages, getSupabase } from "./client.js";
 // ---------- Nutrition goals ----------
 
 export interface NutritionGoals {
+    rebalance?: RebalanceState | null;
+    rebalance_version?: string;
     user_id: string;
     daily_calories: number | null;
     weekday_goals?: WeekdayGoals | null;
@@ -117,6 +122,48 @@ export async function upsertNutritionGoals(
     return saved;
 }
 
+async function insertGoalsHistory(
+    userId: string,
+    effectiveAt: string,
+    goals: ReturnType<typeof pickGoals>,
+): Promise<void> {
+    const { error } = await getSupabase()
+        .from("nutrition_goals_history")
+        .insert({
+            user_id: userId,
+            effective_at: effectiveAt,
+            ...goals,
+        });
+    if (error) throw new Error(error.message);
+}
+
+/**
+ * Step 1 of `recordGoalsHistory`: records `prior` when history missed it.
+ * Returns the goals history now ends with, or null when it has none.
+ */
+async function recordMissedChange(
+    userId: string,
+    prior: NutritionGoals | null,
+    latest: Record<string, unknown> | null,
+): Promise<ReturnType<typeof pickGoals> | null> {
+    const tail = latest ? pickGoals(latest) : null;
+    if (!prior) return tail;
+
+    const priorGoals = pickGoals(prior as unknown as Record<string, unknown>);
+    const priorAt = Date.parse(prior.updated_at);
+    const latestAt = latest
+        ? Date.parse(String(latest.effective_at))
+        : Number.NEGATIVE_INFINITY;
+    const missed =
+        !(tail && sameGoals(tail, priorGoals)) &&
+        Number.isFinite(priorAt) &&
+        priorAt > latestAt;
+    if (!missed) return tail;
+
+    await insertGoalsHistory(userId, prior.updated_at, priorGoals);
+    return priorGoals;
+}
+
 /**
  * Brings `nutrition_goals_history` up to date with this save. The comparison
  * is against the user's latest history row, not against the `nutrition_goals`
@@ -162,43 +209,11 @@ async function recordGoalsHistory(
             .maybeSingle();
         if (readErr) throw new Error(readErr.message);
         const latest = latestData as unknown as Record<string, unknown> | null;
-        let tail = latest ? pickGoals(latest) : null;
-
-        if (prior) {
-            const priorGoals = pickGoals(
-                prior as unknown as Record<string, unknown>,
-            );
-            const priorAt = Date.parse(prior.updated_at);
-            const latestAt = latest
-                ? Date.parse(String(latest.effective_at))
-                : Number.NEGATIVE_INFINITY;
-            if (
-                !(tail && sameGoals(tail, priorGoals)) &&
-                Number.isFinite(priorAt) &&
-                priorAt > latestAt
-            ) {
-                const { error: missedErr } = await getSupabase()
-                    .from("nutrition_goals_history")
-                    .insert({
-                        user_id: userId,
-                        effective_at: prior.updated_at,
-                        ...priorGoals,
-                    });
-                if (missedErr) throw new Error(missedErr.message);
-                tail = priorGoals;
-            }
-        }
+        const tail = await recordMissedChange(userId, prior, latest);
 
         if (tail && sameGoals(tail, goals)) return;
 
-        const { error: insertErr } = await getSupabase()
-            .from("nutrition_goals_history")
-            .insert({
-                user_id: userId,
-                effective_at: saved.updated_at,
-                ...goals,
-            });
-        if (insertErr) throw new Error(insertErr.message);
+        await insertGoalsHistory(userId, saved.updated_at, goals);
     } catch (err) {
         const ref = newErrorRef();
         console.warn(
@@ -223,11 +238,20 @@ async function recordGoalsHistory(
 export async function getNutritionGoalsHistory(
     userId: string,
 ): Promise<NutritionGoalsHistoryRow[]> {
+    return (await getGoalsSnapshot(userId)).history;
+}
+
+export async function getGoalsSnapshot(userId: string) {
     const [stored, current] = await Promise.all([
         getStoredGoalsHistory(userId),
         getNutritionGoals(userId),
     ]);
-    return withCurrentGoals(stored, current);
+    const rows = withCurrentGoals(stored, current);
+    // The date ledger is independent of revisions to recurring targets. Share
+    // one reference on read only, never include it in pickGoals or history writes.
+    if (current?.rebalance)
+        for (const row of rows) row.rebalance = current.rebalance;
+    return { current, history: rows };
 }
 
 /**
@@ -291,4 +315,72 @@ export async function getNutritionGoals(
 
     if (error) throw new Error(`Failed to get goals: ${error.message}`);
     return (data as NutritionGoals | null) ?? null;
+}
+
+/** Only inputs used to compute a weekly preview. Never send these rows to the widget. */
+export interface RebalanceInputs {
+    start: string;
+    meals: { id: string; logged_at: string; calories: number | null }[];
+    activity: (ActivityEntry & { id: string })[];
+    history: NutritionGoalsHistoryRow[];
+}
+
+// An Intl offset such as +05:30 has the opposite sign in Postgres.
+// Use the same half-open UTC window as every other local day reader.
+function rebalanceBounds(start: string, today: string, tz: string) {
+    return {
+        p_start_utc: zonedDayStartUtc(start, tz).toISOString(),
+        p_day_start_utc: zonedDayStartUtc(today, tz).toISOString(),
+        p_end_utc: zonedNextDayStartUtc(today, tz).toISOString(),
+    };
+}
+
+export async function getRebalanceInputs(
+    userId: string,
+    revision: string,
+    today: string,
+    tz: string,
+    start: string,
+): Promise<RebalanceInputs | null> {
+    const { data, error } = await getSupabase().rpc(
+        "calorie_rebalance_inputs",
+        {
+            p_user_id: userId,
+            p_revision: revision,
+            p_today: today,
+            p_tz: tz,
+            p_start: start,
+            ...rebalanceBounds(start, today, tz),
+        },
+    );
+    if (error)
+        throw new Error(`Failed to read calorie plan inputs: ${error.message}`);
+    return data as RebalanceInputs | null;
+}
+
+export async function saveCalorieRebalance(
+    userId: string,
+    revision: string,
+    today: string,
+    tz: string,
+    state: RebalanceState,
+    inputs: RebalanceInputs | null,
+): Promise<string> {
+    const { data, error } = await getSupabase().rpc("save_calorie_rebalance", {
+        p_user_id: userId,
+        p_revision: revision,
+        p_today: today,
+        p_tz: tz,
+        p_state: state,
+        p_inputs: inputs,
+        ...rebalanceBounds(inputs?.start ?? today, today, tz),
+    });
+    if (error)
+        throw new Error(`Failed to save the calorie plan: ${error.message}`);
+    if (typeof data !== "string")
+        throw new ToolError(
+            "The day or records changed. A fresh daily summary has the current values.",
+            { category: "calorie_plan_refused" },
+        );
+    return data;
 }

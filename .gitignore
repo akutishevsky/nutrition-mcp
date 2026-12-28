@@ -61,6 +61,7 @@ supabase/.branches/
 /public/uk/
 /public/ja/
 /public/tr/
+/public/zh/
 
 # Local visual regression / knowledge-graph tooling artifacts
 .screenshots/

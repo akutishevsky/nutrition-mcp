@@ -149,6 +149,17 @@
     transform: rotate(180deg);
 }
 
+/* Pinned nutrients (meal-logged): the same cards, kept in the hero between the
+   figures and Show more. */
+.ghero .gpins {
+    grid-area: pins;
+    justify-self: stretch;
+    min-width: 0;
+}
+.gcard.enter .gpins {
+    animation: gUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+
 /* Mini half-gauge: track, eaten-before (meal-logged) or peak (range), value. */
 .gcard .mg {
     position: relative;
@@ -524,6 +535,18 @@
     .gcard .rows .acc.sel {
         grid-column: 1 / -1;
     }
+    /* One or two pinned cards share the whole width, with no empty column. */
+    .gcard .gpins.n1,
+    .gcard .gpins.n2:has(.acc.sel) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .gcard .gpins.n2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* The other rows continue the pinned ones as one grid. */
+    .gcard .ghero:has(.gpins) + .gbody > .rows:first-child {
+        padding-top: 10px;
+    }
     .gcard .rows .acc:not(.sel) .accH {
         grid-template-columns: 26px minmax(0, 1fr) 52px 14px;
         column-gap: 8px;
@@ -646,7 +669,7 @@
 .gcard .itl.enter {
     animation: gFade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.gcard.closing .rows .acc,
+.gcard.closing .rows:not(.gpins) .acc,
 .gcard.closing .rows .slab2 {
     animation: gOut 0.36s cubic-bezier(0.55, 0, 0.75, 0.3) both;
 }

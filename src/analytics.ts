@@ -80,6 +80,229 @@ interface AnalyticsContext {
     surface?: ToolSurface;
 }
 
+/** Files a message under `category` when any one of its conditions holds. */
+interface MessageRule {
+    category: string;
+    startsWith?: readonly string[];
+    includes?: readonly string[];
+    pattern?: RegExp;
+}
+
+/** categorizeError's wording rules. Order matters: the first match wins. */
+const MESSAGE_RULES: readonly MessageRule[] = [
+    // ---- Tier 1: our own fixed message wording ----
+
+    // updateMeal / updateWeight / updateBodyMeasurement (src/supabase.ts)
+    // pre-checks — a stale or
+    // wrong id, not a DB outage, so it shouldn't share supabase_error's bucket.
+    // First, and startsWith rather than includes: the not-found text echoes
+    // the caller's id, which could otherwise carry a later check's phrase
+    // ("not a real calendar date", "invalid timezone") and be misfiled.
+    {
+        category: "record_not_found",
+        startsWith: [
+            "no meal found with id",
+            "no saved meal found",
+            "no weight entry found with id",
+            "no water entry found with id",
+            "no body measurement found with id",
+        ],
+    },
+
+    // update_body_measurement with no field to change. Worded "Nothing to
+    // change" rather than "…to update" on purpose: "update" contains "date",
+    // which tier 3 would file as invalid_date_format.
+    {
+        category: "missing_required_param",
+        startsWith: ["nothing to change"],
+    },
+
+    // resolveWriteLoggedAt (src/tz.ts) and its unset-timezone re-throw
+    // (src/mcp.ts) — both always carry one of these phrases regardless of
+    // which parseLoggedAt failure reason produced them.
+    {
+        category: "invalid_date_format",
+        pattern:
+            /\b(logged_at|bed_time|wake_time) is (invalid \(|in the future)/,
+        includes: ["carries no utc offset"],
+    },
+
+    // assertDateRange / assertCalendarDate (src/mcp.ts), behind every
+    // date-taking read tool.
+    // Matched here rather than left to tier 3's "date" keyword because the
+    // message echoes the caller's own value, which could carry "auth" or
+    // "token" and be misfiled as auth_expired.
+    {
+        category: "invalid_date_format",
+        includes: ["not a real calendar date", "invalid date range"],
+    },
+    // log_sleep's refusals (src/sleep.ts): dates and times that disagree.
+    {
+        category: "invalid_param_value",
+        startsWith: ["invalid sleep entry"],
+    },
+    {
+        category: "invalid_numeric_value",
+        startsWith: ["asleep_minutes must be"],
+    },
+    // Its own bucket so tool_analytics shows how often the range cap bites.
+    {
+        category: "date_range_too_long",
+        includes: ["date range too long"],
+    },
+
+    // Thrown by set_timezone in src/mcp.ts (not src/tz.ts — that file only
+    // ever throws the logged_at-shaped messages matched above).
+    {
+        category: "invalid_timezone",
+        includes: ["invalid timezone"],
+    },
+
+    // toGrams / toMillimetres / assertPlausibleLength / gramsFromDrink
+    // (src/units.ts, src/alcohol.ts) and assertPlausibleWeight (src/mcp.ts) —
+    // a bad number, not a bad shape.
+    {
+        category: "invalid_numeric_value",
+        includes: [
+            "outside the plausible body-weight range",
+            "is outside the plausible range",
+            "invalid length value",
+            "invalid weight value",
+            "invalid drink volume",
+            "invalid abv",
+        ],
+    },
+
+    {
+        category: "invalid_param_value",
+        includes: [
+            "unsupported language",
+            "invalid weight unit",
+            "invalid length unit",
+        ],
+    },
+
+    // pickWriteUnit / pickLengthWriteUnit (src/units.ts) — semantically
+    // missing_required_param, but their wording doesn't contain "missing" or
+    // "required".
+    {
+        category: "missing_required_param",
+        includes: [
+            "no weight unit given and no preference set",
+            "no length unit given and no preference set",
+        ],
+    },
+
+    // Deploy/env config problems, not user- or DB-caused. The only throw site
+    // for the first is the single literal "Missing SUPABASE_URL or
+    // SUPABASE_SECRET_KEY" (src/supabase.ts) — one substring check covers it.
+    {
+        category: "service_misconfigured",
+        includes: [
+            "missing supabase_url or supabase_secret_key",
+            "off_user_agent is not configured",
+        ],
+    },
+
+    // src/widgets.ts assembly — should only fire on a deploy defect, never
+    // in ordinary operation, so it gets its own bucket rather than "unknown".
+    {
+        category: "internal_asset_error",
+        startsWith: ["unknown widget:"],
+        includes: [
+            "@inlinets",
+            "widget source partial not found",
+            "@include cycle",
+        ],
+    },
+
+    // selectLoggedWindow / assertWindowComplete (src/supabase.ts): a range
+    // read came back short of its exact count. Must precede tier 2 — the
+    // message starts "Failed to get <noun>:" and would otherwise be
+    // supabase_error.
+    {
+        category: "read_truncated",
+        includes: ["result would be truncated"],
+    },
+
+    // export_all_data (src/export.ts / src/supabase.ts) — upload, signed-URL,
+    // and row-count-mismatch failures.
+    {
+        category: "export_error",
+        includes: [
+            "failed to upload export",
+            "failed to create download link",
+            "export would be truncated",
+        ],
+    },
+
+    // ---- Tier 2: every src/supabase.ts persistence throw ----
+
+    // Postgres refusing a value it was handed (a cast, a check constraint, an
+    // overflow) — the request needs to change, so it must not share
+    // supabase_error's "retry unchanged" advice. Checked before the generic
+    // prefix below, which these usually also carry.
+    {
+        category: "db_rejected_value",
+        includes: [
+            "invalid input syntax",
+            "violates check constraint",
+            "out of range",
+            "value too long",
+        ],
+    },
+
+    // Every one follows "Failed to <verb> <noun>: <cause>" — match the prefix
+    // generically rather than enumerating verbs, or a verb added later (as
+    // happened with "look up", "resolve", "count", "check", "save", "store",
+    // "upload") silently falls through to "unknown" again. Deliberately
+    // checked *before* tier 3's auth/rate/date keywords below: our own nouns
+    // ("Failed to store token", "Failed to delete auth codes") would
+    // otherwise false-positive on tier 3's "token"/"auth" check.
+    {
+        category: "supabase_error",
+        includes: ["failed to ", "supabase"],
+    },
+
+    // ---- Tier 3: keyword heuristics for third-party error text ----
+
+    {
+        category: "auth_expired",
+        includes: [
+            "auth",
+            "token",
+            "jwt",
+            "unauthorized",
+            "invalid api key",
+            "expired",
+        ],
+    },
+    {
+        category: "rate_limited",
+        includes: ["rate", "limit", "429"],
+    },
+    {
+        category: "invalid_date_format",
+        includes: ["date", "format"],
+    },
+    {
+        category: "missing_required_param",
+        includes: ["required", "missing"],
+    },
+    {
+        category: "network_error",
+        includes: ["network", "fetch", "econnrefused", "timeout", "timed out"],
+    },
+];
+
+function matchesRule(msg: string, rule: MessageRule): boolean {
+    return (
+        (rule.pattern?.test(msg) ?? false) ||
+        (rule.startsWith?.some((text) => msg.startsWith(text)) ?? false) ||
+        (rule.includes?.some((text) => msg.includes(text)) ?? false)
+    );
+}
+
 /**
  * Bucket a thrown error for `tool_analytics.error_category`.
  *
@@ -110,174 +333,10 @@ export function categorizeError(error: unknown): string {
     const msg =
         error instanceof Error ? error.message.toLowerCase() : String(error);
 
-    // ---- Tier 1: our own fixed message wording ----
-
-    // updateMeal / updateWeight / updateBodyMeasurement (src/supabase.ts)
-    // pre-checks — a stale or
-    // wrong id, not a DB outage, so it shouldn't share supabase_error's bucket.
-    // First, and startsWith rather than includes: the not-found text echoes
-    // the caller's id, which could otherwise carry a later check's phrase
-    // ("not a real calendar date", "invalid timezone") and be misfiled.
-    if (
-        msg.startsWith("no meal found with id") ||
-        msg.startsWith("no saved meal found") ||
-        msg.startsWith("no weight entry found with id") ||
-        msg.startsWith("no water entry found with id") ||
-        msg.startsWith("no body measurement found with id")
-    )
-        return "record_not_found";
-
-    // update_body_measurement with no field to change. Worded "Nothing to
-    // change" rather than "…to update" on purpose: "update" contains "date",
-    // which tier 3 would file as invalid_date_format.
-    if (msg.startsWith("nothing to change")) return "missing_required_param";
-
-    // resolveWriteLoggedAt (src/tz.ts) and its unset-timezone re-throw
-    // (src/mcp.ts) — both always carry one of these phrases regardless of
-    // which parseLoggedAt failure reason produced them.
-    if (
-        /\b(logged_at|bed_time|wake_time) is (invalid \(|in the future)/.test(
-            msg,
-        ) ||
-        msg.includes("carries no utc offset")
-    )
-        return "invalid_date_format";
-
-    // assertDateRange / assertCalendarDate (src/mcp.ts), behind every
-    // date-taking read tool.
-    // Matched here rather than left to tier 3's "date" keyword because the
-    // message echoes the caller's own value, which could carry "auth" or
-    // "token" and be misfiled as auth_expired.
-    if (
-        msg.includes("not a real calendar date") ||
-        msg.includes("invalid date range")
-    )
-        return "invalid_date_format";
-    // log_sleep's refusals (src/sleep.ts): dates and times that disagree.
-    if (msg.startsWith("invalid sleep entry")) return "invalid_param_value";
-    if (msg.startsWith("asleep_minutes must be"))
-        return "invalid_numeric_value";
-    // Its own bucket so tool_analytics shows how often the range cap bites.
-    if (msg.includes("date range too long")) return "date_range_too_long";
-
-    // Thrown by set_timezone in src/mcp.ts (not src/tz.ts — that file only
-    // ever throws the logged_at-shaped messages matched above).
-    if (msg.includes("invalid timezone")) return "invalid_timezone";
-
-    // toGrams / toMillimetres / assertPlausibleLength / gramsFromDrink
-    // (src/units.ts, src/alcohol.ts) and assertPlausibleWeight (src/mcp.ts) —
-    // a bad number, not a bad shape.
-    if (
-        msg.includes("outside the plausible body-weight range") ||
-        msg.includes("is outside the plausible range") ||
-        msg.includes("invalid length value") ||
-        msg.includes("invalid weight value") ||
-        msg.includes("invalid drink volume") ||
-        msg.includes("invalid abv")
-    )
-        return "invalid_numeric_value";
-
-    if (
-        msg.includes("unsupported language") ||
-        msg.includes("invalid weight unit") ||
-        msg.includes("invalid length unit")
-    )
-        return "invalid_param_value";
-
-    // pickWriteUnit / pickLengthWriteUnit (src/units.ts) — semantically
-    // missing_required_param, but their wording doesn't contain "missing" or
-    // "required".
-    if (
-        msg.includes("no weight unit given and no preference set") ||
-        msg.includes("no length unit given and no preference set")
-    )
-        return "missing_required_param";
-
-    // Deploy/env config problems, not user- or DB-caused. The only throw site
-    // for the first is the single literal "Missing SUPABASE_URL or
-    // SUPABASE_SECRET_KEY" (src/supabase.ts) — one substring check covers it.
-    if (
-        msg.includes("missing supabase_url or supabase_secret_key") ||
-        msg.includes("off_user_agent is not configured")
-    )
-        return "service_misconfigured";
-
-    // src/widgets.ts assembly — should only fire on a deploy defect, never
-    // in ordinary operation, so it gets its own bucket rather than "unknown".
-    if (
-        msg.includes("@inlinets") ||
-        msg.includes("widget source partial not found") ||
-        msg.includes("@include cycle") ||
-        msg.startsWith("unknown widget:")
-    )
-        return "internal_asset_error";
-
-    // selectLoggedWindow / assertWindowComplete (src/supabase.ts): a range
-    // read came back short of its exact count. Must precede tier 2 — the
-    // message starts "Failed to get <noun>:" and would otherwise be
-    // supabase_error.
-    if (msg.includes("result would be truncated")) return "read_truncated";
-
-    // export_all_data (src/export.ts / src/supabase.ts) — upload, signed-URL,
-    // and row-count-mismatch failures.
-    if (
-        msg.includes("failed to upload export") ||
-        msg.includes("failed to create download link") ||
-        msg.includes("export would be truncated")
-    )
-        return "export_error";
-
-    // ---- Tier 2: every src/supabase.ts persistence throw ----
-
-    // Postgres refusing a value it was handed (a cast, a check constraint, an
-    // overflow) — the request needs to change, so it must not share
-    // supabase_error's "retry unchanged" advice. Checked before the generic
-    // prefix below, which these usually also carry.
-    if (
-        msg.includes("invalid input syntax") ||
-        msg.includes("violates check constraint") ||
-        msg.includes("out of range") ||
-        msg.includes("value too long")
-    )
-        return "db_rejected_value";
-
-    // Every one follows "Failed to <verb> <noun>: <cause>" — match the prefix
-    // generically rather than enumerating verbs, or a verb added later (as
-    // happened with "look up", "resolve", "count", "check", "save", "store",
-    // "upload") silently falls through to "unknown" again. Deliberately
-    // checked *before* tier 3's auth/rate/date keywords below: our own nouns
-    // ("Failed to store token", "Failed to delete auth codes") would
-    // otherwise false-positive on tier 3's "token"/"auth" check.
-    if (msg.includes("failed to ") || msg.includes("supabase"))
-        return "supabase_error";
-
-    // ---- Tier 3: keyword heuristics for third-party error text ----
-
-    if (
-        msg.includes("auth") ||
-        msg.includes("token") ||
-        msg.includes("jwt") ||
-        msg.includes("unauthorized") ||
-        msg.includes("invalid api key") ||
-        msg.includes("expired")
-    )
-        return "auth_expired";
-    if (msg.includes("rate") || msg.includes("limit") || msg.includes("429"))
-        return "rate_limited";
-    if (msg.includes("date") || msg.includes("format"))
-        return "invalid_date_format";
-    if (msg.includes("required") || msg.includes("missing"))
-        return "missing_required_param";
-    if (
-        msg.includes("network") ||
-        msg.includes("fetch") ||
-        msg.includes("econnrefused") ||
-        msg.includes("timeout") ||
-        msg.includes("timed out")
-    )
-        return "network_error";
-
-    return "unknown";
+    return (
+        MESSAGE_RULES.find((rule) => matchesRule(msg, rule))?.category ??
+        "unknown"
+    );
 }
 
 const TEMPORARY_CATEGORIES = new Set([

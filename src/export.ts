@@ -1,3 +1,4 @@
+import { exportPersonalKeys, type KeyExport } from "./db/personal-keys.js";
 import {
     getSupabase,
     exportArchivePath,
@@ -32,6 +33,7 @@ import {
 } from "./supabase.js";
 import type { User } from "@supabase/supabase-js";
 import type { NutritionGoalsHistoryRow } from "./goals-history.js";
+import { parsePinnedMetrics } from "./pinned-metrics.js";
 import {
     HEALTH_SYNC_CLIENT_ID,
     HEALTH_SYNC_FIELDS,
@@ -914,7 +916,9 @@ export function buildGoalsCsv(
 ): string {
     const scheduled = goals?.weekday_goals != null;
     const rows = [
-        GOALS_CSV_COLUMNS.join(",") + (scheduled ? ",weekday_goals" : ""),
+        GOALS_CSV_COLUMNS.join(",") +
+            (scheduled ? ",weekday_goals" : "") +
+            (goals?.rebalance ? ",rebalance" : ""),
     ];
     if (goals) {
         rows.push(
@@ -936,6 +940,9 @@ export function buildGoalsCsv(
                 csvEscape(tz),
                 ...(scheduled
                     ? [csvEscape(JSON.stringify(goals.weekday_goals))]
+                    : []),
+                ...(goals.rebalance
+                    ? [csvEscape(JSON.stringify(goals.rebalance))]
                     : []),
             ].join(","),
         );
@@ -965,6 +972,9 @@ const PROFILE_CSV_COLUMNS = [
     // Whether widgets open expanded (set_widget_display's `expanded`).
     // Appended so every earlier column keeps its position.
     "widgets_expanded",
+    // Nutrients pinned on the meal card (set_widget_display's
+    // `pinned_metrics`), in order, joined with "; ". Appended likewise.
+    "pinned_metrics",
 ] as const;
 
 /**
@@ -994,6 +1004,9 @@ export function buildProfileCsv(profile: Profile | null, tz: string): string {
                 csvEscape(profile.preferred_length_unit),
                 csvEscape(profile.activity_credit_pct),
                 csvEscape(profile.widgets_expanded ?? false),
+                csvEscape(
+                    parsePinnedMetrics(profile.pinned_metrics).join("; "),
+                ),
             ].join(","),
         );
     }
@@ -1477,6 +1490,7 @@ export const EXPORT_ARCHIVE_FILES = [
     "account.csv",
     "telemetry.csv",
     "connections.csv",
+    "personal_api_keys.csv",
     "health_sync.csv",
     "README.txt",
 ] as const;
@@ -1531,12 +1545,13 @@ export function buildExportReadme(opts: {
         `sleep.csv    ${rows(counts.sleep)} — every night of sleep you logged: sleep_date is the date you woke up on, asleep_minutes the time asleep, and bed_time and wake_time are empty when they were not given.`,
         `weight.csv   ${rows(counts.weight)} — every weigh-in, as stored grams and as ${weightUnit}.`,
         `body_measurements.csv ${rows(counts.bodyMeasurements)} — every body measurement (waist, hips, neck, chest, shoulders, upper arm, forearm, thigh, calf): the stored millimetres, and the value exactly as entered with its unit (cm or in).`,
-        "goals.csv    your current daily targets — one row, or a header alone if you have never set goals. Where present, weekday_goals is JSON keyed by ISO weekday (1 Monday to 7 Sunday).",
-        `goals_history.csv ${rows(counts.goalsHistory)} — every change to your daily targets, oldest first: when the new values took effect (effective_at) and the targets from then on, in the same columns and units as goals.csv. Goals set before this history was kept appear once, as of their last change.`,
-        "profile.csv  your settings: timezone, preferred weight, length and drink units (empty preferred_length_unit = never chosen), display toggles (widgets_enabled; widgets_expanded = widgets open with their detail already shown), widget language and activity_credit_pct (the share of active calories that counts against intake for entries logged from now on; empty = never chosen, which counts as 100) — one row, or a header alone if you have no profile yet. An empty locale means no widget language was ever chosen, so widgets use English.",
+        "goals.csv    your current daily targets — one row, or a header alone if you have never set goals. Where present, weekday_goals is JSON keyed by ISO weekday (1 Monday to 7 Sunday). Where present, rebalance is JSON for the optional weekly calorie plan: limits (floor_kcal, the lowest daily goal; cap_kcal, the largest daily reduction; week_start, an ISO weekday), or null when the feature is off; days, the approved reductions by date, each with the goal it was taken from (base), its size in kcal (reduction) and the timezone (tz); dismissed, the last day you chose to keep your goals; disabledWeekStart, the week start kept after switching off; and review, for the latest plan: the day it was made (origin), the kcal already set aside by earlier reductions (reserved) and a one-way fingerprint of the daily totals it was based on (inputs).",
+        `goals_history.csv ${rows(counts.goalsHistory)} — every change to your regular daily targets, oldest first: when the new values took effect (effective_at) and the targets from then on, in the same columns and units as goals.csv. Goals set before this history was kept appear once, as of their last change. Temporary reductions from a weekly calorie plan are in the rebalance column of goals.csv, not here.`,
+        "profile.csv  your settings: timezone, preferred weight, length and drink units (empty preferred_length_unit = never chosen), display toggles (widgets_enabled; widgets_expanded = widgets open with their detail already shown), pinned_metrics (the nutrients pinned under the calorie gauge on the meal card, in order; empty = none), widget language and activity_credit_pct (the share of active calories that counts against intake for entries logged from now on; empty = never chosen, which counts as 100) — one row, or a header alone if you have no profile yet. An empty locale means no widget language was ever chosen, so widgets use English.",
         'account.csv  your sign-in account: one "account" row (account id, email address, when the account was created, when the email was confirmed, last sign-in, sign-in methods) and one "identity" row per sign-in method (the provider, the provider\'s id for you, and any name or picture it sent — Google accounts created before September 27, 2026 may still hold them).',
         `telemetry.csv ${rows(counts.telemetry)} — one per tool call your AI app made: which tool, when, whether it succeeded, how long it took, the error category if it failed, the date-range length asked for, the MCP session id, the protocol revision and the app name it reported. None of it contains what you logged.`,
         `connections.csv ${rows(counts.connections)} — the sign-in grants that keep your AI apps connected: each access token, refresh token and pending authorization code, with the app it was issued to where recorded, when it was issued and when it expires. The tokens themselves are not included — we store them only as one-way hashes. Access tokens do not record which app they belong to, so their client columns are empty. If Apple Health sync is connected, its link is one more row of kind "health_sync": when it was created, last used and last synced, when it expires, which totals it sends (synced_fields), the first day it may send (sync_start_date) and the iPhone's own timezone (device_timezone, a saved setting — the timestamps are still in the "timezone" column's zone). Its token is not included either. If the Nutrition MCP Activity shortcut is connected, its link is a row of kind "health_activity_sync" with the same dates and device_timezone; it sends nothing to Apple Health, so synced_fields and sync_start_date are empty, and its token is not included. Each web dashboard session (a browser signed in at ${siteHost}/dashboard) is a row of kind "dashboard_session": when you signed in (created_at), when it was last used (last_used_at, updated at most hourly) and when it ends if not used again (expires_at, 7 days after last use; a session also ends 30 days after sign-in at the latest, and the moment you sign out). Its cookie value is not included — we store it only as a one-way hash.`,
+        `personal_api_keys.csv ${rows(counts.personalKeys)} — personal key names, read permissions, creation, last use and expiry. Unused keys expire seven days after creation; successful reads renew them for seven days. No secrets, hashes or key fragments are included.`,
         `health_sync.csv ${rows(counts.healthSync)} — what Apple Health sync sent to your iPhone, one row per day, kept for ${HEALTH_SYNC_RETENTION_DAYS} days: the daily totals sent (${HEALTH_SYNC_FIELDS.join(", ")}), how many later top-ups were sent for the day (topup_seq) and when the first and last were sent. Each row is in its own "timezone" — the zone the day was counted in, which can differ from your account's if your phone was elsewhere — and its date and times are wall clocks there. An empty value was not sent; a row with no values was offered but not yet confirmed by the phone. Alcohol is never sent.`,
         "README.txt   this file.",
         "",
@@ -1611,6 +1626,7 @@ export interface ExportCounts {
      *  are any, and one row per web dashboard session. */
     connections: number;
     /** Days in health_sync.csv. */
+    personalKeys: number;
     healthSync: number;
 }
 
@@ -1644,6 +1660,7 @@ export async function exportAllData(
         getGoalsHistory?: (
             userId: string,
         ) => Promise<NutritionGoalsHistoryRow[]>;
+        getPersonalKeys?: typeof exportPersonalKeys;
         getDashboardSessions?: (
             userId: string,
         ) => Promise<DashboardSessionExportRow[]>;
@@ -1684,6 +1701,7 @@ export async function exportAllData(
         healthSyncDays,
         activitySyncLink,
         dashboardSessions,
+        personalKeys,
     ] = await Promise.all([
         getAllMeals(userId),
         getAllMealItems(userId),
@@ -1707,6 +1725,7 @@ export async function exportAllData(
         healthSync.getDaysForExport(userId),
         healthActivity.getActivityLinkStatus(userId),
         getDashboardSessions(userId),
+        (deps.getPersonalKeys ?? exportPersonalKeys)(userId),
     ]);
 
     const partnerMealIds = idsOfPartnerText(meals);
@@ -1730,6 +1749,7 @@ export async function exportAllData(
             (healthSyncLink ? 1 : 0) +
             (activitySyncLink ? 1 : 0) +
             dashboardSessions.length,
+        personalKeys: personalKeys.length,
         healthSync: healthSyncDays.length,
     };
 
@@ -1792,6 +1812,7 @@ export async function exportAllData(
         "profile.csv": buildProfileCsv(profile, tz),
         "account.csv": buildAccountCsv(account, tz),
         "telemetry.csv": buildTelemetryCsv(telemetry, tz),
+        "personal_api_keys.csv": buildPersonalKeysCsv(personalKeys, tz),
         "connections.csv": buildConnectionsCsv(
             connections,
             tz,
@@ -1913,4 +1934,22 @@ export function startExportCleanup(): void {
             sweepRunning = false;
         });
     }, SWEEP_INTERVAL_MS);
+}
+
+export function buildPersonalKeysCsv(keys: KeyExport[], tz: string): string {
+    return [
+        "name,scope,created_at,last_used_at,expires_at,timezone",
+        ...keys.map((k) =>
+            [
+                defuseFormula(k.name),
+                k.scope,
+                localOrNull(k.created_at, tz),
+                localOrNull(k.last_used_at, tz),
+                localOrNull(k.expires_at, tz),
+                tz,
+            ]
+                .map(csvEscape)
+                .join(","),
+        ),
+    ].join("\n");
 }

@@ -93,12 +93,15 @@
     // only ever rendered through these, so the Metric / Imperial toggle is a
     // repaint and never a refetch.
     var UNIT_STORE = "stats-unit";
-    var unit = "kg";
-    try {
-        var savedUnit = localStorage.getItem(UNIT_STORE);
-        if (savedUnit === "kg" || savedUnit === "lb") unit = savedUnit;
-        else if (/^en-US\b/i.test(navigator.language || "")) unit = "lb";
-    } catch (e) {}
+    function initialUnit() {
+        try {
+            var savedUnit = localStorage.getItem(UNIT_STORE);
+            if (savedUnit === "kg" || savedUnit === "lb") return savedUnit;
+            if (/^en-US\b/i.test(navigator.language || "")) return "lb";
+        } catch (e) {}
+        return "kg";
+    }
+    var unit = initialUnit();
     var LB_G = 453.59237;
     var OZ_G = 28.349523125;
     var GAL_ML = 3785.41;
@@ -132,51 +135,45 @@
     // ---------- live deltas ----------
     // Net change since this page was opened, in a unit small enough to see
     // it move: grams under kg, ounces under lb, ml under L, fl oz under gal.
+    // `small` and `big` are how many g (or ml) one of each unit holds.
+    var MASS_DELTA = {
+        kg: { small: 1, smallUnit: " g", big: 1000, bigUnit: " kg" },
+        lb: { small: OZ_G, smallUnit: " oz", big: LB_G, bigUnit: " lb" },
+    };
+    var WATER_DELTA = {
+        kg: { small: 1, smallUnit: " ml", big: 1000, bigUnit: " L" },
+        lb: {
+            small: FLOZ_ML,
+            smallUnit: " fl oz",
+            big: GAL_ML,
+            bigUnit: " gal",
+        },
+    };
     var plural = new Intl.PluralRules(NUM_LOCALE);
+    function foodLogsDelta(tile, diff) {
+        var n = Math.round(diff);
+        if (!n) return "";
+        var cat = plural.select(Math.abs(n));
+        var word =
+            tile.getAttribute("data-plural-" + cat) ||
+            tile.getAttribute("data-plural-other") ||
+            "";
+        return fmtInt(Math.abs(n)) + (word ? " " + word : "");
+    }
     function deltaText(key, tile, diff) {
-        var n, u;
+        var n;
         if (key === "total_calories") {
             n = Math.round(diff);
             if (!n) return "";
             return fmtInt(Math.abs(n)) + " kcal";
         }
-        if (key === "food_logs") {
-            n = Math.round(diff);
-            if (!n) return "";
-            var cat = plural.select(Math.abs(n));
-            var word =
-                tile.getAttribute("data-plural-" + cat) ||
-                tile.getAttribute("data-plural-other") ||
-                "";
-            return fmtInt(Math.abs(n)) + (word ? " " + word : "");
-        }
+        if (key === "food_logs") return foodLogsDelta(tile, diff);
         var a = Math.abs(diff);
-        if (key in MASS) {
-            if (unit === "kg") {
-                if (a < 1000) {
-                    n = Math.round(a);
-                    u = " g";
-                } else return fmtDec(a / 1000, 1) + " kg";
-            } else {
-                if (a < LB_G) {
-                    n = Math.round(a / OZ_G);
-                    u = " oz";
-                } else return fmtDec(a / LB_G, 1) + " lb";
-            }
-        } else {
-            if (unit === "kg") {
-                if (a < 1000) {
-                    n = Math.round(a);
-                    u = " ml";
-                } else return fmtDec(a / 1000, 1) + " L";
-            } else {
-                if (a < GAL_ML) {
-                    n = Math.round(a / FLOZ_ML);
-                    u = " fl oz";
-                } else return fmtDec(a / GAL_ML, 1) + " gal";
-            }
-        }
-        return n ? fmtInt(n) + u : "";
+        var scales = key in MASS ? MASS_DELTA : WATER_DELTA;
+        var scale = unit === "kg" ? scales.kg : scales.lb;
+        if (!(a < scale.big)) return fmtDec(a / scale.big, 1) + scale.bigUnit;
+        n = Math.round(a / scale.small);
+        return n ? fmtInt(n) + scale.smallUnit : "";
     }
     function showDelta(key, tile, diff, quiet) {
         var chip = tile.querySelector(".lp-delta");
@@ -524,7 +521,12 @@
         }
         syncTicker();
     }
-    if (canWatch) {
+    function watchStats() {
+        if (!canWatch) {
+            if (statsSec) statsSec.classList.add("is-on");
+            if (mapBlock) mapBlock.classList.add("is-on");
+            return;
+        }
         var onScreen = new IntersectionObserver(function (entries) {
             entries.forEach(function (e) {
                 if (e.target === statsSec) setStatsOn(e.isIntersecting);
@@ -533,10 +535,8 @@
         });
         if (statsSec) onScreen.observe(statsSec);
         if (mapBlock) onScreen.observe(mapBlock);
-    } else {
-        if (statsSec) statsSec.classList.add("is-on");
-        if (mapBlock) mapBlock.classList.add("is-on");
     }
+    watchStats();
     Promise.all([
         fetchStats(),
         fetch("/map-data.json").then(function (r) {
@@ -589,12 +589,7 @@
         }
     }
     var script = heroItems.slice(heroKeep);
-    if (
-        thread &&
-        script.length &&
-        !reduceMotion &&
-        "IntersectionObserver" in window
-    ) {
+    function initHeroReplay() {
         script.forEach(function (n) {
             n.remove();
         });
@@ -738,6 +733,13 @@
         ).observe(thread);
         document.addEventListener("visibilitychange", resume);
     }
+    if (
+        thread &&
+        script.length &&
+        !reduceMotion &&
+        "IntersectionObserver" in window
+    )
+        initHeroReplay();
 
     // ---------- examples carousel ----------
     var exTabs = [].slice.call(
@@ -898,7 +900,7 @@
     });
     // The first slide's state (selected tab, panel, colours, counter) is
     // already in the markup, so loading only owes the ring its position.
-    if (exTabs.length) {
+    function initExamples() {
         var startRing = function () {
             ringReady = true;
             placeRing(false);
@@ -942,6 +944,7 @@
                 placeRing(false);
             });
     }
+    if (exTabs.length) initExamples();
 
     // ---------- recent Patreon posts ----------
     var patreonBlock = document.getElementById("patreon-updates");

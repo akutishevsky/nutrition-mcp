@@ -872,29 +872,203 @@ const PROF: Record<string, Prof> = {
 const NOW = new Date("2026-10-24T17:40:00Z");
 const DAY0 = Date.UTC(2026, 9, 24);
 
-function build(scenario: string) {
-    const P = PROF[scenario] ?? PROF.typical!;
-    let s = P.seed;
-    const rnd = () => {
+type Rnd = () => number;
+
+/** The seeded generator: every draw advances it, so call order matters. */
+function seededRandom(seed: number): Rnd {
+    let s = seed;
+    return () => {
         s = (s * 9301 + 49297) % 233280;
         return s / 233280;
     };
-    const pool = (str: string) => {
-        const o: string[] = [];
-        for (const x of str.split(" ")) {
-            const [k, n] = x.split("*");
-            for (let j = 0; j < (Number(n) || 1); j++) o.push(k!);
-        }
-        return o;
+}
+
+/** Expands "OATS*2 EGGS" into one entry per unit of weight. */
+function pool(str: string): string[] {
+    const o: string[] = [];
+    for (const x of str.split(" ")) {
+        const [k, n] = x.split("*");
+        for (let j = 0; j < (Number(n) || 1); j++) o.push(k!);
+    }
+    return o;
+}
+
+function pick(str: string, rnd: Rnd): string {
+    const a = pool(str);
+    return a[Math.floor(rnd() * a.length) % a.length]!;
+}
+
+/** Minutes since midnight as "HH:MM". */
+const tm = (m: number) =>
+    String(Math.floor(m / 60)).padStart(2, "0") +
+    ":" +
+    String(Math.round(m % 60) % 60).padStart(2, "0");
+
+/** A key into C and its "HH:MM" time. */
+type Planned = [k: string, t: string];
+
+/** Whether the profile logs anything on day `i` (days before today). */
+const isLogged = (P: Prof, i: number) =>
+    P.only ? P.only.includes(i) : !(P.gaps ?? []).includes(i);
+
+/** One or two meals, for the scenario that rarely logs. */
+function thinDay(P: Prof, rnd: Rnd): Planned[] {
+    const day: Planned[] = [];
+    const n = 1 + (rnd() < 0.45 ? 1 : 0);
+    day.push([pick(P.L!, rnd), tm(745 + rnd() * 50)]);
+    if (n > 1) day.push([pick(P.D!, rnd), tm(1140 + rnd() * 60)]);
+    return day;
+}
+
+/** Three meals and a snack, with the profile's odds of extras. */
+function fullDay(P: Prof, wd: number, rnd: Rnd): Planned[] {
+    const day: Planned[] = [];
+    day.push([pick(P.B!, rnd), tm(460 + rnd() * 50)]);
+    day.push([pick(P.S!, rnd), tm(625 + rnd() * 50)]);
+    day.push([pick(P.L!, rnd), tm(750 + rnd() * 55)]);
+    if (rnd() < (P.s2 ?? 0)) day.push([pick(P.S!, rnd), tm(920 + rnd() * 50)]);
+    day.push([pick(P.D!, rnd), tm(1135 + rnd() * 70)]);
+    const we = wd === 5 || wd === 6;
+    if (rnd() < (we ? (P.aWE ?? 0) : (P.aWD ?? 0)))
+        day.push([pick(P.A!, rnd), tm(1265 + rnd() * 40)]);
+    if (P.s3 && rnd() < P.s3)
+        day.push([pick(P.S3 ?? P.S!, rnd), tm(1250 + rnd() * 40)]);
+    return day;
+}
+
+/** What day `i` holds: its override, or a drawn day. */
+function plannedDay(
+    P: Prof,
+    i: number,
+    wd: number,
+    logged: boolean,
+    rnd: Rnd,
+): Planned[] {
+    if (P.ov?.[i]) return P.ov[i]!;
+    if (!logged) return [];
+    if (P.thin) return thinDay(P, rnd);
+    return P.B ? fullDay(P, wd, rnd) : [];
+}
+
+function slotOf(type: string | null, hh: number): Meal["meal_type"] {
+    if (type === "Drink") return "snack";
+    if (hh < 10) return "breakfast";
+    if (hh < 12) return "snack";
+    if (hh < 15) return "lunch";
+    if (hh < 18) return "snack";
+    return hh < 21 ? "dinner" : "snack";
+}
+
+const nr = (v: number | "nr" | undefined) =>
+    v === "nr" || v == null ? null : v;
+
+function caffeineOf(n: Nut, noCaf: boolean | undefined): number | null {
+    if (noCaf) return n.caf ? 0 : null;
+    return n.caf ?? null;
+}
+
+function mealOf(
+    id: string,
+    iso: string,
+    [k, t]: Planned,
+    noCaf: boolean | undefined,
+): Meal {
+    const p = C[k]!;
+    const n = p.n;
+    const kcal = p.items.length
+        ? p.items.reduce((a, x) => a + x[2], 0)
+        : (n.kcal ?? 0);
+    return {
+        id,
+        user_id: "u",
+        logged_at: `${iso}T${t}:00.000Z`,
+        meal_type: slotOf(p.type, Number(t.slice(0, 2))),
+        description: p.name,
+        calories: kcal,
+        protein_g: n.p,
+        carbs_g: n.c,
+        fat_g: n.f,
+        fiber_g: n.fib,
+        sugar_g: n.sug,
+        added_sugar_g: nr(n.add),
+        saturated_fat_g: nr(n.sat),
+        trans_fat_g: nr(n.tr),
+        sodium_mg: nr(n.na),
+        caffeine_mg: caffeineOf(n, noCaf),
+        alcohol_g: n.alc ?? (k === "IPA" || k === "WINE" ? 0 : null),
+        notes: null,
+        idempotency_key: null,
+        saved_meal_id: null,
     };
-    const pick = (str: string) => {
-        const a = pool(str);
-        return a[Math.floor(rnd() * a.length) % a.length]!;
-    };
-    const tm = (m: number) =>
-        String(Math.floor(m / 60)).padStart(2, "0") +
-        ":" +
-        String(Math.round(m % 60) % 60).padStart(2, "0");
+}
+
+function mealItemOf(
+    [name, amount, kcal]: Item,
+    position: number,
+): MealItemValues {
+    const m = /^([\d.]+)\s*(.*)$/.exec(amount);
+    return {
+        position,
+        name,
+        amount: m ? Number(m[1]) : null,
+        unit: m ? m[2] || null : amount,
+        calories: kcal,
+        protein_g: 0,
+        carbs_g: 0,
+        fat_g: 0,
+        fiber_g: null,
+        sugar_g: null,
+        added_sugar_g: null,
+        alcohol_g: null,
+        caffeine_mg: null,
+    } as MealItemValues;
+}
+
+/** Litres of water drunk on day `i`; 0 when none was logged. */
+function waterLitres(P: Prof, i: number, logged: boolean, rnd: Rnd): number {
+    if (P.wov?.[i] != null) return P.wov[i]!;
+    if (logged && (P.wr == null || rnd() < P.wr) && P.wm)
+        return Math.max(
+            0.5,
+            Math.round((P.wm + (rnd() - 0.5) * 2 * (P.wv ?? 0)) * 20) / 20,
+        );
+    return 0;
+}
+
+/** Splits a day's litres into evenly spaced glasses of about 0.4 l. */
+function waterEntries(wl: number, i: number, iso: string): WaterEntry[] {
+    const water: WaterEntry[] = [];
+    if (wl <= 0) return water;
+    const n = Math.max(2, Math.round(wl / 0.4));
+    for (let j = 0; j < n; j++)
+        water.push({
+            id: `w-${i}-${j}`,
+            user_id: "u",
+            amount_ml: Math.round((wl / n) * 1000),
+            logged_at: `${iso}T${tm(480 + j * (780 / n))}:00.000Z`,
+            notes: null,
+            created_at: "",
+            idempotency_key: null,
+        });
+    return water;
+}
+
+/** The day's weigh-in in kg, on a noisy line from w0 to w1. */
+function weightKg(P: Prof, i: number, rnd: Rnd): number | null {
+    if (P.wOnly) return P.wOnly.find((x) => x[0] === i)?.[1] ?? null;
+    if (rnd() < P.wp || i === 0 || (i === 1 && P.wp > 0.5))
+        return (
+            Math.round(
+                (P.w0 + ((P.w1 - P.w0) * (60 - i)) / 60 + (rnd() - 0.5) * 0.5) *
+                    10,
+            ) / 10
+        );
+    return null;
+}
+
+function build(scenario: string) {
+    const P = PROF[scenario] ?? PROF.typical!;
+    const rnd = seededRandom(P.seed);
     const meals: Meal[] = [];
     const water: WaterEntry[] = [];
     const weights: WeightEntry[] = [];
@@ -903,134 +1077,17 @@ function build(scenario: string) {
     for (let i = 0; i <= 60; i++) {
         const date = new Date(DAY0 - i * 86_400_000);
         const iso = date.toISOString().slice(0, 10);
-        const wd = date.getUTCDay();
-        const logged = P.only
-            ? P.only.includes(i)
-            : !(P.gaps ?? []).includes(i);
-        const day: { k: string; t: string }[] = [];
-        const add = (k: string, t: string) => {
-            if (k && k !== "-" && C[k]) day.push({ k, t });
-        };
-        if (P.ov?.[i]) for (const [k, t] of P.ov[i]!) add(k, t);
-        else if (logged && P.thin) {
-            const n = 1 + (rnd() < 0.45 ? 1 : 0);
-            add(pick(P.L!), tm(745 + rnd() * 50));
-            if (n > 1) add(pick(P.D!), tm(1140 + rnd() * 60));
-        } else if (logged && P.B) {
-            add(pick(P.B), tm(460 + rnd() * 50));
-            add(pick(P.S!), tm(625 + rnd() * 50));
-            add(pick(P.L!), tm(750 + rnd() * 55));
-            if (rnd() < (P.s2 ?? 0)) add(pick(P.S!), tm(920 + rnd() * 50));
-            add(pick(P.D!), tm(1135 + rnd() * 70));
-            const we = wd === 5 || wd === 6;
-            if (rnd() < (we ? (P.aWE ?? 0) : (P.aWD ?? 0)))
-                add(pick(P.A!), tm(1265 + rnd() * 40));
-            if (P.s3 && rnd() < P.s3)
-                add(pick(P.S3 ?? P.S!), tm(1250 + rnd() * 40));
-        }
-        for (const { k, t } of day) {
-            const p = C[k]!;
-            const n = p.n;
-            const kcal = p.items.length
-                ? p.items.reduce((a, x) => a + x[2], 0)
-                : (n.kcal ?? 0);
-            const nr = (v: number | "nr" | undefined) =>
-                v === "nr" || v == null ? null : v;
+        const logged = isLogged(P, i);
+        for (const planned of plannedDay(P, i, date.getUTCDay(), logged, rnd)) {
+            // "-" in a pool is a skipped meal.
+            const proto = C[planned[0]];
+            if (!proto) continue;
             const mid = `m-${++id}`;
-            const hh = Number(t.slice(0, 2));
-            const slot =
-                p.type === "Drink"
-                    ? "snack"
-                    : hh < 10
-                      ? "breakfast"
-                      : hh < 12
-                        ? "snack"
-                        : hh < 15
-                          ? "lunch"
-                          : hh < 18
-                            ? "snack"
-                            : hh < 21
-                              ? "dinner"
-                              : "snack";
-            meals.push({
-                id: mid,
-                user_id: "u",
-                logged_at: `${iso}T${t}:00.000Z`,
-                meal_type: slot,
-                description: p.name,
-                calories: kcal,
-                protein_g: n.p,
-                carbs_g: n.c,
-                fat_g: n.f,
-                fiber_g: n.fib,
-                sugar_g: n.sug,
-                added_sugar_g: nr(n.add),
-                saturated_fat_g: nr(n.sat),
-                trans_fat_g: nr(n.tr),
-                sodium_mg: nr(n.na),
-                caffeine_mg: P.noCaf ? (n.caf ? 0 : null) : (n.caf ?? null),
-                alcohol_g: n.alc ?? (k === "IPA" || k === "WINE" ? 0 : null),
-                notes: null,
-                idempotency_key: null,
-                saved_meal_id: null,
-            });
-            if (p.items.length)
-                items.set(
-                    mid,
-                    p.items.map(([name, amount, k2], position) => {
-                        const m = /^([\d.]+)\s*(.*)$/.exec(amount);
-                        return {
-                            position,
-                            name,
-                            amount: m ? Number(m[1]) : null,
-                            unit: m ? m[2] || null : amount,
-                            calories: k2,
-                            protein_g: 0,
-                            carbs_g: 0,
-                            fat_g: 0,
-                            fiber_g: null,
-                            sugar_g: null,
-                            added_sugar_g: null,
-                            alcohol_g: null,
-                            caffeine_mg: null,
-                        } as MealItemValues;
-                    }),
-                );
+            meals.push(mealOf(mid, iso, planned, P.noCaf));
+            if (proto.items.length) items.set(mid, proto.items.map(mealItemOf));
         }
-        const wl =
-            P.wov?.[i] != null
-                ? P.wov[i]!
-                : logged && (P.wr == null || rnd() < P.wr) && P.wm
-                  ? Math.max(
-                        0.5,
-                        Math.round(
-                            (P.wm + (rnd() - 0.5) * 2 * (P.wv ?? 0)) * 20,
-                        ) / 20,
-                    )
-                  : 0;
-        if (wl > 0) {
-            const n = Math.max(2, Math.round(wl / 0.4));
-            for (let j = 0; j < n; j++)
-                water.push({
-                    id: `w-${i}-${j}`,
-                    user_id: "u",
-                    amount_ml: Math.round((wl / n) * 1000),
-                    logged_at: `${iso}T${tm(480 + j * (780 / n))}:00.000Z`,
-                    notes: null,
-                    created_at: "",
-                    idempotency_key: null,
-                });
-        }
-        let w: number | null = null;
-        if (P.wOnly) w = P.wOnly.find((x) => x[0] === i)?.[1] ?? null;
-        else if (rnd() < P.wp || i === 0 || (i === 1 && P.wp > 0.5))
-            w =
-                Math.round(
-                    (P.w0 +
-                        ((P.w1 - P.w0) * (60 - i)) / 60 +
-                        (rnd() - 0.5) * 0.5) *
-                        10,
-                ) / 10;
+        water.push(...waterEntries(waterLitres(P, i, logged, rnd), i, iso));
+        let w = weightKg(P, i, rnd);
         if (scenario === "typical" && i === 1) w = null;
         if (w != null)
             weights.push({

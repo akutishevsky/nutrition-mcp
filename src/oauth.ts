@@ -593,6 +593,61 @@ const GRANT_TYPES = ["authorization_code", "refresh_token"] as const;
 const MAX_REDIRECT_URIS = 10;
 const CLIENT_NAME_MAX_LENGTH = 255;
 
+// What is wrong with a registration's redirect_uris, or null when every one may
+// be registered. `uri` is the offending URI, for logOrigin only.
+function findRedirectProblem(
+    redirectUris: unknown,
+): { description: string; uri?: string } | null {
+    if (
+        !Array.isArray(redirectUris) ||
+        redirectUris.length < 1 ||
+        redirectUris.length > MAX_REDIRECT_URIS
+    ) {
+        return {
+            description: `redirect_uris must list 1 to ${MAX_REDIRECT_URIS} URIs`,
+        };
+    }
+    for (const uri of redirectUris) {
+        if (typeof uri !== "string") {
+            return { description: "redirect_uris must be strings" };
+        }
+        const parsed = parseRedirectUri(uri);
+        if (!parsed.ok) return { description: parsed.reason, uri };
+    }
+    return null;
+}
+
+// The grant types a registration asks for, deduplicated: all of ours when it
+// names none, null when it names anything else.
+function requestedGrantTypes(value: unknown): string[] | null {
+    if (value === undefined) return [...GRANT_TYPES];
+    if (
+        !Array.isArray(value) ||
+        value.length === 0 ||
+        !value.every(
+            (g) =>
+                typeof g === "string" &&
+                (GRANT_TYPES as readonly string[]).includes(g),
+        )
+    ) {
+        return null;
+    }
+    return [...new Set(value as string[])];
+}
+
+// The auth method a registration asks for, or null when it is not one of ours.
+function requestedAuthMethod(value: unknown): TokenEndpointAuthMethod | null {
+    // RFC 7591 §2: an omitted method means client_secret_basic.
+    if (value === undefined) return "client_secret_basic";
+    if (
+        typeof value !== "string" ||
+        !(TOKEN_ENDPOINT_AUTH_METHODS as readonly string[]).includes(value)
+    ) {
+        return null;
+    }
+    return value as TokenEndpointAuthMethod;
+}
+
 // Does a presented client secret match the stored sha256? Compared as hashes
 // with timingSafeEqual so the comparison leaks nothing about the stored value.
 function secretMatches(secret: string, storedHash: string | null): boolean {
@@ -650,6 +705,58 @@ function parseBasicAuth(
     return { id: formDecode(raw.id), secret: formDecode(raw.secret), raw };
 }
 
+// Why the credentials in the Authorization header and in the body cannot be
+// taken together, or null when they can.
+function credentialConflict(
+    basic: BasicCredentials | undefined,
+    bodyId: string | undefined,
+    bodySecret: string | undefined,
+): string | null {
+    if (!basic) return null;
+    // RFC 6749 §2.3: at most one authentication method per request.
+    if (bodySecret !== undefined) {
+        return "send client credentials in the Authorization header or the body, not both";
+    }
+    // A client_id in the body beside Basic is allowed (§3.2.1 lets any
+    // client identify itself that way), but it must name the same client.
+    if (
+        bodyId !== undefined &&
+        bodyId !== basic.id &&
+        bodyId !== basic.raw.id
+    ) {
+        return "client_id does not match the Authorization header";
+    }
+    return null;
+}
+
+// Every form the secret may have been sent in (see parseBasicAuth); matching
+// any one of them authenticates. Empty when no secret was sent: an empty Basic
+// password is "no secret", as some public clients send.
+function presentedSecrets(
+    basic: BasicCredentials | undefined,
+    bodySecret: string | undefined,
+): string[] {
+    if (basic) return [basic.secret, basic.raw.secret].filter(Boolean);
+    return bodySecret !== undefined ? [bodySecret] : [];
+}
+
+// Why the presented secrets do not authenticate this client, or null when
+// they do.
+function secretProblem(client: OAuthClient, secrets: string[]): string | null {
+    const sent = secrets.length > 0;
+    if (!client.legacy && client.authMethod === "none") {
+        return sent ? "a public client has no secret" : null;
+    }
+    if (!sent) {
+        // The legacy env client's secret is optional (it was handed to
+        // every caller, so it proves little), but a wrong one is refused.
+        return client.legacy ? null : "client authentication is required";
+    }
+    return secrets.some((s) => secretMatches(s, client.secretHash))
+        ? null
+        : "client authentication failed";
+}
+
 type ClientAuthResult =
     // `client` is null only when the caller sent no client credentials at
     // all and the grant allows that (a refresh with a null-client token).
@@ -684,6 +791,30 @@ function tokenNote(c: Context): TokenCallNote {
         tokenCallNotes.set(c, note);
     }
     return note;
+}
+
+// A 400 from /token (RFC 6749 §5.2).
+function tokenError(c: Context, error: string, description?: string): Response {
+    return c.json(
+        {
+            error,
+            ...(description ? { error_description: description } : {}),
+        },
+        400,
+    );
+}
+
+// RFC 8707: a resource sent to /token must be this server and, when the
+// authorization request named one, the same one.
+function resourceMatches(
+    resource: string,
+    authorizedResource: string | null,
+    baseUrl: string,
+): boolean {
+    if (!resourceAllowed(resource, baseUrl)) return false;
+    if (authorizedResource === null) return true;
+    const authorized = normalizeResource(authorizedResource);
+    return authorized === null || normalizeResource(resource) === authorized;
 }
 
 // grant_type as it may be logged: a value this server implements, or a fixed
@@ -839,39 +970,19 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
                 400,
             );
         };
-        if (
-            !Array.isArray(redirectUris) ||
-            redirectUris.length < 1 ||
-            redirectUris.length > MAX_REDIRECT_URIS
-        ) {
+        const redirectProblem = findRedirectProblem(redirectUris);
+        if (redirectProblem) {
             return invalidRedirect(
-                `redirect_uris must list 1 to ${MAX_REDIRECT_URIS} URIs`,
+                redirectProblem.description,
+                redirectProblem.uri,
             );
         }
-        for (const uri of redirectUris) {
-            if (typeof uri !== "string") {
-                return invalidRedirect("redirect_uris must be strings");
-            }
-            const parsed = parseRedirectUri(uri);
-            if (!parsed.ok) return invalidRedirect(parsed.reason, uri);
-        }
 
-        let grantTypes: string[] = [...GRANT_TYPES];
-        if (meta.grant_types !== undefined) {
-            if (
-                !Array.isArray(meta.grant_types) ||
-                meta.grant_types.length === 0 ||
-                !meta.grant_types.every(
-                    (g) =>
-                        typeof g === "string" &&
-                        (GRANT_TYPES as readonly string[]).includes(g),
-                )
-            ) {
-                return invalidMetadata(
-                    "grant_types may only contain authorization_code and refresh_token",
-                );
-            }
-            grantTypes = [...new Set(meta.grant_types as string[])];
+        const grantTypes = requestedGrantTypes(meta.grant_types);
+        if (!grantTypes) {
+            return invalidMetadata(
+                "grant_types may only contain authorization_code and refresh_token",
+            );
         }
 
         if (
@@ -885,19 +996,11 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
             return invalidMetadata('response_types must be ["code"]');
         }
 
-        // RFC 7591 §2: an omitted method means client_secret_basic.
-        let authMethod: TokenEndpointAuthMethod = "client_secret_basic";
-        if (meta.token_endpoint_auth_method !== undefined) {
-            const m = meta.token_endpoint_auth_method;
-            if (
-                typeof m !== "string" ||
-                !(TOKEN_ENDPOINT_AUTH_METHODS as readonly string[]).includes(m)
-            ) {
-                return invalidMetadata(
-                    "token_endpoint_auth_method must be none, client_secret_post or client_secret_basic",
-                );
-            }
-            authMethod = m as TokenEndpointAuthMethod;
+        const authMethod = requestedAuthMethod(meta.token_endpoint_auth_method);
+        if (!authMethod) {
+            return invalidMetadata(
+                "token_endpoint_auth_method must be none, client_secret_post or client_secret_basic",
+            );
         }
 
         const clientName =
@@ -1374,6 +1477,49 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
         }
     });
 
+    // A 401 invalid_client, with the id the caller claimed noted as it may be
+    // logged.
+    function invalidClient(
+        c: Context,
+        claimedId: string | undefined,
+        triedBasic: boolean,
+        description: string,
+    ): ClientAuthResult {
+        tokenNote(c).client =
+            legacy && claimedId === legacy.clientId
+                ? "legacy"
+                : logClientId(claimedId);
+        return {
+            ok: false,
+            response: c.json(
+                { error: "invalid_client", error_description: description },
+                401,
+                // RFC 6749 §5.2: a client that tried Basic is told which
+                // scheme to retry with.
+                triedBasic ? { "WWW-Authenticate": 'Basic realm="oauth"' } : {},
+            ),
+        };
+    }
+
+    // The client that credentials sent to /token name.
+    async function presentedClient(
+        basic: BasicCredentials | undefined,
+        bodyId: string | undefined,
+    ): Promise<OAuthClient | null> {
+        if (basic) {
+            const client = await store.getClient(basic.id);
+            if (client || basic.raw.id === basic.id) return client;
+            return store.getClient(basic.raw.id);
+        }
+        if (bodyId !== undefined) return store.getClient(bodyId);
+        // A secret with no client_id can only have been meant for the
+        // legacy client: before per-client registration it was the only
+        // client, and the /token code of that era accepted exactly this.
+        // Kept until the legacy client's sunset so a hand-configured
+        // integration isn't logged out at its next refresh.
+        return legacy;
+    }
+
     // Who is calling /token? RFC 6749 §2.3 client authentication, from the
     // form body (client_secret_post, or a bare client_id for a public client)
     // or an `Authorization: Basic` header (client_secret_basic).
@@ -1401,99 +1547,35 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
         required: boolean,
     ): Promise<ClientAuthResult> {
         const basic = parseBasicAuth(c.req.header("Authorization"));
-        const triedBasic = basic !== undefined;
-        const note = tokenNote(c);
-        const fail = (description: string): ClientAuthResult => {
-            // The id the caller claimed, as it may be logged.
-            const claimed = basic?.id ?? str(body.client_id);
-            note.client =
-                legacy && claimed === legacy.clientId
-                    ? "legacy"
-                    : logClientId(claimed);
-            return {
-                ok: false,
-                response: c.json(
-                    { error: "invalid_client", error_description: description },
-                    401,
-                    // RFC 6749 §5.2: a client that tried Basic is told which
-                    // scheme to retry with.
-                    triedBasic
-                        ? { "WWW-Authenticate": 'Basic realm="oauth"' }
-                        : {},
-                ),
-            };
-        };
+        const bodyId = str(body.client_id);
+        const fail = (description: string) =>
+            invalidClient(
+                c,
+                basic?.id ?? bodyId,
+                basic !== undefined,
+                description,
+            );
         if (basic === null) return fail("malformed Basic credentials");
 
-        const bodyId = str(body.client_id);
-        // An empty secret is no secret, in the body as in Basic below.
+        // An empty secret is no secret, in the body as in Basic.
         const bodySecret = str(body.client_secret) || undefined;
-        if (basic && bodySecret !== undefined) {
-            // RFC 6749 §2.3: at most one authentication method per request.
+        const conflict = credentialConflict(basic, bodyId, bodySecret);
+        if (conflict) {
             return {
                 ok: false,
-                response: c.json(
-                    {
-                        error: "invalid_request",
-                        error_description:
-                            "send client credentials in the Authorization header or the body, not both",
-                    },
-                    400,
-                ),
-            };
-        }
-        // A client_id in the body beside Basic is allowed (§3.2.1 lets any
-        // client identify itself that way), but it must name the same client.
-        if (
-            basic &&
-            bodyId !== undefined &&
-            bodyId !== basic.id &&
-            bodyId !== basic.raw.id
-        ) {
-            return {
-                ok: false,
-                response: c.json(
-                    {
-                        error: "invalid_request",
-                        error_description:
-                            "client_id does not match the Authorization header",
-                    },
-                    400,
-                ),
+                response: tokenError(c, "invalid_request", conflict),
             };
         }
 
-        // An empty Basic password is "no secret", as some public clients send.
-        const secret = basic ? basic.secret || undefined : bodySecret;
-        // Every form the secret may have been sent in (see parseBasicAuth);
-        // matching any one of them authenticates.
-        const secrets = basic
-            ? [basic.secret, basic.raw.secret].filter(Boolean)
-            : bodySecret !== undefined
-              ? [bodySecret]
-              : [];
-        const secretOk = (hash: string | null) =>
-            secrets.some((s) => secretMatches(s, hash));
-
-        let client: OAuthClient | null;
-        if (basic) {
-            client = await store.getClient(basic.id);
-            if (!client && basic.raw.id !== basic.id)
-                client = await store.getClient(basic.raw.id);
-        } else if (bodyId !== undefined) {
-            client = await store.getClient(bodyId);
-        } else if (secret !== undefined && legacy) {
-            // A secret with no client_id can only have been meant for the
-            // legacy client: before per-client registration it was the only
-            // client, and the /token code of that era accepted exactly this.
-            // Kept until the legacy client's sunset so a hand-configured
-            // integration isn't logged out at its next refresh.
-            client = legacy;
-        } else {
-            if (secret !== undefined) return fail("client_id is required");
-            if (required) return fail("client authentication is required");
-            return { ok: true, client: null };
+        const secrets = presentedSecrets(basic, bodySecret);
+        if (!basic && bodyId === undefined) {
+            if (secrets.length === 0) {
+                if (required) return fail("client authentication is required");
+                return { ok: true, client: null };
+            }
+            if (!legacy) return fail("client_id is required");
         }
+        const client = await presentedClient(basic, bodyId);
         if (!client) return fail("unknown client");
         // The health-sync client's codes are redeemed by its own server-side
         // callback (src/health-sync-routes.ts) straight from the store; it
@@ -1501,116 +1583,92 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
         // minted for it here. Checked before any code is consumed.
         if (client.firstParty) return fail("unknown client");
 
-        if (client.legacy) {
-            // The legacy env client's secret is optional (it was handed to
-            // every caller, so it proves little), but a wrong one is refused.
-            if (secret !== undefined && !secretOk(client.secretHash))
-                return fail("client authentication failed");
-        } else if (client.authMethod === "none") {
-            if (secret !== undefined)
-                return fail("a public client has no secret");
-        } else {
-            if (secret === undefined)
-                return fail("client authentication is required");
-            if (!secretOk(client.secretHash))
-                return fail("client authentication failed");
-        }
+        const problem = secretProblem(client, secrets);
+        if (problem) return fail(problem);
 
-        note.client = client.legacy ? "legacy" : client.clientId;
+        tokenNote(c).client = client.legacy ? "legacy" : client.clientId;
         // Fire-and-forget: last_used_at must never delay or fail /token.
         store.touchClient(client.clientId).catch(() => {});
         return { ok: true, client };
     }
 
-    // Token endpoint (RFC 6749 §3.2). Form-encoded, like every OAuth client
-    // sends it — /register is the JSON one; don't unify the parsers.
-    oauth.post("/token", async (c) => {
-        const body = (await c.req.parseBody()) as Record<string, unknown>;
-        const grantType = str(body.grant_type);
-        const note = tokenNote(c);
-        note.grant = grantForLog(grantType);
+    // Mints an access and refresh token for the user and answers with both.
+    async function issueTokens(
+        c: Context,
+        userId: string,
+        clientId: string | null,
+    ): Promise<Response> {
+        const accessToken = newOpaqueToken();
+        const refreshToken = newOpaqueToken();
+        await store.storeToken(accessToken, userId, ACCESS_TOKEN_TTL_SECONDS);
+        await store.storeRefreshToken(
+            refreshToken,
+            userId,
+            clientId,
+            REFRESH_TOKEN_TTL_SECONDS,
+        );
 
-        const tokenError = (
-            error: string,
-            description?: string,
-            status: 400 | 401 = 400,
-        ) =>
-            c.json(
-                {
-                    error,
-                    ...(description ? { error_description: description } : {}),
-                },
-                status,
+        return c.json({
+            access_token: accessToken,
+            token_type: "Bearer",
+            expires_in: ACCESS_TOKEN_TTL_SECONDS,
+            refresh_token: refreshToken,
+        });
+    }
+
+    async function refreshTokenGrant(
+        c: Context,
+        body: Record<string, unknown>,
+    ): Promise<Response> {
+        const refreshToken = str(body.refresh_token);
+        if (!refreshToken) {
+            return tokenError(
+                c,
+                "invalid_request",
+                "refresh_token is required",
             );
-
-        if (grantType === undefined) {
-            return tokenError("invalid_request", "grant_type is required");
         }
 
-        if (grantType === "refresh_token") {
-            const refreshToken = str(body.refresh_token);
-            if (!refreshToken) {
-                return tokenError(
-                    "invalid_request",
-                    "refresh_token is required",
-                );
-            }
+        // Authenticate before consuming, so a caller that fails client
+        // authentication can't burn someone's refresh token with it.
+        const auth = await authenticateClient(c, body, false);
+        if (!auth.ok) return auth.response;
 
-            // Authenticate before consuming, so a caller that fails client
-            // authentication can't burn someone's refresh token with it.
-            const auth = await authenticateClient(c, body, false);
-            if (!auth.ok) return auth.response;
-
-            const consumed = await store.consumeRefreshToken(refreshToken);
-            if (!consumed) {
-                return tokenError("invalid_grant");
-            }
-            // Bound to the client it was issued to. A null client is a token
-            // issued before refresh tokens carried one; it is accepted from any
-            // caller so nobody connected before this is logged out. A token
-            // presented by the wrong client stays consumed: someone else holds
-            // it, and the rightful client has to reconnect either way.
-            if (
-                consumed.clientId !== null &&
-                auth.client?.clientId !== consumed.clientId
-            ) {
-                note.reason = "refresh_client_mismatch";
-                return tokenError("invalid_grant");
-            }
-
-            const newAccessToken = newOpaqueToken();
-            const newRefreshToken = newOpaqueToken();
-            await store.storeToken(
-                newAccessToken,
-                consumed.userId,
-                ACCESS_TOKEN_TTL_SECONDS,
-            );
-            // Rotated, and returned in this same response (MCP spec: public
-            // clients' refresh tokens MUST rotate). A null-client token picks
-            // up the client that refreshed it, when that client identified
-            // itself.
-            await store.storeRefreshToken(
-                newRefreshToken,
-                consumed.userId,
-                consumed.clientId ?? auth.client?.clientId ?? null,
-                REFRESH_TOKEN_TTL_SECONDS,
-            );
-
-            return c.json({
-                access_token: newAccessToken,
-                token_type: "Bearer",
-                expires_in: ACCESS_TOKEN_TTL_SECONDS,
-                refresh_token: newRefreshToken,
-            });
+        const consumed = await store.consumeRefreshToken(refreshToken);
+        if (!consumed) {
+            return tokenError(c, "invalid_grant");
+        }
+        // Bound to the client it was issued to. A null client is a token
+        // issued before refresh tokens carried one; it is accepted from any
+        // caller so nobody connected before this is logged out. A token
+        // presented by the wrong client stays consumed: someone else holds
+        // it, and the rightful client has to reconnect either way.
+        if (
+            consumed.clientId !== null &&
+            auth.client?.clientId !== consumed.clientId
+        ) {
+            tokenNote(c).reason = "refresh_client_mismatch";
+            return tokenError(c, "invalid_grant");
         }
 
-        if (grantType !== "authorization_code") {
-            return tokenError("unsupported_grant_type");
-        }
+        // Rotated, and returned in this same response (MCP spec: public
+        // clients' refresh tokens MUST rotate). A null-client token picks
+        // up the client that refreshed it, when that client identified
+        // itself.
+        return issueTokens(
+            c,
+            consumed.userId,
+            consumed.clientId ?? auth.client?.clientId ?? null,
+        );
+    }
 
+    async function authorizationCodeGrant(
+        c: Context,
+        body: Record<string, unknown>,
+    ): Promise<Response> {
         const code = str(body.code);
         if (!code) {
-            return tokenError("invalid_request", "code is required");
+            return tokenError(c, "invalid_request", "code is required");
         }
 
         const auth = await authenticateClient(c, body, true);
@@ -1623,11 +1681,11 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
         // a guessed verifier or redirect.
         const authCodeData = await store.consumeAuthCode(code);
         if (!authCodeData) {
-            return tokenError("invalid_grant");
+            return tokenError(c, "invalid_grant");
         }
         const rejectGrant = (reason: string, description: string) => {
-            note.reason = reason;
-            return tokenError("invalid_grant", description);
+            tokenNote(c).reason = reason;
+            return tokenError(c, "invalid_grant", description);
         };
 
         // Bound to the client it was issued to. A null client_id is a code
@@ -1681,44 +1739,36 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
         // authorization request named one, the same one. Omitting it is fine
         // (§2.2: the token is then for what was authorized).
         const resource = str(body.resource);
-        if (resource !== undefined) {
-            const presented = normalizeResource(resource);
-            const authorized =
-                authCodeData.resource === null
-                    ? null
-                    : normalizeResource(authCodeData.resource);
-            if (
-                !resourceAllowed(resource, getBaseUrl(c)) ||
-                (authorized !== null && presented !== authorized)
-            ) {
-                return tokenError(
-                    "invalid_target",
-                    "resource does not match the authorization request",
-                );
-            }
+        if (
+            resource !== undefined &&
+            !resourceMatches(resource, authCodeData.resource, getBaseUrl(c))
+        ) {
+            return tokenError(
+                c,
+                "invalid_target",
+                "resource does not match the authorization request",
+            );
         }
 
         // Issue tokens linked to the authenticated user
-        const accessToken = newOpaqueToken();
-        const refreshToken = newOpaqueToken();
-        await store.storeToken(
-            accessToken,
-            authCodeData.user_id,
-            ACCESS_TOKEN_TTL_SECONDS,
-        );
-        await store.storeRefreshToken(
-            refreshToken,
-            authCodeData.user_id,
-            client.clientId,
-            REFRESH_TOKEN_TTL_SECONDS,
-        );
+        return issueTokens(c, authCodeData.user_id, client.clientId);
+    }
 
-        return c.json({
-            access_token: accessToken,
-            token_type: "Bearer",
-            expires_in: ACCESS_TOKEN_TTL_SECONDS,
-            refresh_token: refreshToken,
-        });
+    // Token endpoint (RFC 6749 §3.2). Form-encoded, like every OAuth client
+    // sends it — /register is the JSON one; don't unify the parsers.
+    oauth.post("/token", async (c) => {
+        const body = (await c.req.parseBody()) as Record<string, unknown>;
+        const grantType = str(body.grant_type);
+        tokenNote(c).grant = grantForLog(grantType);
+
+        if (grantType === undefined) {
+            return tokenError(c, "invalid_request", "grant_type is required");
+        }
+        if (grantType === "refresh_token") return refreshTokenGrant(c, body);
+        if (grantType === "authorization_code") {
+            return authorizationCodeGrant(c, body);
+        }
+        return tokenError(c, "unsupported_grant_type");
     });
 
     return oauth;

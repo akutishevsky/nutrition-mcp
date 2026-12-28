@@ -68,7 +68,9 @@ export async function insertWater(
             user_id: userId,
             amount_ml: input.amount_ml,
             logged_at: loggedAt,
-            notes: input.notes ?? null,
+            // The key above stays on the text as sent, so retries keep matching.
+            notes:
+                input.notes != null ? decodeEscapeSequences(input.notes) : null,
             idempotency_key: idempotencyKey,
         })
         .select()
@@ -253,7 +255,9 @@ export async function insertActiveCalories(
             kcal: input.kcal,
             credit_pct: input.credit_pct,
             logged_at: loggedAt,
-            notes: input.notes ?? null,
+            // The key above stays on the text as sent, so retries keep matching.
+            notes:
+                input.notes != null ? decodeEscapeSequences(input.notes) : null,
             idempotency_key: idempotencyKey,
         })
         .select()
@@ -458,7 +462,9 @@ export async function insertWeight(
             user_id: userId,
             weight_g: input.weight_g,
             logged_at: loggedAt,
-            notes: input.notes ?? null,
+            // The key above stays on the text as sent, so retries keep matching.
+            notes:
+                input.notes != null ? decodeEscapeSequences(input.notes) : null,
             idempotency_key: idempotencyKey,
         })
         .select()
@@ -689,8 +695,8 @@ export async function insertBodyMeasurement(
     // when omitted, this is the arrival time, so the derived key does not
     // survive a retry.
     const loggedAt = input.logged_at ?? new Date().toISOString();
-    // Decoded before hashing, unlike insertWeight/insertWater (issue #79),
-    // which will be aligned there.
+    // Decoded before hashing, unlike insertWeight/insertWater/insertActiveCalories,
+    // whose keys stay on the text as sent (issue #79).
     const notes =
         input.notes != null ? decodeEscapeSequences(input.notes) : undefined;
     const idempotencyKey =

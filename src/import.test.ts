@@ -612,6 +612,37 @@ test("validateRow rejects text that Postgres could not store", () => {
     if (!v.ok) expect(v.error.code).toBe("unstorable_text");
 });
 
+test("validateRow accepts emoji and refuses only an unpaired surrogate", () => {
+    const validate = (fields: Partial<ImportRow>) =>
+        validateRow(
+            row({ source_line: 2, ...fields }),
+            0,
+            { tz: TZ, nowMs: NOW },
+            undefined,
+        );
+    for (const text of [
+        "Pizza 🍕",
+        "👨‍👩‍👧 dinner 🇺🇦",
+        "Pizza \\ud83c\\udf55",
+        "Pizza \\u{1f355}",
+    ]) {
+        expect(validate({ description: text }).ok, text).toBe(true);
+        expect(validate({ notes: text }).ok, text).toBe(true);
+    }
+    for (const text of [
+        "Pizza \ud83c",
+        "\udf55 pizza",
+        "Pizza \\ud83c",
+        "\udf55\ud83c",
+    ]) {
+        for (const fields of [{ description: text }, { notes: text }]) {
+            const v = validate(fields);
+            expect(v.ok).toBe(false);
+            if (!v.ok) expect(v.error.code).toBe("unstorable_text");
+        }
+    }
+});
+
 test("validateRow does not pre-decode escape sequences", () => {
     // Decoding here would double-decode (insertMeal decodes too) and would
     // desynchronize the digest from what log_meal hashes for the same meal.

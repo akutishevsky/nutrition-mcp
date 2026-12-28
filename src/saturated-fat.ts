@@ -134,6 +134,34 @@ export function transFatExtra(
     }));
 }
 
+/** One total per local date. */
+function totalsByDate(
+    days: Record<string, Meal[]>,
+    total: (meals: Meal[]) => number | null,
+): Record<string, number | null> {
+    const out: Record<string, number | null> = {};
+    for (const [date, meals] of Object.entries(days)) out[date] = total(meals);
+    return out;
+}
+
+/** One value per meal id. */
+function valuesByMealId(
+    meals: readonly Meal[],
+    value: (m: Meal) => number | null,
+): Record<string, number | null> {
+    const out: Record<string, number | null> = {};
+    for (const m of meals) out[m.id] = value(m);
+    return out;
+}
+
+/** How many meals carry a positive value. */
+function countContributors(
+    meals: readonly Meal[],
+    value: (m: Meal) => number | null,
+): number {
+    return meals.filter((m) => (value(m) ?? 0) > 0).length;
+}
+
 export function buildSaturatedFatMeta(input: {
     goal: number | null | undefined;
     /** Meals grouped by local date. */
@@ -148,38 +176,23 @@ export function buildSaturatedFatMeta(input: {
     transExtra?: TransFatExtraRow[];
 }): SaturatedFatMeta {
     const meta: SaturatedFatMeta = { v: 1, goal: input.goal ?? null };
-    if (input.days) {
-        meta.days = {};
-        for (const [date, meals] of Object.entries(input.days)) {
-            meta.days[date] = daySaturatedFat(meals);
-        }
-    }
-    if (input.meals) {
-        meta.meals = {};
-        for (const m of input.meals) meta.meals[m.id] = roundedSaturatedFat(m);
-    }
-    if (input.contributorsOf) {
-        meta.contributors = input.contributorsOf.filter(
-            (m) => (roundedSaturatedFat(m) ?? 0) > 0,
-        ).length;
-    }
+    if (input.days) meta.days = totalsByDate(input.days, daySaturatedFat);
+    if (input.meals)
+        meta.meals = valuesByMealId(input.meals, roundedSaturatedFat);
+    if (input.contributorsOf)
+        meta.contributors = countContributors(
+            input.contributorsOf,
+            roundedSaturatedFat,
+        );
     if (input.extra) meta.extra = input.extra;
     const trans: TransFatMeta = {};
-    if (input.days) {
-        trans.days = {};
-        for (const [date, meals] of Object.entries(input.days)) {
-            trans.days[date] = dayTransFat(meals);
-        }
-    }
-    if (input.meals) {
-        trans.meals = {};
-        for (const m of input.meals) trans.meals[m.id] = roundedTransFat(m);
-    }
-    if (input.contributorsOf) {
-        trans.contributors = input.contributorsOf.filter(
-            (m) => (roundedTransFat(m) ?? 0) > 0,
-        ).length;
-    }
+    if (input.days) trans.days = totalsByDate(input.days, dayTransFat);
+    if (input.meals) trans.meals = valuesByMealId(input.meals, roundedTransFat);
+    if (input.contributorsOf)
+        trans.contributors = countContributors(
+            input.contributorsOf,
+            roundedTransFat,
+        );
     if (input.transExtra) trans.extra = input.transExtra;
     if (trans.days || trans.meals) meta.trans = trans;
     return meta;

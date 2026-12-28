@@ -1,3 +1,9 @@
+import {
+    REBALANCE_ACTION,
+    rebalanceSummary,
+    formatRebalanceGoals,
+    writeRebalance,
+} from "../rebalance.js";
 import { z } from "zod";
 import {
     activityByDate,
@@ -5,6 +11,7 @@ import {
     activityRangeLine,
     countedActivity,
     sumActivity,
+    type ActivityTotals,
 } from "../../activity.js";
 import { addedSugarExtra, buildAddedSugarMeta } from "../../added-sugar.js";
 import { withAnalytics } from "../../analytics.js";
@@ -15,6 +22,8 @@ import {
     mergeWeekdayGoals,
     scheduledColumns,
     type DailyGoalColumn,
+    type GoalSchedule,
+    type WeekdayGoals,
 } from "../../goals-history.js";
 import {
     dateDiffDays,
@@ -47,15 +56,23 @@ import {
     timezoneFromProfile,
     upsertNutritionGoals,
     type Meal,
+    type NutritionGoals,
+    type WaterEntry,
+    type WeightEntry,
 } from "../../supabase.js";
 import { dateInTz, todayInTz } from "../../tz.js";
-import { formatWeight, fromGrams, toGrams } from "../../units.js";
+import {
+    formatWeight,
+    fromGrams,
+    toGrams,
+    type WeightUnit,
+} from "../../units.js";
 import {
     GOAL_PROGRESS_WIDGET_URI,
     MAX_CALORIES,
     MAX_GOAL_G,
     MAX_GOAL_MG,
-    MAX_WEEKDAY_WATER_ML,
+    MAX_WATER_ML,
     SUMMARY_RANGE_MAX_DAYS,
     SUMMARY_WIDGET_URI,
 } from "../constants.js";
@@ -105,6 +122,7 @@ import {
     sumWater,
     topMealBreakdown,
     type DailyTotals,
+    type NutrientPresence,
 } from "../totals.js";
 
 const WEEKDAY_KEY = z.enum(["1", "2", "3", "4", "5", "6", "7"]);
@@ -127,12 +145,7 @@ const WEEKDAY_TARGETS = z.strictObject({
     daily_alcohol_g: limit(MAX_GOAL_G),
     daily_caffeine_mg: limit(MAX_GOAL_MG),
     daily_sodium_mg: limit(MAX_GOAL_MG),
-    daily_water_ml: z
-        .number()
-        .int()
-        .positive()
-        .max(MAX_WEEKDAY_WATER_ML)
-        .nullish(),
+    daily_water_ml: z.number().int().positive().max(MAX_WATER_ML).nullish(),
 } satisfies Record<DailyGoalColumn, z.ZodType>);
 
 // Two decimals, like the numeric goal columns, so a stored override and a
@@ -149,17 +162,244 @@ function roundTargets(
     );
 }
 
+/** A day's active-calories line on its own row, or nothing for a day without
+ *  activity. */
+function activityText(
+    totals: ActivityTotals | undefined,
+    intakeKcal: number | null,
+    goals: Pick<NutritionGoals, "daily_calories"> | null,
+): string {
+    if (!totals) return "";
+    return `\n${activityDayLine({
+        totals,
+        intakeKcal,
+        goalKcal: goals?.daily_calories ?? null,
+    })}`;
+}
+
+/** get_nutrition_summary's text for a range with no meals or water: that, and
+ *  whatever activity there was. */
+function emptySummaryText(
+    start: string,
+    end: string,
+    activitySections: string[],
+    activityNote: string,
+): string {
+    const emptyText = `No meals or water logged between ${start} and ${end}.`;
+    return activitySections.length > 0
+        ? `${emptyText}\n\n${activitySections.join("\n\n")}${activityNote}`
+        : emptyText;
+}
+
+/** get_nutrition_summary's text for one logged day: its heading, the totals
+ *  against that day's goals, and its activity. */
+function loggedDaySection(
+    day: {
+        date: string;
+        meals: Meal[];
+        totals: DailyTotals;
+        present: NutrientPresence;
+        activity: ActivityTotals | undefined;
+    },
+    goals: NutritionGoals | null,
+    alcohol: ToolContext["alcohol"],
+): string {
+    const { date, meals, totals, present, activity } = day;
+    const header = `## ${date} (${meals.length} meal${meals.length === 1 ? "" : "s"})`;
+    const activityLine = activityText(
+        activity,
+        meals.length > 0 ? totals.calories : null,
+        goals,
+    );
+    return `${header}\n${formatProgress(totals, goals, alcohol, present)}${activityLine}`;
+}
+
+/** The limit an average is read against: the mean over the same days when a
+ *  weekday overrides it. */
+function averageLimit(
+    goals: NutritionGoals | null,
+    schedule: GoalSchedule | undefined,
+    column: DailyGoalColumn,
+    dates: string[],
+): number | null {
+    const target = schedule?.target(column);
+    if (!target || !dates.length) return goals?.[column] ?? null;
+    const mean = averageTarget(dates, target, column);
+    if (mean == null) return null;
+    // At the precision the average beside it prints at.
+    return column.endsWith("_mg")
+        ? Math.round(mean)
+        : Math.round(mean * 10) / 10;
+}
+
+/** Meals and water by local date. Every date with either has an entry in
+ *  `byDate`, an empty one when only water was logged. */
+function groupByDate(
+    meals: Meal[],
+    water: WaterEntry[],
+    tz: string,
+): { byDate: Map<string, Meal[]>; waterByDate: Map<string, number> } {
+    const byDate = new Map<string, Meal[]>();
+    for (const meal of meals) {
+        const date = dateInTz(meal.logged_at, tz);
+        const existing = byDate.get(date) ?? [];
+        existing.push(meal);
+        byDate.set(date, existing);
+    }
+    const waterByDate = new Map<string, number>();
+    for (const entry of water) {
+        const date = dateInTz(entry.logged_at, tz);
+        waterByDate.set(date, (waterByDate.get(date) ?? 0) + entry.amount_ml);
+        if (!byDate.has(date)) byDate.set(date, []);
+    }
+    return { byDate, waterByDate };
+}
+
+type RecordedDays = ReturnType<typeof rangeAverages>["recordedDays"];
+
+const COVERAGE_LABELS: readonly (readonly [keyof RecordedDays, string])[] = [
+    ["fiber_g", "fiber"],
+    ["sugar_g", "sugar"],
+    ["added_sugar_g", "added sugar"],
+    ["saturated_fat_g", "saturated fat"],
+    ["alcohol_g", "alcohol"],
+    ["caffeine_mg", "caffeine"],
+    ["sodium_mg", "sodium"],
+];
+
+/** Don't pass a partial average off as a full one. Terse: only nutrients that
+ *  were recorded on SOME but not all of the logged days get a mention (none at
+ *  all is already silent, since those lines are suppressed per day). Alcohol
+ *  needs its opt-in; caffeine has none to check, only the data. */
+function partialCoverageNote(
+    recordedDays: RecordedDays,
+    loggedDays: number,
+    alcohol: ToolContext["alcohol"],
+): string {
+    const partial = COVERAGE_LABELS.filter(
+        ([nutrient]) =>
+            (nutrient !== "alcohol_g" || alcohol) &&
+            recordedDays[nutrient] > 0 &&
+            recordedDays[nutrient] < loggedDays,
+    ).map(([nutrient, label]) => `${label} ${recordedDays[nutrient]}`);
+    return partial.length
+        ? `\n\n(Averaged over the days that record each figure, not all ${loggedDays}: ${partial.join(", ")}.)`
+        : "";
+}
+
+/** The target weight set_nutrition_goals stores: the current one when omitted,
+ *  none when cleared. */
+async function targetWeightGrams(
+    userId: string,
+    target: number | null | undefined,
+    unit: WeightUnit | undefined,
+    existing: NutritionGoals | null,
+): Promise<number | null> {
+    if (target === undefined) return existing?.target_weight_g ?? null;
+    if (target === null) return null;
+    // Only demand a unit when actually writing a numeric target.
+    const writeUnit = await resolveWriteWeightUnit(userId, unit);
+    const grams = toGrams(target, writeUnit);
+    assertPlausibleWeight(grams, writeUnit);
+    return grams;
+}
+
+type DailyDefaults = Partial<Record<DailyGoalColumn, number | null>>;
+
+/** The daily defaults after a call: an omitted goal keeps its stored value, and
+ *  null clears one. */
+function mergeDailyGoals(
+    args: DailyDefaults,
+    existing: NutritionGoals | null,
+): Record<DailyGoalColumn, number | null> {
+    const merged = (column: DailyGoalColumn): number | null => {
+        const given = args[column];
+        return given === undefined ? (existing?.[column] ?? null) : given;
+    };
+    return {
+        daily_calories: merged("daily_calories"),
+        daily_protein_g: merged("daily_protein_g"),
+        daily_carbs_g: merged("daily_carbs_g"),
+        daily_fat_g: merged("daily_fat_g"),
+        daily_saturated_fat_g: merged("daily_saturated_fat_g"),
+        daily_fiber_g: merged("daily_fiber_g"),
+        daily_sugar_g: merged("daily_sugar_g"),
+        daily_added_sugar_g: merged("daily_added_sugar_g"),
+        daily_alcohol_g: merged("daily_alcohol_g"),
+        daily_caffeine_mg: merged("daily_caffeine_mg"),
+        daily_sodium_mg: merged("daily_sodium_mg"),
+        daily_water_ml: merged("daily_water_ml"),
+    };
+}
+
+/** A daily default as its column stores it: calories and water are integers. */
+function asStoredGoal(column: DailyGoalColumn, value: number): number {
+    return column === "daily_calories" || column === "daily_water_ml"
+        ? Math.round(value)
+        : round2(value);
+}
+
+/** The goals a weekday overrides that have no daily default. An override is the
+ *  exception to a default, so it needs one: judged as the column will store it. */
+function columnsWithoutDefault(
+    schedule: WeekdayGoals | null,
+    defaults: DailyDefaults,
+): DailyGoalColumn[] {
+    return [...scheduledColumns({ weekday_goals: schedule })].filter(
+        (column) => {
+            const value = defaults[column];
+            return !isActiveGoal(
+                column,
+                value == null ? null : asStoredGoal(column, value),
+            );
+        },
+    );
+}
+
+/** get_goal_progress's weight line: the latest weight against the target, or
+ *  whichever of the two there is. */
+function weightText(
+    latest: WeightEntry | null,
+    targetG: number | null,
+    unit: WeightUnit,
+    tz: string,
+): string {
+    if (!latest)
+        return targetG === null
+            ? ""
+            : `\nWeight: no entries yet (target ${formatWeight(targetG, unit)}). The user can log one with log_weight.`;
+    const loggedOn = dateInTz(latest.logged_at, tz);
+    const current = formatWeight(latest.weight_g, unit);
+    if (targetG === null)
+        return `\nWeight: ${current} (last logged ${loggedOn})`;
+    const delta = latest.weight_g - targetG;
+    const remaining = fromGrams(Math.abs(delta), unit);
+    const goalStr =
+        remaining === 0
+            ? "at target"
+            : `${remaining} ${unit} ${delta > 0 ? "to lose" : "to gain"}`;
+    return `\nWeight: ${current} / ${formatWeight(targetG, unit)} target (${goalStr}, last logged ${loggedOn})`;
+}
+
+/** The same weight metric for the goal-progress widget, in display units; null
+ *  with neither a weight nor a target. */
+function weightPayloadOf(
+    latest: WeightEntry | null,
+    targetG: number | null,
+    unit: WeightUnit,
+    tz: string,
+) {
+    if (!latest && targetG === null) return null;
+    return {
+        current: latest ? fromGrams(latest.weight_g, unit) : null,
+        target: targetG === null ? null : fromGrams(targetG, unit),
+        unit,
+        logged_on: latest ? dateInTz(latest.logged_at, tz) : null,
+    };
+}
+
 export function registerGoalsTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, alcohol, analytics, uiMeta, withWidgetPrefs } = ctx;
     server.registerTool(
         "get_nutrition_summary",
         {
@@ -278,6 +518,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                   currentGoals,
                                   tz,
                                   start_date,
+                                  undefined,
+                                  end_date,
                               );
                     const goals =
                         start_date === end_date
@@ -291,22 +533,6 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             : currentGoals;
                     const goalsOn = (date: string) =>
                         goals && { ...goals, ...schedule?.on(date) };
-                    // The limit an average is read against: the mean over the
-                    // same days when a weekday overrides it.
-                    const averageLimit = (
-                        column: DailyGoalColumn,
-                        dates: string[],
-                    ): number | null => {
-                        const target = schedule?.target(column);
-                        if (!target || !dates.length)
-                            return goals?.[column] ?? null;
-                        const mean = averageTarget(dates, target, column);
-                        if (mean == null) return null;
-                        // At the precision the average beside it prints at.
-                        return column.endsWith("_mg")
-                            ? Math.round(mean)
-                            : Math.round(mean * 10) / 10;
-                    };
                     const activityByDay = activityByDate(activity, tz);
                     const goalsPayload = goalsPayloadOf(goals, alcohol);
 
@@ -315,17 +541,12 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     // active calories existed. Activity-only days get a text
                     // section (and the range activity line), not a day entry.
                     const activityOnlySection = (date: string): string => {
-                        const dayActivity = activityByDay.get(date);
-                        return `## ${date} (0 meals)${
-                            dayActivity
-                                ? `\n${activityDayLine({
-                                      totals: dayActivity,
-                                      intakeKcal: null,
-                                      goalKcal:
-                                          goalsOn(date)?.daily_calories ?? null,
-                                  })}`
-                                : ""
-                        }`;
+                        const line = activityText(
+                            activityByDay.get(date),
+                            null,
+                            goalsOn(date),
+                        );
+                        return `## ${date} (0 meals)${line}`;
                     };
                     // Across a range, the window's activity totals and the daily
                     // average; a single day already has its own line above.
@@ -338,17 +559,30 @@ export function registerGoalsTools(ctx: ToolContext): void {
                               })}`
                             : "";
 
+                    const plan = await rebalanceSummary(
+                        userId,
+                        currentGoals,
+                        tz,
+                        start_date,
+                        start_date === end_date && (ctx.canSetGoals ?? true),
+                        sumMeals(meals).calories,
+                        activityByDay.get(start_date)?.credited_kcal ?? 0,
+                    );
                     if (meals.length === 0 && water.length === 0) {
-                        const activityDates = [...activityByDay.keys()].sort();
-                        const emptyText = `No meals or water logged between ${start_date} and ${end_date}.`;
+                        const activitySections = [...activityByDay.keys()]
+                            .sort()
+                            .map(activityOnlySection);
                         return {
                             content: [
                                 {
                                     type: "text",
                                     text:
-                                        activityDates.length > 0
-                                            ? `${emptyText}\n\n${activityDates.map(activityOnlySection).join("\n\n")}${activityNote}`
-                                            : emptyText,
+                                        emptySummaryText(
+                                            start_date,
+                                            end_date,
+                                            activitySections,
+                                            activityNote,
+                                        ) + plan.text,
                                 },
                             ],
                             structuredContent: {
@@ -376,6 +610,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 meals: [],
                             },
                             _meta: {
+                                ...plan.meta,
                                 [MEAL_CONTRIBUTORS_META_KEY]:
                                     emptyMealContributors(alcohol),
                                 [ADDED_SUGAR_META_KEY]: buildAddedSugarMeta({
@@ -408,22 +643,11 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     }
 
                     // Group by date (local to user timezone)
-                    const byDate = new Map<string, Meal[]>();
-                    for (const meal of meals) {
-                        const date = dateInTz(meal.logged_at, tz);
-                        const existing = byDate.get(date) ?? [];
-                        existing.push(meal);
-                        byDate.set(date, existing);
-                    }
-                    const waterByDate = new Map<string, number>();
-                    for (const entry of water) {
-                        const date = dateInTz(entry.logged_at, tz);
-                        waterByDate.set(
-                            date,
-                            (waterByDate.get(date) ?? 0) + entry.amount_ml,
-                        );
-                        if (!byDate.has(date)) byDate.set(date, []);
-                    }
+                    const { byDate, waterByDate } = groupByDate(
+                        meals,
+                        water,
+                        tz,
+                    );
                     const sections: string[] = [];
                     const days: Array<
                         ReturnType<typeof totalsPayloadOf> & {
@@ -452,21 +676,18 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         // pre-feature day neither prints "Fiber: 0g" nor drags
                         // the range average down towards zero.
                         const present = nutrientPresence(dateMeals);
-                        const header = `## ${date} (${dateMeals.length} meal${dateMeals.length === 1 ? "" : "s"})`;
-                        const dayActivity = activityByDay.get(date);
-                        const activityText = dayActivity
-                            ? `\n${activityDayLine({
-                                  totals: dayActivity,
-                                  intakeKcal:
-                                      dateMeals.length > 0
-                                          ? totals.calories
-                                          : null,
-                                  goalKcal:
-                                      goalsOn(date)?.daily_calories ?? null,
-                              })}`
-                            : "";
                         sections.push(
-                            `${header}\n${formatProgress(totals, goalsOn(date), alcohol, present)}${activityText}`,
+                            loggedDaySection(
+                                {
+                                    date,
+                                    meals: dateMeals,
+                                    totals,
+                                    present,
+                                    activity: activityByDay.get(date),
+                                },
+                                goalsOn(date),
+                                alcohol,
+                            ),
                         );
                         days.push({
                             date,
@@ -494,45 +715,6 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         recordedDays.caffeine_mg > 0,
                     );
 
-                    // Don't pass a partial average off as a full one. Terse:
-                    // only nutrients that were recorded on SOME but not all of
-                    // the logged days get a mention (none at all is already
-                    // silent, since those lines are suppressed per day).
-                    const partial = [
-                        recordedDays.fiber_g > 0 &&
-                        recordedDays.fiber_g < days.length
-                            ? `fiber ${recordedDays.fiber_g}`
-                            : null,
-                        recordedDays.sugar_g > 0 &&
-                        recordedDays.sugar_g < days.length
-                            ? `sugar ${recordedDays.sugar_g}`
-                            : null,
-                        recordedDays.added_sugar_g > 0 &&
-                        recordedDays.added_sugar_g < days.length
-                            ? `added sugar ${recordedDays.added_sugar_g}`
-                            : null,
-                        recordedDays.saturated_fat_g > 0 &&
-                        recordedDays.saturated_fat_g < days.length
-                            ? `saturated fat ${recordedDays.saturated_fat_g}`
-                            : null,
-                        alcohol &&
-                        recordedDays.alcohol_g > 0 &&
-                        recordedDays.alcohol_g < days.length
-                            ? `alcohol ${recordedDays.alcohol_g}`
-                            : null,
-                        // Unconditional: no opt-in to check, only the data.
-                        recordedDays.caffeine_mg > 0 &&
-                        recordedDays.caffeine_mg < days.length
-                            ? `caffeine ${recordedDays.caffeine_mg}`
-                            : null,
-                        recordedDays.sodium_mg > 0 &&
-                        recordedDays.sodium_mg < days.length
-                            ? `sodium ${recordedDays.sodium_mg}`
-                            : null,
-                    ].filter((s): s is string => s !== null);
-                    const coverageNote = partial.length
-                        ? `\n\n(Averaged over the days that record each figure, not all ${days.length}: ${partial.join(", ")}.)`
-                        : "";
                     // Added sugar does not rank rows of its own: that would
                     // change structuredContent.meals for every host, _meta or
                     // not. Its list draws from the kept rows that carry a
@@ -563,6 +745,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             recordedDays.added_sugar_g,
                             days.length,
                             averageLimit(
+                                goals,
+                                schedule,
                                 "daily_added_sugar_g",
                                 datesWith("added_sugar_g"),
                             ),
@@ -573,6 +757,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             recordedDays.saturated_fat_g,
                             days.length,
                             averageLimit(
+                                goals,
+                                schedule,
                                 "daily_saturated_fat_g",
                                 datesWith("saturated_fat_g"),
                             ),
@@ -584,12 +770,18 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             recordedDays.sodium_mg,
                             days.length,
                             averageLimit(
+                                goals,
+                                schedule,
                                 "daily_sodium_mg",
                                 datesWith("sodium_mg"),
                             ),
                             " mg",
                         ) +
-                        coverageNote +
+                        partialCoverageNote(
+                            recordedDays,
+                            days.length,
+                            alcohol,
+                        ) +
                         loggedDayAverageNote(days.length, daysInRange) +
                         (goals
                             ? ""
@@ -602,7 +794,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                                 text:
                                     sections.join("\n\n") +
                                     activityNote +
-                                    footer,
+                                    footer +
+                                    plan.text,
                             },
                         ],
                         structuredContent: {
@@ -627,6 +820,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                             meals: breakdown.meals,
                         },
                         _meta: {
+                            ...plan.meta,
                             ...goalTargetsMeta(
                                 days.map((day) => day.date),
                                 schedule,
@@ -708,20 +902,21 @@ export function registerGoalsTools(ctx: ToolContext): void {
         {
             title: "Set Nutrition Goals",
             description:
-                "Set the user's daily calorie and macro targets, optionally with different targets on some weekdays, and optionally a target body weight. Pass only the fields you want to update — omitted fields keep their previous value. Pass null explicitly to clear a target. Calories, protein, carbs, fat, fiber and water are targets to REACH; total sugar, added sugar, alcohol and caffeine are limits to STAY UNDER, and progress against them is worded accordingly. Every gram target is in grams and the caffeine limit is in MILLIGRAMS. For a limit, 0 is a real value meaning 'none at all' rather than 'unset'. Targets are the user's own choice; this server does not provide medical or dietary advice.",
+                "Set the user's daily calorie and macro targets, optionally with different targets on some weekdays, and optionally a target body weight. The separate `rebalance` field manages optional weekly previews and temporary calorie reductions on specific dates, leaving the recurring targets unchanged. Pass only the fields you want to update — omitted fields keep their previous value. Pass null explicitly to clear a target. Calories, protein, carbs, fat, fiber and water are targets to REACH; total sugar, added sugar, alcohol and caffeine are limits to STAY UNDER, and progress against them is worded accordingly. Every gram target is in grams and the caffeine limit is in MILLIGRAMS. For a limit, 0 is a real value meaning 'none at all' rather than 'unset'. Targets are the user's own choice; this server does not provide medical or dietary advice.",
             annotations: {
                 title: "Set Nutrition Goals",
                 readOnlyHint: false,
                 // Overwrites a stored record with no undo — "false" would mean
                 // "only additive updates", which this is not.
                 destructiveHint: true,
-                idempotentHint: true,
+                idempotentHint: false,
                 openWorldHint: false,
             },
             inputSchema: z.object({
                 // Bounded in the schema for the same reason as log_meal, with
                 // the gram ceiling set by the numeric(6,2) goal columns rather
                 // than by what a plausible meal carries.
+                rebalance: REBALANCE_ACTION.optional(),
                 weekday_goals: z
                     .partialRecord(WEEKDAY_KEY, WEEKDAY_TARGETS.nullable())
                     .nullable()
@@ -864,6 +1059,8 @@ export function registerGoalsTools(ctx: ToolContext): void {
                 daily_water_ml: blankStringAsAbsent(
                     z.coerce
                         .number()
+                        .min(0)
+                        .max(MAX_WATER_ML)
                         .nullable()
                         .optional()
                         .describe(
@@ -896,23 +1093,25 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         getNutritionGoals(userId),
                         getPreferredWeightUnit(userId),
                     ]);
-                    // Only demand a unit when actually writing a numeric target.
-                    let target_weight_g: number | null;
-                    if (args.target_weight === undefined) {
-                        target_weight_g = existing?.target_weight_g ?? null;
-                    } else if (args.target_weight === null) {
-                        target_weight_g = null;
-                    } else {
-                        const writeUnit = await resolveWriteWeightUnit(
-                            userId,
-                            args.unit,
-                        );
-                        target_weight_g = toGrams(
-                            args.target_weight,
-                            writeUnit,
-                        );
-                        assertPlausibleWeight(target_weight_g, writeUnit);
+                    if (args.rebalance) {
+                        if (
+                            Object.entries(args).some(
+                                ([key, value]) =>
+                                    key !== "rebalance" && value !== undefined,
+                            )
+                        )
+                            throw new ToolError(
+                                "Calorie plans are separate from recurring goal edits. Nothing was saved.",
+                                { category: "calorie_plan_refused" },
+                            );
+                        return writeRebalance(userId, existing, args.rebalance);
                     }
+                    const target_weight_g = await targetWeightGrams(
+                        userId,
+                        args.target_weight,
+                        args.unit,
+                        existing,
+                    );
                     const displayUnit = args.unit ?? preferredUnit ?? "kg";
                     const { schedule, conflicts } = mergeWeekdayGoals(
                         existing?.weekday_goals,
@@ -933,72 +1132,10 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         );
                     const merged = {
                         weekday_goals: schedule,
-                        daily_calories:
-                            args.daily_calories === undefined
-                                ? (existing?.daily_calories ?? null)
-                                : args.daily_calories,
-                        daily_protein_g:
-                            args.daily_protein_g === undefined
-                                ? (existing?.daily_protein_g ?? null)
-                                : args.daily_protein_g,
-                        daily_carbs_g:
-                            args.daily_carbs_g === undefined
-                                ? (existing?.daily_carbs_g ?? null)
-                                : args.daily_carbs_g,
-                        daily_fat_g:
-                            args.daily_fat_g === undefined
-                                ? (existing?.daily_fat_g ?? null)
-                                : args.daily_fat_g,
-                        daily_saturated_fat_g:
-                            args.daily_saturated_fat_g === undefined
-                                ? (existing?.daily_saturated_fat_g ?? null)
-                                : args.daily_saturated_fat_g,
-                        daily_fiber_g:
-                            args.daily_fiber_g === undefined
-                                ? (existing?.daily_fiber_g ?? null)
-                                : args.daily_fiber_g,
-                        daily_sugar_g:
-                            args.daily_sugar_g === undefined
-                                ? (existing?.daily_sugar_g ?? null)
-                                : args.daily_sugar_g,
-                        daily_added_sugar_g:
-                            args.daily_added_sugar_g === undefined
-                                ? (existing?.daily_added_sugar_g ?? null)
-                                : args.daily_added_sugar_g,
-                        daily_alcohol_g:
-                            args.daily_alcohol_g === undefined
-                                ? (existing?.daily_alcohol_g ?? null)
-                                : args.daily_alcohol_g,
-                        daily_caffeine_mg:
-                            args.daily_caffeine_mg === undefined
-                                ? (existing?.daily_caffeine_mg ?? null)
-                                : args.daily_caffeine_mg,
-                        daily_sodium_mg:
-                            args.daily_sodium_mg === undefined
-                                ? (existing?.daily_sodium_mg ?? null)
-                                : args.daily_sodium_mg,
-                        daily_water_ml:
-                            args.daily_water_ml === undefined
-                                ? (existing?.daily_water_ml ?? null)
-                                : args.daily_water_ml,
+                        ...mergeDailyGoals(args, existing),
                         target_weight_g,
                     };
-                    // An override is the exception to a default, so it needs one:
-                    // judged as the column will store it.
-                    const missing = [
-                        ...scheduledColumns({ weekday_goals: schedule }),
-                    ].filter((column) => {
-                        const value = merged[column];
-                        return !isActiveGoal(
-                            column,
-                            value == null
-                                ? null
-                                : column === "daily_calories" ||
-                                    column === "daily_water_ml"
-                                  ? Math.round(value)
-                                  : round2(value),
-                        );
-                    });
+                    const missing = columnsWithoutDefault(schedule, merged);
                     if (missing.length)
                         throw new ToolError(
                             `Weekday targets require a daily default for the same goal, and there is none for ${missing.join(", ")}. Setting a goal to null under its weekday in weekday_goals clears that override. Nothing was saved.`,
@@ -1034,7 +1171,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
         {
             title: "Get Nutrition Goals",
             description:
-                "Get the user's current daily calorie and macro targets.",
+                "Get the user's current daily calorie and macro targets, plus any temporary calorie reductions active from today on.",
             annotations: {
                 title: "Get Nutrition Goals",
                 readOnlyHint: true,
@@ -1055,7 +1192,14 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         content: [
                             {
                                 type: "text",
-                                text: formatGoals(goals, unit ?? "kg", alcohol),
+                                text:
+                                    formatGoals(goals, unit ?? "kg", alcohol) +
+                                    (goals?.rebalance
+                                        ? formatRebalanceGoals(
+                                              goals,
+                                              await getUserTimezone(userId),
+                                          )
+                                        : ""),
                             },
                         ],
                     };
@@ -1159,35 +1303,20 @@ export function registerGoalsTools(ctx: ToolContext): void {
                     );
                     // One line for the day's activity, beside intake and the
                     // goal; absent when the day has none.
-                    const activityText =
-                        activity.length > 0
-                            ? `\n${activityDayLine({
-                                  totals: sumActivity(activity),
-                                  intakeKcal:
-                                      meals.length > 0 ? totals.calories : null,
-                                  goalKcal: goals?.daily_calories ?? null,
-                              })}`
-                            : "";
+                    const activityLine = activityText(
+                        activity.length > 0 ? sumActivity(activity) : undefined,
+                        meals.length > 0 ? totals.calories : null,
+                        goals,
+                    );
 
                     // Weight is a standing metric (latest overall), not per-date.
-                    let weightLine = "";
-                    if (latestWeight) {
-                        const loggedOn = dateInTz(latestWeight.logged_at, tz);
-                        if (goals?.target_weight_g != null) {
-                            const delta =
-                                latestWeight.weight_g - goals.target_weight_g;
-                            const remaining = fromGrams(Math.abs(delta), unit);
-                            const goalStr =
-                                remaining === 0
-                                    ? "at target"
-                                    : `${remaining} ${unit} ${delta > 0 ? "to lose" : "to gain"}`;
-                            weightLine = `\nWeight: ${formatWeight(latestWeight.weight_g, unit)} / ${formatWeight(goals.target_weight_g, unit)} target (${goalStr}, last logged ${loggedOn})`;
-                        } else {
-                            weightLine = `\nWeight: ${formatWeight(latestWeight.weight_g, unit)} (last logged ${loggedOn})`;
-                        }
-                    } else if (goals?.target_weight_g != null) {
-                        weightLine = `\nWeight: no entries yet (target ${formatWeight(goals.target_weight_g, unit)}). The user can log one with log_weight.`;
-                    }
+                    const targetWeightG = goals?.target_weight_g ?? null;
+                    const weightLine = weightText(
+                        latestWeight,
+                        targetWeightG,
+                        unit,
+                        tz,
+                    );
 
                     const footer = goals
                         ? ""
@@ -1202,25 +1331,12 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         alcohol,
                         present.caffeine_mg,
                     );
-                    const weightPayload =
-                        latestWeight || goals?.target_weight_g != null
-                            ? {
-                                  current: latestWeight
-                                      ? fromGrams(latestWeight.weight_g, unit)
-                                      : null,
-                                  target:
-                                      goals?.target_weight_g != null
-                                          ? fromGrams(
-                                                goals.target_weight_g,
-                                                unit,
-                                            )
-                                          : null,
-                                  unit,
-                                  logged_on: latestWeight
-                                      ? dateInTz(latestWeight.logged_at, tz)
-                                      : null,
-                              }
-                            : null;
+                    const weightPayload = weightPayloadOf(
+                        latestWeight,
+                        targetWeightG,
+                        unit,
+                        tz,
+                    );
 
                     // Independent reads, so in parallel. Today's items are
                     // read once and shared: both entries await this promise
@@ -1250,7 +1366,7 @@ export function registerGoalsTools(ctx: ToolContext): void {
                         content: [
                             {
                                 type: "text",
-                                text: `${header}\n${body}${activityText}${weightLine}${footer}`,
+                                text: `${header}\n${body}${activityLine}${weightLine}${footer}`,
                             },
                         ],
                         structuredContent: {

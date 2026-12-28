@@ -10,6 +10,11 @@ import {
     createSupabaseHealthActivityLinkStore,
     createSupabaseHealthSyncStore,
 } from "../../health-sync-store.js";
+import {
+    MAX_PINNED_METRICS,
+    PINNED_METRICS,
+    pinnedMetricNames,
+} from "../../pinned-metrics.js";
 import { LOCALE_NAMES, SITE_LOCALES, type SiteLocale } from "../../routes.js";
 import {
     alcoholTrackingEnabledFromProfile,
@@ -17,6 +22,7 @@ import {
     getPartner,
     getProfile,
     localeFromProfile,
+    pinnedMetricsFromProfile,
     preferredDrinkUnitFromProfile,
     preferredLengthUnitFromProfile,
     preferredWeightUnitFromProfile,
@@ -24,6 +30,7 @@ import {
     upsertProfile,
     widgetsEnabledFromProfile,
     widgetsExpandedFromProfile,
+    type Profile,
 } from "../../supabase.js";
 import { dateInTz, todayInTz, validateTz } from "../../tz.js";
 import { PARTNER_PAGE_URL } from "../constants.js";
@@ -37,23 +44,61 @@ import {
 import { quoted } from "../partner.js";
 import { activityCreditLine } from "../totals.js";
 
+/** What set_widget_display says about the pins it saved, with the settings that
+ *  keep them from being seen. */
+function pinnedMetricsLines(profile: Profile): string[] {
+    const lines: string[] = [];
+    const pinned = pinnedMetricsFromProfile(profile);
+    lines.push(
+        pinned.length > 0
+            ? `Pinned under the calorie gauge on the meal card, from the next meal logged or edited: ${pinnedMetricNames(pinned)}.`
+            : "Nothing is pinned on the meal card any more; it shows the calorie gauge alone, from the next meal logged or edited.",
+    );
+    if (
+        pinned.includes("alcohol") &&
+        !alcoholTrackingEnabledFromProfile(profile)
+    )
+        lines.push(
+            "Alcohol stays hidden there while alcohol tracking is off (set_alcohol_tracking).",
+        );
+    if (!widgetsEnabledFromProfile(profile))
+        lines.push(
+            "Widgets are turned off at the moment, so no card is shown.",
+        );
+    return lines;
+}
+
+/** set_widget_display's result: a sentence for each setting the call gave. */
+function widgetDisplayLines(
+    profile: Profile,
+    given: { enabled?: boolean; expanded?: boolean; pinned_metrics?: unknown },
+): string[] {
+    const lines: string[] = [];
+    if (given.enabled !== undefined)
+        lines.push(
+            profile.widgets_enabled
+                ? "Widgets enabled. Supported tools will show a visual widget alongside their text in new conversations."
+                : "Widgets disabled. Supported tools will return text and data only, with no widget, in new conversations.",
+        );
+    if (given.expanded !== undefined)
+        lines.push(
+            widgetsExpandedFromProfile(profile)
+                ? "Widgets will open expanded, with their detail already shown, from the next widget on."
+                : "Widgets will open collapsed, from the next widget on.",
+        );
+    if (given.pinned_metrics !== undefined)
+        lines.push(...pinnedMetricsLines(profile));
+    return lines;
+}
+
 export function registerProfileTools(ctx: ToolContext): void {
-    const {
-        server,
-        userId,
-        widgetsEnabled,
-        alcohol,
-        analytics,
-        usdaOverrides,
-        uiMeta,
-        withWidgetPrefs,
-    } = ctx;
+    const { server, userId, analytics } = ctx;
     server.registerTool(
         "set_widget_display",
         {
             title: "Set Widget Display",
             description:
-                "Turns the in-chat visual widgets (nutrition dashboard, goal progress, meal-logged rings, trends, weight charts) on or off, and sets whether they open expanded, with their Show more detail already open, or collapsed. When disabled, the same tools still return their full text and data — just no rendered widget. Widgets are enabled and collapsed by default. Either field can be given alone; an omitted one keeps its current value. Note: hosts read the widget list when a session connects, so turning widgets on or off takes effect in new conversations, and an already-open chat may keep showing widgets until it reconnects; the expanded choice applies from the next widget shown.",
+                "Turns the in-chat visual widgets (nutrition dashboard, goal progress, meal-logged rings, trends, weight charts) on or off, and sets whether they open expanded, with their Show more detail already open, or collapsed. It also sets which nutrients are pinned on the card shown after a meal is logged or edited, as cards under its calorie gauge. When disabled, the same tools still return their full text and data — just no rendered widget. Widgets are enabled and collapsed by default, with nothing pinned. Any field can be given alone; an omitted one keeps its current value. Note: hosts read the widget list when a session connects, so turning widgets on or off takes effect in new conversations, and an already-open chat may keep showing widgets until it reconnects; the expanded and pinned choices apply from the next widget shown.",
             annotations: {
                 title: "Set Widget Display",
                 readOnlyHint: false,
@@ -74,17 +119,28 @@ export function registerProfileTools(ctx: ToolContext): void {
                     .describe(
                         "true to open widgets with their detail (Show more) already expanded, false to open them collapsed (default). Omit to leave it unchanged.",
                     ),
+                pinned_metrics: z
+                    .array(z.enum(PINNED_METRICS))
+                    .max(MAX_PINNED_METRICS)
+                    .optional()
+                    .describe(
+                        `Nutrients always shown under the calorie gauge on the meal-logged card, at most ${MAX_PINNED_METRICS}, in display order. The list replaces the current one; an empty list removes every pin. Calories is always shown and is not a value here. Omit to leave it unchanged.`,
+                    ),
             }),
         },
-        async ({ enabled, expanded }) => {
+        async ({ enabled, expanded, pinned_metrics }) => {
             return withAnalytics(
                 "set_widget_display",
                 async () => {
                     // Refused in the handler, not with a Zod refine, so the
                     // caller gets this sentence instead of a schema error.
-                    if (enabled === undefined && expanded === undefined)
+                    if (
+                        enabled === undefined &&
+                        expanded === undefined &&
+                        pinned_metrics === undefined
+                    )
                         throw new ToolError(
-                            "Nothing to change: give enabled, expanded or both.",
+                            "Nothing to change: give enabled, expanded or pinned_metrics.",
                         );
                     const profile = await upsertProfile(userId, {
                         ...(enabled !== undefined
@@ -93,25 +149,19 @@ export function registerProfileTools(ctx: ToolContext): void {
                         ...(expanded !== undefined
                             ? { widgets_expanded: expanded }
                             : {}),
+                        ...(pinned_metrics !== undefined
+                            ? { pinned_metrics: [...new Set(pinned_metrics)] }
+                            : {}),
                     });
-                    const lines: string[] = [];
-                    if (enabled !== undefined)
-                        lines.push(
-                            profile.widgets_enabled
-                                ? "Widgets enabled. Supported tools will show a visual widget alongside their text in new conversations."
-                                : "Widgets disabled. Supported tools will return text and data only, with no widget, in new conversations.",
-                        );
-                    if (expanded !== undefined)
-                        lines.push(
-                            widgetsExpandedFromProfile(profile)
-                                ? "Widgets will open expanded, with their detail already shown, from the next widget on."
-                                : "Widgets will open collapsed, from the next widget on.",
-                        );
                     return {
                         content: [
                             {
                                 type: "text",
-                                text: lines.join(" "),
+                                text: widgetDisplayLines(profile, {
+                                    enabled,
+                                    expanded,
+                                    pinned_metrics,
+                                }).join(" "),
                             },
                         ],
                     };
@@ -195,7 +245,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         {
             title: "Export All Data",
             description:
-                "Export EVERYTHING this server stores about the user — meals with their ingredients and the source of each nutrient value (a food record, a value the user gave, or an estimate), saved meals with their ingredients, the meal plan (planned meals with their ingredients), the meal-planning partner connection, water, active calories, weight, body measurements, sleep, nutrition goals and every dated change to them, profile settings, the sign-in account (email, sign-in methods and dates), tool-usage telemetry, the AI-app connections (OAuth grants, without the tokens) and the Apple Health sync connection with its 8-day record of what was sent — as a single ZIP archive (meals.csv, meal_items.csv, saved_meals.csv, saved_meal_items.csv, planned_meals.csv, planned_meal_items.csv, partner.csv, water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv, profile.csv, account.csv, telemetry.csv, connections.csv, health_sync.csv, plus a README.txt describing the columns, the units they are in, and what is not included) and return a private, time-limited download link (valid 60 minutes). Timestamps use the user's timezone if set, otherwise UTC; health_sync.csv rows use the timezone each day was counted in. Only meals.csv can be read back in; every other file is export-only. This is the server's only export path: it covers a full backup, an account takeout, and a request for the meal history alone, which is meals.csv inside the archive. The link is for the user to download the archive.",
+                "Export EVERYTHING this server stores about the user — meals with their ingredients and the source of each nutrient value (a food record, a value the user gave, or an estimate), saved meals with their ingredients, the meal plan (planned meals with their ingredients), the meal-planning partner connection, water, active calories, weight, body measurements, sleep, nutrition goals and every dated change to them, profile settings, the sign-in account (email, sign-in methods and dates), tool-usage telemetry, the AI-app connections (OAuth grants, without the tokens) and the Apple Health sync connection with its 8-day record of what was sent — as a single ZIP archive (meals.csv, meal_items.csv, saved_meals.csv, saved_meal_items.csv, planned_meals.csv, planned_meal_items.csv, partner.csv, water.csv, active_calories.csv, sleep.csv, weight.csv, body_measurements.csv, goals.csv, goals_history.csv, profile.csv, account.csv, telemetry.csv, personal_api_keys.csv (key metadata only), connections.csv, health_sync.csv, plus a README.txt describing the columns, the units they are in, and what is not included) and return a private, time-limited download link (valid 60 minutes). Timestamps use the user's timezone if set, otherwise UTC; health_sync.csv rows use the timezone each day was counted in. Only meals.csv can be read back in; every other file is export-only. This is the server's only export path: it covers a full backup, an account takeout, and a request for the meal history alone, which is meals.csv inside the archive. The link is for the user to download the archive.",
             annotations: {
                 title: "Export All Data",
                 readOnlyHint: false,
@@ -238,6 +288,7 @@ export function registerProfileTools(ctx: ToolContext): void {
                         account ? "account details" : "no account record",
                         `${counts.telemetry} tool-usage telemetry ${counts.telemetry === 1 ? "row" : "rows"}`,
                         `${counts.connections} app connection ${counts.connections === 1 ? "record" : "records"}`,
+                        `${counts.personalKeys} personal API key ${counts.personalKeys === 1 ? "record" : "records"}`,
                         `${counts.healthSync} Apple Health sync ${counts.healthSync === 1 ? "day" : "days"}`,
                     ].join(", ");
                     return {
@@ -259,7 +310,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         {
             title: "Get Profile",
             description:
-                "Get the user's current settings in one call: timezone (plus local date and time), widget language, preferred weight unit, preferred length unit, whether in-chat widgets are shown, and whether alcohol tracking is on and what share of active calories counts against intake — everything set_timezone, set_language, set_weight_unit, set_length_unit, set_widget_display, set_alcohol_tracking and set_activity_credit each control. It also names the connected meal-planning partner, if there is one. Prefer this over guessing a setting from context, and use it once instead of calling several separate settings tools when you need more than one.",
+                "Get the user's current settings in one call: timezone (plus local date and time), widget language, preferred weight unit, preferred length unit, whether in-chat widgets are shown and which nutrients are pinned on the meal card, and whether alcohol tracking is on and what share of active calories counts against intake — everything set_timezone, set_language, set_weight_unit, set_length_unit, set_widget_display, set_alcohol_tracking and set_activity_credit each control. It also names the connected meal-planning partner, if there is one. Prefer this over guessing a setting from context, and use it once instead of calling several separate settings tools when you need more than one.",
             annotations: {
                 title: "Get Profile",
                 readOnlyHint: true,
@@ -304,6 +355,13 @@ export function registerProfileTools(ctx: ToolContext): void {
                     const weightUnit = preferredWeightUnitFromProfile(profile);
                     const lengthUnit = preferredLengthUnitFromProfile(profile);
                     const widgetsEnabled = widgetsEnabledFromProfile(profile);
+                    // Said with widgets off too: a new pin list replaces the
+                    // stored one, so the stored one has to be visible.
+                    const pinned = pinnedMetricsFromProfile(profile);
+                    const pinnedLine =
+                        pinned.length > 0
+                            ? ` Pinned on the meal card: ${pinnedMetricNames(pinned)}.`
+                            : "";
                     const alcoholEnabled =
                         alcoholTrackingEnabledFromProfile(profile);
                     const drinkUnit =
@@ -314,7 +372,7 @@ export function registerProfileTools(ctx: ToolContext): void {
                             ? `Timezone: not set (defaulting to UTC). ${formatClockLine("UTC")} The user can set one with set_timezone so 'today' matches their local calendar day.`
                             : `Timezone: ${tz}. ${formatClockLine(tz)}`,
                         locale === null
-                            ? "Language: not set (defaulting to English). The user can choose one with set_language."
+                            ? "Language: not set (widgets follow the host's language where it reports one, otherwise the browser's, and show English for a language they are not translated into). The user can choose one with set_language."
                             : `Language: ${LOCALE_NAMES[locale as SiteLocale] ?? locale} (${locale}).`,
                         weightUnit
                             ? `Weight unit: ${weightUnit}.`
@@ -323,8 +381,8 @@ export function registerProfileTools(ctx: ToolContext): void {
                             ? `Length unit: ${lengthUnit}.`
                             : "Length unit: not set. Body measurements display in the unit each was entered in, and logging one needs an explicit unit ('cm' or 'in').",
                         widgetsEnabled
-                            ? `Widgets: enabled, opening ${widgetsExpandedFromProfile(profile) ? "expanded" : "collapsed"}. Supported tools show a visual widget alongside their text.`
-                            : "Widgets: disabled. Supported tools return text and data only.",
+                            ? `Widgets: enabled, opening ${widgetsExpandedFromProfile(profile) ? "expanded" : "collapsed"}. Supported tools show a visual widget alongside their text.${pinnedLine}`
+                            : `Widgets: disabled. Supported tools return text and data only.${pinnedLine}`,
                         alcoholEnabled
                             ? `Alcohol tracking: enabled, displayed in grams alongside ${drinkUnitLabel(drinkUnit)}${preferredDrinkUnitFromProfile(profile) ? "" : " (the default — no preference saved)"}.`
                             : "Alcohol tracking: disabled, so alcohol is hidden from meals, goals and progress. Alcohol already stored is kept, and anything logged with alcohol_g while it is off is still stored. The exception is the file importer, which skips a file's alcohol column while tracking is off and will not backfill it on a later re-import — so tracking has to be on before importing an export whose alcohol the user wants to keep. The user can enable it with set_alcohol_tracking.",
@@ -399,7 +457,7 @@ export function registerProfileTools(ctx: ToolContext): void {
         "set_language",
         {
             title: "Set Language",
-            description: `Set the user's UI language for in-chat widgets (dashboards, charts). Supported: ${SITE_LOCALES.map((l) => `'${l}' (${LOCALE_NAMES[l]})`).join(", ")}. This does not change what language the model replies in — only the text rendered inside widget cards. Until one is set, widgets follow the host's language where it reports one, otherwise English.`,
+            description: `Set the user's UI language for in-chat widgets (dashboards, charts). Supported: ${SITE_LOCALES.map((l) => `'${l}' (${LOCALE_NAMES[l]})`).join(", ")}. This does not change what language the model replies in — only the text rendered inside widget cards. Until one is set, widgets follow the host's language where it reports one, otherwise the browser's, and show English for a language not listed here.`,
             annotations: {
                 title: "Set Language",
                 readOnlyHint: false,

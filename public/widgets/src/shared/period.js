@@ -188,6 +188,37 @@ function periodMacroHtml(cls, letter, value, target) {
     return `<span class="pmac ${cls}${band}"><b>${esc(letter)}</b><span>${esc(fig)}</span></span>`;
 }
 
+// Line 3 only when targets exist: the on-target count, possibly
+// incomplete days, and the two notes about the targets themselves.
+function periodFootHtml(row, targets, targetsFrom) {
+    if (!targets) return "";
+    const bits = [];
+    if (row.on_target_days != null) {
+        bits.push(
+            tpl(esc(T.trends.onTarget), {
+                k: `<span class="pk">${row.on_target_days}</span>`,
+                n: `<span class="pk">${row.logged_days}</span>`,
+            }),
+        );
+    }
+    if (row.incomplete_days) {
+        bits.push(
+            esc(plural(T.trends.possiblyIncomplete, row.incomplete_days)),
+        );
+    }
+    if (row.targets_changed) bits.push(esc(T.trends.targetsChanged));
+    if (row.targets_assumed && targetsFrom) {
+        bits.push(
+            esc(
+                tpl(T.trends.targetsAssumed, {
+                    date: periodLongDate(targetsFrom),
+                }),
+            ),
+        );
+    }
+    return bits.length ? `<div class="prow-f">${bits.join(" · ")}</div>` : "";
+}
+
 function periodRowHtml(row, g, ctx) {
     const head = `
       <div class="prow-h">
@@ -232,38 +263,7 @@ function periodRowHtml(row, g, ctx) {
         </div>
         ${macs}
       </div>`;
-
-    // Line 3 only when targets exist: the on-target count, possibly
-    // incomplete days, and the two notes about the targets themselves.
-    const bits = [];
-    if (t) {
-        if (row.on_target_days != null) {
-            bits.push(
-                tpl(esc(T.trends.onTarget), {
-                    k: `<span class="pk">${row.on_target_days}</span>`,
-                    n: `<span class="pk">${row.logged_days}</span>`,
-                }),
-            );
-        }
-        if (row.incomplete_days) {
-            bits.push(
-                esc(plural(T.trends.possiblyIncomplete, row.incomplete_days)),
-            );
-        }
-        if (row.targets_changed) bits.push(esc(T.trends.targetsChanged));
-        if (row.targets_assumed && ctx.targetsFrom) {
-            bits.push(
-                esc(
-                    tpl(T.trends.targetsAssumed, {
-                        date: periodLongDate(ctx.targetsFrom),
-                    }),
-                ),
-            );
-        }
-    }
-    const foot = bits.length
-        ? `<div class="prow-f">${bits.join(" · ")}</div>`
-        : "";
+    const foot = periodFootHtml(row, t, ctx.targetsFrom);
     return `<div class="prow">${head}${mid}${foot}</div>`;
 }
 

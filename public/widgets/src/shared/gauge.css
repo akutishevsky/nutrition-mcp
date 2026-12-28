@@ -54,7 +54,7 @@
 .ghero {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "top" "gauge" "delta" "stats" "pill";
+    grid-template-areas: "top" "gauge" "delta" "stats" "pins" "pill";
     justify-items: center;
 }
 .ghero .gtop {
@@ -411,8 +411,9 @@
             "gauge top"
             "gauge stats"
             "gauge pill"
-            "gauge delta";
-        grid-template-rows: auto auto auto 1fr;
+            "gauge delta"
+            "pins pins";
+        grid-template-rows: auto auto auto 1fr auto;
         column-gap: 36px;
         align-content: center;
         justify-items: start;

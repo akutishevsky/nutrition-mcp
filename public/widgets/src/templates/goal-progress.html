@@ -2138,15 +2138,23 @@
                 const label =
                     chip && r.key === "saturated" ? G.satFatShort : labelOf(r);
                 const kw = G.kinds[r.kind] || "";
+                const prefix = WIDGET_LOCALE === "zh" && t.pw;
+                const value = `<span class="pv">${esc(t.pv)}</span>`;
+                const word = `<span class="pw">${esc(t.pw)}</span>`;
+                const primary = prefix
+                    ? `${word} ${value}`
+                    : `${value} ${word}`;
                 const aria = tpl(G.rowAria, {
                     label: labelOf(r),
                     kind: kw,
-                    status: [t.pv, t.pw].filter(Boolean).join(" "),
+                    status: prefix
+                        ? `${t.pw} ${t.pv}`
+                        : [t.pv, t.pw].filter(Boolean).join(" "),
                     detail: t.sec,
                 });
                 const isNew = newKeys.has("acc:" + r.key);
                 const detailNew = sel && (!prev || prev.sel !== r.key);
-                return `<div class="acc s-${r.st}${sel ? " sel" : ""}${isNew ? " new" : ""}" data-key="${r.key}" style="--mc:var(--${GP_COLOR[r.key]});--i:${i}"><button type="button" class="reset accH" data-act="pick" data-k="${r.key}" data-fid="acc-${r.key}" aria-expanded="${sel}" aria-label="${esc(aria)}"><span class="em" aria-hidden="true">${r.emoji}</span><span class="ab" aria-hidden="true"><span class="lb"><span class="nm">${esc(label)}</span><span class="kw">${esc(kw)}</span></span><span class="sec2 num">${esc(t.sec)}</span></span><span class="pri num" aria-hidden="true"><span class="pv">${esc(t.pv)}</span> <span class="pw">${esc(t.pw)}</span></span>${CHEV_DOWN}</button>${sel ? `<div class="accB${detailNew ? " new" : ""}">${detailHtml(r, day, rows, detailNew)}</div>` : ""}</div>`;
+                return `<div class="acc s-${r.st}${sel ? " sel" : ""}${isNew ? " new" : ""}" data-key="${r.key}" style="--mc:var(--${GP_COLOR[r.key]});--i:${i}"><button type="button" class="reset accH" data-act="pick" data-k="${r.key}" data-fid="acc-${r.key}" aria-expanded="${sel}" aria-label="${esc(aria)}"><span class="em" aria-hidden="true">${r.emoji}</span><span class="ab" aria-hidden="true"><span class="lb"><span class="nm">${esc(label)}</span><span class="kw">${esc(kw)}</span></span><span class="sec2 num">${esc(t.sec)}</span></span><span class="pri num" aria-hidden="true">${primary}</span>${CHEV_DOWN}</button>${sel ? `<div class="accB${detailNew ? " new" : ""}">${detailHtml(r, day, rows, detailNew)}</div>` : ""}</div>`;
             }
 
             function footHtml(day, groups, cls) {

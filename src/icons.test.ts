@@ -41,6 +41,20 @@ function ruleFor(name: string, style: IconStyle) {
     );
 }
 
+/** The icons in one class attribute that no rule draws, as "style name". An
+ *  attribute without a style class names none. */
+function iconsWithoutRule(cls: string): string[] {
+    const tokens = cls.split(/\s+/);
+    const style = (["regular", "brands", "solid"] as IconStyle[]).find((s) =>
+        tokens.includes(`fa-${s}`),
+    );
+    if (!style) return [];
+    return tokens
+        .filter((t) => /^fa-/.test(t) && t !== `fa-${style}`)
+        .filter((t) => !ruleFor(t, style))
+        .map((t) => `${style} ${t}`);
+}
+
 describe("Font Awesome subset", () => {
     test("the generated block has icon rules", () => {
         expect(RULES.size).toBeGreaterThan(50);
@@ -72,15 +86,7 @@ describe("Font Awesome subset", () => {
                 continue;
             const html = await Bun.file(path).text();
             for (const [, cls] of html.matchAll(/class="([^"]*\bfa-[^"]*)"/g)) {
-                const tokens = cls!.split(/\s+/);
-                const style = (
-                    ["regular", "brands", "solid"] as IconStyle[]
-                ).find((s) => tokens.includes(`fa-${s}`));
-                if (!style) continue;
-                for (const t of tokens) {
-                    if (!/^fa-/.test(t) || t === `fa-${style}`) continue;
-                    if (!ruleFor(t, style)) missing.add(`${style} ${t}`);
-                }
+                for (const icon of iconsWithoutRule(cls!)) missing.add(icon);
             }
         }
         expect([...missing]).toEqual([]);

@@ -1525,7 +1525,9 @@ and `DRINK_GRAMS`; its strip and its click handlers are never used.
   one delegated click listener once (`root.__nvBound`), so a repaint never
   stacks handlers; every control is a `[data-act]` button. Row order is fixed
   (`NV_DEFS`), never sorted by status. `NV_CORE` (the three macros and water)
-  is always a row; the `NV_SPARSE` nutrients appear only when the day carries
+  is always a row; `V.pinned` (meal-logged only, up to three keys from the
+  `widget-prefs` `_meta`) moves those rows into the hero as `.gpins`, always
+  shown and never repeated in the expanded list; the `NV_SPARSE` nutrients appear only when the day carries
   them or a goal is set. A ceiling of 0 is a real goal, a floor or target of
   0 is unset (`nvGoalActive`, mirroring `hasActiveTarget` in `src/mcp.ts`).
 - **One number rule** (`nvFmt`): kcal and mg whole, litres and drinks to one
@@ -1600,3 +1602,7 @@ icon (sunrise, sun, moon, apple; hidden under 15px by a container query).
   some hosts drop. A logged meal in the result settles it as the user's own;
   with neither, the card uses wording true for either person: the plain title,
   no key, and nothing, aria included, that says eaten or left.
+
+### Optional adjustments in the daily summary
+
+The single-day summary keeps the existing segmented gauge, activity line and nutrient controls. With verified `nutrition-mcp.com/calorie-rebalance` metadata and host tool calls, a hairline separates the invitation from the hero. The offer requires both a daily excess and a possible plan of at least 100 kcal. Keep goals dismisses it for the local day and preserves approved adjustments. Only Split evenly redistributes the other dates during editing. Preview lists excluded dates and uses `shared/form.css` and the same card, with original and proposed kcal side by side. Returning to the summary preserves the nutrient accordion. The host bridge sends one confirmed operation to `set_nutrition_goals`. After a successful write the bridge shares a short receipt with the model. Expired cards, missing metadata or missing tool support leave the existing summary alone.

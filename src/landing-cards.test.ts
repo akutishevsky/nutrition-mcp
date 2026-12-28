@@ -124,7 +124,7 @@ test("every locale's goals reply names the 20 g saturated-fat limit", () => {
             (s) => s.id === "goals-progress",
         )!;
         const reply = slide.messages[slide.messages.length - 3]!.text;
-        expect(reply, locale).toMatch(/20[\s\u00a0][g\u0433]/);
+        expect(reply, locale).toMatch(/20[\s\u00a0][g\u0433克]/);
     }
 });
 
