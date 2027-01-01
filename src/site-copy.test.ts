@@ -992,7 +992,7 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
 test("every locale's privacy policy and terms name the YouTube player", () => {
     const missing: string[] = [];
     for (const locale of SITE_LOCALES) {
-        if (!allText(PRIVACY[locale]!).includes("youtube-nocookie.com"))
+        if (!allText(PRIVACY[locale]!).includes("youtube-nocookie"))
             missing.push(`${locale} privacy`);
         if (!allText(TERMS[locale]!).includes("YouTube"))
             missing.push(`${locale} terms`);

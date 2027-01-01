@@ -494,9 +494,8 @@ const DEMO_VIDEO_LENGTH = "2:07";
  * youtube-nocookie.com player on click, so no request reaches YouTube before
  * that (the privacy policy says so) and without the script the link still
  * works. The comment line is how scripts/depersonalize.ts finds the section. */
-function renderVideo(doc: IndexDoc, locale: SiteLocale): string {
+function renderVideo(doc: IndexDoc): string {
     const v = doc.video;
-    const embed = `https://www.youtube-nocookie.com/embed/${DEMO_VIDEO_ID}?autoplay=1&rel=0&playsinline=1&hl=${HTML_LANG[locale]}`;
     return `            <!-- Demo video -->
             <section class="nm-section lp-sec lp-video-sec" id="video">
                 <div class="lp-head">
@@ -504,7 +503,7 @@ function renderVideo(doc: IndexDoc, locale: SiteLocale): string {
                     <p>${esc(v.note)}</p>
                 </div>
                 <div class="lp-video">
-                    <a class="lp-video-play" href="https://www.youtube.com/watch?v=${DEMO_VIDEO_ID}" target="_blank" rel="noopener" aria-label="${esc(v.playLabel)}" data-embed="${esc(embed)}" data-title="${esc(v.playerTitle)}">
+                    <a class="lp-video-play" href="https://www.youtube.com/watch?v=${DEMO_VIDEO_ID}" target="_blank" rel="noopener" aria-label="${esc(v.playLabel)}" data-video="${DEMO_VIDEO_ID}" data-title="${esc(v.playerTitle)}">
                         <img src="/demo-poster.webp" width="2560" height="1440" alt="" decoding="async" />
                         <span class="lp-video-btn" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
                         <span class="lp-video-len" aria-hidden="true">${DEMO_VIDEO_LENGTH}</span>
@@ -1123,7 +1122,7 @@ ${notice}
             </div>`
         : ""
 }
-${renderVideo(doc, locale)}
+${renderVideo(doc)}
 ${renderHow(doc)}
 ${renderInstall(doc)}
 ${renderOnboarding(doc, locale)}

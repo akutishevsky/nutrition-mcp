@@ -37,7 +37,13 @@
             frame.allow = "autoplay; encrypted-media; picture-in-picture";
             frame.allowFullscreen = true;
             frame.referrerPolicy = "strict-origin-when-cross-origin";
-            frame.src = play.getAttribute("data-embed");
+            // The address is spelled out here and only the id read from the
+            // page, so the markup can never point the frame elsewhere.
+            frame.src =
+                "https://www.youtube-nocookie.com/embed/" +
+                encodeURIComponent(play.getAttribute("data-video")) +
+                "?autoplay=1&rel=0&playsinline=1&hl=" +
+                encodeURIComponent(NUM_LOCALE);
             play.replaceWith(frame);
             frame.focus();
         });

@@ -563,9 +563,7 @@ test("no landing page loads anything from YouTube before the click", async () =>
             `${import.meta.dir}/../public/${locale === "en" ? "" : `${locale}/`}index.html`,
         ).text();
         expect(html).toContain('<img src="/demo-poster.webp"');
-        expect(html).toContain(
-            'data-embed="https://www.youtube-nocookie.com/embed/',
-        );
+        expect(html).toMatch(/ data-video="[\w-]{11}"/);
         expect(html).not.toMatch(/<(?:iframe|img|script|link)\b[^>]*youtu/i);
     }
     expect(LANDING_SCRIPT).toContain(
