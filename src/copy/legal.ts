@@ -66,7 +66,7 @@ const PRIVACY_EN: LegalDoc = {
         "How Nutrition MCP handles your data: what we store, how it is used, where it lives, and how to delete your account and everything in it at any time.",
     ogDescription:
         "How Nutrition MCP handles your data: what we store, how it is used, where it lives, and how to delete your account and everything in it at any time.",
-    lastUpdated: "December 28, 2026",
+    lastUpdated: "January 1, 2027",
     backToHome: "Back to home",
     lead: "How Nutrition MCP handles your data: what we store, how it is used, where it lives, and how to delete your account and everything in it at any time.",
     documentsLabel: "Legal documents",
@@ -144,7 +144,7 @@ const PRIVACY_EN: LegalDoc = {
                     "<strong>Server telemetry.</strong> Every MCP tool call writes one row of usage telemetry — which tool ran, whether it succeeded, how long it took, which MCP protocol revision and which AI app (by the name and version it reports) made the call — linked to your account id but not to what you logged. We use it to find slow and broken tools. It is not shared with anyone, and it is deleted along with everything else when you delete your account.",
                 ]),
                 p(
-                    "Fonts and icons are served by this site itself, so visiting these pages sends no request to a font or icon provider. The project's GitHub star count is fetched by our server, not your browser, so GitHub never sees your visit.",
+                    `Fonts and icons are served by this site itself, so visiting these pages sends no request to a font or icon provider. The project's GitHub star count is fetched by our server, not your browser, so GitHub never sees your visit. The demo video on the home page is hosted on YouTube. Nothing is requested from YouTube until you press play; then the player loads from YouTube's privacy-enhanced domain (youtube-nocookie.com), and Google receives your IP address, browser details and this site's address, and may store data in your browser, under <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google's privacy policy</a>.`,
                 ),
             ],
         },
@@ -234,7 +234,7 @@ const TERMS_EN: LegalDoc = {
         "The terms that govern use of Nutrition MCP — the free, open-source nutrition tracker and remote MCP server for Claude and ChatGPT. Plain-language terms covering accounts, acceptable use, your data, and liability.",
     ogDescription:
         "The terms that govern use of Nutrition MCP — the free, open-source nutrition tracker and remote MCP server for Claude and ChatGPT.",
-    lastUpdated: "December 28, 2026",
+    lastUpdated: "January 1, 2027",
     backToHome: "Back to home",
     lead: "The terms that govern use of Nutrition MCP — the free, open-source nutrition tracker and remote MCP server for Claude and ChatGPT.",
     documentsLabel: "Legal documents",
@@ -357,7 +357,7 @@ const TERMS_EN: LegalDoc = {
                     "Food values from FoodData Central are cited as: U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. [Internet]. [cited 2026-10-10]. Available from https://fdc.nal.usda.gov/. Nutrition MCP is an independent project; USDA does not endorse this service.",
                 ),
                 p(
-                    "The website itself also uses, with your consent, Google Analytics and Microsoft Clarity to measure traffic and how the pages are used, Google Sign-In if you choose that way of logging in, and the GitHub API, which our server (not your browser) queries for the project's star count, so no visitor data reaches GitHub. Fonts and icons come from the site itself; Google Analytics and Microsoft Clarity are contacted only after you accept analytics.",
+                    "The website itself also uses, with your consent, Google Analytics and Microsoft Clarity to measure traffic and how the pages are used, Google Sign-In if you choose that way of logging in, and the GitHub API, which our server (not your browser) queries for the project's star count, so no visitor data reaches GitHub. Fonts and icons come from the site itself; Google Analytics and Microsoft Clarity are contacted only after you accept analytics. The demo video on the home page is played by YouTube, which is contacted only after you press play.",
                 ),
                 p(
                     "Their terms and their availability are their own, and we are not responsible for them.",

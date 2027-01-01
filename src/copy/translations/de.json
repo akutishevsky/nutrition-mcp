@@ -928,6 +928,12 @@
                 ]
             }
         },
+        "video": {
+            "title": "In zwei Minuten erklärt",
+            "note": "Das Video liegt auf YouTube. Von dort wird erst etwas geladen, wenn du auf Play drückst.",
+            "playLabel": "Demo-Video abspielen",
+            "playerTitle": "Demo-Video zu Nutrition MCP"
+        },
         "wrappedSticker": {
             "label": "Dein Jahr, Wrapped",
             "sub": "Deine Zahlen als Story"
@@ -3729,7 +3735,7 @@
         "tocLabel": "Auf dieser Seite",
         "metaDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
         "ogDescription": "Wie Nutrition MCP mit deinen Daten umgeht: was wir speichern, wofür wir es nutzen, wo es liegt und wie du dein Konto samt allen Daten jederzeit löschen kannst.",
-        "lastUpdated": "28. Dezember 2026",
+        "lastUpdated": "1. Januar 2027",
         "backToHome": "Zurück zur Startseite",
         "sections": [
             {
@@ -3827,7 +3833,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Schriftarten und Icons liefert die Website selbst aus, beim Besuch der Seiten geht also keine Anfrage an einen Schriftarten- oder Icon-Anbieter. Die Anzahl der GitHub-Sterne des Projekts ruft unser Server ab, nicht dein Browser; GitHub bekommt von deinem Besuch also nichts mit."
+                        "html": "Schriftarten und Icons liefert die Website selbst aus, beim Besuch der Seiten geht also keine Anfrage an einen Schriftarten- oder Icon-Anbieter. Die Anzahl der GitHub-Sterne des Projekts ruft unser Server ab, nicht dein Browser; GitHub bekommt von deinem Besuch also nichts mit. Das Demo-Video auf der Startseite liegt auf YouTube. Erst wenn du auf Play drückst, geht eine Anfrage an YouTube: Dann wird der Player von der Domain für den erweiterten Datenschutzmodus (youtube-nocookie.com) geladen, und Google erhält deine IP-Adresse, Browserdaten und die Adresse dieser Website und kann Daten in deinem Browser speichern. Dafür gilt die <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Datenschutzerklärung von Google</a>."
                     }
                 ]
             },
@@ -3939,7 +3945,7 @@
         "tocLabel": "Auf dieser Seite",
         "metaDescription": "Die Bedingungen für die Nutzung von Nutrition MCP – dem kostenlosen Open-Source-Ernährungs-Tracker und Remote-MCP-Server für Claude und ChatGPT. Verständliche Regeln zu Konto, zulässiger Nutzung, deinen Daten und Haftung.",
         "ogDescription": "Die Bedingungen für die Nutzung von Nutrition MCP – dem kostenlosen Open-Source-Ernährungs-Tracker und Remote-MCP-Server für Claude und ChatGPT.",
-        "lastUpdated": "28. Dezember 2026",
+        "lastUpdated": "1. Januar 2027",
         "backToHome": "Zurück zur Startseite",
         "sections": [
             {
@@ -4089,7 +4095,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Die Website selbst nutzt außerdem mit deiner Einwilligung Google Analytics und Microsoft Clarity, um die Besucherzahlen und die Nutzung der Seiten zu messen, Google Sign-In, falls du dich auf diesem Weg anmeldest, sowie die GitHub-API, über die unser Server (nicht dein Browser) die Anzahl der GitHub-Sterne des Projekts abfragt, sodass keine Besucherdaten zu GitHub gelangen. Schriftarten und Icons kommen von der Website selbst; Google Analytics und Microsoft Clarity werden erst kontaktiert, nachdem du der Analyse zugestimmt hast."
+                        "html": "Die Website selbst nutzt außerdem mit deiner Einwilligung Google Analytics und Microsoft Clarity, um die Besucherzahlen und die Nutzung der Seiten zu messen, Google Sign-In, falls du dich auf diesem Weg anmeldest, sowie die GitHub-API, über die unser Server (nicht dein Browser) die Anzahl der GitHub-Sterne des Projekts abfragt, sodass keine Besucherdaten zu GitHub gelangen. Schriftarten und Icons kommen von der Website selbst; Google Analytics und Microsoft Clarity werden erst kontaktiert, nachdem du der Analyse zugestimmt hast. Das Demo-Video auf der Startseite wird über YouTube abgespielt; YouTube wird erst kontaktiert, wenn du auf Play drückst."
                     },
                     {
                         "type": "p",

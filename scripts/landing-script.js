@@ -22,6 +22,32 @@
         return (n < 10 ? "0" : "") + n;
     }
 
+    // ---------- demo video ----------
+    // The poster is a link to YouTube. A plain click swaps it for the player
+    // in place; until then nothing is requested from YouTube. The player
+    // refuses to run without a referrer, and the site sends none, so the
+    // frame sets its own policy (the origin only).
+    var play = document.querySelector(".lp-video-play");
+    if (play)
+        play.addEventListener("click", function (e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            var frame = document.createElement("iframe");
+            frame.title = play.getAttribute("data-title");
+            frame.allow = "autoplay; encrypted-media; picture-in-picture";
+            frame.allowFullscreen = true;
+            frame.referrerPolicy = "strict-origin-when-cross-origin";
+            // The address is spelled out here and only the id read from the
+            // page, so the markup can never point the frame elsewhere.
+            frame.src =
+                "https://www.youtube-nocookie.com/embed/" +
+                encodeURIComponent(play.getAttribute("data-video")) +
+                "?autoplay=1&rel=0&playsinline=1&hl=" +
+                encodeURIComponent(NUM_LOCALE);
+            play.replaceWith(frame);
+            frame.focus();
+        });
+
     // ---------- odometer ----------
     // One reel of 0-9 per digit of the real figure: the digits that roll are
     // the digits that are true. Rightmost reels start first. Widths are the

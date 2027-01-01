@@ -937,6 +937,12 @@
                 ]
             }
         },
+        "video": {
+            "title": "Míralo en dos minutos",
+            "note": "El vídeo está en YouTube. No se carga nada de allí hasta que pulsas reproducir.",
+            "playLabel": "Reproducir el vídeo de demostración",
+            "playerTitle": "Vídeo de demostración de Nutrition MCP"
+        },
         "wrappedSticker": {
             "label": "Tu año, Wrapped",
             "sub": "Tus cifras, contadas"
@@ -3724,7 +3730,7 @@
         "title": "Política de privacidad",
         "metaDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "ogDescription": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
-        "lastUpdated": "28 de diciembre de 2026",
+        "lastUpdated": "1 de enero de 2027",
         "backToHome": "Volver al inicio",
         "lead": "Cómo trata Nutrition MCP tus datos: qué guardamos, para qué los usamos, dónde se almacenan y cómo eliminar tu cuenta y todo su contenido cuando quieras.",
         "documentsLabel": "Documentos legales",
@@ -3825,7 +3831,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Las fuentes y los iconos los sirve el propio sitio, así que visitar estas páginas no envía ninguna solicitud a un proveedor de fuentes o iconos. El número de estrellas del proyecto en GitHub lo obtiene nuestro servidor, no tu navegador, así que GitHub nunca ve tu visita."
+                        "html": "Las fuentes y los iconos los sirve el propio sitio, así que visitar estas páginas no envía ninguna solicitud a un proveedor de fuentes o iconos. El número de estrellas del proyecto en GitHub lo obtiene nuestro servidor, no tu navegador, así que GitHub nunca ve tu visita. El vídeo de demostración de la página de inicio está alojado en YouTube. No se envía ninguna solicitud a YouTube hasta que pulsas reproducir; entonces el reproductor se carga desde el dominio de privacidad mejorada de YouTube (youtube-nocookie.com), y Google recibe tu dirección IP, datos de tu navegador y la dirección de este sitio, y puede guardar datos en tu navegador, conforme a la <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">política de privacidad de Google</a>."
                     }
                 ]
             },
@@ -3934,7 +3940,7 @@
         "title": "Términos de servicio",
         "metaDescription": "Términos claros de Nutrition MCP, app de nutrición y servidor MCP gratuito y de código abierto para Claude y ChatGPT: cuentas, uso aceptable, datos y responsabilidad.",
         "ogDescription": "Los términos que rigen el uso de Nutrition MCP, la app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP remoto para Claude y ChatGPT.",
-        "lastUpdated": "28 de diciembre de 2026",
+        "lastUpdated": "1 de enero de 2027",
         "backToHome": "Volver al inicio",
         "lead": "Los términos que rigen el uso de Nutrition MCP, la app de seguimiento nutricional gratuita y de código abierto que funciona como servidor MCP remoto para Claude y ChatGPT.",
         "documentsLabel": "Documentos legales",
@@ -4087,7 +4093,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Además, el propio sitio web usa, con tu consentimiento, Google Analytics y Microsoft Clarity para medir el tráfico y el uso de las páginas; Google Sign-In, si eliges ese método de inicio de sesión, y la API de GitHub, que consulta nuestro servidor (no tu navegador) para obtener el número de estrellas del proyecto, de modo que ningún dato de los visitantes llega a GitHub. Las fuentes y los iconos los sirve el propio sitio; con Google Analytics y Microsoft Clarity solo se establece contacto después de que aceptes la analítica."
+                        "html": "Además, el propio sitio web usa, con tu consentimiento, Google Analytics y Microsoft Clarity para medir el tráfico y el uso de las páginas; Google Sign-In, si eliges ese método de inicio de sesión, y la API de GitHub, que consulta nuestro servidor (no tu navegador) para obtener el número de estrellas del proyecto, de modo que ningún dato de los visitantes llega a GitHub. Las fuentes y los iconos los sirve el propio sitio; con Google Analytics y Microsoft Clarity solo se establece contacto después de que aceptes la analítica. El vídeo de demostración de la página de inicio se reproduce con YouTube, con el que solo se establece contacto después de que pulses reproducir."
                     },
                     {
                         "type": "p",

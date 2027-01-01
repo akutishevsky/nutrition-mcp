@@ -934,6 +934,12 @@
                 ]
             }
         },
+        "video": {
+            "title": "À découvrir en deux minutes",
+            "note": "La vidéo est sur YouTube. Rien n'est chargé depuis YouTube avant que tu lances la lecture.",
+            "playLabel": "Lire la vidéo de démonstration",
+            "playerTitle": "Vidéo de démonstration de Nutrition MCP"
+        },
         "wrappedSticker": {
             "label": "Ton année, Wrapped",
             "sub": "Tes stats en histoire"
@@ -3723,7 +3729,7 @@
         "lead": "Comment Nutrition MCP traite tes données : ce que nous stockons, à quoi ça sert, où c'est hébergé et comment supprimer ton compte et tout son contenu à tout moment.",
         "documentsLabel": "Documents juridiques",
         "tocLabel": "Sur cette page",
-        "lastUpdated": "28 décembre 2026",
+        "lastUpdated": "1er janvier 2027",
         "backToHome": "Retour à l'accueil",
         "sections": [
             {
@@ -3821,7 +3827,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Les polices et les icônes sont servies par le site lui-même : consulter ces pages n'envoie donc aucune requête à un fournisseur de polices ou d'icônes. Le nombre d'étoiles du projet sur GitHub est récupéré par notre serveur, et non par ton navigateur : GitHub ne voit donc jamais ta visite."
+                        "html": "Les polices et les icônes sont servies par le site lui-même : consulter ces pages n'envoie donc aucune requête à un fournisseur de polices ou d'icônes. Le nombre d'étoiles du projet sur GitHub est récupéré par notre serveur, et non par ton navigateur : GitHub ne voit donc jamais ta visite. La vidéo de démonstration de la page d'accueil est hébergée sur YouTube. Aucune requête n'est envoyée à YouTube avant que tu lances la lecture ; le lecteur se charge alors depuis le domaine de confidentialité renforcée de YouTube (youtube-nocookie.com), et Google reçoit ton adresse IP, des informations sur ton navigateur et l'adresse de ce site, et peut stocker des données dans ton navigateur, conformément aux <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">règles de confidentialité de Google</a>."
                     }
                 ]
             },
@@ -3933,7 +3939,7 @@
         "lead": "Les conditions qui régissent l'utilisation de Nutrition MCP : outil de suivi nutritionnel gratuit et open source, et serveur MCP distant pour Claude et ChatGPT.",
         "documentsLabel": "Documents juridiques",
         "tocLabel": "Sur cette page",
-        "lastUpdated": "28 décembre 2026",
+        "lastUpdated": "1er janvier 2027",
         "backToHome": "Retour à l'accueil",
         "sections": [
             {
@@ -4083,7 +4089,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Le site lui-même utilise aussi, avec ton consentement, Google Analytics et Microsoft Clarity pour mesurer le trafic et l'utilisation des pages ; Google Sign-In si tu choisis ce mode de connexion ; et l'API GitHub, que notre serveur (et non ton navigateur) interroge pour obtenir le nombre d'étoiles du projet, si bien qu'aucune donnée de visiteur ne parvient à GitHub. Les polices et les icônes sont servies par le site lui-même ; Google Analytics et Microsoft Clarity ne sont contactés qu'une fois que tu as accepté la mesure d'audience."
+                        "html": "Le site lui-même utilise aussi, avec ton consentement, Google Analytics et Microsoft Clarity pour mesurer le trafic et l'utilisation des pages ; Google Sign-In si tu choisis ce mode de connexion ; et l'API GitHub, que notre serveur (et non ton navigateur) interroge pour obtenir le nombre d'étoiles du projet, si bien qu'aucune donnée de visiteur ne parvient à GitHub. Les polices et les icônes sont servies par le site lui-même ; Google Analytics et Microsoft Clarity ne sont contactés qu'une fois que tu as accepté la mesure d'audience. La vidéo de démonstration de la page d'accueil est lue par YouTube, qui n'est contacté qu'une fois que tu as lancé la lecture."
                     },
                     {
                         "type": "p",

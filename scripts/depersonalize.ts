@@ -260,6 +260,12 @@ const LANDING_RULES: Rule[] = [
         name: "hero: Support button",
         find: /[ \t]*<a class="[^"]*" href="#support"[\s\S]*?<\/a\s*>\n/,
     },
+    // The maintainer's demo video, before the YouTube sweep could take only
+    // the link out of it.
+    {
+        name: "section: Demo video",
+        find: /[ \t]*<!-- Demo video -->[\s\S]*?<\/section>\n/,
+    },
     // Whole Support (Patreon) and Contact sections.
     {
         name: "section: Support (Patreon)",
@@ -714,7 +720,7 @@ const PERSONAL_TOKENS: RegExp[] = [
     /kutishevsk/i, // also catches the akutishevsky handle
     /patreon\.com/i,
     /medium\.com\/@/i,
-    /Y1EHbfimQ70/, // the maintainer's YouTube demo short
+    /_QZhzAH-WSg/, // the maintainer's YouTube demo video
     /claude\.ai\/directory\/nutrition-mcp\b/, // the maintainer's directory listing
     /\banton\b/i,
     /Антон|Кутишевськ|Кутішевськ|アントン/,

@@ -482,6 +482,36 @@ ${heroThread(doc, locale)}
             </section>`;
 }
 
+// ---------------------------------------------------------- demo video
+
+// The maintainer's demo on YouTube. The id is also in scripts/site-partials.ts
+// (footer), README.md and scripts/depersonalize.ts (the residue guard).
+const DEMO_VIDEO_ID = "_QZhzAH-WSg";
+const DEMO_VIDEO_LENGTH = "2:07";
+
+/** The video section under the hero. What the page serves is a self-hosted
+ * poster inside a plain link to YouTube; landing-script.js swaps in the
+ * youtube-nocookie.com player on click, so no request reaches YouTube before
+ * that (the privacy policy says so) and without the script the link still
+ * works. The comment line is how scripts/depersonalize.ts finds the section. */
+function renderVideo(doc: IndexDoc): string {
+    const v = doc.video;
+    return `            <!-- Demo video -->
+            <section class="nm-section lp-sec lp-video-sec" id="video">
+                <div class="lp-head">
+                    <h2 class="nm-h2">${esc(v.title)}</h2>
+                    <p>${esc(v.note)}</p>
+                </div>
+                <div class="lp-video">
+                    <a class="lp-video-play" href="https://www.youtube.com/watch?v=${DEMO_VIDEO_ID}" target="_blank" rel="noopener" aria-label="${esc(v.playLabel)}" data-video="${DEMO_VIDEO_ID}" data-title="${esc(v.playerTitle)}">
+                        <img src="/demo-poster.webp" width="2560" height="1440" alt="" decoding="async" />
+                        <span class="lp-video-btn" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
+                        <span class="lp-video-len" aria-hidden="true">${DEMO_VIDEO_LENGTH}</span>
+                    </a>
+                </div>
+            </section>`;
+}
+
 // ------------------------------------------------------------- sections
 
 function renderHow(doc: IndexDoc): string {
@@ -1092,6 +1122,7 @@ ${notice}
             </div>`
         : ""
 }
+${renderVideo(doc)}
 ${renderHow(doc)}
 ${renderInstall(doc)}
 ${renderOnboarding(doc, locale)}

@@ -245,6 +245,17 @@ export interface IndexDoc {
         sub: string;
     };
 
+    /** The demo video section under the hero. `note` says when YouTube is
+     * contacted and must stay true (scripts/landing-script.js). */
+    video: {
+        title: string;
+        note: string;
+        /** Accessible name of the poster, which plays the video. */
+        playLabel: string;
+        /** Accessible name of the player once it has loaded. */
+        playerTitle: string;
+    };
+
     how: {
         title: string;
         /** 3 cards. */
@@ -531,6 +542,13 @@ const INDEX_EN: IndexDoc = {
     wrappedSticker: {
         label: "Your year, Wrapped",
         sub: "Your stats, in a story",
+    },
+
+    video: {
+        title: "See it in two minutes",
+        note: "The video is on YouTube. Nothing loads from there until you press play.",
+        playLabel: "Play the demo video",
+        playerTitle: "Nutrition MCP demo video",
     },
 
     how: {
