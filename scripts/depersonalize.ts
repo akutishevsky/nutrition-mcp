@@ -714,7 +714,7 @@ const PERSONAL_TOKENS: RegExp[] = [
     /kutishevsk/i, // also catches the akutishevsky handle
     /patreon\.com/i,
     /medium\.com\/@/i,
-    /Y1EHbfimQ70/, // the maintainer's YouTube demo short
+    /_QZhzAH-WSg/, // the maintainer's YouTube demo video
     /claude\.ai\/directory\/nutrition-mcp\b/, // the maintainer's directory listing
     /\banton\b/i,
     /Антон|Кутишевськ|Кутішевськ|アントン/,
