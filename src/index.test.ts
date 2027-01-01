@@ -7,7 +7,9 @@ import {
     createAppPageHandler,
     isFrameableWidgetResponse,
     setShuttingDownForTest,
+    LANDING_CSP,
     SITE_CSP,
+    buildLandingCsp,
     WRAPPED_CSP,
 } from "./index.js";
 import { WIDGET_CSP } from "./dashboard-api.js";
@@ -516,6 +518,7 @@ describe("icon files", () => {
         ["/apple-touch-icon.png", "image/png"],
         ["/icon-192.png", "image/png"],
         ["/icon-512.png", "image/png"],
+        ["/demo-poster.webp", "image/webp"],
     ])("%s is served as %s", async (path, type) => {
         const r = await app.request(`http://x${path}`);
         expect(r.status).toBe(200);
@@ -671,8 +674,26 @@ describe("web dashboard", () => {
                 .map((parts) => [parts[0]!, parts.slice(1)] as const),
         );
 
+    test("the landing pages also allow YouTube's no-cookie player, and nothing else new", async () => {
+        for (const path of ["/", "/de", "/ja"]) {
+            const r = await app.request(`http://x${path}`);
+            const csp = r.headers.get("Content-Security-Policy");
+            expect({ path, csp }).toEqual({ path, csp: LANDING_CSP });
+        }
+        const landing = cspDirectives(LANDING_CSP);
+        for (const [k, v] of cspDirectives(SITE_CSP))
+            expect({ k, v: landing.get(k) }).toEqual({
+                k,
+                v:
+                    k === "frame-src"
+                        ? [...v, "https://www.youtube-nocookie.com"]
+                        : v,
+            });
+        expect(() => buildLandingCsp("default-src 'self'")).toThrow();
+    });
+
     test("the site CSP allows same-origin frames, and only those", async () => {
-        const r = await app.request("http://x/");
+        const r = await app.request("http://x/tools");
         const d = cspDirectives(r.headers.get("Content-Security-Policy"));
         expect(d.get("frame-src")).toEqual(["'self'"]);
         expect(d.get("frame-ancestors")).toEqual(["'none'"]);
@@ -1086,7 +1107,7 @@ describe("Nutrition Wrapped pages", () => {
     });
 
     test("every other page keeps the site policy without blob:", async () => {
-        for (const path of ["/", "/tools", "/de/tools"]) {
+        for (const path of ["/privacy", "/tools", "/de/tools"]) {
             const r = await app.request(`http://x${path}`);
             expect(r.headers.get("Content-Security-Policy")).toBe(SITE_CSP);
         }

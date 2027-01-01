@@ -146,6 +146,22 @@ export function buildWrappedCsp(siteCsp: string): string {
 
 export const WRAPPED_CSP = buildWrappedCsp(SITE_CSP);
 
+// The landing pages' policy: the site's, plus YouTube's no-cookie player in a
+// frame (the demo video, which scripts/landing-script.js loads on click).
+// Throws like buildWrappedCsp if there is no frame-src to extend.
+export function buildLandingCsp(siteCsp: string): string {
+    const re = /(^|;\s*)frame-src 'self'(?=[\s;]|$)/;
+    if (!re.test(siteCsp)) {
+        throw new Error("Site CSP has no frame-src 'self' directive.");
+    }
+    return siteCsp.replace(
+        re,
+        "$1frame-src 'self' https://www.youtube-nocookie.com",
+    );
+}
+
+export const LANDING_CSP = buildLandingCsp(SITE_CSP);
+
 // Security headers
 app.use("*", async (c, next) => {
     await next();
@@ -507,6 +523,17 @@ for (const name of [
         });
     });
 }
+// The landing page's demo video poster.
+app.get("/demo-poster.webp", async (c) => {
+    return c.body(
+        await Bun.file("./public/demo-poster.webp").arrayBuffer(),
+        200,
+        {
+            "Content-Type": "image/webp",
+            "Cache-Control": "public, max-age=86400",
+        },
+    );
+});
 app.get("/favicon.svg", async (c) => {
     return c.body(await Bun.file("./public/favicon.svg").text(), 200, {
         "Content-Type": "image/svg+xml",
@@ -535,7 +562,9 @@ app.get("/llms.txt", async (c) => {
 
 // Landing page
 app.get("/", async (c) => {
-    return c.html(await readPublicText("./public/index.html"));
+    return c.html(await readPublicText("./public/index.html"), 200, {
+        "Content-Security-Policy": LANDING_CSP,
+    });
 });
 
 // Privacy Policy
@@ -599,13 +628,17 @@ for (const [path, file] of Object.entries(ALT_PAGES)) {
 // generated yet — a missing file 500s via the error handler below rather
 // than silently 404ing, which is deliberate: a locale page that should exist
 // but doesn't is a bug to notice, not a page that was never meant to be there.
+const PAGE_CSP: Record<string, string> = {
+    "": LANDING_CSP,
+    [WRAPPED_SUFFIX]: WRAPPED_CSP,
+};
 for (const locale of LOCALES) {
     for (const [suffix, file] of Object.entries(PAGE_ROUTES)) {
         const path = `/${locale}${suffix}`;
-        const headers: Record<string, string> =
-            suffix === WRAPPED_SUFFIX
-                ? { "Content-Security-Policy": WRAPPED_CSP }
-                : {};
+        const csp = PAGE_CSP[suffix];
+        const headers: Record<string, string> = csp
+            ? { "Content-Security-Policy": csp }
+            : {};
         app.get(path, async (c) =>
             c.html(
                 await readPublicText(`./public/${locale}/${file}`),

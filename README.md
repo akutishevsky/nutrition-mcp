@@ -25,7 +25,7 @@ Switching from another app? See [how it compares](https://nutrition-mcp.com/alte
 
 ## Demo
 
-[![Demo](https://img.youtube.com/vi/Y1EHbfimQ70/maxresdefault.jpg)](https://youtube.com/shorts/Y1EHbfimQ70)
+[![Demo](https://img.youtube.com/vi/_QZhzAH-WSg/maxresdefault.jpg)](https://youtu.be/_QZhzAH-WSg)
 
 Read the story behind it: [How I Replaced MyFitnessPal and Other Apps with a Single MCP Server](https://medium.com/@akutishevsky/how-i-replaced-myfitnesspal-and-other-apps-with-a-single-mcp-server-56ca5ec7d673)
 

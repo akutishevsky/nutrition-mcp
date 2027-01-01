@@ -931,7 +931,7 @@ export function footer(
                             >${esc(c.footer.howIBuiltThis)}</a
                         >
                         <a
-                            href="https://youtube.com/shorts/Y1EHbfimQ70?feature=share"
+                            href="https://www.youtube.com/watch?v=_QZhzAH-WSg"
                             target="_blank"
                             rel="noopener noreferrer"
                             >${esc(c.footer.demo)}</a

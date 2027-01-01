@@ -1124,6 +1124,12 @@
                 ]
             }
         },
+        "video": {
+            "title": "Bekijk het in twee minuten",
+            "note": "De video staat op YouTube. Daar wordt pas iets van geladen als je op afspelen drukt.",
+            "playLabel": "Demovideo afspelen",
+            "playerTitle": "Demovideo van Nutrition MCP"
+        },
         "wrappedSticker": {
             "label": "Jouw jaar, Wrapped",
             "sub": "Je cijfers als verhaal"
@@ -3874,7 +3880,7 @@
         "lead": "Hoe Nutrition MCP met je gegevens omgaat: wat we opslaan, waarvoor we het gebruiken, waar het staat en hoe je je account met alles erin op elk moment verwijdert.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "28 december 2026",
+        "lastUpdated": "1 januari 2027",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -3972,7 +3978,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Lettertypen en iconen komen van de site zelf, dus een bezoek aan deze pagina's stuurt geen verzoek naar een aanbieder van lettertypen of iconen. Het aantal GitHub-sterren van het project wordt door onze server opgehaald, niet door je browser, dus GitHub ziet je bezoek nooit."
+                        "html": "Lettertypen en iconen komen van de site zelf, dus een bezoek aan deze pagina's stuurt geen verzoek naar een aanbieder van lettertypen of iconen. Het aantal GitHub-sterren van het project wordt door onze server opgehaald, niet door je browser, dus GitHub ziet je bezoek nooit. De demovideo op de homepage staat op YouTube. Er gaat geen verzoek naar YouTube totdat je op afspelen drukt; dan wordt de speler geladen vanaf het privacyvriendelijkere domein van YouTube (youtube-nocookie.com) en ontvangt Google je IP-adres, browsergegevens en het adres van deze site, en kan Google gegevens in je browser opslaan, volgens het <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">privacybeleid van Google</a>."
                     }
                 ]
             },
@@ -4084,7 +4090,7 @@
         "lead": "De voorwaarden voor het gebruik van Nutrition MCP, de gratis, open source voedingstracker en remote MCP-server voor Claude en ChatGPT.",
         "documentsLabel": "Juridische documenten",
         "tocLabel": "Op deze pagina",
-        "lastUpdated": "28 december 2026",
+        "lastUpdated": "1 januari 2027",
         "backToHome": "Terug naar de startpagina",
         "sections": [
             {
@@ -4234,7 +4240,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "De website zelf gebruikt daarnaast, met je toestemming, Google Analytics en Microsoft Clarity om het verkeer en het gebruik van de pagina's te meten, Google Sign-In als je op die manier inlogt, en de GitHub API, die onze server (niet je browser) raadpleegt voor het aantal sterren van het project, zodat er geen bezoekersgegevens bij GitHub terechtkomen. Lettertypen en iconen komen van de site zelf; Google Analytics en Microsoft Clarity worden pas benaderd nadat je met analyse hebt ingestemd."
+                        "html": "De website zelf gebruikt daarnaast, met je toestemming, Google Analytics en Microsoft Clarity om het verkeer en het gebruik van de pagina's te meten, Google Sign-In als je op die manier inlogt, en de GitHub API, die onze server (niet je browser) raadpleegt voor het aantal sterren van het project, zodat er geen bezoekersgegevens bij GitHub terechtkomen. Lettertypen en iconen komen van de site zelf; Google Analytics en Microsoft Clarity worden pas benaderd nadat je met analyse hebt ingestemd. De demovideo op de homepage wordt afgespeeld via YouTube, dat pas wordt benaderd nadat je op afspelen hebt gedrukt."
                     },
                     {
                         "type": "p",

@@ -972,19 +972,32 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["December 28, 2026", "December 28, 2026"],
-        de: ["28. Dezember 2026", "28. Dezember 2026"],
-        es: ["28 de diciembre de 2026", "28 de diciembre de 2026"],
-        fr: ["28 décembre 2026", "28 décembre 2026"],
-        nl: ["28 december 2026", "28 december 2026"],
-        pl: ["28 grudnia 2026", "28 grudnia 2026"],
-        it: ["28 dicembre 2026", "28 dicembre 2026"],
-        uk: ["28 грудня 2026 року", "28 грудня 2026 року"],
-        zh: ["2026年12月28日", "2026年12月28日"],
-        ja: ["2026年12月28日", "2026年12月28日"],
-        tr: ["28 Aralık 2026", "28 Aralık 2026"],
+        en: ["January 1, 2027", "January 1, 2027"],
+        de: ["1. Januar 2027", "1. Januar 2027"],
+        es: ["1 de enero de 2027", "1 de enero de 2027"],
+        fr: ["1er janvier 2027", "1er janvier 2027"],
+        nl: ["1 januari 2027", "1 januari 2027"],
+        pl: ["1 stycznia 2027", "1 stycznia 2027"],
+        it: ["1 gennaio 2027", "1 gennaio 2027"],
+        uk: ["1 січня 2027 року", "1 січня 2027 року"],
+        zh: ["2027年1月1日", "2027年1月1日"],
+        ja: ["2027年1月1日", "2027年1月1日"],
+        tr: ["1 Ocak 2027", "1 Ocak 2027"],
     };
     expect(dates).toEqual(expected);
+});
+
+// The landing page's demo video plays from YouTube's no-cookie domain once the
+// visitor presses play: the policy names the domain, the terms the service.
+test("every locale's privacy policy and terms name the YouTube player", () => {
+    const missing: string[] = [];
+    for (const locale of SITE_LOCALES) {
+        if (!allText(PRIVACY[locale]!).includes("youtube-nocookie.com"))
+            missing.push(`${locale} privacy`);
+        if (!allText(TERMS[locale]!).includes("YouTube"))
+            missing.push(`${locale} terms`);
+    }
+    expect(missing).toEqual([]);
 });
 
 // Fonts and icons are self-hosted (public/fonts, /icons.svg), so no page

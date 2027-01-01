@@ -937,6 +937,12 @@
                 ]
             }
         },
+        "video": {
+            "title": "İki dakikada gör",
+            "note": "Video YouTube'da. Oynat'a basana kadar oradan hiçbir şey yüklenmez.",
+            "playLabel": "Tanıtım videosunu oynat",
+            "playerTitle": "Nutrition MCP tanıtım videosu"
+        },
         "wrappedSticker": {
             "label": "Senin yılın: Wrapped",
             "sub": "Verilerin hikâye oldu"
@@ -3732,7 +3738,7 @@
         "lead": "Nutrition MCP verilerini nasıl işliyor: neleri saklıyoruz, nasıl kullanılıyor, nerede tutuluyor ve hesabını içindeki her şeyle birlikte dilediğin an nasıl silersin.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "28 Aralık 2026",
+        "lastUpdated": "1 Ocak 2027",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -3830,7 +3836,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Yazı tipleri ve simgeler doğrudan bu siteden sunulur, bu yüzden bu sayfaları ziyaret etmek hiçbir yazı tipi ya da simge sağlayıcısına istek göndermez. Projenin GitHub yıldız sayısını tarayıcın değil sunucumuz çeker, bu yüzden GitHub tarafı ziyaretini hiç görmez."
+                        "html": "Yazı tipleri ve simgeler doğrudan bu siteden sunulur, bu yüzden bu sayfaları ziyaret etmek hiçbir yazı tipi ya da simge sağlayıcısına istek göndermez. Projenin GitHub yıldız sayısını tarayıcın değil sunucumuz çeker, bu yüzden GitHub tarafı ziyaretini hiç görmez. Ana sayfadaki tanıtım videosu YouTube'da barındırılır. Oynat'a basana kadar YouTube'a hiçbir istek gönderilmez; bastığında oynatıcı YouTube'un gizliliği artırılmış alan adından (youtube-nocookie.com) yüklenir ve Google IP adresini, tarayıcı bilgilerini ve bu sitenin adresini alır, tarayıcında veri de saklayabilir. Bunun için <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Google'ın gizlilik politikası</a> geçerlidir."
                     }
                 ]
             },
@@ -3942,7 +3948,7 @@
         "lead": "Nutrition MCP kullanımını düzenleyen koşullar — Claude ve ChatGPT için ücretsiz, açık kaynak beslenme takipçisi ve uzak MCP sunucusu.",
         "documentsLabel": "Hukuki belgeler",
         "tocLabel": "Bu sayfada",
-        "lastUpdated": "28 Aralık 2026",
+        "lastUpdated": "1 Ocak 2027",
         "backToHome": "Ana sayfaya dön",
         "sections": [
             {
@@ -4092,7 +4098,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Web sitesinin kendisi de izninle şunları kullanır: trafiği ve sayfaların nasıl kullanıldığını ölçmek için Google Analytics ve Microsoft Clarity, bu yolla giriş yapmayı seçersen Google Sign-In ve projenin yıldız sayısı için GitHub API — bu sorguyu tarayıcın değil sunucumuz yapar, böylece GitHub tarafına hiçbir ziyaretçi verisi ulaşmaz. Yazı tipleri ve simgeler doğrudan bu siteden sunulur. Google Analytics ve Microsoft Clarity ile ise yalnızca analizi kabul ettikten sonra iletişime geçilir."
+                        "html": "Web sitesinin kendisi de izninle şunları kullanır: trafiği ve sayfaların nasıl kullanıldığını ölçmek için Google Analytics ve Microsoft Clarity, bu yolla giriş yapmayı seçersen Google Sign-In ve projenin yıldız sayısı için GitHub API — bu sorguyu tarayıcın değil sunucumuz yapar, böylece GitHub tarafına hiçbir ziyaretçi verisi ulaşmaz. Yazı tipleri ve simgeler doğrudan bu siteden sunulur. Google Analytics ve Microsoft Clarity ile ise yalnızca analizi kabul ettikten sonra iletişime geçilir. Ana sayfadaki tanıtım videosu YouTube üzerinden oynatılır; YouTube ile yalnızca oynat'a bastıktan sonra iletişime geçilir."
                     },
                     {
                         "type": "p",

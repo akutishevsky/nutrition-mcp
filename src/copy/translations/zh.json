@@ -949,6 +949,12 @@
                 ]
             }
         },
+        "video": {
+            "title": "两分钟看懂",
+            "note": "视频托管在 YouTube。点击播放之前，不会从 YouTube 加载任何内容。",
+            "playLabel": "播放演示视频",
+            "playerTitle": "Nutrition MCP 演示视频"
+        },
         "wrappedSticker": {
             "label": "年度回顾",
             "sub": "用数据回顾这一年"
@@ -3786,7 +3792,7 @@
         "title": "隐私政策",
         "metaDescription": "了解 Nutrition MCP 保存哪些数据、如何使用和存储数据，以及如何随时删除账号和全部相关数据。",
         "ogDescription": "了解 Nutrition MCP 保存哪些数据、如何使用和存储数据，以及如何随时删除账号和全部相关数据。",
-        "lastUpdated": "2026年12月28日",
+        "lastUpdated": "2027年1月1日",
         "backToHome": "返回首页",
         "lead": "本政策说明 Nutrition MCP 保存哪些数据、如何使用和存储数据，以及你如何随时删除账号和全部相关数据。",
         "documentsLabel": "法律文件",
@@ -3887,7 +3893,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "字体和图标由本站提供，浏览器无需向外部供应商发出请求。GitHub 星标数由服务器查询，因此 GitHub 不会通过该查询得知你的访问情况。"
+                        "html": "字体和图标由本站提供，浏览器无需向外部供应商发出请求。GitHub 星标数由服务器查询，因此 GitHub 不会通过该查询得知你的访问情况。首页的演示视频托管在 YouTube。点击播放之前，浏览器不会向 YouTube 发出任何请求；点击后，播放器从 YouTube 的隐私增强域名（youtube-nocookie.com）加载，Google 会收到你的 IP 地址、浏览器信息和本站地址，并可能在你的浏览器中存储数据，适用 <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Google 隐私政策</a>。"
                     }
                 ]
             },
@@ -3996,7 +4002,7 @@
         "title": "服务条款",
         "metaDescription": "Nutrition MCP 服务条款，适用于通过 Claude、ChatGPT 等 AI 助手使用的营养记录服务。",
         "ogDescription": "Nutrition MCP 服务条款，适用于通过 Claude、ChatGPT 等 AI 助手使用的营养记录服务。",
-        "lastUpdated": "2026年12月28日",
+        "lastUpdated": "2027年1月1日",
         "backToHome": "返回首页",
         "lead": "本条款适用于 Nutrition MCP 提供的网站和远程 MCP 服务。",
         "documentsLabel": "法律文件",
@@ -4149,7 +4155,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "经你同意后，本站会加载 Google Analytics 和 Microsoft Clarity，统计访问量并分析页面使用情况。选择 Google 登录时会用到 Google Sign-In。项目的星标数由服务器通过 GitHub API 查询，浏览器不会为此向 GitHub 发送访客数据。字体和图标由本站提供。"
+                        "html": "经你同意后，本站会加载 Google Analytics 和 Microsoft Clarity，统计访问量并分析页面使用情况。选择 Google 登录时会用到 Google Sign-In。项目的星标数由服务器通过 GitHub API 查询，浏览器不会为此向 GitHub 发送访客数据。字体和图标由本站提供。首页的演示视频由 YouTube 播放，只有在你点击播放后才会连接 YouTube。"
                     },
                     {
                         "type": "p",

@@ -556,3 +556,19 @@ test("deferred example cards load lazily and attach their shadow roots", () => {
     // An empty slot takes no room in the thread.
     expect(LANDING_CSS).toContain(".lp-card-slot:empty { display: none; }");
 });
+
+test("no landing page loads anything from YouTube before the click", async () => {
+    for (const locale of SITE_LOCALES) {
+        const html = await Bun.file(
+            `${import.meta.dir}/../public/${locale === "en" ? "" : `${locale}/`}index.html`,
+        ).text();
+        expect(html).toContain('<img src="/demo-poster.webp"');
+        expect(html).toContain(
+            'data-embed="https://www.youtube-nocookie.com/embed/',
+        );
+        expect(html).not.toMatch(/<(?:iframe|img|script|link)\b[^>]*youtu/i);
+    }
+    expect(LANDING_SCRIPT).toContain(
+        'frame.referrerPolicy = "strict-origin-when-cross-origin"',
+    );
+});
