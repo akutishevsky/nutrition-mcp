@@ -180,12 +180,13 @@ export function registerMetricSuites(): void {
             const tz = "Pacific/Auckland";
             db.profile = { ...PROFILE_BASE, timezone: tz };
             db.measurements = [measurementRow()];
+            // Relative to today: with no end_date the range runs to today, and
+            // a fixed start would outgrow the 366-day limit.
+            const start = shiftLocalDate(todayInTz(tz), -100);
             await withTools(null, async (call) => {
                 const r = await call("get_body_measurements", {});
                 expect(textOf(r)).toContain(`Times are local (${tz})`);
-                await call("get_body_measurements", {
-                    start_date: "2026-01-01",
-                });
+                await call("get_body_measurements", { start_date: start });
                 await call("get_body_measurements", { end_date: "2026-03-31" });
             });
             const today = todayInTz(tz);
@@ -195,7 +196,7 @@ export function registerMetricSuites(): void {
                 tz,
                 kind: undefined,
             });
-            expect(db.measurementRangeArgs[1]!.s).toBe("2026-01-01");
+            expect(db.measurementRangeArgs[1]!.s).toBe(start);
             expect(db.measurementRangeArgs[1]!.e).toBe(today);
             expect(db.measurementRangeArgs[2]!.s).toBe("2026-03-02");
             expect(db.measurementRangeArgs[2]!.e).toBe("2026-03-31");
