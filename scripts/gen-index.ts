@@ -505,7 +505,7 @@ function renderVideo(doc: IndexDoc, locale: SiteLocale): string {
                 </div>
                 <div class="lp-video">
                     <a class="lp-video-play" href="https://www.youtube.com/watch?v=${DEMO_VIDEO_ID}" target="_blank" rel="noopener" aria-label="${esc(v.playLabel)}" data-embed="${esc(embed)}" data-title="${esc(v.playerTitle)}">
-                        <img src="/demo-poster.webp" width="1280" height="720" alt="" decoding="async" />
+                        <img src="/demo-poster.webp" width="2560" height="1440" alt="" decoding="async" />
                         <span class="lp-video-btn" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
                         <span class="lp-video-len" aria-hidden="true">${DEMO_VIDEO_LENGTH}</span>
                     </a>
