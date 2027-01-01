@@ -927,6 +927,12 @@
                 ]
             }
         },
+        "video": {
+            "title": "Guardalo in due minuti",
+            "note": "Il video è su YouTube. Da lì non viene caricato nulla finché non premi play.",
+            "playLabel": "Riproduci il video dimostrativo",
+            "playerTitle": "Video dimostrativo di Nutrition MCP"
+        },
         "wrappedSticker": {
             "label": "Il tuo anno, Wrapped",
             "sub": "La tua storia in cifre"
@@ -3723,7 +3729,7 @@
         "title": "Informativa sulla privacy",
         "metaDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "ogDescription": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
-        "lastUpdated": "28 dicembre 2026",
+        "lastUpdated": "1 gennaio 2027",
         "backToHome": "Torna alla home",
         "lead": "Come Nutrition MCP tratta i tuoi dati: cosa conserviamo, come li usiamo, dove si trovano e come eliminare quando vuoi il tuo account e tutto ciò che contiene.",
         "documentsLabel": "Documenti legali",
@@ -3824,7 +3830,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Font e icone sono forniti direttamente dal sito, quindi visitando queste pagine non viene inviata alcuna richiesta a fornitori di font o icone. Il numero di stelle del progetto su GitHub viene recuperato dal nostro server, non dal tuo browser, quindi GitHub non vede mai la tua visita."
+                        "html": "Font e icone sono forniti direttamente dal sito, quindi visitando queste pagine non viene inviata alcuna richiesta a fornitori di font o icone. Il numero di stelle del progetto su GitHub viene recuperato dal nostro server, non dal tuo browser, quindi GitHub non vede mai la tua visita. Il video dimostrativo nella home page è ospitato su YouTube. Nessuna richiesta viene inviata a YouTube finché non premi play; a quel punto il player viene caricato dal dominio di YouTube con privacy avanzata (youtube-nocookie.com) e Google riceve il tuo indirizzo IP, i dati del browser e l'indirizzo di questo sito, e può salvare dati nel tuo browser, secondo le <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">norme sulla privacy di Google</a>."
                     }
                 ]
             },
@@ -3933,7 +3939,7 @@
         "title": "Termini di servizio",
         "metaDescription": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT. Termini in linguaggio semplice su account, uso consentito, i tuoi dati e responsabilità.",
         "ogDescription": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT.",
-        "lastUpdated": "28 dicembre 2026",
+        "lastUpdated": "1 gennaio 2027",
         "backToHome": "Torna alla home",
         "lead": "I termini che regolano l'uso di Nutrition MCP, il tracker nutrizionale e server MCP remoto, gratuito e open source, per Claude e ChatGPT.",
         "documentsLabel": "Documenti legali",
@@ -4086,7 +4092,7 @@
                     },
                     {
                         "type": "p",
-                        "html": "Il sito web stesso usa inoltre, con il tuo consenso, Google Analytics e Microsoft Clarity per misurare il traffico e il modo in cui vengono usate le pagine, Google Sign-In se scegli questo metodo di accesso, e l'API di GitHub, che il nostro server (non il tuo browser) interroga per ottenere il numero di stelle del progetto, così nessun dato dei visitatori arriva a GitHub. Font e icone sono forniti dal sito stesso; Google Analytics e Microsoft Clarity vengono contattati solo dopo che hai acconsentito all'analisi."
+                        "html": "Il sito web stesso usa inoltre, con il tuo consenso, Google Analytics e Microsoft Clarity per misurare il traffico e il modo in cui vengono usate le pagine, Google Sign-In se scegli questo metodo di accesso, e l'API di GitHub, che il nostro server (non il tuo browser) interroga per ottenere il numero di stelle del progetto, così nessun dato dei visitatori arriva a GitHub. Font e icone sono forniti dal sito stesso; Google Analytics e Microsoft Clarity vengono contattati solo dopo che hai acconsentito all'analisi. Il video dimostrativo nella home page viene riprodotto da YouTube, che viene contattato solo dopo che premi play."
                     },
                     {
                         "type": "p",

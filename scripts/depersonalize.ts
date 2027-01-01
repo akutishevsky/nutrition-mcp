@@ -260,6 +260,12 @@ const LANDING_RULES: Rule[] = [
         name: "hero: Support button",
         find: /[ \t]*<a class="[^"]*" href="#support"[\s\S]*?<\/a\s*>\n/,
     },
+    // The maintainer's demo video, before the YouTube sweep could take only
+    // the link out of it.
+    {
+        name: "section: Demo video",
+        find: /[ \t]*<!-- Demo video -->[\s\S]*?<\/section>\n/,
+    },
     // Whole Support (Patreon) and Contact sections.
     {
         name: "section: Support (Patreon)",

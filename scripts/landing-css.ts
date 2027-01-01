@@ -149,6 +149,19 @@ html.js .lp-thread > .lp-new { animation: nm-msg .7s var(--ease-out) both; }
 .nmw { display: block; width: 100%; text-align: left; }
 ${themeHostCss()}
 
+/* ---------- demo video ---------- */
+.lp-sec.lp-video-sec { padding-top: 0; }
+.translation-notice-band + .lp-video-sec { padding-top: clamp(40px, 5vw, 64px); }
+.lp-video { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: clamp(20px, 3vw, 32px); border: 1px solid var(--line); background: #ffb0c8; box-shadow: var(--shadow); }
+.lp-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.lp-video-play { position: absolute; inset: 0; display: block; border-radius: inherit; }
+.lp-video-play:focus-visible { outline: 3px solid var(--acc); outline-offset: -6px; }
+.lp-video-play img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lp-video-btn { position: absolute; left: 50%; top: 50%; width: clamp(64px, 9vw, 104px); aspect-ratio: 1; margin: 0; display: grid; place-items: center; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; color: #14171c; font-size: clamp(22px, 3vw, 34px); box-shadow: 0 18px 50px -12px rgba(0, 0, 0, .5); transition: transform .25s; }
+.lp-video-btn i { transform: translateX(6%); }
+.lp-video-play:hover .lp-video-btn { transform: translate(-50%, -50%) scale(1.07); }
+.lp-video-len { position: absolute; right: 16px; bottom: 16px; padding: 4px 10px; border-radius: 999px; background: rgba(20, 23, 28, .82); color: #fff; font-family: var(--mono); font-size: 13px; }
+
 /* ---------- how ---------- */
 .lp-how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
 .lp-how-card { position: relative; overflow: hidden; padding: 26px; display: grid; gap: 16px; align-content: start; }
