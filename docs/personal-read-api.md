@@ -4,6 +4,8 @@ Use a personal key with the `days:read` permission from a native app or a backen
 Keep each key in secure storage. Send it only in the Authorization header over
 HTTPS. The service does not enable cross-origin browser access.
 
+Try the [NutriBar examples](../examples/nutribar/README.md) for a Scriptable Home Screen widget or a macOS menu bar app.
+
 ## Create a key
 
 Sign in to the dashboard, open **API → API keys**, enter a name and choose **Create key**.
