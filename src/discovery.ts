@@ -43,6 +43,21 @@ export function issuerFor(baseUrl: string): string {
     return baseUrl;
 }
 
+// What CIMD_ENABLED turns on (src/client-metadata.ts has the feature):
+//   "true"    advertise Client ID Metadata Documents and accept them
+//   "accept"  accept them at /authorize without advertising. The rollback
+//             setting: a client that connected through CIMD keeps sending its
+//             URL as its client_id even once it is no longer advertised.
+//   anything else, or unset: /authorize refuses them and nothing is fetched
+// /token is the same in all three, so a connected user can always refresh.
+export type ClientMetadataMode = "advertise" | "accept" | "off";
+
+export function clientMetadataMode(): ClientMetadataMode {
+    const value = process.env.CIMD_ENABLED;
+    if (value === "true") return "advertise";
+    return value === "accept" ? "accept" : "off";
+}
+
 // RFC 8414 authorization server metadata. Byte-identical on every route that
 // serves it: the issuer is this origin with no path, so `issuer` must stay the
 // bare origin or the RFC 8414 §3.3 issuer-match check fails and conformant
@@ -64,6 +79,9 @@ export function authorizationServerMetadata(baseUrl: string) {
         // RFC 9207: every authorization response (success and post-validation
         // error redirects alike) carries `iss`, equal to `issuer` above.
         authorization_response_iss_parameter_supported: true,
+        ...(clientMetadataMode() === "advertise"
+            ? { client_id_metadata_document_supported: true }
+            : {}),
     };
 }
 

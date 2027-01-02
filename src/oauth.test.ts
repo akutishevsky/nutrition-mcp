@@ -1,4 +1,4 @@
-import { test, expect, describe, spyOn } from "bun:test";
+import { afterEach, beforeEach, test, expect, describe, spyOn } from "bun:test";
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import {
@@ -17,6 +17,7 @@ import {
     type OAuthAuth,
     type OAuthStore,
 } from "./oauth-store.js";
+import type { ClientMetadataResult } from "./client-metadata.js";
 import { pkceS256, verifierMatchesChallenge } from "./oauth-validate.js";
 import { hashSecret } from "./token-hash.js";
 import { authorizationServerMetadata } from "./discovery.js";
@@ -3439,4 +3440,263 @@ test("OAUTH_PATHS covers exactly the router's registered routes", () => {
     );
     expect([...registered].sort()).toEqual([...OAUTH_PATHS].sort());
     expect(Object.keys(OAUTH_METHODS).sort()).toEqual([...OAUTH_PATHS].sort());
+});
+
+// ---------- Client ID Metadata Documents ----------
+
+describe("client ID metadata documents", () => {
+    const APP_ID = "https://app.example/oauth/per-user-id-7/client.json";
+    const APP_CALLBACK = "https://app.example/callback";
+    let modeBefore: string | undefined;
+    beforeEach(() => {
+        modeBefore = process.env.CIMD_ENABLED;
+        process.env.CIMD_ENABLED = "true";
+        _resetBuckets();
+    });
+    afterEach(() => {
+        if (modeBefore === undefined) delete process.env.CIMD_ENABLED;
+        else process.env.CIMD_ENABLED = modeBefore;
+    });
+
+    // The router with a resolver that answers from `answer` and records what
+    // it was asked for.
+    function cimdApp(
+        answer: ClientMetadataResult = {
+            ok: true,
+            redirectUris: [APP_CALLBACK, "http://127.0.0.1/callback"],
+        },
+    ) {
+        const asked: { clientId: string; ip: string }[] = [];
+        const built = buildTestApp({
+            resolveClientMetadata: async (clientId, ip) => {
+                asked.push({ clientId, ip });
+                return answer;
+            },
+        });
+        return { ...built, asked };
+    }
+
+    const authorize = (
+        app: Hono,
+        ip: string,
+        params: Record<string, string | undefined> = {},
+    ) =>
+        fire(
+            app,
+            "GET",
+            authorizePath({
+                client_id: APP_ID,
+                redirect_uri: APP_CALLBACK,
+                ...params,
+            }),
+            ip,
+        );
+
+    async function signIn(app: Hono, ip: string, client_id = APP_ID) {
+        const page = await authorize(app, ip, { client_id });
+        expect(page.status).toBe(200);
+        return codeFrom(
+            await postForm(
+                app,
+                "/approve",
+                ip,
+                {
+                    session_id: sessionIdFrom(await page.text())!,
+                    email: "a@example.com",
+                    password: "pw",
+                },
+                { cookie: bindingCookie(page) },
+            ),
+        );
+    }
+
+    const redeemCode = (
+        app: Hono,
+        ip: string,
+        code: string,
+        over: Record<string, string> = {},
+    ) =>
+        postForm(app, "/token", ip, {
+            grant_type: "authorization_code",
+            client_id: APP_ID,
+            redirect_uri: APP_CALLBACK,
+            code_verifier: VERIFIER,
+            code,
+            ...over,
+        });
+
+    test("sign in, redeem and refresh, storing no client and reading the document once", async () => {
+        const ip = "198.51.100.201";
+        const { app, store, asked } = cimdApp();
+        const code = await signIn(app, ip);
+        const first = await redeemCode(app, ip, code);
+        expect(first.status).toBe(200);
+        const { refresh_token } = (await first.json()) as {
+            refresh_token: string;
+        };
+        expect(
+            [...store.dump().refresh.values()].map((r) => r.clientId),
+        ).toEqual([APP_ID]);
+
+        // Connected users keep refreshing however CIMD_ENABLED is set.
+        delete process.env.CIMD_ENABLED;
+        const second = await postForm(app, "/token", ip, {
+            grant_type: "refresh_token",
+            client_id: APP_ID,
+            refresh_token,
+        });
+        expect(second.status).toBe(200);
+
+        expect(asked).toEqual([{ clientId: APP_ID, ip }]);
+        expect(store.dump().clients.size).toBe(0);
+        expect(store.dump().touched).toEqual([]);
+    });
+
+    test("the login page names the redirect host, as for a registered client", async () => {
+        const { app } = cimdApp();
+        const html = await (await authorize(app, "198.51.100.202")).text();
+        expect(clientNotice(html)).toContain("<strong>app.example</strong>");
+        expect(clientNotice(html)).toContain("data-warn");
+    });
+
+    test("only the document's redirects are allowed, loopback on any port", async () => {
+        const ip = "198.51.100.203";
+        const { app } = cimdApp();
+        for (const [redirect_uri, status] of [
+            ["http://127.0.0.1:51234/callback", 200],
+            ["http://localhost:51234/callback", 400],
+            [`${APP_CALLBACK}/`, 400],
+            ["https://evil.example/callback", 400],
+        ] as const) {
+            const res = await authorize(app, ip, { redirect_uri });
+            expect([redirect_uri, res.status]).toEqual([redirect_uri, status]);
+            expect(res.headers.get("Location")).toBeNull();
+        }
+    });
+
+    test("nothing is fetched when off, for our own host, or for a bad redirect", async () => {
+        const ip = "198.51.100.204";
+        const { app, asked } = cimdApp();
+        const own = await fire(
+            app,
+            "GET",
+            authorizePath({
+                client_id: "https://nutrition.example/x",
+                redirect_uri: APP_CALLBACK,
+            }),
+            ip,
+            { headers: { host: "nutrition.example" } },
+        );
+        expect(own.status).toBe(400);
+        const bad = await authorize(app, ip, {
+            redirect_uri: "http://evil.example/cb",
+        });
+        expect(bad.status).toBe(400);
+        for (const value of [undefined, "false"]) {
+            if (value === undefined) delete process.env.CIMD_ENABLED;
+            else process.env.CIMD_ENABLED = value;
+            const res = await authorize(app, ip);
+            expect(res.status).toBe(400);
+            expect(await res.json()).toMatchObject({ error: "invalid_client" });
+        }
+        expect(asked).toEqual([]);
+        process.env.CIMD_ENABLED = "accept";
+        expect((await authorize(app, ip)).status).toBe(200);
+    });
+
+    test("a failed read is 503 or 400, without saying why or redirecting", async () => {
+        for (const [temporary, reason, status] of [
+            [true, "address_not_public", 503],
+            [true, "dns_failed", 503],
+            [true, "busy", 503],
+            [false, "client_id_mismatch", 400],
+        ] as const) {
+            _resetBuckets();
+            const warn = spyOn(console, "warn").mockImplementation(() => {});
+            try {
+                const { app } = cimdApp({ ok: false, temporary, reason });
+                const res = await authorize(app, "198.51.100.205");
+                expect(res.status).toBe(status);
+                expect(res.headers.get("Location")).toBeNull();
+                expect(await res.text()).not.toContain(reason);
+                const lines = warn.mock.calls.map((a) => a.join(" "));
+                expect(lines).toEqual([
+                    `[oauth] authorize-rejected reason=client_metadata_${reason} client=https://app.example origin=https://app.example`,
+                ]);
+            } finally {
+                warn.mockRestore();
+            }
+        }
+    });
+
+    test("client authentication is refused before the code is spent", async () => {
+        const ip = "198.51.100.206";
+        const { app } = cimdApp();
+        const code = await signIn(app, ip);
+        const attempts: Record<string, string>[] = [
+            { client_secret: "s" },
+            { client_assertion: "a.b.c" },
+            { client_assertion_type: "x" },
+        ];
+        for (const over of attempts) {
+            const res = await redeemCode(app, ip, code, over);
+            expect(res.status).toBe(401);
+            expect(await res.json()).toMatchObject({ error: "invalid_client" });
+        }
+        expect((await redeemCode(app, ip, code)).status).toBe(200);
+    });
+
+    // It may have been sending one all along, ignored.
+    test("a registered client may still send an assertion", async () => {
+        const ip = "198.51.100.209";
+        const { app } = cimdApp();
+        const { client_id } = await registerClient(app, ip, {
+            redirect_uris: [APP_CALLBACK],
+            token_endpoint_auth_method: "none",
+        });
+        const code = await signIn(app, ip, client_id);
+        const res = await redeemCode(app, ip, code, {
+            client_id,
+            client_assertion: "a.b.c",
+            client_assertion_type: "x",
+        });
+        expect(res.status).toBe(200);
+    });
+
+    test("a code belongs to the document it was issued for", async () => {
+        const ip = "198.51.100.207";
+        const { app } = cimdApp();
+        const res = await redeemCode(app, ip, await signIn(app, ip), {
+            client_id: "https://evil.example/client.json",
+        });
+        expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({ error: "invalid_grant" });
+    });
+
+    // The path can carry a per-connector id, so only the origin is logged.
+    test("no log line carries the document's path", async () => {
+        const ip = "198.51.100.208";
+        const spies = (["log", "warn", "error"] as const).map((level) =>
+            spyOn(console, level).mockImplementation(() => {}),
+        );
+        try {
+            const { app } = cimdApp();
+            await redeemCode(app, ip, await signIn(app, ip));
+            await redeemCode(app, ip, "spent");
+            await redeemCode(app, ip, "spent", { client_secret: "s" });
+            await authorize(app, ip, { code_challenge_method: undefined });
+            await authorize(app, ip, { state: undefined });
+            await authorize(app, ip, { redirect_uri: "https://evil.example/" });
+            const lines = spies.flatMap((s) =>
+                s.mock.calls.map((a) => a.map(String).join(" ")),
+            );
+            expect(lines.join("\n")).not.toContain("per-user-id-7");
+            expect(lines.join("\n")).not.toContain("malformed");
+            expect(lines).toContain(
+                "[oauth] token grant=authorization_code result=ok client=https://app.example",
+            );
+        } finally {
+            for (const s of spies) s.mockRestore();
+        }
+    });
 });
