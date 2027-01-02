@@ -1,3 +1,4 @@
+import { isClientMetadataUrl } from "../client-metadata.js";
 import { tokenCache } from "../token-cache.js";
 import { getSupabase, selectAllForUser } from "./client.js";
 import { cancelPartnerInvite, disconnectPartner } from "./partners.js";
@@ -54,7 +55,8 @@ export interface OAuthGrantRow {
 /**
  * Every OAuth access token, refresh token and authorization code stored for
  * the user, each table read in full and reconciled, plus the registered
- * client_name for every client they name. Access tokens have no client_id
+ * client_name for every client they name (the site, for a client named by a
+ * metadata-document URL). Access tokens have no client_id
  * column, so theirs is always null. Rows past expiry that the hourly sweep
  * has not removed yet are included: they are still stored.
  *
@@ -105,11 +107,18 @@ export async function getAllOAuthGrants(
         ),
     ];
     const names = new Map<string, string | null>();
-    if (clientIds.length > 0) {
+    // A client named by its metadata document has no oauth_clients row, so it
+    // is shown by the site its id is on.
+    const registeredIds: string[] = [];
+    for (const id of clientIds) {
+        if (isClientMetadataUrl(id)) names.set(id, new URL(id).hostname);
+        else registeredIds.push(id);
+    }
+    if (registeredIds.length > 0) {
         const { data, error } = await getSupabase()
             .from("oauth_clients")
             .select("client_id, client_name")
-            .in("client_id", clientIds);
+            .in("client_id", registeredIds);
         if (error)
             throw new Error(`Failed to get OAuth clients: ${error.message}`);
         for (const r of data ?? [])

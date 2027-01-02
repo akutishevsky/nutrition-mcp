@@ -6,6 +6,7 @@
 import { hashSecret } from "./token-hash.js";
 import { HEALTH_SYNC_CLIENT_ID } from "./health-sync.js";
 import { DASHBOARD_CLIENT_ID } from "./dashboard-client.js";
+import { isClientMetadataUrl } from "./client-metadata.js";
 import {
     consumeAuthCode,
     consumeRefreshToken,
@@ -41,6 +42,10 @@ export interface OAuthClient {
     // HEALTH_SYNC_CLIENT, DASHBOARD_CLIENT). Never read from oauth_clients, so
     // absent on every registered client and on the legacy one.
     firstParty?: "health-sync" | "dashboard";
+    // Set only on a client whose id is the URL of its metadata document (see
+    // withMetadataClients). Its redirectUris stay empty until /authorize has
+    // read the document.
+    metadataDocument?: true;
 }
 
 export interface NewOAuthClient extends Omit<OAuthClient, "legacy"> {
@@ -201,6 +206,33 @@ export function withFirstPartyClients(store: OAuthStore): OAuthStore {
         // No oauth_clients row to stamp.
         touchClient: (clientId) =>
             FIRST_PARTY_CLIENTS.has(clientId)
+                ? Promise.resolve()
+                : store.touchClient(clientId),
+    };
+}
+
+// Wraps any store so a client_id that is a metadata-document URL
+// (src/client-metadata.ts) resolves to a public client with no row and no
+// fetch. That is all /token needs. redirectUris is empty on purpose:
+// /authorize fills it in from the document, and a caller that forgot to would
+// match no redirect at all.
+export function withMetadataClients(store: OAuthStore): OAuthStore {
+    return {
+        ...store,
+        getClient: (clientId) =>
+            isClientMetadataUrl(clientId)
+                ? Promise.resolve({
+                      clientId,
+                      secretHash: null,
+                      authMethod: "none",
+                      redirectUris: [],
+                      legacy: false,
+                      metadataDocument: true,
+                  })
+                : store.getClient(clientId),
+        // No oauth_clients row to stamp.
+        touchClient: (clientId) =>
+            isClientMetadataUrl(clientId)
                 ? Promise.resolve()
                 : store.touchClient(clientId),
     };

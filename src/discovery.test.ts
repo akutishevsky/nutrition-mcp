@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import { Hono } from "hono";
 import {
     MCP_PATH,
+    clientMetadataMode,
     issuerFor,
     registerDiscoveryRoutes,
     resourceMetadataUrl,
@@ -168,9 +169,7 @@ test("discovery documents are built from the requesting host", async () => {
 });
 
 // What /token and /authorize actually enforce: all three client-auth methods,
-// S256 only, and `iss` on every authorization response (RFC 9207). No CIMD flag:
-// client ID metadata documents are not supported, and advertising them would
-// send clients down a path that fails.
+// S256 only, and `iss` on every authorization response (RFC 9207).
 test("authorization-server metadata advertises exactly what is enforced", async () => {
     const app = buildTestApp();
     const doc = await json(app, "/.well-known/oauth-authorization-server");
@@ -181,7 +180,36 @@ test("authorization-server metadata advertises exactly what is enforced", async 
     ]);
     expect(doc.code_challenge_methods_supported).toEqual(["S256"]);
     expect(doc.authorization_response_iss_parameter_supported).toBe(true);
-    expect("client_id_metadata_document_supported" in doc).toBe(false);
     // The iss /authorize sends comes from the same helper as this issuer.
     expect(doc.issuer).toBe(issuerFor(ORIGIN));
+});
+
+// Only "true" may advertise it: a client that sees the flag stops registering
+// and has no fallback if /authorize then refuses it.
+test("client ID metadata documents are advertised only when CIMD_ENABLED is true", async () => {
+    const before = process.env.CIMD_ENABLED;
+    try {
+        for (const [value, mode] of [
+            [undefined, "off"],
+            ["", "off"],
+            ["false", "off"],
+            ["1", "off"],
+            ["accept", "accept"],
+            ["true", "advertise"],
+        ] as const) {
+            if (value === undefined) delete process.env.CIMD_ENABLED;
+            else process.env.CIMD_ENABLED = value;
+            expect(clientMetadataMode()).toBe(mode);
+            const doc = await json(
+                buildTestApp(),
+                "/.well-known/oauth-authorization-server",
+            );
+            expect(doc.client_id_metadata_document_supported).toBe(
+                mode === "advertise" ? true : undefined,
+            );
+        }
+    } finally {
+        if (before === undefined) delete process.env.CIMD_ENABLED;
+        else process.env.CIMD_ENABLED = before;
+    }
 });
