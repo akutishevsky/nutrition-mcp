@@ -972,17 +972,17 @@ test("lastUpdated is the date of the last policy change in every locale", () => 
     );
     // [privacy, terms]
     const expected: Record<SiteLocale, [string, string]> = {
-        en: ["January 1, 2027", "January 1, 2027"],
-        de: ["1. Januar 2027", "1. Januar 2027"],
-        es: ["1 de enero de 2027", "1 de enero de 2027"],
-        fr: ["1er janvier 2027", "1er janvier 2027"],
-        nl: ["1 januari 2027", "1 januari 2027"],
-        pl: ["1 stycznia 2027", "1 stycznia 2027"],
-        it: ["1 gennaio 2027", "1 gennaio 2027"],
-        uk: ["1 січня 2027 року", "1 січня 2027 року"],
-        zh: ["2027年1月1日", "2027年1月1日"],
-        ja: ["2027年1月1日", "2027年1月1日"],
-        tr: ["1 Ocak 2027", "1 Ocak 2027"],
+        en: ["January 2, 2027", "January 1, 2027"],
+        de: ["2. Januar 2027", "1. Januar 2027"],
+        es: ["2 de enero de 2027", "1 de enero de 2027"],
+        fr: ["2 janvier 2027", "1er janvier 2027"],
+        nl: ["2 januari 2027", "1 januari 2027"],
+        pl: ["2 stycznia 2027", "1 stycznia 2027"],
+        it: ["2 gennaio 2027", "1 gennaio 2027"],
+        uk: ["2 січня 2027 року", "1 січня 2027 року"],
+        zh: ["2027年1月2日", "2027年1月1日"],
+        ja: ["2027年1月2日", "2027年1月1日"],
+        tr: ["2 Ocak 2027", "1 Ocak 2027"],
     };
     expect(dates).toEqual(expected);
 });

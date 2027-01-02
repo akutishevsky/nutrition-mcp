@@ -10,6 +10,7 @@ import {
     supabaseOAuthAuth,
     withFirstPartyClients,
     withLegacyClient,
+    withMetadataClients,
     type OAuthAuth,
     type OAuthClient,
     type OAuthStore,
@@ -38,8 +39,13 @@ import {
     type SignInErrorCode,
     type SignUpErrorCode,
 } from "./auth-errors.js";
-import { issuerFor } from "./discovery.js";
-import { rateLimitAuth } from "./middleware.js";
+import { clientMetadataMode, issuerFor } from "./discovery.js";
+import {
+    createClientMetadataResolver,
+    isClientMetadataUrl,
+    type ClientMetadataResolver,
+} from "./client-metadata.js";
+import { getClientIp, rateLimitAuth } from "./middleware.js";
 import {
     HTML_LANG,
     LOCALE_NAMES,
@@ -570,10 +576,13 @@ function logOrigin(uri: string | undefined): string {
     }
 }
 
-// A client id as it may be logged: ours are UUIDs (or the hex legacy id), so
-// anything else is caller-controlled text and is not echoed into the log.
+// A client id as it may be logged: ours are UUIDs (or the hex legacy id), and
+// a metadata-document URL is cut to its origin, since its path can carry a
+// per-connector id. Anything else is caller-controlled text and is not echoed
+// into the log.
 function logClientId(id: string | undefined): string {
     if (!id) return "none";
+    if (isClientMetadataUrl(id)) return logOrigin(id);
     return /^[A-Za-z0-9-]{1,64}$/.test(id) ? id : "malformed";
 }
 
@@ -742,7 +751,20 @@ function presentedSecrets(
 
 // Why the presented secrets do not authenticate this client, or null when
 // they do.
-function secretProblem(client: OAuthClient, secrets: string[]): string | null {
+function secretProblem(
+    client: OAuthClient,
+    secrets: string[],
+    body: Record<string, unknown>,
+): string | null {
+    // The CIMD draft: a client that authenticates with "none" and sends an
+    // assertion anyway is refused. Only for those clients, because a
+    // registered one may have been sending an ignored assertion all along.
+    if (
+        client.metadataDocument &&
+        (body.client_assertion ?? body.client_assertion_type) !== undefined
+    ) {
+        return "client assertions are not supported";
+    }
     const sent = secrets.length > 0;
     if (!client.legacy && client.authMethod === "none") {
         return sent ? "a public client has no secret" : null;
@@ -873,7 +895,28 @@ export interface OAuthRouterDeps {
     store?: OAuthStore;
     auth?: OAuthAuth;
     now?: () => number;
+    // Reads a client's metadata document at /authorize.
+    resolveClientMetadata?: ClientMetadataResolver;
 }
+
+// The client /authorize is asked to sign in for, or how to refuse.
+type AuthorizeClient =
+    | { ok: true; client: OAuthClient }
+    | {
+          ok: false;
+          error: string;
+          description: string;
+          event: string;
+          status: 400 | 503;
+      };
+
+const UNKNOWN_CLIENT: AuthorizeClient = {
+    ok: false,
+    error: "invalid_client",
+    description: "unknown client_id",
+    event: "unknown_client",
+    status: 400,
+};
 
 export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
     const oauth = new Hono();
@@ -883,8 +926,13 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
     // The built-in health-sync client is resolved the same way, ahead of
     // both (see withFirstPartyClients).
     const store = withFirstPartyClients(
-        withLegacyClient(deps.store ?? createSupabaseOAuthStore(), legacy),
+        withLegacyClient(
+            withMetadataClients(deps.store ?? createSupabaseOAuthStore()),
+            legacy,
+        ),
     );
+    const resolveClientMetadata =
+        deps.resolveClientMetadata ?? createClientMetadataResolver();
     const auth = deps.auth ?? supabaseOAuthAuth;
     const now = deps.now ?? Date.now;
 
@@ -1071,6 +1119,53 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
         return store.isLegacyRedirect(redirectUri);
     }
 
+    // Looks up the client /authorize was given and, for one named by a
+    // metadata document, reads the document: the only place that happens.
+    async function clientForAuthorize(
+        c: Context,
+        clientId: string,
+        redirectUri: string,
+    ): Promise<AuthorizeClient> {
+        const client = await store.getClient(clientId);
+        if (!client) return UNKNOWN_CLIENT;
+        if (!client.metadataDocument) return { ok: true, client };
+        if (clientMetadataMode() === "off") return UNKNOWN_CLIENT;
+        // This server publishes no such document, so don't ask itself for one.
+        const ownHost = new URL(getBaseUrl(c)).hostname;
+        if (new URL(clientId).hostname === ownHost) return UNKNOWN_CLIENT;
+        // No document can allow a redirect that breaks our own rules. Left
+        // with no redirects, the client is refused without a fetch.
+        if (!parseRedirectUri(redirectUri).ok) return { ok: true, client };
+
+        const found = await resolveClientMetadata(clientId, getClientIp(c));
+        if (found.ok) {
+            return {
+                ok: true,
+                client: { ...client, redirectUris: found.redirectUris },
+            };
+        }
+        // The caller learns only whether retrying may help. Telling a private
+        // address from a dead name would let anyone probe our network, so the
+        // exact reason goes to the log alone.
+        const event = `client_metadata_${found.reason}`;
+        return found.temporary
+            ? {
+                  ok: false,
+                  error: "temporarily_unavailable",
+                  description:
+                      "the client's metadata document could not be read; try again",
+                  event,
+                  status: 503,
+              }
+            : {
+                  ok: false,
+                  error: "invalid_client",
+                  description: "the client's metadata document is not usable",
+                  event,
+                  status: 400,
+              };
+    }
+
     // Authorization endpoint
     oauth.get("/authorize", async (c) => {
         const responseType = c.req.query("response_type");
@@ -1088,13 +1183,14 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
             error: string,
             description: string,
             event: string,
+            status: 400 | 503 = 400,
         ) => {
             oauthLog(
                 `authorize-rejected reason=${event}`,
                 reqClientId,
                 redirectUri,
             );
-            return c.json({ error, error_description: description }, 400);
+            return c.json({ error, error_description: description }, status);
         };
         if (!reqClientId) {
             return rejectDirect(
@@ -1110,14 +1206,16 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
                 "missing_redirect_uri",
             );
         }
-        const client = await store.getClient(reqClientId);
-        if (!client) {
+        const found = await clientForAuthorize(c, reqClientId, redirectUri);
+        if (!found.ok) {
             return rejectDirect(
-                "invalid_client",
-                "unknown client_id",
-                "unknown_client",
+                found.error,
+                found.description,
+                found.event,
+                found.status,
             );
         }
+        const { client } = found;
         if (!(await redirectAllowed(c, client, redirectUri))) {
             return rejectDirect(
                 "invalid_request",
@@ -1583,10 +1681,12 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}) {
         // minted for it here. Checked before any code is consumed.
         if (client.firstParty) return fail("unknown client");
 
-        const problem = secretProblem(client, secrets);
+        const problem = secretProblem(client, secrets, body);
         if (problem) return fail(problem);
 
-        tokenNote(c).client = client.legacy ? "legacy" : client.clientId;
+        tokenNote(c).client = client.legacy
+            ? "legacy"
+            : logClientId(client.clientId);
         // Fire-and-forget: last_used_at must never delay or fail /token.
         store.touchClient(client.clientId).catch(() => {});
         return { ok: true, client };

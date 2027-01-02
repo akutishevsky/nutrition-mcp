@@ -2427,6 +2427,18 @@ describe("export-only readers", () => {
             );
     });
 
+    test("getAllOAuthGrants names a metadata-document client by its site, without a lookup", async () => {
+        const id = "https://app.example/a,b/client.json";
+        for (const t of ["refresh_tokens", "auth_codes"] as const)
+            for (const row of tables[t]!)
+                if (row.user_id === USER) row.client_id = id;
+        const grants = await getAllOAuthGrants(USER);
+        const named = grants.filter((g) => g.client_id === id);
+        expect(named.length).toBeGreaterThan(1);
+        for (const g of named) expect(g.client_name).toBe("app.example");
+        expect(selects.some((s) => s.table === "oauth_clients")).toBe(false);
+    });
+
     test("getAllOAuthGrants throws when a grant table comes back short", async () => {
         maxRows = 1;
         await expect(getAllOAuthGrants(USER)).rejects.toThrow(
